@@ -4,8 +4,6 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
-import org.bukkit.attribute.AttributeInstance;
-import static org.bukkit.attribute.Attribute.MAX_ABSORPTION;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.HealingAbility;
@@ -16,6 +14,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -26,14 +25,17 @@ import org.bukkit.util.Vector;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+
+import static org.bukkit.attribute.Attribute.MAX_ABSORPTION;
 
 /**
  * Channels the healing essence of water around a target as a spiraling double helix.
  * The player must first left-click a water, ice, or snow source within range to select it,
  * then hold sneak while looking at a target to begin casting.
- * The water phase (0–4 s) restores health every 0.5 s; the golden phase (4–8 s) grants
+ * The water phase (0-4 s) restores health every 0.5 s; the golden phase (4-8 s) grants
  * absorption every 0.5 s. A full cast also clears all negative effects from the target.
  * Releasing sneak early applies the cooldown and disperses the particles outward.
  */
@@ -96,14 +98,14 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
     private long lastHealTime;
     private double absorptionGranted;
 
-    public HealingHelix(final Player player) {
+    public HealingHelix(Player player) {
         super(player);
 
         if (!bPlayer.canBend(this)) {
             return;
         }
 
-        final boolean bottleSource = !PENDING_SOURCES.containsKey(player.getUniqueId());
+        boolean bottleSource = !PENDING_SOURCES.containsKey(player.getUniqueId());
         if (bottleSource && !WaterReturn.hasWaterBottle(player)) {
             return;
         }
@@ -120,7 +122,7 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
         this.goldenDuration = AbilityConfig.getLong("HealingHelix.GoldenDuration");
 
         LivingEntity found = findTarget();
-        if (found == null) {
+        if (Objects.isNull(found)) {
             return;
         }
 
@@ -228,7 +230,7 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
             return;
         }
         AttributeInstance attr = target.getAttribute(MAX_ABSORPTION);
-        if (attr != null) {
+        if (Objects.nonNull(attr)) {
             attr.setBaseValue(attr.getBaseValue() + amount);
         }
         target.setAbsorptionAmount(target.getAbsorptionAmount() + amount);
@@ -239,14 +241,14 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
         if (absorptionGranted <= 0) {
             return;
         }
-        final LivingEntity expiryTarget = target;
-        final double toRemove = absorptionGranted;
+        LivingEntity expiryTarget = target;
+        double toRemove = absorptionGranted;
         new BukkitRunnable() {
             @Override
             public void run() {
                 if (expiryTarget.isValid()) {
                     AttributeInstance attr = expiryTarget.getAttribute(MAX_ABSORPTION);
-                    if (attr != null) {
+                    if (Objects.nonNull(attr)) {
                         attr.setBaseValue(Math.max(0.0, attr.getBaseValue() - toRemove));
                     }
                     expiryTarget.setAbsorptionAmount(Math.max(0.0, expiryTarget.getAbsorptionAmount() - toRemove));
@@ -278,7 +280,7 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
      * Spawns the dark-blue double helix from the target's feet up to their full height.
      *
      * @param bottomFraction Fraction of height at which the visible band starts (0 = feet).
-     * @param topFraction    Fraction of height at which the visible band ends (1 = full height).
+     * @param topFraction Fraction of height at which the visible band ends (1 = full height).
      */
     private void spawnWaterParticles(double bottomFraction, double topFraction) {
         if (topFraction <= bottomFraction) {
@@ -359,15 +361,15 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
     /**
      * Schedules a brief outward-dissipation burst after the ability ends.
      *
-     * @param endPhase    Phase the ability was in when it ended.
+     * @param endPhase Phase the ability was in when it ended.
      * @param endProgress Fraction [0, 1] of the phase that was completed.
-     * @param base        Cloned base location of the target's feet.
+     * @param base Cloned base location of the target's feet.
      * @param totalHeight Height of the target entity.
      */
-    private void scheduleDissipation(final Phase endPhase, final double endProgress,
-                                     final Location base, final double totalHeight) {
-        final int[] iteration = {0};
-        final int maxIterations = 5;
+    private void scheduleDissipation(Phase endPhase, double endProgress,
+            Location base, double totalHeight) {
+        int[] iteration = {0};
+        int maxIterations = 5;
 
         new BukkitRunnable() {
             @Override
@@ -427,8 +429,8 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
                 continue;
             }
 
-            if (entity.getBoundingBox().expand(hitRadius)
-                    .rayTrace(eye.toVector(), direction, range) == null) {
+            if (Objects.isNull(entity.getBoundingBox().expand(hitRadius)
+                    .rayTrace(eye.toVector(), direction, range))) {
                 continue;
             }
 
@@ -470,10 +472,10 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
      * Attempts to register the block as the pending water or plant source for the player.
      * Must be water, ice, snow, or a plant material (if the player can plantbend).
      */
-    public static void trySelectSource(final Player player, final Block block) {
+    public static void trySelectSource(Player player, Block block) {
         BendingPlayer bp = BendingPlayer.getBendingPlayer(player);
         boolean isWater = VALID_SOURCES.contains(block.getType());
-        boolean isPlant = !isWater && bp != null && bp.canPlantbend()
+        boolean isPlant = !isWater && Objects.nonNull(bp) && bp.canPlantbend()
                 && AranarthBendingUtils.isPlantSource(block.getType());
         if (!isWater && !isPlant) {
             return;
@@ -484,7 +486,7 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
         if (block.getLocation().distance(player.getLocation()) > AbilityConfig.getDouble("HealingHelix.SourceRange")) {
             return;
         }
-        if (bp != null && bp.isOnCooldown("HealingHelix")) {
+        if (Objects.nonNull(bp) && bp.isOnCooldown("HealingHelix")) {
             return;
         }
 
@@ -493,8 +495,8 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
 
         PENDING_SOURCES.put(player.getUniqueId(), block);
 
-        final Location smokeLoc = block.getLocation().clone().add(0.5, 0.5, 0.5);
-        final BukkitRunnable smokeTask = new BukkitRunnable() {
+        Location smokeLoc = block.getLocation().clone().add(0.5, 0.5, 0.5);
+        BukkitRunnable smokeTask = new BukkitRunnable() {
             @Override
             public void run() {
                 if (!PENDING_SOURCES.containsKey(player.getUniqueId())) {
@@ -511,7 +513,7 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
     /**
      * Clears any absorption hearts granted by HealingHelix that survived a server shutdown.
      */
-    public static void cleanupOrphanedAbsorption(final Player player) {
+    public static void cleanupOrphanedAbsorption(Player player) {
         if (player.getAbsorptionAmount() <= 0) {
             return;
         }
@@ -519,20 +521,20 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
             return;
         }
         AttributeInstance attr = player.getAttribute(MAX_ABSORPTION);
-        if (attr != null) {
+        if (Objects.nonNull(attr)) {
             attr.setBaseValue(0);
         }
         player.setAbsorptionAmount(0);
     }
 
-    public static boolean hasPendingSource(final UUID uuid) {
+    public static boolean hasPendingSource(UUID uuid) {
         return PENDING_SOURCES.containsKey(uuid);
     }
 
-    public static void clearPendingSource(final UUID uuid) {
+    public static void clearPendingSource(UUID uuid) {
         PENDING_SOURCES.remove(uuid);
-        final BukkitRunnable task = PENDING_SOURCE_TASKS.remove(uuid);
-        if (task != null) {
+        BukkitRunnable task = PENDING_SOURCE_TASKS.remove(uuid);
+        if (Objects.nonNull(task)) {
             task.cancel();
         }
     }
@@ -550,16 +552,16 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
 
     @Override
     public void stop() {
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             ACTIVE_INSTANCES.remove(player.getUniqueId());
         }
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static HealingHelix getActiveInstance(final UUID uuid) {
+    public static HealingHelix getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 
@@ -580,7 +582,7 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return target != null && target.isValid() ? target.getLocation() : player.getLocation();
+        return Objects.nonNull(target) && target.isValid() ? target.getLocation() : player.getLocation();
     }
 
     @Override
@@ -609,5 +611,4 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
                 "and cleanse them of all negative status effects.\n" +
                 ChatUtils.translateToColor("&fUsage: Left-click (water source, or skip with a water bottle) > Sneak (Hold at target)");
     }
-
 }

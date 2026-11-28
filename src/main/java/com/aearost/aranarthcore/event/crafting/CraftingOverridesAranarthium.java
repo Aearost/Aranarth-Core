@@ -1,8 +1,22 @@
 package com.aearost.aranarthcore.event.crafting;
 
 import com.aearost.aranarthcore.items.AranarthItem;
-import com.aearost.aranarthcore.items.aranarthium.clusters.*;
-import com.aearost.aranarthcore.items.aranarthium.ingots.*;
+import com.aearost.aranarthcore.items.aranarthium.clusters.CopperCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.DiamondCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.EmeraldCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.GoldCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.IronCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.LapisCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.QuartzCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.RedstoneCluster;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumAquatic;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumArdent;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumDwarven;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumEcho;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumElven;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumIngot;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumScorched;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumSoulbound;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Material;
@@ -13,6 +27,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.MusicInstrumentMeta;
 import org.bukkit.persistence.PersistentDataType;
+
+import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.ARANARTHIUM_INGOT;
 import static com.aearost.aranarthcore.objects.CustomKeys.CLUSTER;
@@ -78,7 +94,7 @@ public class CraftingOverridesAranarthium {
         }
 
         // Clusters used to craft essences are validated in EssenceImbueListener
-        if (resultMeta != null && resultMeta.getPersistentDataContainer().has(ESSENCE_TYPE)) {
+        if (Objects.nonNull(resultMeta) && resultMeta.getPersistentDataContainer().has(ESSENCE_TYPE)) {
             return;
         }
 
@@ -111,11 +127,10 @@ public class CraftingOverridesAranarthium {
             if (ingredientMeta instanceof MusicInstrumentMeta) {
                 return;
             }
-        }
-        // Handles normal ingredients being used to craft enhanced Aranarthium.
-        // Echo shards are excluded here because they must specifically be an AranarthiumIngot (custom PDC),
-        // not a plain vanilla echo shard.
-        else {
+        } else {
+            // Handles normal ingredients being used to craft enhanced Aranarthium.
+            // Echo shards are excluded here because they must specifically be an AranarthiumIngot (custom PDC),
+            // not a plain vanilla echo shard.
             String ingotType = resultMeta.getPersistentDataContainer().get(ARANARTHIUM_INGOT, PersistentDataType.STRING);
             if (!ingotType.equals("aranarthium") && ingredient.getType() != Material.ECHO_SHARD) {
                 return;
@@ -147,8 +162,8 @@ public class CraftingOverridesAranarthium {
             ingredientItem = new QuartzCluster();
         } else if (material == Material.ECHO_SHARD) {
             String ingotPdcValue = ingredient.hasItemMeta()
-                ? ingredient.getItemMeta().getPersistentDataContainer().get(ARANARTHIUM_INGOT, PersistentDataType.STRING)
-                : null;
+                    ? ingredient.getItemMeta().getPersistentDataContainer().get(ARANARTHIUM_INGOT, PersistentDataType.STRING)
+                    : null;
             if ("aquatic".equals(ingotPdcValue)) {
                 ingredientItem = new AranarthiumAquatic();
             } else if ("ardent".equals(ingotPdcValue)) {
@@ -169,7 +184,7 @@ public class CraftingOverridesAranarthium {
         }
 
         String itemName = "";
-        if (ingredientItem != null) {
+        if (Objects.nonNull(ingredientItem)) {
             itemName = ingredientItem.getName();
         }
 
@@ -209,7 +224,7 @@ public class CraftingOverridesAranarthium {
      * @return True if the middle slot is an Aranarthium Ingot.
      */
     private boolean hasAranarthiumIngotInMiddle(ItemStack[] matrix) {
-        if (matrix.length != 9 || matrix[4] == null || !matrix[4].hasItemMeta()) {
+        if (matrix.length != 9 || Objects.isNull(matrix[4]) || !matrix[4].hasItemMeta()) {
             return false;
         }
         return "aranarthium".equals(matrix[4].getItemMeta().getPersistentDataContainer().get(ARANARTHIUM_INGOT, PersistentDataType.STRING));

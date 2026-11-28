@@ -12,6 +12,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 
+import java.util.Objects;
+
 /**
  * Deals with all clicks of the main blacklist GUI.
  */
@@ -22,7 +24,7 @@ public class GuiBlacklistClick {
         if (!(e.getWhoClicked() instanceof Player player)) {
             return;
         }
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
         if (e.getClickedInventory().getType() != InventoryType.CHEST) {

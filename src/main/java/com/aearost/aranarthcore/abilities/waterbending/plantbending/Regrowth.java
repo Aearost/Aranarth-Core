@@ -8,7 +8,12 @@ import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.PlantAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
-import org.bukkit.*;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Ageable;
@@ -17,11 +22,18 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class Regrowth extends PlantAbility implements AddonAbility {
 
-    public enum Phase { GROWING, STREAMING, PULSING }
+    public enum Phase {GROWING, STREAMING, PULSING}
 
     // ---- Growing phase constants ----
     @Attribute(Attribute.RANGE)
@@ -274,7 +286,7 @@ public class Regrowth extends PlantAbility implements AddonAbility {
             double z = Math.sin(angle) * r;
             Location p = center.clone().add(x, 0, z);
             AranarthBendingUtils.spawnParticle(world, Particle.DUST, p, 1, 0, 0, 0, 0, dust);
-            if (extra != null) {
+            if (Objects.nonNull(extra)) {
                 AranarthBendingUtils.spawnParticle(world, extra, p, 1, 0, 0.02, 0, 0.01);
             }
         }
@@ -290,7 +302,7 @@ public class Regrowth extends PlantAbility implements AddonAbility {
     }
 
     private void restoreWater() {
-        if (sourceLocation == null) {
+        if (Objects.isNull(sourceLocation)) {
             return;
         }
         Block block = sourceLocation.getBlock();
@@ -315,7 +327,7 @@ public class Regrowth extends PlantAbility implements AddonAbility {
         }
 
         BendingPlayer bp = BendingPlayer.getBendingPlayer(player);
-        if (bp == null || bp.isOnCooldown("Regrowth")) {
+        if (Objects.isNull(bp) || bp.isOnCooldown("Regrowth")) {
             return;
         }
 
@@ -347,7 +359,7 @@ public class Regrowth extends PlantAbility implements AddonAbility {
     public static void clearPendingSource(UUID uuid) {
         pendingSources.remove(uuid);
         BukkitRunnable task = pendingSourceTasks.remove(uuid);
-        if (task != null) {
+        if (Objects.nonNull(task)) {
             task.cancel();
         }
     }

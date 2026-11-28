@@ -11,17 +11,17 @@ import org.bukkit.inventory.ItemStack;
  */
 public class EyeblossomPlace {
 
-	public void execute(BlockPlaceEvent e) {
-		ItemStack item = e.getItemInHand();
-		if (item.getType() == Material.OPEN_EYEBLOSSOM) {
-			Location location = e.getBlockPlaced().getLocation();
-			Location locationAbove = new Location(location.getWorld(), location.getX(), location.getY() + 1, location.getZ());
-			if (locationAbove.getBlock().getType() == Material.AIR) {
-				locationAbove.getBlock().setType(Material.LIGHT);
-				Levelled level = (Levelled) locationAbove.getBlock().getBlockData();
-				level.setLevel(10);
-				locationAbove.getBlock().setBlockData(level, true);
-			}
-		}
-	}
+    public void execute(BlockPlaceEvent e) {
+        ItemStack item = e.getItemInHand();
+        if (item.getType() == Material.OPEN_EYEBLOSSOM) {
+            Location location = e.getBlockPlaced().getLocation();
+            Location locationAbove = new Location(location.getWorld(), location.getX(), location.getY() + 1, location.getZ());
+            if (locationAbove.getBlock().getType() == Material.AIR) {
+                locationAbove.getBlock().setType(Material.LIGHT);
+                Levelled level = (Levelled) locationAbove.getBlock().getBlockData();
+                level.setLevel(10);
+                locationAbove.getBlock().setBlockData(level, true);
+            }
+        }
+    }
 }

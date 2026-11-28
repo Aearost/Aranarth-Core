@@ -8,6 +8,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.InventoryView;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -21,7 +22,7 @@ public class GuiHolder implements InventoryHolder {
     private boolean dragAllowed;
 
     private GuiHolder(Player owner) {
-        this.owner = owner == null ? null : owner.getUniqueId();
+        this.owner = Objects.isNull(owner) ? null : owner.getUniqueId();
     }
 
     /**
@@ -46,21 +47,21 @@ public class GuiHolder implements InventoryHolder {
      * Whether the inventory is a GUI created by AranarthCore.
      */
     public static boolean isGui(Inventory inventory) {
-        return inventory != null && inventory.getHolder(false) instanceof GuiHolder;
+        return Objects.nonNull(inventory) && inventory.getHolder(false) instanceof GuiHolder;
     }
 
     /**
      * Whether the top inventory of the view is a GUI created by AranarthCore.
      */
     public static boolean isGui(InventoryView view) {
-        return view != null && isGui(view.getTopInventory());
+        return Objects.nonNull(view) && isGui(view.getTopInventory());
     }
 
     /**
      * Gets the GuiHolder of the inventory, or null if it is not an AranarthCore GUI.
      */
     public static GuiHolder of(Inventory inventory) {
-        if (inventory != null && inventory.getHolder(false) instanceof GuiHolder holder) {
+        if (Objects.nonNull(inventory) && inventory.getHolder(false) instanceof GuiHolder holder) {
             return holder;
         }
         return null;

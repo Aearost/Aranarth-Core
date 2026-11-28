@@ -11,6 +11,7 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -22,14 +23,18 @@ public class CommandBrewBookCompleter implements TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (sender instanceof Player player) {
-            if (!player.hasPermission("aranarth.brewbook.unlock")) return List.of();
+            if (!player.hasPermission("aranarth.brewbook.unlock")) {
+                return List.of();
+            }
         }
 
         if (args.length == 1) {
             return filter(List.of("unlock"), args[0]);
         }
 
-        if (!args[0].equalsIgnoreCase("unlock")) return List.of();
+        if (!args[0].equalsIgnoreCase("unlock")) {
+            return List.of();
+        }
 
         if (args.length == 2) {
             return AranarthUtils.getNetworkPlayerNames(args[1]);
@@ -50,9 +55,15 @@ public class CommandBrewBookCompleter implements TabCompleter {
         List<String> result = new ArrayList<>();
         for (BrewRecipe recipe : BrewRecipe.values()) {
             String displayName = recipe.getDisplayName();
-            if (displayName == null || displayName.isEmpty()) continue;
-            if (targetUuid != null && BrewRecipeUtils.isUnlocked(targetUuid, recipe)) continue;
-            if (!query.isEmpty() && !displayName.toLowerCase().startsWith(query.toLowerCase())) continue;
+            if (Objects.isNull(displayName) || displayName.isEmpty()) {
+                continue;
+            }
+            if (Objects.nonNull(targetUuid) && BrewRecipeUtils.isUnlocked(targetUuid, recipe)) {
+                continue;
+            }
+            if (!query.isEmpty() && !displayName.toLowerCase().startsWith(query.toLowerCase())) {
+                continue;
+            }
             // Return the remaining portion of the name so the client replaces only the last token.
             result.add(displayName.substring(prefix.length()));
         }
@@ -60,7 +71,9 @@ public class CommandBrewBookCompleter implements TabCompleter {
     }
 
     private static List<String> filter(List<String> options, String input) {
-        if (input.isEmpty()) return new ArrayList<>(options);
+        if (input.isEmpty()) {
+            return new ArrayList<>(options);
+        }
         return options.stream()
                 .filter(s -> s.toLowerCase().startsWith(input.toLowerCase()))
                 .collect(Collectors.toList());

@@ -7,8 +7,8 @@ import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.LockedContainer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
-import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -18,6 +18,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -27,7 +28,7 @@ public class ContainerInteract {
 
     public void execute(PlayerInteractEvent e) {
         Block block = e.getClickedBlock();
-        if (block == null) {
+        if (Objects.isNull(block)) {
             return;
         }
 
@@ -38,23 +39,19 @@ public class ContainerInteract {
             LockedContainer container = AranarthUtils.getLockedContainerAtBlock(block);
 
             // Logic to trust a player to the container
-            if (aranarthPlayer.getTrustedPlayerUUID() != null) {
+            if (Objects.nonNull(aranarthPlayer.getTrustedPlayerUUID())) {
                 trust(e);
-            }
-            // Logic to untrust a player from the container
-            else if (aranarthPlayer.getUntrustedPlayerUUID() != null) {
+            } else if (Objects.nonNull(aranarthPlayer.getUntrustedPlayerUUID())) {
+                // Logic to untrust a player from the container
                 untrust(e);
-            }
-            // Logic to lock the container
-            else if (aranarthPlayer.isLockingContainer()) {
+            } else if (aranarthPlayer.isLockingContainer()) {
+                // Logic to lock the container
                 lock(e);
-            }
-            // Logic to unlock the container
-            else if (aranarthPlayer.isUnlockingContainer()) {
+            } else if (aranarthPlayer.isUnlockingContainer()) {
+                // Logic to unlock the container
                 unlock(e);
-            }
-            // Trying to open the container
-            else {
+            } else {
+                // Trying to open the container
                 attemptOpen(e);
             }
         }
@@ -62,6 +59,7 @@ public class ContainerInteract {
 
     /**
      * Logic to trust a player to the container.
+     *
      * @param e The event.
      */
     private void trust(PlayerInteractEvent e) {
@@ -73,7 +71,7 @@ public class ContainerInteract {
         CommandLock.scheduleToggleExpiry(uuid);
         LockedContainer container = AranarthUtils.getLockedContainerAtBlock(block);
 
-        if (container == null) {
+        if (Objects.isNull(container)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "lock.not_locked")));
         } else {
             // Only the owner can add players
@@ -95,6 +93,7 @@ public class ContainerInteract {
 
     /**
      * Logic to untrust a player from the container.
+     *
      * @param e The event.
      */
     private void untrust(PlayerInteractEvent e) {
@@ -106,7 +105,7 @@ public class ContainerInteract {
         CommandLock.scheduleToggleExpiry(uuid);
         LockedContainer container = AranarthUtils.getLockedContainerAtBlock(block);
 
-        if (container == null) {
+        if (Objects.isNull(container)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "lock.not_locked")));
         } else {
             // Only the owner can remove players
@@ -133,6 +132,7 @@ public class ContainerInteract {
 
     /**
      * Logic to lock a container.
+     *
      * @param e The event.
      */
     private void lock(PlayerInteractEvent e) {
@@ -147,9 +147,9 @@ public class ContainerInteract {
         Dominion chunkDominion = DominionUtils.getDominionOfChunk(block.getChunk());
         if (!AranarthUtils.isSurvivalWorld(block.getWorld().getName()) || AranarthUtils.isSpawnLocation(block.getLocation())) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "lock.cannot_here")));
-        } else if (chunkDominion != null && !DominionUtils.hasPermission(player, chunkDominion, DominionPermission.LOCK_CONTAINER)) {
+        } else if (Objects.nonNull(chunkDominion) && !DominionUtils.hasPermission(player, chunkDominion, DominionPermission.LOCK_CONTAINER)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "lock.no_permission_lock_dominion")));
-        } else if (container != null) {
+        } else if (Objects.nonNull(container)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "lock.locked")));
         } else {
             List<UUID> trusted = new ArrayList<>();
@@ -165,6 +165,7 @@ public class ContainerInteract {
 
     /**
      * Logic to unlock a container.
+     *
      * @param e The event.
      */
     private void unlock(PlayerInteractEvent e) {
@@ -176,7 +177,7 @@ public class ContainerInteract {
         CommandLock.scheduleToggleExpiry(uuid);
         LockedContainer container = AranarthUtils.getLockedContainerAtBlock(block);
 
-        if (container == null) {
+        if (Objects.isNull(container)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "lock.not_locked")));
         } else {
             // Owner or admin can remove a lock
@@ -197,6 +198,7 @@ public class ContainerInteract {
 
     /**
      * Logic to attempt the opening of a locked container.
+     *
      * @param e The event.
      */
     private void attemptOpen(PlayerInteractEvent e) {
@@ -205,13 +207,13 @@ public class ContainerInteract {
         Dominion chunkDominion = DominionUtils.getDominionOfChunk(block.getChunk());
 
         // Message is sent in ShopInteract already
-        if (ShopUtils.getShopForContainer(block) != null) {
+        if (Objects.nonNull(ShopUtils.getShopForContainer(block))) {
             return;
         }
 
         LockedContainer container = AranarthUtils.getLockedContainerAtBlock(block);
 
-        if (container != null) {
+        if (Objects.nonNull(container)) {
             List<UUID> trusted = container.getTrusted();
             for (UUID trustedUuid : trusted) {
                 if (player.getUniqueId().equals(trustedUuid)) {
@@ -223,7 +225,7 @@ public class ContainerInteract {
                 e.setCancelled(true);
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "lock.no_permission_open")));
             }
-        } else if (chunkDominion != null) {
+        } else if (Objects.nonNull(chunkDominion)) {
             // No lock - apply normal dominion permission check instead
             return;
         }

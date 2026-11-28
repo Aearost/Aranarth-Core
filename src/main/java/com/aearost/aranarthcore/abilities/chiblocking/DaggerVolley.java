@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -44,7 +45,7 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
     private long cooldown;
     private final List<AbstractArrow> arrows = new ArrayList<>();
 
-    public DaggerVolley(final Player player) {
+    public DaggerVolley(Player player) {
         super(player);
 
         if (!bPlayer.canBend(this)) {
@@ -71,20 +72,20 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
      * @return {@code true} if at least one arrow was launched; {@code false} otherwise.
      */
     private boolean fire() {
-        final int stage = STAGE_MAP.getOrDefault(player.getUniqueId(), 0);
-        final int arrowCount = ARROW_COUNTS[stage];
+        int stage = STAGE_MAP.getOrDefault(player.getUniqueId(), 0);
+        int arrowCount = ARROW_COUNTS[stage];
 
-        final List<ItemStack> typeOrder = buildArrowTypeOrder();
+        List<ItemStack> typeOrder = buildArrowTypeOrder();
         if (typeOrder.isEmpty()) {
             return false;
         }
 
         int totalAvailable = 0;
-        for (final ItemStack template : typeOrder) {
+        for (ItemStack template : typeOrder) {
             totalAvailable += countInventoryArrows(template) + countQuiverArrows(template);
         }
 
-        final int toFire = Math.min(arrowCount, totalAvailable);
+        int toFire = Math.min(arrowCount, totalAvailable);
         if (toFire == 0) {
             return false;
         }
@@ -93,11 +94,11 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
         STAGE_MAP.put(player.getUniqueId(), (stage + 1) % ARROW_COUNTS.length);
 
         // Snapshot per-arrow templates before consuming so counts are accurate
-        final List<ItemStack> arrowTemplates = assignArrowTemplates(typeOrder, toFire);
+        List<ItemStack> arrowTemplates = assignArrowTemplates(typeOrder, toFire);
         consumeArrowsMultiType(typeOrder, toFire);
 
-        final Location eyeLoc = player.getEyeLocation();
-        final Vector forward = eyeLoc.getDirection().normalize();
+        Location eyeLoc = player.getEyeLocation();
+        Vector forward = eyeLoc.getDirection().normalize();
 
         // Build two orthogonal axes spanning the plane perpendicular to forward so that
         // arrows can be arranged in a circle around the firing direction
@@ -106,46 +107,46 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
             right = new Vector(1, 0, 0);
         }
         right.normalize();
-        final Vector up = right.clone().crossProduct(forward).normalize();
+        Vector up = right.clone().crossProduct(forward).normalize();
 
-        final ThreadLocalRandom rng = ThreadLocalRandom.current();
+        ThreadLocalRandom rng = ThreadLocalRandom.current();
 
         for (int i = 0; i < toFire; i++) {
-            final ItemStack template = arrowTemplates.get(i);
-            final String arrowType = template.getItemMeta() != null
+            ItemStack template = arrowTemplates.get(i);
+            String arrowType = Objects.nonNull(template.getItemMeta())
                     ? template.getItemMeta().getPersistentDataContainer()
                     .get(CustomKeys.ARROW, PersistentDataType.STRING)
                     : null;
 
-            final double arrowDamage = rng.nextBoolean() ? AbilityConfig.getDouble("DaggerVolley.MaxDamage") : AbilityConfig.getDouble("DaggerVolley.MinDamage");
+            double arrowDamage = rng.nextBoolean() ? AbilityConfig.getDouble("DaggerVolley.MaxDamage") : AbilityConfig.getDouble("DaggerVolley.MinDamage");
 
             // Random point inside a disk
-            final double angle = rng.nextDouble(2.0 * Math.PI);
-            final double radius = SPREAD_RADIUS * Math.sqrt(rng.nextDouble());
-            final Vector perp = right.clone().multiply(Math.cos(angle))
+            double angle = rng.nextDouble(2.0 * Math.PI);
+            double radius = SPREAD_RADIUS * Math.sqrt(rng.nextDouble());
+            Vector perp = right.clone().multiply(Math.cos(angle))
                     .add(up.clone().multiply(Math.sin(angle)))
                     .multiply(radius);
 
-            final Vector velocity = forward.clone().multiply(AbilityConfig.getDouble("DaggerVolley.Speed"))
+            Vector velocity = forward.clone().multiply(AbilityConfig.getDouble("DaggerVolley.Speed"))
                     .add(perp)
                     .add(new Vector(
                             rng.nextDouble(-NOISE, NOISE),
                             rng.nextDouble(-NOISE, NOISE),
                             rng.nextDouble(-NOISE, NOISE)));
 
-            final AbstractArrow arrow = launchTypedArrow(template);
+            AbstractArrow arrow = launchTypedArrow(template);
             arrow.setVelocity(velocity);
             arrow.setPickupStatus(AbstractArrow.PickupStatus.ALLOWED);
             arrow.setMetadata("daggervolley", new FixedMetadataValue(AranarthCore.getInstance(), arrowDamage));
 
             // Propagate the Aranarth arrow type so ArrowHit can apply any custom effects
-            if (arrowType != null) {
+            if (Objects.nonNull(arrowType)) {
                 arrow.getPersistentDataContainer().set(CustomKeys.ARROW, PersistentDataType.STRING, arrowType);
             }
 
             arrows.add(arrow);
 
-            final float pitch = 1.5F + rng.nextFloat() * 0.5F;
+            float pitch = 1.5F + rng.nextFloat() * 0.5F;
             player.getWorld().playSound(eyeLoc, Sound.ENTITY_BREEZE_LAND, 1.0F, pitch);
         }
 
@@ -171,20 +172,20 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
      * Launches the correct arrow entity type for the consumed template and, for tipped arrows,
      * copies the potion effects from the item meta onto the entity so they apply on hit.
      */
-    private AbstractArrow launchTypedArrow(final ItemStack template) {
+    private AbstractArrow launchTypedArrow(ItemStack template) {
         if (template.getType() == Material.SPECTRAL_ARROW) {
-            final SpectralArrow arrow = player.launchProjectile(SpectralArrow.class);
+            SpectralArrow arrow = player.launchProjectile(SpectralArrow.class);
             arrow.setItemStack(template.clone());
             return arrow;
         }
-        final Arrow arrow = player.launchProjectile(Arrow.class);
+        Arrow arrow = player.launchProjectile(Arrow.class);
         arrow.setItemStack(template.clone());
         if (template.getType() == Material.TIPPED_ARROW
                 && template.getItemMeta() instanceof PotionMeta meta) {
-            if (meta.getBasePotionType() != null) {
+            if (Objects.nonNull(meta.getBasePotionType())) {
                 arrow.setBasePotionType(meta.getBasePotionType());
             }
-            for (final PotionEffect effect : meta.getCustomEffects()) {
+            for (PotionEffect effect : meta.getCustomEffects()) {
                 arrow.addCustomEffect(effect, true);
             }
         }
@@ -196,9 +197,9 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
      * value for this arrow through ProjectKorra's damage pipeline.
      *
      * @param entity The living entity struck by the arrow.
-     * @param arrow  The DaggerVolley arrow projectile.
+     * @param arrow The DaggerVolley arrow projectile.
      */
-    public void damageEntityFromArrow(final LivingEntity entity, final AbstractArrow arrow) {
+    public void damageEntityFromArrow(LivingEntity entity, AbstractArrow arrow) {
         if (!(arrow.getShooter() instanceof Player shooter)) {
             return;
         }
@@ -206,7 +207,7 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
             return;
         }
 
-        final double arrowDamage = (double) arrow.getMetadata("daggervolley").get(0).value();
+        double arrowDamage = (double) arrow.getMetadata("daggervolley").get(0).value();
         entity.setNoDamageTicks(0);
         DamageHandler.damageEntity(entity, arrowDamage, this);
         arrow.remove();
@@ -217,11 +218,11 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
      * Returns arrow type templates in priority order.
      */
     private List<ItemStack> buildArrowTypeOrder() {
-        final List<ItemStack> order = new ArrayList<>();
+        List<ItemStack> order = new ArrayList<>();
 
-        for (final ItemStack item : player.getInventory().getStorageContents()) {
-            if (item != null && isArrowMaterial(item.getType())) {
-                final ItemStack template = item.clone();
+        for (ItemStack item : player.getInventory().getStorageContents()) {
+            if (Objects.nonNull(item) && isArrowMaterial(item.getType())) {
+                ItemStack template = item.clone();
                 template.setAmount(1);
                 if (order.stream().noneMatch(t -> t.isSimilar(template))) {
                     order.add(template);
@@ -230,12 +231,12 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
         }
 
         if (AranarthUtils.isSurvivalWorld(player.getWorld().getName())) {
-            final AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-            final List<ItemStack> quiverArrows = ap.getArrows();
-            if (quiverArrows != null) {
-                for (final ItemStack item : quiverArrows) {
-                    if (item != null && item.getAmount() > 0 && isArrowMaterial(item.getType())) {
-                        final ItemStack template = item.clone();
+            AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
+            List<ItemStack> quiverArrows = ap.getArrows();
+            if (Objects.nonNull(quiverArrows)) {
+                for (ItemStack item : quiverArrows) {
+                    if (Objects.nonNull(item) && item.getAmount() > 0 && isArrowMaterial(item.getType())) {
+                        ItemStack template = item.clone();
                         template.setAmount(1);
                         if (order.stream().noneMatch(t -> t.isSimilar(template))) {
                             order.add(template);
@@ -251,10 +252,10 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
     /**
      * Counts arrows matching the template in the player's inventory.
      */
-    private int countInventoryArrows(final ItemStack template) {
+    private int countInventoryArrows(ItemStack template) {
         int count = 0;
-        for (final ItemStack item : player.getInventory().getStorageContents()) {
-            if (item != null && item.isSimilar(template)) {
+        for (ItemStack item : player.getInventory().getStorageContents()) {
+            if (Objects.nonNull(item) && item.isSimilar(template)) {
                 count += item.getAmount();
             }
         }
@@ -264,18 +265,18 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
     /**
      * Counts arrows matching the template in the player's quiver.
      */
-    private int countQuiverArrows(final ItemStack template) {
+    private int countQuiverArrows(ItemStack template) {
         if (!AranarthUtils.isSurvivalWorld(player.getWorld().getName())) {
             return 0;
         }
-        final AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        final List<ItemStack> quiverArrows = ap.getArrows();
-        if (quiverArrows == null) {
+        AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
+        List<ItemStack> quiverArrows = ap.getArrows();
+        if (Objects.isNull(quiverArrows)) {
             return 0;
         }
         int count = 0;
-        for (final ItemStack item : quiverArrows) {
-            if (item != null && item.isSimilar(template)) {
+        for (ItemStack item : quiverArrows) {
+            if (Objects.nonNull(item) && item.isSimilar(template)) {
                 count += item.getAmount();
             }
         }
@@ -285,15 +286,15 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
     /**
      * Builds a per-arrow template list.
      */
-    private List<ItemStack> assignArrowTemplates(final List<ItemStack> typeOrder, final int toFire) {
-        final List<ItemStack> result = new ArrayList<>(toFire);
+    private List<ItemStack> assignArrowTemplates(List<ItemStack> typeOrder, int toFire) {
+        List<ItemStack> result = new ArrayList<>(toFire);
         int remaining = toFire;
 
-        for (final ItemStack template : typeOrder) {
+        for (ItemStack template : typeOrder) {
             if (remaining <= 0) {
                 break;
             }
-            final int fromQuiver = Math.min(countQuiverArrows(template), remaining);
+            int fromQuiver = Math.min(countQuiverArrows(template), remaining);
             for (int i = 0; i < fromQuiver; i++) {
                 result.add(template);
             }
@@ -302,7 +303,7 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
             if (remaining <= 0) {
                 break;
             }
-            final int fromInv = Math.min(countInventoryArrows(template), remaining);
+            int fromInv = Math.min(countInventoryArrows(template), remaining);
             for (int i = 0; i < fromInv; i++) {
                 result.add(template);
             }
@@ -315,27 +316,27 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
     /**
      * Consumes the needed amount of arrows across all types in priority order.
      */
-    private void consumeArrowsMultiType(final List<ItemStack> typeOrder, int needed) {
-        final boolean survivalWorld = AranarthUtils.isSurvivalWorld(player.getWorld().getName());
-        final AranarthPlayer ap = survivalWorld ? AranarthUtils.getPlayer(player.getUniqueId()) : null;
-        final List<ItemStack> quiverArrows = (ap != null) ? ap.getArrows() : null;
+    private void consumeArrowsMultiType(List<ItemStack> typeOrder, int needed) {
+        boolean survivalWorld = AranarthUtils.isSurvivalWorld(player.getWorld().getName());
+        AranarthPlayer ap = survivalWorld ? AranarthUtils.getPlayer(player.getUniqueId()) : null;
+        List<ItemStack> quiverArrows = (Objects.nonNull(ap)) ? ap.getArrows() : null;
         boolean quiverModified = false;
 
-        final ItemStack[] contents = player.getInventory().getStorageContents();
+        ItemStack[] contents = player.getInventory().getStorageContents();
 
-        for (final ItemStack template : typeOrder) {
+        for (ItemStack template : typeOrder) {
             if (needed <= 0) {
                 break;
             }
 
             // Quiver first
-            if (quiverArrows != null) {
-                for (final ItemStack item : quiverArrows) {
+            if (Objects.nonNull(quiverArrows)) {
+                for (ItemStack item : quiverArrows) {
                     if (needed <= 0) {
                         break;
                     }
-                    if (item != null && item.isSimilar(template)) {
-                        final int take = Math.min(item.getAmount(), needed);
+                    if (Objects.nonNull(item) && item.isSimilar(template)) {
+                        int take = Math.min(item.getAmount(), needed);
                         item.setAmount(item.getAmount() - take);
                         needed -= take;
                         quiverModified = true;
@@ -344,12 +345,12 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
             }
 
             // Then inventory
-            for (final ItemStack item : contents) {
+            for (ItemStack item : contents) {
                 if (needed <= 0) {
                     break;
                 }
-                if (item != null && item.isSimilar(template)) {
-                    final int take = Math.min(item.getAmount(), needed);
+                if (Objects.nonNull(item) && item.isSimilar(template)) {
+                    int take = Math.min(item.getAmount(), needed);
                     item.setAmount(item.getAmount() - take);
                     needed -= take;
                 }
@@ -358,26 +359,26 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
 
         player.getInventory().setStorageContents(contents);
 
-        if (quiverModified && ap != null && quiverArrows != null) {
-            quiverArrows.removeIf(item -> item == null || item.getAmount() <= 0);
+        if (quiverModified && Objects.nonNull(ap) && Objects.nonNull(quiverArrows)) {
+            quiverArrows.removeIf(item -> Objects.isNull(item) || item.getAmount() <= 0);
             ap.setArrows(quiverArrows);
             AranarthUtils.setPlayer(player.getUniqueId(), ap);
         }
     }
 
-    private boolean isArrowMaterial(final Material material) {
+    private boolean isArrowMaterial(Material material) {
         return material == Material.ARROW
                 || material == Material.TIPPED_ARROW
                 || material == Material.SPECTRAL_ARROW;
     }
 
-    public static void resetStage(final UUID uuid) {
+    public static void resetStage(UUID uuid) {
         STAGE_MAP.remove(uuid);
     }
 
     @Override
     public void remove() {
-        for (final AbstractArrow arrow : arrows) {
+        for (AbstractArrow arrow : arrows) {
             if (arrow.isValid() && !arrow.isOnGround()) {
                 arrow.remove();
             }
@@ -389,7 +390,7 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
     public boolean isSneakAbility() {
         return false;
     }
-    
+
     @Override
     public boolean isHarmlessAbility() {
         return false;

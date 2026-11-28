@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.objects;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -20,12 +21,12 @@ public class CreativePlot {
     private long claimedAt;
 
     public CreativePlot(int gridX, int gridZ, UUID owner, String name, Set<UUID> members,
-                        boolean mergedEast, boolean mergedSouth, boolean spawn, long claimedAt) {
+            boolean mergedEast, boolean mergedSouth, boolean spawn, long claimedAt) {
         this.gridX = gridX;
         this.gridZ = gridZ;
         this.owner = owner;
         this.name = name;
-        this.members = members == null ? new HashSet<>() : new HashSet<>(members);
+        this.members = Objects.isNull(members) ? new HashSet<>() : new HashSet<>(members);
         this.mergedEast = mergedEast;
         this.mergedSouth = mergedSouth;
         this.spawn = spawn;
@@ -34,6 +35,7 @@ public class CreativePlot {
 
     /**
      * Provides the plot's X coordinate on the plot grid.
+     *
      * @return The plot's X coordinate on the plot grid.
      */
     public int getGridX() {
@@ -42,6 +44,7 @@ public class CreativePlot {
 
     /**
      * Provides the plot's Z coordinate on the plot grid.
+     *
      * @return The plot's Z coordinate on the plot grid.
      */
     public int getGridZ() {
@@ -50,6 +53,7 @@ public class CreativePlot {
 
     /**
      * Provides the unique key of the plot, in the format "x;z".
+     *
      * @return The unique key of the plot.
      */
     public String getKey() {
@@ -58,6 +62,7 @@ public class CreativePlot {
 
     /**
      * Provides the owner of the plot. Spawn plots have no owner.
+     *
      * @return The owner of the plot, or null if it is a spawn plot.
      */
     public UUID getOwner() {
@@ -78,6 +83,7 @@ public class CreativePlot {
 
     /**
      * Provides the players that were added to the plot and are able to build in it.
+     *
      * @return The players that were added to the plot.
      */
     public Set<UUID> getMembers() {
@@ -86,6 +92,7 @@ public class CreativePlot {
 
     /**
      * Provides whether the plot is merged with the plot directly east of it.
+     *
      * @return Whether the plot is merged with the plot directly east of it.
      */
     public boolean isMergedEast() {
@@ -98,6 +105,7 @@ public class CreativePlot {
 
     /**
      * Provides whether the plot is merged with the plot directly south of it.
+     *
      * @return Whether the plot is merged with the plot directly south of it.
      */
     public boolean isMergedSouth() {
@@ -110,6 +118,7 @@ public class CreativePlot {
 
     /**
      * Provides whether the plot is part of the Creative spawn.
+     *
      * @return Whether the plot is part of the Creative spawn.
      */
     public boolean isSpawn() {

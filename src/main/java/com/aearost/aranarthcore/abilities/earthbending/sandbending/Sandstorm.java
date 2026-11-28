@@ -7,18 +7,27 @@ import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.SandAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.DamageHandler;
-import org.bukkit.*;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.UUID;
 
 public class Sandstorm extends SandAbility implements AddonAbility {
 
-    public enum Phase { SELECTED, CASTING, COLLAPSING }
+    public enum Phase {SELECTED, CASTING, COLLAPSING}
 
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
@@ -242,6 +251,7 @@ public class Sandstorm extends SandAbility implements AddonAbility {
 
     /**
      * Spawns dome particles that are scaled by the input fadeFactor.
+     *
      * @param fadeFactor 1.0 for full, 0.0 for none
      */
     private void spawnDomeParticles(double fadeFactor) {
@@ -253,7 +263,7 @@ public class Sandstorm extends SandAbility implements AddonAbility {
         int surfaceCount = (int) (Math.max(20, Math.min((int) (r * r * 5), 150)) * fadeFactor);
         for (int i = 0; i < surfaceCount; i++) {
             double theta = Math.acos(1.0 - 2.0 * random.nextDouble());
-            double phi   = 2.0 * Math.PI * random.nextDouble();
+            double phi = 2.0 * Math.PI * random.nextDouble();
             double dx = r * Math.sin(theta) * Math.cos(phi);
             double dy = r * Math.cos(theta);
             double dz = r * Math.sin(theta) * Math.sin(phi);
@@ -337,7 +347,7 @@ public class Sandstorm extends SandAbility implements AddonAbility {
     }
 
     private void playSandstormSounds() {
-        Location loc  = castLocation.clone().add(0, 1, 0);
+        Location loc = castLocation.clone().add(0, 1, 0);
         World world = player.getWorld();
         // Three overlapping layers at slightly randomised pitches for a natural swirl effect
         world.playSound(loc, Sound.ENTITY_BREEZE_IDLE_GROUND, 0.70f, 0.58f + random.nextFloat() * 0.28f);
@@ -379,36 +389,46 @@ public class Sandstorm extends SandAbility implements AddonAbility {
         activeInstances.remove(player.getUniqueId());
     }
 
-    @Override public boolean isSneakAbility() {
+    @Override
+    public boolean isSneakAbility() {
         return true;
     }
 
-    @Override public boolean isHarmlessAbility() {
+    @Override
+    public boolean isHarmlessAbility() {
         return false;
     }
 
-    @Override public long getCooldown() {
+    @Override
+    public long getCooldown() {
         return cooldown;
     }
 
     @Override
     public Location getLocation() {
-        return castLocation != null ? castLocation : player.getLocation();
+        return Objects.nonNull(castLocation) ? castLocation : player.getLocation();
     }
 
-    @Override public String getName() {
+    @Override
+    public String getName() {
         return "Sandstorm";
     }
 
-    @Override public void load() {}
+    @Override
+    public void load() {
+    }
 
-    @Override public void stop() {}
+    @Override
+    public void stop() {
+    }
 
-    @Override public String getAuthor() {
+    @Override
+    public String getAuthor() {
         return "Aearost";
     }
 
-    @Override public String getVersion() {
+    @Override
+    public String getVersion() {
         return "1.0";
     }
 
@@ -418,5 +438,4 @@ public class Sandstorm extends SandAbility implements AddonAbility {
                 "The longer the target remains in the sandstorm, the stronger the effects of the storm.\n" +
                 ChatUtils.translateToColor("&fUsage: Left-Click a sandbendable source > Sneak (Hold)");
     }
-
 }

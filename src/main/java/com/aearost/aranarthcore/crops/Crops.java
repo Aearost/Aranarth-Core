@@ -9,6 +9,7 @@ import com.aearost.aranarthcore.utils.FruitUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MobHeadUtils;
 import com.gmail.nossr50.api.ExperienceAPI;
+import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -31,6 +32,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
@@ -38,8 +40,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -52,6 +56,7 @@ public class Crops {
 
     /**
      * A crop as it is saved.
+     *
      * @param stageStart When it reached its current stage.
      * @param harvests How many times it has been picked.
      * @param seed Decides its small differences, such as how many ears of corn it grows.
@@ -59,6 +64,7 @@ public class Crops {
      * @param frozen Whether it stays at its stage, like the crops shown in the test world, until it is first picked.
      */
     public record Crop(CropType type, int stage, long stageStart, int harvests, long seed, int side, boolean frozen) {
+
         public boolean isRipe() {
             return stage >= type.getHarvestStage();
         }
@@ -98,13 +104,13 @@ public class Crops {
 
     public static Crop get(Block base) {
         String value = base.getChunk().getPersistentDataContainer().get(getKey(base), PersistentDataType.STRING);
-        if (value == null) {
+        if (Objects.isNull(value)) {
             return null;
         }
         String[] p = value.split(";");
         try {
             CropType type = CropType.fromId(p[0]);
-            if (type == null) {
+            if (Objects.isNull(type)) {
                 return null;
             }
             return new Crop(type, Integer.parseInt(p[1]), Long.parseLong(p[2]), Integer.parseInt(p[3]), Long.parseLong(p[4]),
@@ -140,15 +146,18 @@ public class Crops {
 
     /**
      * The bush on top of a tomato plant, which grows, ripens and is picked on its own.
+     *
      * @param stage -1 while it has not grown, 1 when large, 2 when ripe.
      * @param start When it reached its stage, or 0 while waiting for the bush below it to grow large.
      * @param picks How many times it has been picked.
      */
-    private record TomatoTop(int stage, long start, int picks) {}
+    private record TomatoTop(int stage, long start, int picks) {
+
+    }
 
     private static TomatoTop tomatoTop(Block base) {
         String value = base.getChunk().getPersistentDataContainer().get(getExtraKey(base), PersistentDataType.STRING);
-        if (value != null && value.startsWith("T:")) {
+        if (Objects.nonNull(value) && value.startsWith("T:")) {
             String[] p = value.substring(2).split(",");
             try {
                 return new TomatoTop(Integer.parseInt(p[0]), Long.parseLong(p[1]), Integer.parseInt(p[2]));
@@ -190,7 +199,7 @@ public class Crops {
         List<CropLayout.Piece> pieces = CropLayout.defaultPieces(crop.type(), crop.stage(), crop.seed(), crop.stageStart(),
                 crop.harvests());
         String value = base.getChunk().getPersistentDataContainer().get(getExtraKey(base), PersistentDataType.STRING);
-        if (value == null || !value.startsWith("P:") || value.length() == 2) {
+        if (Objects.isNull(value) || !value.startsWith("P:") || value.length() == 2) {
             return pieces;
         }
         String[] entries = value.substring(2).split(";");
@@ -226,7 +235,7 @@ public class Crops {
      */
     public static boolean isCropBlock(Block block) {
         Map<Long, Long> index = INDEX.get(block.getWorld().getUID());
-        return index != null && index.containsKey(pack(block.getX(), block.getY(), block.getZ()));
+        return Objects.nonNull(index) && index.containsKey(pack(block.getX(), block.getY(), block.getZ()));
     }
 
     /**
@@ -234,11 +243,11 @@ public class Crops {
      */
     public static Block getBase(Block block) {
         Map<Long, Long> index = INDEX.get(block.getWorld().getUID());
-        if (index == null) {
+        if (Objects.isNull(index)) {
             return null;
         }
         Long base = index.get(pack(block.getX(), block.getY(), block.getZ()));
-        return base == null ? null : unpack(block.getWorld(), base);
+        return Objects.isNull(base) ? null : unpack(block.getWorld(), base);
     }
 
     private static void index(Block base, CropLayout layout) {
@@ -257,11 +266,11 @@ public class Crops {
         UUID world = base.getWorld().getUID();
         long baseKey = pack(base.getX(), base.getY(), base.getZ());
         Map<Long, Long> index = INDEX.get(world);
-        if (index != null) {
+        if (Objects.nonNull(index)) {
             index.values().removeIf(v -> v == baseKey);
         }
         Set<Long> bases = BASES.get(world);
-        if (bases != null) {
+        if (Objects.nonNull(bases)) {
             bases.remove(baseKey);
         }
     }
@@ -280,7 +289,7 @@ public class Crops {
                 Block base = chunk.getWorld().getBlockAt((chunk.getX() << 4) + Integer.parseInt(parts[0]),
                         Integer.parseInt(parts[1]), (chunk.getZ() << 4) + Integer.parseInt(parts[2]));
                 Crop crop = get(base);
-                if (crop != null) {
+                if (Objects.nonNull(crop)) {
                     index(base, layoutOf(base, crop));
                 }
             } catch (RuntimeException ignored) {
@@ -294,7 +303,7 @@ public class Crops {
      */
     public static void untrack(Chunk chunk) {
         Set<Long> bases = BASES.get(chunk.getWorld().getUID());
-        if (bases == null) {
+        if (Objects.isNull(bases)) {
             return;
         }
         for (Long key : new ArrayList<>(bases)) {
@@ -338,6 +347,7 @@ public class Crops {
 
     /**
      * Plants a new crop at its first stage.
+     *
      * @param base The block just above the soil.
      * @return Whether it was planted.
      */
@@ -347,11 +357,12 @@ public class Crops {
 
     /**
      * Places a crop at any stage, such as to show every stage of a crop in the test world.
+     *
      * @param frozen Whether it stays at that stage until it is first picked.
      * @return Whether it was placed.
      */
     public static boolean place(Block base, CropType type, int stage, boolean frozen) {
-        if (!base.getType().isAir() || get(base) != null) {
+        if (!base.getType().isAir() || Objects.nonNull(get(base))) {
             return false;
         }
         // A vine remembers the post it grows on, as the side of the post it is on and how tall the post is
@@ -376,7 +387,7 @@ public class Crops {
             // A vine grows a leaf at a time: a few for its middle stage, then all of them and all of its fruit
             for (int i = 0; i < Vine.MAX_LEAVES + 2; i++) {
                 Crop current = get(base);
-                if (current == null || current.stage() >= stage && (stage != 1 || vine(base).size() >= 6)) {
+                if (Objects.isNull(current) || current.stage() >= stage && (stage != 1 || vine(base).size() >= 6)) {
                     break;
                 }
                 if (!vineStep(base, current, false, 1)) {
@@ -384,7 +395,7 @@ public class Crops {
                 }
             }
             Crop current = get(base);
-            if (current != null && current.stage() >= type.getRipeStage()) {
+            if (Objects.nonNull(current) && current.stage() >= type.getRipeStage()) {
                 CropLayout old = layoutOf(base, current);
                 Vine vine = vine(base);
                 for (Vine.Leaf leaf : vine.getLeaves()) {
@@ -412,11 +423,12 @@ public class Crops {
 
     /**
      * Grows or picks a crop to a stage, placing the blocks of its new look.
+     *
      * @param from The look it had, or null to work it out from the saved crop.
      * @return Whether there was room for its new look.
      */
     private static boolean setStage(Block base, Crop crop, int stage, CropLayout from) {
-        CropLayout old = from != null ? from : layoutOf(base, crop);
+        CropLayout old = Objects.nonNull(from) ? from : layoutOf(base, crop);
         int side = crop.side();
         if (crop.type() == CropType.CANTALOUPE && stage == 4) {
             side = pickSide(base, crop);
@@ -430,6 +442,7 @@ public class Crops {
 
     /**
      * Saves a crop and places the blocks, heads and displays of its look.
+     *
      * @param old The look it had, whose blocks it no longer takes up are cleared.
      * @return Whether there was room for its new look.
      */
@@ -521,6 +534,7 @@ public class Crops {
 
     /**
      * Removes the item displays of a crop.
+     *
      * @param vine Whether it is a vine, whose fruit can hang anywhere on its trellis, so a much wider area is searched.
      */
     private static void removeDisplays(Block base, boolean vine) {
@@ -531,6 +545,7 @@ public class Crops {
 
     /**
      * Finds the item displays of a crop.
+     *
      * @param vine Whether it is a vine, whose fruit can hang anywhere on its trellis, so a much wider area is searched.
      */
     private static List<ItemDisplay> findDisplays(Block base, boolean vine) {
@@ -596,8 +611,8 @@ public class Crops {
     public static void growAll() {
         long now = System.currentTimeMillis();
         for (Map.Entry<UUID, Set<Long>> entry : new HashMap<>(BASES).entrySet()) {
-            World world = org.bukkit.Bukkit.getWorld(entry.getKey());
-            if (world == null) {
+            World world = Bukkit.getWorld(entry.getKey());
+            if (Objects.isNull(world)) {
                 continue;
             }
             for (Long key : new ArrayList<>(entry.getValue())) {
@@ -606,7 +621,7 @@ public class Crops {
                     continue;
                 }
                 Crop crop = get(base);
-                if (crop == null) {
+                if (Objects.isNull(crop)) {
                     unindex(base);
                     continue;
                 }
@@ -649,11 +664,12 @@ public class Crops {
 
     /**
      * Grows a crop one stage straight away with bone meal.
+     *
      * @return Whether it grew.
      */
     public static boolean boneMeal(Block base) {
         Crop crop = get(base);
-        if (crop == null) {
+        if (Objects.isNull(crop)) {
             return false;
         }
         if (crop.type().isVine()) {
@@ -682,13 +698,14 @@ public class Crops {
 
     /**
      * Picks a ripe crop.
+     *
      * @param player The player picking it, or null.
      * @param removing Whether the crop is being removed as well, so a regrowing crop does not go back a stage.
      * @return Whether it was picked.
      */
     public static boolean harvest(Block base, Player player, boolean removing) {
         Crop crop = get(base);
-        if (crop == null) {
+        if (Objects.isNull(crop)) {
             return false;
         }
         CropType type = crop.type();
@@ -703,13 +720,13 @@ public class Crops {
         }
         CropLayout layout = layoutOf(base, crop);
         ProduceType yield = type.getYield();
-        boolean creative = player != null && player.getGameMode() == GameMode.CREATIVE;
+        boolean creative = Objects.nonNull(player) && player.getGameMode() == GameMode.CREATIVE;
         // A vine broken with no fruit on it gives none, where the season or a boost would otherwise round it up to 1
         int shown = baseYield(crop, layout);
         int amount = shown <= 0 ? 0 : FruitUtils.scaleYield(shown, player, type.getSeason());
-        int seeds = type.getMode() == CropType.HarvestMode.REPLANT && type.getSeeds() != null ? 1 + ThreadLocalRandom.current().nextInt(2) : 0;
+        int seeds = type.getMode() == CropType.HarvestMode.REPLANT && Objects.nonNull(type.getSeeds()) ? 1 + ThreadLocalRandom.current().nextInt(2) : 0;
         // Sneaking while harvesting plants it again straight away, paid for with one of what it was planted from
-        boolean replant = type.getMode() == CropType.HarvestMode.REPLANT && player != null && player.isSneaking();
+        boolean replant = type.getMode() == CropType.HarvestMode.REPLANT && Objects.nonNull(player) && player.isSneaking();
         if (replant && !creative) {
             if (seeds > 0 && type.getSeeds() == type.getPlant()) {
                 seeds--;
@@ -722,7 +739,7 @@ public class Crops {
         if (!creative) {
             drop(base, yield, amount);
             drop(base, type.getSeeds(), seeds);
-            if (player != null && shown > 0) {
+            if (Objects.nonNull(player) && shown > 0) {
                 FruitUtils.reward(player, type.getMode() == CropType.HarvestMode.REPLANT ? 40 : 30,
                         type.getMode() == CropType.HarvestMode.REPLANT ? 0.80 : 0.60, questKey(type));
             }
@@ -753,7 +770,7 @@ public class Crops {
      * Determines if the player has the Herbalism level to pick the crop, telling them if not.
      */
     private static boolean canPick(Player player, CropType type) {
-        if (player != null && type.getHerbalismLevel() > 0
+        if (Objects.nonNull(player) && type.getHerbalismLevel() > 0
                 && ExperienceAPI.getLevel(player, "Herbalism") < type.getHerbalismLevel()) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crops.herbalism_required",
                     "level", String.valueOf(type.getHerbalismLevel()),
@@ -765,11 +782,12 @@ public class Crops {
 
     /**
      * Takes one of the produce from the player's inventory.
+     *
      * @return Whether they had one.
      */
     private static boolean takeFromInventory(Player player, ProduceType type) {
         for (ItemStack item : player.getInventory().getStorageContents()) {
-            if (item != null && Produce.getType(item) == type) {
+            if (Objects.nonNull(item) && Produce.getType(item) == type) {
                 item.setAmount(item.getAmount() - 1);
                 return true;
             }
@@ -796,14 +814,15 @@ public class Crops {
 
     /**
      * Breaks a whole crop, giving back what it was planted from, and its seeds, plus its fruit if it was ripe.
+     *
      * @param player The player breaking it, or null.
      */
     public static void uproot(Block base, Player player) {
         Crop crop = get(base);
-        if (crop == null) {
+        if (Objects.isNull(crop)) {
             return;
         }
-        boolean creative = player != null && player.getGameMode() == GameMode.CREATIVE;
+        boolean creative = Objects.nonNull(player) && player.getGameMode() == GameMode.CREATIVE;
         boolean fruited = false;
         if (crop.type() == CropType.TOMATO) {
             harvestTomato(base, player, -1, true);
@@ -818,7 +837,7 @@ public class Crops {
             CropType type = crop.type();
             // Only a plant that has grown gives extra seeds, so seeds can never be multiplied by planting and breaking
             boolean grown = crop.stage() >= type.getHarvestStage() || crop.harvests() > 0 || fruited;
-            if (grown && type.getSeeds() != null && type.getSeeds() == type.getPlant()) {
+            if (grown && Objects.nonNull(type.getSeeds()) && type.getSeeds() == type.getPlant()) {
                 drop(base, type.getSeeds(), 1 + ThreadLocalRandom.current().nextInt(2));
             } else {
                 drop(base, type.getPlant(), 1);
@@ -832,12 +851,12 @@ public class Crops {
      */
     public static void remove(Block base) {
         Crop crop = get(base);
-        if (crop != null) {
+        if (Objects.nonNull(crop)) {
             for (CropLayout.Offset offset : layoutOf(base, crop).getOffsets()) {
                 at(base, offset).setType(Material.AIR, false);
             }
         }
-        removeDisplays(base, crop == null || crop.type().isVine());
+        removeDisplays(base, Objects.isNull(crop) || crop.type().isVine());
         base.getChunk().getPersistentDataContainer().remove(getKey(base));
         base.getChunk().getPersistentDataContainer().remove(getExtraKey(base));
         unindex(base);
@@ -903,7 +922,7 @@ public class Crops {
                 continue;
             }
             Crop other = get(spot);
-            if (other != null && other.type().isVine() && postOf(spot, other).equals(post)) {
+            if (Objects.nonNull(other) && other.type().isVine() && postOf(spot, other).equals(post)) {
                 return true;
             }
         }
@@ -963,7 +982,7 @@ public class Crops {
         for (Vine.Leaf leaf : vine.getLeaves()) {
             sources.add(at(base, leaf.at()));
         }
-        Map<Block, Integer> spots = new java.util.LinkedHashMap<>();
+        Map<Block, Integer> spots = new LinkedHashMap<>();
         int total = 0;
         for (Block source : sources) {
             for (BlockFace face : FACES) {
@@ -1042,9 +1061,9 @@ public class Crops {
         List<Integer> open = new ArrayList<>();
         for (int i = 0; i < leaves.size(); i++) {
             Vine.Leaf leaf = leaves.get(i);
-            if (leaf.face() == null) {
+            if (Objects.isNull(leaf.face())) {
                 BlockFace face = openFace(at(base, leaf.at()));
-                if (face == null) {
+                if (Objects.isNull(face)) {
                     continue;
                 }
                 leaf = new Vine.Leaf(leaf.at(), face, leaf.slots());
@@ -1073,6 +1092,7 @@ public class Crops {
 
     /**
      * Grows a vine one step.
+     *
      * @param leavesOnly Whether only leaves may grow, as with bone meal.
      * @param speed How fast it grows this month.
      * @return Whether it grew.
@@ -1127,7 +1147,7 @@ public class Crops {
         if (leaves && now - crop.stageStart() >= leafWait) {
             vineStep(base, crop, false, speed);
             crop = get(base);
-            if (crop == null) {
+            if (Objects.isNull(crop)) {
                 return;
             }
         }
@@ -1154,18 +1174,19 @@ public class Crops {
 
     /**
      * Picks one piece of fruit off a vine's leaf: the one the player is looking at most directly. It grows back on its own.
+     *
      * @param player The player picking it, or null.
      * @return Whether one was picked.
      */
     public static boolean pickVineFruit(Block base, Block block, Player player) {
         Crop crop = get(base);
-        if (crop == null || !crop.type().isVine() || crop.stage() < crop.type().getRipeStage()) {
+        if (Objects.isNull(crop) || !crop.type().isVine() || crop.stage() < crop.type().getRipeStage()) {
             return false;
         }
         CropLayout old = layoutOf(base, crop);
         Vine vine = vine(base);
         Vine.Leaf leaf = vine.find(offsetOf(base, block));
-        if (leaf == null || leaf.fruit() == 0 || !canPick(player, crop.type())) {
+        if (Objects.isNull(leaf) || leaf.fruit() == 0 || !canPick(player, crop.type())) {
             return false;
         }
         int pick = -1;
@@ -1175,9 +1196,9 @@ public class Crops {
                 continue;
             }
             double distance = 0;
-            if (player != null) {
-                org.bukkit.util.Vector spot = base.getLocation().toVector().add(CropLayout.fruitSpot(crop.type(), crop.seed(), leaf, k));
-                org.bukkit.util.Vector eye = player.getEyeLocation().toVector();
+            if (Objects.nonNull(player)) {
+                Vector spot = base.getLocation().toVector().add(CropLayout.fruitSpot(crop.type(), crop.seed(), leaf, k));
+                Vector eye = player.getEyeLocation().toVector();
                 distance = spot.subtract(eye).crossProduct(player.getEyeLocation().getDirection()).length();
             }
             if (distance < best) {
@@ -1187,10 +1208,10 @@ public class Crops {
         }
         long now = System.currentTimeMillis();
         leaf.slots().set(pick, now + fruitWait(crop, speed(crop)));
-        boolean creative = player != null && player.getGameMode() == GameMode.CREATIVE;
+        boolean creative = Objects.nonNull(player) && player.getGameMode() == GameMode.CREATIVE;
         if (!creative) {
             drop(block, crop.type().getYield(), FruitUtils.scaleYield(1, player, crop.type().getSeason()));
-            if (player != null) {
+            if (Objects.nonNull(player)) {
                 FruitUtils.reward(player, 10, 0.20, questKey(crop.type()));
             }
         }
@@ -1203,17 +1224,18 @@ public class Crops {
 
     /**
      * Trims a leaf off a vine. It never grows back in that spot, but the vine can grow another leaf somewhere else.
+     *
      * @param player The player trimming it, or null.
      */
     public static void trimVine(Block base, Block block, Player player) {
         Crop crop = get(base);
-        if (crop == null) {
+        if (Objects.isNull(crop)) {
             return;
         }
         CropLayout old = layoutOf(base, crop);
         Vine vine = vine(base);
         Vine.Leaf leaf = vine.remove(offsetOf(base, block), true);
-        if (leaf == null) {
+        if (Objects.isNull(leaf)) {
             return;
         }
         List<Vine.Leaf> lost = prune(vine, null, base);
@@ -1226,12 +1248,13 @@ public class Crops {
 
     /**
      * Removes the leaves of a vine that no longer touch a fence of its trellis.
+     *
      * @param fences The fences of its trellis, or null to only check that its leaves are joined to the plant.
      * @return The leaves removed.
      */
     private static List<Vine.Leaf> prune(Vine vine, Set<Block> fences, Block base) {
         List<Vine.Leaf> removed = new ArrayList<>();
-        if (fences != null) {
+        if (Objects.nonNull(fences)) {
             for (Vine.Leaf leaf : new ArrayList<>(vine.getLeaves())) {
                 if (!touches(at(base, leaf.at()), fences)) {
                     removed.add(vine.remove(leaf.at(), false));
@@ -1262,7 +1285,7 @@ public class Crops {
      * Drops the fruit grown on leaves that came off a vine.
      */
     private static void dropFruit(Block base, Crop crop, List<Vine.Leaf> leaves, Player player) {
-        if (player != null && player.getGameMode() == GameMode.CREATIVE) {
+        if (Objects.nonNull(player) && player.getGameMode() == GameMode.CREATIVE) {
             return;
         }
         for (Vine.Leaf leaf : leaves) {
@@ -1272,11 +1295,12 @@ public class Crops {
 
     /**
      * Checks the vines near a fence that was broken.
+     *
      * @param player The player who broke the fence, or null.
      */
     public static void checkTrellises(Block fence, Player player) {
         Set<Long> bases = BASES.get(fence.getWorld().getUID());
-        if (bases == null) {
+        if (Objects.isNull(bases)) {
             return;
         }
         for (Long key : new ArrayList<>(bases)) {
@@ -1287,7 +1311,7 @@ public class Crops {
                 continue;
             }
             Crop crop = get(base);
-            if (crop == null || !crop.type().isVine()) {
+            if (Objects.isNull(crop) || !crop.type().isVine()) {
                 continue;
             }
             if (postHeight(postOf(base, crop)) < 2) {
@@ -1348,6 +1372,7 @@ public class Crops {
 
     /**
      * Grows a tomato plant one step with bone meal.
+     *
      * @return Whether it grew.
      */
     private static boolean boneMealTomato(Block base, Crop crop) {
@@ -1372,6 +1397,7 @@ public class Crops {
 
     /**
      * Picks the ripe bush of a tomato plant that was clicked or broken.
+     *
      * @param player The player picking it, or null.
      * @return Whether it was picked.
      */
@@ -1381,6 +1407,7 @@ public class Crops {
 
     /**
      * Picks the ripe bushes of a tomato plant, each going back to large and ripening again on its own.
+     *
      * @param part 0 for the bottom bush, 1 for the top one, or -1 for both.
      * @param player The player picking it, or null.
      * @param removing Whether the plant is being removed as well, so nothing goes back a stage.
@@ -1388,7 +1415,7 @@ public class Crops {
      */
     private static boolean harvestTomato(Block base, Player player, int part, boolean removing) {
         Crop crop = get(base);
-        if (crop == null) {
+        if (Objects.isNull(crop)) {
             return false;
         }
         TomatoTop top = tomatoTop(base);
@@ -1398,7 +1425,7 @@ public class Crops {
             return false;
         }
         CropLayout old = layoutOf(base, crop);
-        boolean creative = player != null && player.getGameMode() == GameMode.CREATIVE;
+        boolean creative = Objects.nonNull(player) && player.getGameMode() == GameMode.CREATIVE;
         CropType type = crop.type();
         ThreadLocalRandom r = ThreadLocalRandom.current();
         for (int bush = 0; bush < 2; bush++) {
@@ -1408,7 +1435,7 @@ public class Crops {
             if (!creative) {
                 int amount = type.getYieldMin() + r.nextInt(type.getYieldMax() - type.getYieldMin() + 1);
                 drop(base.getRelative(0, bush, 0), type.getYield(), FruitUtils.scaleYield(amount, player, type.getSeason()));
-                if (player != null) {
+                if (Objects.nonNull(player)) {
                     FruitUtils.reward(player, 15, 0.30, questKey(type));
                 }
             }
@@ -1478,6 +1505,7 @@ public class Crops {
 
     /**
      * Grows a crop whose pieces of fruit each grow on their own one step with bone meal.
+     *
      * @return Whether it grew.
      */
     private static boolean boneMealPieces(Block base, Crop crop) {
@@ -1511,16 +1539,17 @@ public class Crops {
     /**
      * Provides where a piece of fruit shows, relative to the crop's base.
      */
-    private static org.bukkit.util.Vector pieceSpot(Crop crop, int index) {
+    private static Vector pieceSpot(Crop crop, int index) {
         if (crop.type() == CropType.BELL_PEPPER) {
             BlockFace face = CropLayout.pepperFaces(crop.type(), crop.seed()).get(index);
-            return new org.bukkit.util.Vector(0.5 + face.getModX(), 0.5, 0.5 + face.getModZ());
+            return new Vector(0.5 + face.getModX(), 0.5, 0.5 + face.getModZ());
         }
         return CropLayout.coffeeSpots(crop.type(), crop.seed()).get(index);
     }
 
     /**
      * Picks one piece of fruit off a crop whose pieces grow and are picked on their own.
+     *
      * @param exact Whether only a pepper head itself can be picked, as when breaking a block, so breaking the leaf block
      * breaks the whole plant instead.
      * @param player The player picking it, or null.
@@ -1528,7 +1557,7 @@ public class Crops {
      */
     public static boolean pickPiece(Block base, Block block, Player player, boolean exact) {
         Crop crop = get(base);
-        if (crop == null || !crop.type().hasPieces() || crop.stage() < crop.type().getPlantStage()) {
+        if (Objects.isNull(crop) || !crop.type().hasPieces() || crop.stage() < crop.type().getPlantStage()) {
             return false;
         }
         CropType type = crop.type();
@@ -1553,9 +1582,9 @@ public class Crops {
                     continue;
                 }
                 double distance = 0;
-                if (player != null) {
-                    org.bukkit.util.Vector spot = base.getLocation().toVector().add(pieceSpot(crop, i));
-                    org.bukkit.util.Vector eye = player.getEyeLocation().toVector();
+                if (Objects.nonNull(player)) {
+                    Vector spot = base.getLocation().toVector().add(pieceSpot(crop, i));
+                    Vector eye = player.getEyeLocation().toVector();
                     distance = spot.subtract(eye).crossProduct(player.getEyeLocation().getDirection()).length();
                 }
                 if (distance < best) {
@@ -1571,12 +1600,12 @@ public class Crops {
         CropLayout.Piece piece = pieces.get(pick);
         long now = System.currentTimeMillis();
         pieces.set(pick, new CropLayout.Piece(-1, now, piece.picks() + 1));
-        boolean creative = player != null && player.getGameMode() == GameMode.CREATIVE;
+        boolean creative = Objects.nonNull(player) && player.getGameMode() == GameMode.CREATIVE;
         if (!creative) {
             ProduceType yield = type == CropType.BELL_PEPPER ? CropLayout.pepperColour(piece.stage()) : type.getYield();
             Block at = type == CropType.BELL_PEPPER ? base.getLocation().add(pieceSpot(crop, pick)).getBlock() : block;
             drop(at, yield, FruitUtils.scaleYield(1, player, type.getSeason()));
-            if (player != null) {
+            if (Objects.nonNull(player)) {
                 FruitUtils.reward(player, 10, 0.20, questKey(type));
             }
         }
@@ -1589,13 +1618,14 @@ public class Crops {
 
     /**
      * Picks every grown piece of fruit off a crop whose pieces grow and are picked on their own, such as when it is broken.
+     *
      * @param player The player picking it, or null.
      * @param removing Whether the crop is being removed as well, so nothing is set to grow back.
      * @return Whether anything was picked.
      */
     private static boolean harvestPieces(Block base, Player player, boolean removing) {
         Crop crop = get(base);
-        if (crop == null || crop.stage() < crop.type().getPlantStage()) {
+        if (Objects.isNull(crop) || crop.stage() < crop.type().getPlantStage()) {
             return false;
         }
         CropType type = crop.type();
@@ -1608,7 +1638,7 @@ public class Crops {
             return false;
         }
         CropLayout old = layoutOf(base, crop);
-        boolean creative = player != null && player.getGameMode() == GameMode.CREATIVE;
+        boolean creative = Objects.nonNull(player) && player.getGameMode() == GameMode.CREATIVE;
         long now = System.currentTimeMillis();
         for (int i = 0; i < pieces.size(); i++) {
             CropLayout.Piece piece = pieces.get(i);
@@ -1618,7 +1648,7 @@ public class Crops {
             if (!creative) {
                 ProduceType yield = type == CropType.BELL_PEPPER ? CropLayout.pepperColour(piece.stage()) : type.getYield();
                 drop(base, yield, FruitUtils.scaleYield(1, player, type.getSeason()));
-                if (player != null) {
+                if (Objects.nonNull(player)) {
                     FruitUtils.reward(player, 10, 0.20, questKey(type));
                 }
             }
@@ -1637,7 +1667,7 @@ public class Crops {
      */
     public static boolean isFruitBlock(Block base, Block block) {
         Crop crop = get(base);
-        return crop != null && layoutOf(base, crop).isFruit(new CropLayout.Offset(block.getX() - base.getX(),
+        return Objects.nonNull(crop) && layoutOf(base, crop).isFruit(new CropLayout.Offset(block.getX() - base.getX(),
                 block.getY() - base.getY(), block.getZ() - base.getZ()));
     }
 

@@ -1,31 +1,62 @@
 package com.aearost.aranarthcore.event.listener.grouped;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.objects.*;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.objects.DominionPermission;
+import com.aearost.aranarthcore.objects.DominionRank;
+import com.aearost.aranarthcore.objects.Outpost;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.AvatarUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.MountUtils;
+import com.aearost.aranarthcore.utils.OutpostUtils;
+import com.aearost.aranarthcore.utils.ShopUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Directional;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Allay;
+import org.bukkit.entity.Animals;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.Snowman;
+import org.bukkit.entity.SpawnCategory;
+import org.bukkit.entity.Tameable;
+import org.bukkit.entity.Villager;
+import org.bukkit.entity.WaterMob;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.*;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockDispenseEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPlaceEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
-import org.bukkit.event.player.*;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerTakeLecternBookEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -92,19 +123,19 @@ public class DominionProtectionListener implements Listener {
             return true;
         }
         Dominion chunkDominion = DominionUtils.getDominionOfChunkAnywhere(block.getChunk());
-        if (chunkDominion == null) {
+        if (Objects.isNull(chunkDominion)) {
             return true;
         }
         if (DominionUtils.hasPermission(player, chunkDominion, DominionPermission.BUILD)) {
             return true;
         }
         Dominion playerDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (playerDominion != null && playerDominion.isEnemied(chunkDominion)) {
+        if (Objects.nonNull(playerDominion) && playerDominion.isEnemied(chunkDominion)) {
             return true;
         }
         long now = System.currentTimeMillis();
         Long last = lastDenyMessageTime.get(player.getUniqueId());
-        if (last == null || now - last >= DENY_MESSAGE_COOLDOWN_MS) {
+        if (Objects.isNull(last) || now - last >= DENY_MESSAGE_COOLDOWN_MS) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_in", "name", chunkDominion.getName())));
             lastDenyMessageTime.put(player.getUniqueId(), now);
         }
@@ -125,9 +156,9 @@ public class DominionProtectionListener implements Listener {
             // Crops can be destroyed by enemies
             if (isEnemyHarvestableCrop(e.getBlock().getType())) {
                 Dominion blockDominion = DominionUtils.getDominionOfChunkAnywhere(e.getBlock().getChunk());
-                if (blockDominion != null) {
+                if (Objects.nonNull(blockDominion)) {
                     Dominion playerDominion = DominionUtils.getPlayerDominion(e.getPlayer().getUniqueId());
-                    if (playerDominion != null && playerDominion.isEnemied(blockDominion)) {
+                    if (Objects.nonNull(playerDominion) && playerDominion.isEnemied(blockDominion)) {
                         return;
                     }
                 }
@@ -155,7 +186,7 @@ public class DominionProtectionListener implements Listener {
      */
     @EventHandler
     public void onInteractEntity(PlayerInteractEntityEvent e) {
-        if (e.getRightClicked() == null) {
+        if (Objects.isNull(e.getRightClicked())) {
             return;
         }
         EntityType type = e.getRightClicked().getType();
@@ -175,7 +206,7 @@ public class DominionProtectionListener implements Listener {
         } else if (isProtectedCreature(e.getRightClicked())) {
             // Riding, leashing, shearing, bucketing, opening chested animals and taking items from allays
             // Players can always use their own tamed animals
-            if (e.getRightClicked() instanceof Tameable tameable && tameable.getOwner() != null
+            if (e.getRightClicked() instanceof Tameable tameable && Objects.nonNull(tameable.getOwner())
                     && tameable.getOwner().getUniqueId().equals(e.getPlayer().getUniqueId())) {
                 return;
             }
@@ -207,7 +238,7 @@ public class DominionProtectionListener implements Listener {
      */
     @EventHandler
     public void onPlaceEntity(EntityPlaceEvent e) {
-        if (e.getEntity() == null) {
+        if (Objects.isNull(e.getEntity())) {
             return;
         }
         EntityType type = e.getEntity().getType();
@@ -231,7 +262,7 @@ public class DominionProtectionListener implements Listener {
         if (!name.startsWith("world") && !AranarthUtils.isSmpWorld(name) && !name.startsWith("resource")) {
             return;
         }
-        if (e.getEntity() == null) {
+        if (Objects.isNull(e.getEntity())) {
             return;
         }
 
@@ -247,9 +278,8 @@ public class DominionProtectionListener implements Listener {
                     }
                 }
             }
-        }
-        // Other non-alive entities
-        else if (!type.isAlive()) {
+        } else if (!type.isAlive()) {
+            // Other non-alive entities
             if (e.getDamageSource().getCausingEntity() instanceof Player player) {
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
                 if (!aranarthPlayer.isInAdminMode()) {
@@ -258,46 +288,42 @@ public class DominionProtectionListener implements Listener {
                     }
                 }
             }
-        }
-        // PvP against players (including damage dealt by mounts on behalf of their rider)
-        else if (e.getEntity() instanceof Player target) {
+        } else if (e.getEntity() instanceof Player target) {
+            // PvP against players (including damage dealt by mounts on behalf of their rider)
             Player attacker = null;
             Entity causingEntity = e.getDamageSource().getCausingEntity();
             if (causingEntity instanceof Player p) {
                 attacker = p;
-            } else if (causingEntity != null && MountUtils.isActiveMount(causingEntity.getUniqueId())) {
+            } else if (Objects.nonNull(causingEntity) && MountUtils.isActiveMount(causingEntity.getUniqueId())) {
                 String[] info = MountUtils.getActiveMountInfo(causingEntity.getUniqueId());
-                if (info != null) {
+                if (Objects.nonNull(info)) {
                     Entity rider = Bukkit.getEntity(UUID.fromString(info[0]));
                     if (rider instanceof Player p) {
                         attacker = p;
                     }
                 }
             }
-            if (attacker != null) {
+            if (Objects.nonNull(attacker)) {
                 handlePvP(attacker, target, e);
             }
-        }
-        // Tamed pets
-        else if (e.getEntity() instanceof Tameable pet && pet.isTamed()) {
+        } else if (e.getEntity() instanceof Tameable pet && pet.isTamed()) {
+            // Tamed pets
             if (e.getDamageSource().getCausingEntity() instanceof Player attacker) {
                 handlePetDamage(attacker, pet, e);
             }
-        }
-        // Active mounts (treated as their rider/owner for relation purposes)
-        else if (MountUtils.isActiveMount(e.getEntity().getUniqueId())) {
+        } else if (MountUtils.isActiveMount(e.getEntity().getUniqueId())) {
+            // Active mounts (treated as their rider/owner for relation purposes)
             if (e.getDamageSource().getCausingEntity() instanceof Player attacker) {
                 String[] info = MountUtils.getActiveMountInfo(e.getEntity().getUniqueId());
-                if (info != null) {
+                if (Objects.nonNull(info)) {
                     Entity rider = Bukkit.getEntity(UUID.fromString(info[0]));
                     if (rider instanceof Player owner) {
                         handleMountDamage(attacker, owner, e);
                     }
                 }
             }
-        }
-        // Passive mobs in dominion land
-        else if (e.getEntity() instanceof Animals) {
+        } else if (e.getEntity() instanceof Animals) {
+            // Passive mobs in dominion land
             if (e.getDamageSource().getCausingEntity() instanceof Player attacker) {
                 handlePassiveMobDamage(attacker, e);
             }
@@ -310,7 +336,7 @@ public class DominionProtectionListener implements Listener {
      */
     private void handlePassiveMobDamage(Player attacker, EntityDamageEvent e) {
         Dominion chunkDominion = DominionUtils.getDominionOfChunkAnywhere(e.getEntity().getLocation().getChunk());
-        if (chunkDominion == null) {
+        if (Objects.isNull(chunkDominion)) {
             return;
         }
 
@@ -322,12 +348,12 @@ public class DominionProtectionListener implements Listener {
         Dominion attackerDominion = DominionUtils.getPlayerDominion(attacker.getUniqueId());
 
         // Same dominion - always allowed
-        if (attackerDominion != null && attackerDominion.isSameDominion(chunkDominion)) {
+        if (Objects.nonNull(attackerDominion) && attackerDominion.isSameDominion(chunkDominion)) {
             return;
         }
 
         // Enemied dominion - allowed
-        if (attackerDominion != null && attackerDominion.isEnemied(chunkDominion)) {
+        if (Objects.nonNull(attackerDominion) && attackerDominion.isEnemied(chunkDominion)) {
             return;
         }
 
@@ -335,7 +361,7 @@ public class DominionProtectionListener implements Listener {
         e.setCancelled(true);
         long now = System.currentTimeMillis();
         Long last = lastDenyMessageTime.get(attacker.getUniqueId());
-        if (last == null || now - last >= DENY_MESSAGE_COOLDOWN_MS) {
+        if (Objects.isNull(last) || now - last >= DENY_MESSAGE_COOLDOWN_MS) {
             attacker.sendMessage(ChatUtils.chatMessage(Lang.getFor(attacker, "dominion.cannot_harm_passive", "name", chunkDominion.getName())));
             lastDenyMessageTime.put(attacker.getUniqueId(), now);
         }
@@ -346,7 +372,7 @@ public class DominionProtectionListener implements Listener {
      */
     private void handlePvP(Player attacker, Player target, EntityDamageEvent e) {
         String denyMessage = DominionUtils.getPvpDenyMessage(attacker, target);
-        if (denyMessage != null) {
+        if (Objects.nonNull(denyMessage)) {
             e.setCancelled(true);
             attacker.sendMessage(ChatUtils.chatMessage(denyMessage));
         }
@@ -357,29 +383,31 @@ public class DominionProtectionListener implements Listener {
      */
     private void handlePetDamage(Player attacker, Tameable pet, EntityDamageEvent e) {
         // The Avatar's pets are not protected by the dominion or wanderer PvP rules
-        if (pet.getOwner() != null && AvatarUtils.isCurrentAvatar(pet.getOwner().getUniqueId())) {
+        if (Objects.nonNull(pet.getOwner()) && AvatarUtils.isCurrentAvatar(pet.getOwner().getUniqueId())) {
             return;
         }
 
         Dominion attackerDominion = DominionUtils.getPlayerDominion(attacker.getUniqueId());
-        boolean petHasOwner = pet.getOwner() != null;
+        boolean petHasOwner = Objects.nonNull(pet.getOwner());
         Dominion targetDominion = petHasOwner ? DominionUtils.getPlayerDominion(pet.getOwner().getUniqueId()) : null;
 
         // Attacker has a dominion, pet owner is a wanderer - blocked if owner is not a barbarian
-        if (attackerDominion != null && targetDominion == null) {
+        if (Objects.nonNull(attackerDominion) && Objects.isNull(targetDominion)) {
             if (petHasOwner) {
                 AranarthPlayer aranarthOwnerPlayer = AranarthUtils.getPlayer(pet.getOwner().getUniqueId());
                 if (!aranarthOwnerPlayer.isBarbarian()) {
                     e.setCancelled(true);
                     String petType = ChatUtils.getFormattedItemName(pet.getType().name());
-                    attacker.sendMessage(ChatUtils.chatMessage(Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwnerPlayer.getNickname(), "pet", petType, "relation", "a wanderer")));
+                    attacker.sendMessage(ChatUtils.chatMessage(
+                            Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwnerPlayer.getNickname(), "pet", petType, "relation",
+                                    "a wanderer")));
                 }
             }
             return;
         }
 
         // Attacker is a wanderer, pet owner has a dominion - blocked if attacker is not a barbarian
-        if (attackerDominion == null && targetDominion != null) {
+        if (Objects.isNull(attackerDominion) && Objects.nonNull(targetDominion)) {
             AranarthPlayer aranarthAttacker = AranarthUtils.getPlayer(attacker.getUniqueId());
             if (!aranarthAttacker.isBarbarian()) {
                 e.setCancelled(true);
@@ -389,7 +417,7 @@ public class DominionProtectionListener implements Listener {
         }
 
         // Both are wanderers (neither has a dominion) - apply barbarian rules
-        if (attackerDominion == null && targetDominion == null) {
+        if (Objects.isNull(attackerDominion) && Objects.isNull(targetDominion)) {
             AranarthPlayer aranarthAttacker = AranarthUtils.getPlayer(attacker.getUniqueId());
             if (!aranarthAttacker.isBarbarian()) {
                 e.setCancelled(true);
@@ -400,7 +428,9 @@ public class DominionProtectionListener implements Listener {
                 if (!aranarthOwnerPlayer.isBarbarian()) {
                     e.setCancelled(true);
                     String petType = ChatUtils.getFormattedItemName(pet.getType().name());
-                    attacker.sendMessage(ChatUtils.chatMessage(Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwnerPlayer.getNickname(), "pet", petType, "relation", "a wanderer")));
+                    attacker.sendMessage(ChatUtils.chatMessage(
+                            Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwnerPlayer.getNickname(), "pet", petType, "relation",
+                                    "a wanderer")));
                 }
             }
             return;
@@ -416,14 +446,14 @@ public class DominionProtectionListener implements Listener {
         }
 
         Dominion chunkDominion = DominionUtils.getDominionOfChunkAnywhere(pet.getLocation().getChunk());
-        if (chunkDominion == null) {
+        if (Objects.isNull(chunkDominion)) {
             return;
         }
 
         DominionRank attackerRelation;
         if (attackerDominion.isSameDominion(chunkDominion)) {
             attackerRelation = chunkDominion.getMemberRank(attacker.getUniqueId());
-            if (attackerRelation == null) {
+            if (Objects.isNull(attackerRelation)) {
                 attackerRelation = DominionRank.NEWCOMER;
             }
         } else {
@@ -437,9 +467,13 @@ public class DominionProtectionListener implements Listener {
             String petType = ChatUtils.getFormattedItemName(pet.getType().name());
             String relationName = DominionUtils.getFormattedRankName(attacker, attackerRelation);
             if (attackerDominion.isSameDominion(chunkDominion)) {
-                attacker.sendMessage(ChatUtils.chatMessage(Lang.getFor(attacker, "dominion.cannot_harm_pet", "owner", aranarthOwner.getNickname(), "pet", petType, "name", chunkDominion.getName())));
+                attacker.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(attacker, "dominion.cannot_harm_pet", "owner", aranarthOwner.getNickname(), "pet", petType, "name",
+                                chunkDominion.getName())));
             } else {
-                attacker.sendMessage(ChatUtils.chatMessage(Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwner.getNickname(), "pet", petType, "relation", relationName)));
+                attacker.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwner.getNickname(), "pet", petType, "relation",
+                                relationName)));
             }
         }
     }
@@ -464,26 +498,28 @@ public class DominionProtectionListener implements Listener {
         Dominion ownerDominion = DominionUtils.getPlayerDominion(mountOwner.getUniqueId());
         AranarthPlayer aranarthOwner = AranarthUtils.getPlayer(mountOwner.getUniqueId());
         String[] mountInfo = MountUtils.getActiveMountInfo(e.getEntity().getUniqueId());
-        String mountTypeName = mountInfo != null
+        String mountTypeName = Objects.nonNull(mountInfo)
                 ? MountUtils.getDisplayName(mountOwner.getUniqueId(), mountInfo[1])
                 : ChatUtils.getFormattedItemName(e.getEntity().getType().name());
 
         // Same dominion - check per-area PvP flag (outpost overrides dominion flag)
-        if (attackerDominion != null && ownerDominion != null
+        if (Objects.nonNull(attackerDominion) && Objects.nonNull(ownerDominion)
                 && attackerDominion.isSameDominion(ownerDominion)) {
             Outpost fightOutpost = OutpostUtils.getOutpostOfChunk(attacker.getLocation().getChunk());
-            boolean pvpEnabled = (fightOutpost != null && fightOutpost.getDominionId().equals(attackerDominion.getId()))
+            boolean pvpEnabled = (Objects.nonNull(fightOutpost) && fightOutpost.getDominionId().equals(attackerDominion.getId()))
                     ? fightOutpost.isMemberPvpEnabled()
                     : attackerDominion.isMemberPvpEnabled();
             if (!pvpEnabled) {
                 e.setCancelled(true);
-                attacker.sendMessage(ChatUtils.chatMessage(Lang.getFor(attacker, "dominion.cannot_harm_pet", "owner", aranarthOwner.getNickname(), "pet", mountTypeName, "name", attackerDominion.getName())));
+                attacker.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(attacker, "dominion.cannot_harm_pet", "owner", aranarthOwner.getNickname(), "pet", mountTypeName, "name",
+                                attackerDominion.getName())));
             }
             return;
         }
 
         // Both players belong to different dominions
-        if (attackerDominion != null && ownerDominion != null) {
+        if (Objects.nonNull(attackerDominion) && Objects.nonNull(ownerDominion)) {
             DominionRank relation = DominionUtils.getRelationKey(attackerDominion, ownerDominion);
             Dominion chunkDominion = DominionUtils.getDominionOfChunkAnywhere(e.getEntity().getLocation().getChunk());
 
@@ -493,16 +529,20 @@ public class DominionProtectionListener implements Listener {
                 boolean ownerPvp = ownerDominion.getDominionPermissions().hasPermission(relation, DominionPermission.PVP);
                 if (!attackerPvp && !ownerPvp) {
                     e.setCancelled(true);
-                    attacker.sendMessage(ChatUtils.chatMessage(Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwner.getNickname(), "pet", mountTypeName, "relation", DominionUtils.getFormattedRankName(relation))));
+                    attacker.sendMessage(ChatUtils.chatMessage(
+                            Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwner.getNickname(), "pet", mountTypeName, "relation",
+                                    DominionUtils.getFormattedRankName(relation))));
                 }
                 return;
             }
 
             if (relation == DominionRank.NEUTRAL) {
                 // Blocked only when the mount owner is in their own dominion's land
-                if (chunkDominion != null && chunkDominion.isSameDominion(ownerDominion)) {
+                if (Objects.nonNull(chunkDominion) && chunkDominion.isSameDominion(ownerDominion)) {
                     e.setCancelled(true);
-                    attacker.sendMessage(ChatUtils.chatMessage(Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwner.getNickname(), "pet", mountTypeName, "relation", DominionUtils.getFormattedRankName(DominionRank.NEUTRAL))));
+                    attacker.sendMessage(ChatUtils.chatMessage(
+                            Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwner.getNickname(), "pet", mountTypeName, "relation",
+                                    DominionUtils.getFormattedRankName(DominionRank.NEUTRAL))));
                 }
                 return;
             }
@@ -515,25 +555,29 @@ public class DominionProtectionListener implements Listener {
         }
 
         // Attacker has a dominion, mount owner is a wanderer - blocked if owner is not a barbarian
-        if (attackerDominion != null) {
+        if (Objects.nonNull(attackerDominion)) {
             if (!aranarthOwner.isBarbarian()) {
                 e.setCancelled(true);
-                attacker.sendMessage(ChatUtils.chatMessage(Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwner.getNickname(), "pet", mountTypeName, "relation", "a wanderer")));
+                attacker.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwner.getNickname(), "pet", mountTypeName, "relation",
+                                "a wanderer")));
             }
             return;
         }
 
         // Attacker is a wanderer, mount owner has a dominion
-        if (ownerDominion != null) {
+        if (Objects.nonNull(ownerDominion)) {
             AranarthPlayer aranarthAttacker = AranarthUtils.getPlayer(attacker.getUniqueId());
             if (!aranarthAttacker.isBarbarian()) {
                 e.setCancelled(true);
                 return;
             }
             Dominion chunkDominion = DominionUtils.getDominionOfChunkAnywhere(e.getEntity().getLocation().getChunk());
-            if (chunkDominion != null && chunkDominion.isSameDominion(ownerDominion)) {
+            if (Objects.nonNull(chunkDominion) && chunkDominion.isSameDominion(ownerDominion)) {
                 e.setCancelled(true);
-                attacker.sendMessage(ChatUtils.chatMessage(Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwner.getNickname(), "pet", mountTypeName, "relation", "a wanderer in their dominion's lands")));
+                attacker.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwner.getNickname(), "pet", mountTypeName, "relation",
+                                "a wanderer in their dominion's lands")));
             }
             return;
         }
@@ -546,7 +590,9 @@ public class DominionProtectionListener implements Listener {
         }
         if (!aranarthOwner.isBarbarian()) {
             e.setCancelled(true);
-            attacker.sendMessage(ChatUtils.chatMessage(Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwner.getNickname(), "pet", mountTypeName, "relation", "a wanderer")));
+            attacker.sendMessage(ChatUtils.chatMessage(
+                    Lang.getFor(attacker, "dominion.cannot_harm_pet_relation", "owner", aranarthOwner.getNickname(), "pet", mountTypeName, "relation",
+                            "a wanderer")));
         }
         // Both are barbarians - allowed
     }
@@ -558,12 +604,12 @@ public class DominionProtectionListener implements Listener {
     public void onInteract(PlayerInteractEvent e) {
         Block block = e.getClickedBlock();
         Player player = e.getPlayer();
-        if (block == null) {
+        if (Objects.isNull(block)) {
             return;
         }
 
         DominionPermission perm = getInteractionPermission(block);
-        if (perm == null) {
+        if (Objects.isNull(perm)) {
             return;
         }
 
@@ -575,11 +621,11 @@ public class DominionProtectionListener implements Listener {
         // Containers: only restrict unclaimed land access; claimed land still uses chest locking
         if (perm == DominionPermission.CONTAINER) {
             Dominion chunkDominion = DominionUtils.getDominionOfChunkAnywhere(block.getChunk());
-            if (chunkDominion == null) {
+            if (Objects.isNull(chunkDominion)) {
                 return; // unclaimed land - no restriction here
             }
             // Only show error if it is not a shop
-            if (ShopUtils.getShopFromLocation(block.getLocation()) != null) {
+            if (Objects.nonNull(ShopUtils.getShopFromLocation(block.getLocation()))) {
                 return;
             }
             if (applyLogic(player, block, null, DominionPermission.CONTAINER)) {
@@ -589,7 +635,7 @@ public class DominionProtectionListener implements Listener {
         }
 
         // For all other interaction types
-        if (ShopUtils.getShopFromLocation(block.getLocation()) != null) {
+        if (Objects.nonNull(ShopUtils.getShopFromLocation(block.getLocation()))) {
             return;
         }
         if (applyLogic(player, block, null, perm)) {
@@ -693,7 +739,7 @@ public class DominionProtectionListener implements Listener {
                     e.setCancelled(true);
                 }
             }
-        } else if (DominionUtils.getDominionOfChunkAnywhere(e.getEntity().getLocation().getChunk()) != null) {
+        } else if (Objects.nonNull(DominionUtils.getDominionOfChunkAnywhere(e.getEntity().getLocation().getChunk()))) {
             // Mobs and other non-player removers cannot break item frames or paintings in claimed land
             e.setCancelled(true);
         }
@@ -759,11 +805,11 @@ public class DominionProtectionListener implements Listener {
             return false;
         }
         Dominion targetDominion = DominionUtils.getDominionOfChunkAnywhere(target.getChunk());
-        if (targetDominion == null) {
+        if (Objects.isNull(targetDominion)) {
             return false;
         }
         Dominion sourceDominion = DominionUtils.getDominionOfChunkAnywhere(source.getChunk());
-        return sourceDominion == null || !sourceDominion.isSameDominion(targetDominion);
+        return Objects.isNull(sourceDominion) || !sourceDominion.isSameDominion(targetDominion);
     }
 
     /**
@@ -783,13 +829,13 @@ public class DominionProtectionListener implements Listener {
         // Only hostile mobs will make it this far - check per-outpost flag first, then dominion flag
         Chunk spawnChunk = e.getLocation().getChunk();
         Outpost spawnOutpost = OutpostUtils.getOutpostOfChunk(spawnChunk);
-        if (spawnOutpost != null) {
+        if (Objects.nonNull(spawnOutpost)) {
             if (!spawnOutpost.isMobSpawningEnabled()) {
                 e.setCancelled(true);
             }
         } else {
             Dominion chunkDominion = DominionUtils.getDominionOfChunk(spawnChunk);
-            if (chunkDominion != null && !chunkDominion.isMobSpawningEnabled()) {
+            if (Objects.nonNull(chunkDominion) && !chunkDominion.isMobSpawningEnabled()) {
                 e.setCancelled(true);
             }
         }
@@ -812,30 +858,30 @@ public class DominionProtectionListener implements Listener {
     /**
      * All validation logic for interacting with another Dominion.
      *
-     * @param player     The player performing the action.
-     * @param block      The block being interacted with (may be null).
-     * @param entity     The entity being interacted with (may be null).
+     * @param player The player performing the action.
+     * @param block The block being interacted with (may be null).
+     * @param entity The entity being interacted with (may be null).
      * @param permission The permission required for this action.
      * @return True if the action should be prevented.
      */
     private boolean applyLogic(Player player, Block block, Entity entity, DominionPermission permission) {
         Dominion dominion = null;
-        if (block != null) {
+        if (Objects.nonNull(block)) {
             dominion = DominionUtils.getDominionOfChunkAnywhere(block.getChunk());
-        } else if (entity != null) {
+        } else if (Objects.nonNull(entity)) {
             dominion = DominionUtils.getDominionOfChunkAnywhere(entity.getLocation().getChunk());
         }
 
-        if (dominion != null) {
+        if (Objects.nonNull(dominion)) {
             // Check region assignments - public regions use the normal Dominion permissions below
-            Chunk targetChunk = block != null ? block.getChunk() : entity.getLocation().getChunk();
+            Chunk targetChunk = Objects.nonNull(block) ? block.getChunk() : entity.getLocation().getChunk();
             String chunkKey = targetChunk.getWorld().getName() + ":" + targetChunk.getX() + ":" + targetChunk.getZ();
             String regionName = dominion.getRegionChunkNames().get(chunkKey);
-            if (regionName != null && !dominion.isRegionPublic(regionName)) {
+            if (Objects.nonNull(regionName) && !dominion.isRegionPublic(regionName)) {
                 Set<UUID> regionOwners = dominion.getRegionMembers().get(regionName);
                 UUID playerUuid = player.getUniqueId();
                 if (playerUuid.equals(dominion.getLeader())
-                        || (regionOwners != null && regionOwners.contains(playerUuid))
+                        || (Objects.nonNull(regionOwners) && regionOwners.contains(playerUuid))
                         || DominionUtils.hasPermission(player, dominion, DominionPermission.MANAGE_REGIONS)) {
                     return false; // Region owner, leader, or bypass permission
                 }
@@ -843,7 +889,7 @@ public class DominionProtectionListener implements Listener {
                     // Dominion member who does not own this region and lacks bypass, deny them
                     long now = System.currentTimeMillis();
                     Long last = lastDenyMessageTime.get(playerUuid);
-                    if (last == null || now - last >= DENY_MESSAGE_COOLDOWN_MS) {
+                    if (Objects.isNull(last) || now - last >= DENY_MESSAGE_COOLDOWN_MS) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_not_yours")));
                         lastDenyMessageTime.put(playerUuid, now);
                     }
@@ -854,7 +900,7 @@ public class DominionProtectionListener implements Listener {
             if (!DominionUtils.hasPermission(player, dominion, permission)) {
                 long now = System.currentTimeMillis();
                 Long last = lastDenyMessageTime.get(player.getUniqueId());
-                if (last == null || now - last >= DENY_MESSAGE_COOLDOWN_MS) {
+                if (Objects.isNull(last) || now - last >= DENY_MESSAGE_COOLDOWN_MS) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_in", "name", dominion.getName())));
                     lastDenyMessageTime.put(player.getUniqueId(), now);
                 }

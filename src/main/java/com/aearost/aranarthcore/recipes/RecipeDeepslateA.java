@@ -9,21 +9,21 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeDeepslateA {
 
-	public RecipeDeepslateA(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeDeepslateA(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting a Deepslate.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_DEEPSLATE_A");
-		ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.COBBLED_DEEPSLATE, 1));
-		
-		recipe.addIngredient(2, Material.COBBLESTONE);
-		
-		Bukkit.addRecipe(recipe);
-	}
-	
+    /**
+     * Creates the recipe for getting a Deepslate.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_DEEPSLATE_A");
+        ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.COBBLED_DEEPSLATE, 1));
+
+        recipe.addIngredient(2, Material.COBBLESTONE);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

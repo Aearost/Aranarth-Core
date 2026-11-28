@@ -14,6 +14,7 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
+import java.util.Objects;
 import java.util.regex.Matcher;
 
 /**
@@ -33,7 +34,7 @@ public class DiscordChatListener {
     public void onDiscordMessage(DiscordGuildMessageReceivedEvent e) {
         // Only handle messages from the linked chat channel
         TextChannel chatChannel = DiscordSRV.getPlugin().getDestinationTextChannelForGameChannelName("chat");
-        if (chatChannel == null || !e.getChannel().getId().equals(chatChannel.getId())) {
+        if (Objects.isNull(chatChannel) || !e.getChannel().getId().equals(chatChannel.getId())) {
             return;
         }
 
@@ -43,7 +44,7 @@ public class DiscordChatListener {
         }
 
         Member member = e.getMember();
-        String discordName = member != null ? member.getEffectiveName() : e.getMessage().getAuthor().getName();
+        String discordName = Objects.nonNull(member) ? member.getEffectiveName() : e.getMessage().getAuthor().getName();
         String content = ChatUtils.stripColorFormatting(e.getMessage().getContentDisplay());
 
         // Player list commands are answered by the Aranarth Support bot (/aranarth online), so they are never relayed in-game
@@ -72,7 +73,7 @@ public class DiscordChatListener {
      * placeholder that shows the hidden text when hovered over.
      *
      * @param discordName The name of the Discord user.
-     * @param content     The Discord message, without color codes.
+     * @param content The Discord message, without color codes.
      * @return The message, including the Discord prefix.
      */
     private Component buildSpoilerMessage(String discordName, String content) {

@@ -7,7 +7,6 @@ import com.aearost.aranarthcore.objects.Home;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -33,7 +32,7 @@ public class GuiHomepadClick {
         int slot = e.getSlot();
 
         // If the user did not click a slot
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -66,15 +65,13 @@ public class GuiHomepadClick {
                     player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
                 }
             }
-        }
-        // If they click Exit
-        else if (isClickedHomepadGui && slot == 31 && heldItem == Material.AIR) {
+        } else if (isClickedHomepadGui && slot == 31 && heldItem == Material.AIR) {
+            // If they click Exit
             e.setCancelled(true);
             player.closeInventory();
             player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
-        }
-        // If they click Next
-        else if (isClickedHomepadGui && slot == 35 && heldItem == Material.AIR) {
+        } else if (isClickedHomepadGui && slot == 35 && heldItem == Material.AIR) {
+            // If they click Next
             e.setCancelled(true);
             int numOfHomes = AranarthUtils.getHomepads().size();
             int currentPage = aranarthPlayer.getCurrentGuiPageNum();
@@ -125,7 +122,8 @@ public class GuiHomepadClick {
                             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.home_same_icon")));
                         } else {
                             AranarthUtils.updateHomepad(home.getName(), home.getLocation(), heldItem);
-                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "home.icon_set", "name", home.getName(), "icon", ChatUtils.getFormattedItemName(heldItem.name()))));
+                            player.sendMessage(ChatUtils.chatMessage(
+                                    Lang.getFor(player, "home.icon_set", "name", home.getName(), "icon", ChatUtils.getFormattedItemName(heldItem.name()))));
                         }
                     } else {
                         // Homepads are instant, so they cannot be used to escape combat
@@ -151,10 +149,10 @@ public class GuiHomepadClick {
                                 mount.teleport(destination);
                                 player.teleport(destination);
                                 int tpVol = AranarthUtils.getPlayer(player.getUniqueId()).getTeleportSoundVolume();
-								if (tpVol > 0) {
-									player.playSound(player, Sound.ENTITY_ENDERMAN_TELEPORT, tpVol / 100f, 0.9F);
-								}
-                                Bukkit.getLogger().info("[AC] " + player.getName() + " has teleported to " + home.getName() + " via homepad");
+                                if (tpVol > 0) {
+                                    player.playSound(player, Sound.ENTITY_ENDERMAN_TELEPORT, tpVol / 100f, 0.9F);
+                                }
+                                AranarthCore.getInstance().getLogger().info(player.getName() + " has teleported to " + home.getName() + " via homepad");
                                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "home.wooshed", "name", home.getName())));
                                 try {
                                     AranarthUtils.switchInventory(player, fromWorld, destination.getWorld().getName());
@@ -171,12 +169,12 @@ public class GuiHomepadClick {
                         } else {
                             String fromWorld = player.getLocation().getWorld().getName();
                             aranarthPlayer.setLastKnownTeleportLocation(player.getLocation().clone());
-                            Bukkit.getLogger().info("[AC] " + player.getName() + " has teleported to " + home.getName() + " via homepad");
+                            AranarthCore.getInstance().getLogger().info(player.getName() + " has teleported to " + home.getName() + " via homepad");
                             player.teleport(home.getLocation());
                             int tpVol = AranarthUtils.getPlayer(player.getUniqueId()).getTeleportSoundVolume();
-							if (tpVol > 0) {
-								player.playSound(player, Sound.ENTITY_ENDERMAN_TELEPORT, tpVol / 100f, 0.9F);
-							}
+                            if (tpVol > 0) {
+                                player.playSound(player, Sound.ENTITY_ENDERMAN_TELEPORT, tpVol / 100f, 0.9F);
+                            }
                             player.sendMessage(ChatUtils
                                     .chatMessage(Lang.getFor(player, "home.wooshed", "name", home.getName())));
                             try {
@@ -192,8 +190,6 @@ public class GuiHomepadClick {
                     e.setCancelled(true);
                 }
             }
-
         }
     }
-
 }

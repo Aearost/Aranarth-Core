@@ -12,7 +12,8 @@ import org.bukkit.persistence.PersistentDataType;
 import java.util.List;
 import java.util.Objects;
 
-import static com.aearost.aranarthcore.objects.CustomKeys.*;
+import static com.aearost.aranarthcore.objects.CustomKeys.WRENCH;
+import static com.aearost.aranarthcore.objects.CustomKeys.WRENCH_LAST_BLOCK;
 
 public class Wrench implements AranarthItem {
 

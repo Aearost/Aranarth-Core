@@ -6,7 +6,16 @@ import com.aearost.aranarthcore.network.NetworkTabManager;
 import org.bukkit.entity.Player;
 
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.function.Function;
 
 /**
@@ -32,28 +41,30 @@ public class TabLayoutUtils {
     /**
      * A player shown in the tab list.
      *
-     * @param uuid     The player's UUID.
-     * @param group    The group the player is shown in.
+     * @param uuid The player's UUID.
+     * @param group The group the player is shown in.
      * @param vanished Whether the player is vanished, so only shown to players who can see vanished players.
      */
     public record TabMember(UUID uuid, TabGroup group, boolean vanished) {
+
     }
 
     /**
      * An entry of the tab list - a player, a divider of the group, the notice under a group that nobody is in, or a blank filler.
      */
     private record Slot(UUID playerUuid, TabGroup dividerGroup, int dividerCount, boolean isEmptyNotice) {
+
     }
 
     /**
      * Arranges every viewer's tab list into the groups.
      *
-     * @param members         The players shown in the tab list, already sorted by rank.
-     * @param viewers         The players whose tab list is being updated.
+     * @param members The players shown in the tab list, already sorted by rank.
+     * @param viewers The players whose tab list is being updated.
      * @param getDisplayNames Provides the tab names that the viewer sees for each player, used to size the dividers.
      */
     public static void applyLayout(List<TabMember> members, Collection<? extends Player> viewers,
-                                   Function<Player, Map<UUID, String>> getDisplayNames) {
+            Function<Player, Map<UUID, String>> getDisplayNames) {
         Map<String, String[]> skins = loadSkins();
 
         // Re-adds every divider and filler entry when a skin changes, so their heads update without rejoining
@@ -99,7 +110,7 @@ public class TabLayoutUtils {
                 for (UUID uuid : groupMembers) {
                     side.add(new Slot(uuid, null, 0, false));
                     String displayName = displayNames.get(uuid);
-                    if (displayName != null) {
+                    if (Objects.nonNull(displayName)) {
                         widestName = Math.max(widestName, getTextWidth(displayName));
                     }
                 }
@@ -128,14 +139,14 @@ public class TabLayoutUtils {
     private static String[] loadSkin(String path) {
         String value = AranarthCore.getInstance().getConfig().getString(path + ".value");
         String signature = AranarthCore.getInstance().getConfig().getString(path + ".signature");
-        return new String[]{value != null ? value : "", signature != null ? signature : ""};
+        return new String[]{Objects.nonNull(value) ? value : "", Objects.nonNull(signature) ? signature : ""};
     }
 
     /**
      * Provides the head color of a divider or filler entry.
      */
     private static String getSlotSkin(Slot slot) {
-        if (slot.dividerGroup() != null && slot.dividerCount() > 0) {
+        if (Objects.nonNull(slot.dividerGroup()) && slot.dividerCount() > 0) {
             return GOLD_SKIN;
         }
         return GRAY_SKIN;
@@ -213,9 +224,9 @@ public class TabLayoutUtils {
     /**
      * Provides the divider of a group, with its label centered between two lines that span the width of the column.
      *
-     * @param viewer     The player who sees the divider.
-     * @param group      The group of the divider.
-     * @param count      The number of players in the group.
+     * @param viewer The player who sees the divider.
+     * @param group The group of the divider.
+     * @param count The number of players in the group.
      * @param widestName The width in pixels of the widest player name in the tab list.
      */
     private static String buildDivider(Player viewer, TabGroup group, int count, int widestName) {
@@ -237,13 +248,13 @@ public class TabLayoutUtils {
     private static void sendLayout(Player viewer, List<Slot> slots, int widestName, Map<String, String[]> skins) {
         // The first layout sent to a viewer also clears any entries left over from before they joined this server
         List<String> shownSkins = shownLayoutSkins.get(viewer.getUniqueId());
-        int removeUpTo = shownSkins != null ? shownSkins.size() : MAX_ROWS * MAX_COLUMNS;
+        int removeUpTo = Objects.nonNull(shownSkins) ? shownSkins.size() : MAX_ROWS * MAX_COLUMNS;
         List<String> newShownSkins = new ArrayList<>();
 
         // The dividers are all as wide as the widest of them, so they line up with each other
         int dividerWidth = widestName;
         for (Slot slot : slots) {
-            if (slot.dividerGroup() != null) {
+            if (Objects.nonNull(slot.dividerGroup())) {
                 dividerWidth = Math.max(dividerWidth, getTextWidth(buildDivider(viewer, slot.dividerGroup(), slot.dividerCount(), 0)));
             }
         }
@@ -255,21 +266,21 @@ public class TabLayoutUtils {
         for (int i = 0; i < slots.size(); i++) {
             Slot slot = slots.get(i);
             int order = slots.size() - 1 - i;
-            if (slot.playerUuid() != null) {
+            if (Objects.nonNull(slot.playerUuid())) {
                 orders.put(slot.playerUuid(), order);
                 continue;
             }
             UUID layoutUuid = getLayoutUuid(layoutIndex);
             // The head of an entry can only be changed by removing it and adding it again
             String skin = getSlotSkin(slot);
-            if (shownSkins == null || layoutIndex >= shownSkins.size() || !shownSkins.get(layoutIndex).equals(skin)) {
+            if (Objects.isNull(shownSkins) || layoutIndex >= shownSkins.size() || !shownSkins.get(layoutIndex).equals(skin)) {
                 String[] texture = skins.get(skin);
                 newEntries.put(layoutUuid, new NetworkTabManager.LayoutEntry("ac_tab_" + layoutIndex, texture[0], texture[1]));
             }
             newShownSkins.add(skin);
             orders.put(layoutUuid, order);
             String layoutName = "";
-            if (slot.dividerGroup() != null) {
+            if (Objects.nonNull(slot.dividerGroup())) {
                 layoutName = buildDivider(viewer, slot.dividerGroup(), slot.dividerCount(), dividerWidth);
             } else if (slot.isEmptyNotice()) {
                 // Centered under the divider above it

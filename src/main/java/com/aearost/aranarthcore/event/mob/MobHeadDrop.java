@@ -1,14 +1,15 @@
 package com.aearost.aranarthcore.event.mob;
 
-import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.MobHeadUtils;
+import com.aearost.aranarthcore.utils.QuestUtils;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
 import java.util.Random;
 
 /**
@@ -24,7 +25,7 @@ public class MobHeadDrop {
             return;
         }
 
-        if (e.getDamageSource().getCausingEntity() == null
+        if (Objects.isNull(e.getDamageSource().getCausingEntity())
                 || !(e.getDamageSource().getCausingEntity() instanceof Player attacker)) {
             return;
         }
@@ -42,22 +43,42 @@ public class MobHeadDrop {
         int range;
         if (type == EntityType.WITHER_SKELETON) {
             // Wither skeleton skulls are already rare in vanilla - keep Beheading rates lower
-            if (!hasBeheading)                                      { threshold = 1; range = 200; } // 0.5%
-            else {
+            if (!hasBeheading) {
+                threshold = 1;
+                range = 200; // 0.5%
+            } else {
                 int level = AranarthUtils.getEssenceLevel(weapon);
-                if (level == 1)      { threshold = 1; range = 20; }  // 5%
-                else if (level == 2) { threshold = 1; range = 10; }  // 10%
-                else if (level == 3) { threshold = 1; range = 5; }   // 20%
-                else return;
+                if (level == 1) {
+                    threshold = 1;
+                    range = 20; // 5%
+                } else if (level == 2) {
+                    threshold = 1;
+                    range = 10; // 10%
+                } else if (level == 3) {
+                    threshold = 1;
+                    range = 5; // 20%
+                } else {
+                    return;
+                }
             }
         } else {
-            if (!hasBeheading)                                      { threshold = 1; range = 200; } // 0.5%
-            else {
+            if (!hasBeheading) {
+                threshold = 1;
+                range = 200; // 0.5%
+            } else {
                 int level = AranarthUtils.getEssenceLevel(weapon);
-                if (level == 1)      { threshold = 1; range = 10; }  // 10%
-                else if (level == 2) { threshold = 1; range = 5; }   // 20%
-                else if (level == 3) { threshold = 3; range = 10; }  // 30%
-                else return;
+                if (level == 1) {
+                    threshold = 1;
+                    range = 10; // 10%
+                } else if (level == 2) {
+                    threshold = 1;
+                    range = 5; // 20%
+                } else if (level == 3) {
+                    threshold = 3;
+                    range = 10; // 30%
+                } else {
+                    return;
+                }
             }
         }
 
@@ -67,7 +88,7 @@ public class MobHeadDrop {
         }
 
         ItemStack head = MobHeadUtils.createHead(type);
-        if (head != null) {
+        if (Objects.nonNull(head)) {
             e.getDrops().add(head);
             QuestUtils.progress(attacker, QuestTrigger.MOB_HEAD, type.name(), 1);
         }

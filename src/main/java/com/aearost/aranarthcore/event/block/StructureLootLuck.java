@@ -15,6 +15,7 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -82,7 +83,7 @@ public class StructureLootLuck {
         }
 
         Family family = resolveFamily(e.getLootTable());
-        if (family == null) {
+        if (Objects.isNull(family)) {
             return;
         }
 
@@ -104,14 +105,14 @@ public class StructureLootLuck {
 
         for (int i = 0; i < loot.size(); i++) {
             ItemStack item = loot.get(i);
-            if (item == null || !isJunk(item.getType(), family)) {
+            if (Objects.isNull(item) || !isJunk(item.getType(), family)) {
                 continue;
             }
             if (rng.nextDouble() >= upgradeChance) {
                 continue;
             }
             ItemStack replacement = pickReplacement(family, luckLevel);
-            if (replacement != null) {
+            if (Objects.nonNull(replacement)) {
                 loot.set(i, replacement);
                 modified = true;
             }
@@ -396,7 +397,7 @@ public class StructureLootLuck {
 
     /**
      * Ancient City main and ice-box chests.
-     * Swift Sneak book level mirrors Luck level (I → I, II → II, III → III).
+     * Swift Sneak book level mirrors Luck level (I - I, II - II, III - III).
      */
     private ItemStack pickAncientCityReplacement(int luckLevel) {
         ThreadLocalRandom rng = ThreadLocalRandom.current();
@@ -493,7 +494,7 @@ public class StructureLootLuck {
 
     private int getLuckLevel(Player player) {
         PotionEffect luck = player.getPotionEffect(PotionEffectType.LUCK);
-        return luck == null ? 0 : luck.getAmplifier() + 1;
+        return Objects.isNull(luck) ? 0 : luck.getAmplifier() + 1;
     }
 
     /**
@@ -508,6 +509,7 @@ public class StructureLootLuck {
     }
 
     private static final class NamespacedKeyComparator {
+
         private final LootTable table;
 
         NamespacedKeyComparator(LootTable table) {

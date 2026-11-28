@@ -14,7 +14,12 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPickupItemEvent;
-import org.bukkit.event.inventory.*;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryAction;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.inventory.Inventory;
@@ -22,6 +27,7 @@ import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -51,7 +57,7 @@ public class InvseeListener implements Listener {
         }
 
         UUID targetUUID = GuiInvsee.getOpenInvsees().get(e.getInventory());
-        if (targetUUID == null) {
+        if (Objects.isNull(targetUUID)) {
             return;
         }
 
@@ -67,7 +73,7 @@ public class InvseeListener implements Listener {
         }
 
         Player target = Bukkit.getPlayer(targetUUID);
-        if (target == null) {
+        if (Objects.isNull(target)) {
             e.setCancelled(true);
             viewer.closeInventory();
             viewer.sendMessage(ChatUtils.chatMessage(Lang.getFor(viewer, "invsee.offline")));
@@ -85,11 +91,11 @@ public class InvseeListener implements Listener {
         scheduleRefresh(target);
 
         // Viewer's own inventory (bottom section)
-        if (e.getClickedInventory() != null && e.getClickedInventory() != e.getInventory()) {
+        if (Objects.nonNull(e.getClickedInventory()) && e.getClickedInventory() != e.getInventory()) {
             if (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
                 e.setCancelled(true);
                 ItemStack item = normalize(e.getCurrentItem());
-                if (item == null) {
+                if (Objects.isNull(item)) {
                     return;
                 }
                 if (isBlockedFromEditing(viewer)) {
@@ -102,7 +108,7 @@ public class InvseeListener implements Listener {
                 }
 
                 ItemStack existing = normalize(target.getInventory().getItem(targetSlot));
-                if (existing != null && existing.isSimilar(item)) {
+                if (Objects.nonNull(existing) && existing.isSimilar(item)) {
                     int space = existing.getMaxStackSize() - existing.getAmount();
                     int toMove = Math.min(space, item.getAmount());
                     existing.setAmount(existing.getAmount() + toMove);
@@ -121,7 +127,7 @@ public class InvseeListener implements Listener {
 
         // Top (invsee) inventory
         e.setCancelled(true);
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -137,9 +143,9 @@ public class InvseeListener implements Listener {
         ItemStack cursor = normalize(e.getView().getCursor());
 
         // Items can never cross between Creative mode or another world's inventory and a Survival player
-        boolean isPlacing = cursor != null || (clickType == ClickType.NUMBER_KEY
-                && normalize(viewer.getInventory().getItem(e.getHotbarButton())) != null);
-        if ((isPlacing || slotItem != null) && isBlockedFromEditing(viewer)) {
+        boolean isPlacing = Objects.nonNull(cursor) || (clickType == ClickType.NUMBER_KEY
+                && Objects.nonNull(normalize(viewer.getInventory().getItem(e.getHotbarButton()))));
+        if ((isPlacing || Objects.nonNull(slotItem)) && isBlockedFromEditing(viewer)) {
             return;
         }
 
@@ -168,7 +174,7 @@ public class InvseeListener implements Listener {
             Inventory inv = e.getInventory();
             if (GuiInvsee.isRemote(inv) && NetworkManager.isActive()) {
                 UUID targetUuid = GuiInvsee.getOpenInvsees().get(inv);
-                if (targetUuid != null) {
+                if (Objects.nonNull(targetUuid)) {
                     NetworkManager.getInstance().publishInvseeUnwatch(e.getPlayer().getUniqueId(), targetUuid,
                             GuiInvsee.isRemoteEnder(inv) ? NetworkManager.CONTAINER_ENDER_CHEST : NetworkManager.CONTAINER_INVENTORY);
                 }
@@ -183,11 +189,11 @@ public class InvseeListener implements Listener {
     private void handleRemoteClick(InventoryClickEvent e, Player viewer, UUID targetUuid) {
         Inventory gui = e.getInventory();
         String container = GuiInvsee.isRemoteEnder(gui) ? NetworkManager.CONTAINER_ENDER_CHEST : NetworkManager.CONTAINER_INVENTORY;
-        if (!NetworkManager.isActive() || NetworkManager.getInstance().getRemotePlayer(targetUuid) == null) {
+        if (!NetworkManager.isActive() || Objects.isNull(NetworkManager.getInstance().getRemotePlayer(targetUuid))) {
             e.setCancelled(true);
             return;
         }
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
         NetworkManager network = NetworkManager.getInstance();
@@ -197,7 +203,7 @@ public class InvseeListener implements Listener {
             if (e.isShiftClick()) {
                 e.setCancelled(true);
                 ItemStack item = normalize(e.getCurrentItem());
-                if (item == null || isBlockedFromEditing(viewer)) {
+                if (Objects.isNull(item) || isBlockedFromEditing(viewer)) {
                     return;
                 }
                 e.setCurrentItem(null);
@@ -214,8 +220,8 @@ public class InvseeListener implements Listener {
         ClickType clickType = e.getClick();
         ItemStack slotItem = normalize(e.getCurrentItem());
         ItemStack cursor = normalize(e.getView().getCursor());
-        if (cursor == null) {
-            if (slotItem != null && (clickType == ClickType.LEFT || clickType == ClickType.RIGHT
+        if (Objects.isNull(cursor)) {
+            if (Objects.nonNull(slotItem) && (clickType == ClickType.LEFT || clickType == ClickType.RIGHT
                     || clickType == ClickType.SHIFT_LEFT || clickType == ClickType.SHIFT_RIGHT)) {
                 if (isBlockedFromEditing(viewer)) {
                     return;
@@ -277,7 +283,7 @@ public class InvseeListener implements Listener {
         }
         for (UUID uuid : NetworkManager.getInstance().getRemoteEnderWatchedTargets()) {
             Player owner = Bukkit.getPlayer(uuid);
-            if (owner != null && owner.getEnderChest().equals(top)) {
+            if (Objects.nonNull(owner) && owner.getEnderChest().equals(top)) {
                 Bukkit.getScheduler().runTask(plugin, () -> NetworkManager.getInstance().publishRemoteEnderUpdate(owner));
                 return;
             }
@@ -336,16 +342,16 @@ public class InvseeListener implements Listener {
     }
 
     private void handleLeft(InventoryClickEvent e, Player target, int slot,
-                            ItemStack slotItem, ItemStack cursor) {
-        if (cursor == null && slotItem == null) {
+            ItemStack slotItem, ItemStack cursor) {
+        if (Objects.isNull(cursor) && Objects.isNull(slotItem)) {
             return;
         }
 
-        if (cursor == null) {
+        if (Objects.isNull(cursor)) {
             setTargetItem(target, slot, null);
             e.getInventory().setItem(slot, null);
             e.getView().setCursor(slotItem);
-        } else if (slotItem == null) {
+        } else if (Objects.isNull(slotItem)) {
             setTargetItem(target, slot, cursor.clone());
             e.getInventory().setItem(slot, cursor.clone());
             e.getView().setCursor(null);
@@ -365,12 +371,12 @@ public class InvseeListener implements Listener {
     }
 
     private void handleRight(InventoryClickEvent e, Player target, int slot,
-                             ItemStack slotItem, ItemStack cursor) {
-        if (cursor == null && slotItem == null) {
+            ItemStack slotItem, ItemStack cursor) {
+        if (Objects.isNull(cursor) && Objects.isNull(slotItem)) {
             return;
         }
 
-        if (cursor == null) {
+        if (Objects.isNull(cursor)) {
             int half = (int) Math.ceil(slotItem.getAmount() / 2.0);
             ItemStack taken = slotItem.clone();
             taken.setAmount(half);
@@ -378,7 +384,7 @@ public class InvseeListener implements Listener {
             setTargetItem(target, slot, slotItem.getAmount() <= 0 ? null : slotItem.clone());
             e.getInventory().setItem(slot, slotItem.getAmount() <= 0 ? null : slotItem.clone());
             e.getView().setCursor(taken);
-        } else if (slotItem == null) {
+        } else if (Objects.isNull(slotItem)) {
             ItemStack one = cursor.clone();
             one.setAmount(1);
             setTargetItem(target, slot, one.clone());
@@ -399,8 +405,8 @@ public class InvseeListener implements Listener {
     }
 
     private void handleShift(InventoryClickEvent e, Player viewer, Player target,
-                             int slot, ItemStack slotItem) {
-        if (slotItem == null) {
+            int slot, ItemStack slotItem) {
+        if (Objects.isNull(slotItem)) {
             return;
         }
         HashMap<Integer, ItemStack> leftover = viewer.getInventory().addItem(slotItem.clone());
@@ -420,17 +426,17 @@ public class InvseeListener implements Listener {
     }
 
     private void handleNumberKey(InventoryClickEvent e, Player viewer, Player target,
-                                 int slot, ItemStack slotItem) {
+            int slot, ItemStack slotItem) {
         int hotbarSlot = e.getHotbarButton();
         ItemStack hotbarItem = normalize(viewer.getInventory().getItem(hotbarSlot));
-        setTargetItem(target, slot, hotbarItem != null ? hotbarItem.clone() : null);
-        e.getInventory().setItem(slot, hotbarItem != null ? hotbarItem.clone() : null);
-        viewer.getInventory().setItem(hotbarSlot, slotItem != null ? slotItem.clone() : null);
+        setTargetItem(target, slot, Objects.nonNull(hotbarItem) ? hotbarItem.clone() : null);
+        e.getInventory().setItem(slot, Objects.nonNull(hotbarItem) ? hotbarItem.clone() : null);
+        viewer.getInventory().setItem(hotbarSlot, Objects.nonNull(slotItem) ? slotItem.clone() : null);
     }
 
     private void handleDrop(InventoryClickEvent e, Player target, int slot,
-                            ItemStack slotItem, boolean all) {
-        if (slotItem == null) {
+            ItemStack slotItem, boolean all) {
+        if (Objects.isNull(slotItem)) {
             return;
         }
         if (all) {
@@ -501,10 +507,10 @@ public class InvseeListener implements Listener {
     }
 
     private ItemStack normalize(ItemStack item) {
-        return (item == null || item.getType() == Material.AIR) ? null : item;
+        return (Objects.isNull(item) || item.getType() == Material.AIR) ? null : item;
     }
 
     private boolean isEmpty(ItemStack item) {
-        return item == null || item.getType() == Material.AIR;
+        return Objects.isNull(item) || item.getType() == Material.AIR;
     }
 }

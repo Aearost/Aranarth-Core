@@ -16,14 +16,19 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
  * Shows a list of all Dominion members with their current rank.
- * The leader can click a member to cycle their rank (NEWCOMER → CITIZEN → LIEUTENANT).
+ * The leader can click a member to cycle their rank (NEWCOMER - CITIZEN - LIEUTENANT).
  * Title: Lang.getFor(player, "gui.dominionmembers.title")
  */
 public class GuiDominionMembers {
@@ -48,7 +53,7 @@ public class GuiDominionMembers {
      */
     public static void open(Player player) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             Inventory emptyGui = GuiHolder.create(player, 9, Lang.getFor(player, "gui.dominionmembers.title"));
             player.closeInventory();
             player.openInventory(emptyGui);
@@ -94,7 +99,9 @@ public class GuiDominionMembers {
         for (int i = 0; i < members.size(); i++) {
             UUID memberUuid = members.get(i);
             DominionRank rank = dominion.getMemberRank(memberUuid);
-            if (rank == null) rank = DominionRank.NEWCOMER;
+            if (Objects.isNull(rank)) {
+                rank = DominionRank.NEWCOMER;
+            }
             PlayerProfile profile = profiles.get(memberUuid);
             inv.setItem(i, buildMemberSkull(viewer, memberUuid, rank, dominion.getLeader().equals(memberUuid), profile));
         }
@@ -111,7 +118,7 @@ public class GuiDominionMembers {
         for (int i = 0; i < members.size(); i++) {
             UUID memberUuid = members.get(i);
             DominionRank rank = dominion.getMemberRank(memberUuid);
-            if (rank == null) {
+            if (Objects.isNull(rank)) {
                 rank = DominionRank.NEWCOMER;
             }
 
@@ -129,17 +136,17 @@ public class GuiDominionMembers {
     /**
      * Helper method to build the metadata of each player in the Dominion.
      *
-     * @param uuid     The UUID of the player.
-     * @param rank     The rank of the player.
+     * @param uuid The UUID of the player.
+     * @param rank The rank of the player.
      * @param isLeader Whether the player is the leader of the Dominion.
-     * @param profile  The pre-loaded player profile for the skull skin.
+     * @param profile The pre-loaded player profile for the skull skin.
      * @return The customized item with the input type.
      */
     private static ItemStack buildMemberSkull(Player viewer, UUID uuid, DominionRank rank, boolean isLeader, PlayerProfile profile) {
         ItemStack skull = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) skull.getItemMeta();
 
-        if (profile != null) {
+        if (Objects.nonNull(profile)) {
             meta.setPlayerProfile(profile);
         }
 

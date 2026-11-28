@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 
@@ -32,7 +33,9 @@ public class ProduceTradeUtils {
     private static final Random RANDOM = new Random();
     private static final int RESULT_SLOT = 2;
 
-    /** How many times a Farmer's produce trade can be used before it restocks, like vanilla crop trades. */
+    /**
+     * How many times a Farmer's produce trade can be used before it restocks, like vanilla crop trades.
+     */
     private static final int MAX_USES = 16;
     private static final float PRICE_MULTIPLIER = 0.05F;
     private static final int NOVICE_XP = 2;
@@ -89,6 +92,7 @@ public class ProduceTradeUtils {
 
     /**
      * Gives a Farmer villager its produce trades.
+     *
      * @param villager The villager.
      */
     public static void ensureFarmerTrades(Villager villager) {
@@ -102,7 +106,7 @@ public class ProduceTradeUtils {
         Set<String> offered = new HashSet<>();
         for (MerchantRecipe recipe : villager.getRecipes()) {
             String key = getFarmerTradeKey(recipe);
-            if (key == null) {
+            if (Objects.isNull(key)) {
                 vanilla.add(recipe);
             } else {
                 produce.add(recipe);
@@ -133,6 +137,7 @@ public class ProduceTradeUtils {
 
     /**
      * Provides what a Farmer's produce trade buys.
+     *
      * @param recipe The trade.
      * @return The produce id or SWEET_BERRIES, or null if the trade is not a produce trade.
      */
@@ -142,7 +147,7 @@ public class ProduceTradeUtils {
         }
         ItemStack ingredient = recipe.getIngredients().getFirst();
         ProduceType type = Produce.getType(ingredient);
-        if (type != null) {
+        if (Objects.nonNull(type)) {
             return type.getId();
         }
         return ingredient.getType() == Material.SWEET_BERRIES ? SWEET_BERRIES : null;
@@ -153,13 +158,14 @@ public class ProduceTradeUtils {
                 PRICE_MULTIPLIER);
         int amount = AMOUNT_PER_EMERALD.get(key);
         ProduceType type = ProduceType.fromId(key);
-        recipe.addIngredient(type != null ? createProduce(type, amount) : createSweetBerries(amount));
+        recipe.addIngredient(Objects.nonNull(type) ? createProduce(type, amount) : createSweetBerries(amount));
         return recipe;
     }
 
     /**
      * Rebuilds the produce in every trade with this month's seasonal lore, as trades only accept produce whose lore
      * matches exactly.
+     *
      * @param merchant The villager or wandering trader.
      */
     public static void refreshProduceTrades(Merchant merchant) {
@@ -170,7 +176,7 @@ public class ProduceTradeUtils {
             MerchantRecipe recipe = recipes.get(i);
             boolean isChanged = false;
             ItemStack result = refresh(recipe.getResult(), allSeeds);
-            if (result != null) {
+            if (Objects.nonNull(result)) {
                 isChanged = true;
             } else {
                 result = recipe.getResult();
@@ -178,10 +184,10 @@ public class ProduceTradeUtils {
             List<ItemStack> ingredients = new ArrayList<>();
             for (ItemStack ingredient : recipe.getIngredients()) {
                 ItemStack refreshed = refresh(ingredient, allSeeds);
-                if (refreshed != null) {
+                if (Objects.nonNull(refreshed)) {
                     isChanged = true;
                 }
-                ingredients.add(refreshed != null ? refreshed : ingredient);
+                ingredients.add(Objects.nonNull(refreshed) ? refreshed : ingredient);
             }
             if (!isChanged) {
                 continue;
@@ -201,7 +207,7 @@ public class ProduceTradeUtils {
     private static ItemStack refresh(ItemStack item, boolean allSeeds) {
         ProduceType type = Produce.getType(item);
         ItemStack current;
-        if (type != null) {
+        if (Objects.nonNull(type)) {
             current = createProduce(type, item.getAmount());
         } else if (allSeeds ? CropUtils.isCropSeed(item.getType()) : item.getType() == Material.SWEET_BERRIES) {
             // Villagers only have our trades of sweet berries, as vanilla villagers never trade them
@@ -215,6 +221,7 @@ public class ProduceTradeUtils {
 
     /**
      * Creates vanilla sweet berries with this month's seasonal lore, for trades.
+     *
      * @param amount The amount.
      * @return The sweet berries.
      */
@@ -226,6 +233,7 @@ public class ProduceTradeUtils {
 
     /**
      * Creates produce with this month's seasonal lore.
+     *
      * @param type The produce.
      * @param amount The amount.
      * @return The produce.
@@ -239,6 +247,7 @@ public class ProduceTradeUtils {
 
     /**
      * Prevents the result of a trade from being taken when it is paid with produce the trade does not ask for.
+     *
      * @param e The click in a villager or wandering trader inventory.
      * @param merchant The open merchant inventory.
      */
@@ -256,6 +265,7 @@ public class ProduceTradeUtils {
 
     /**
      * Brings produce placed in the payment slots up to this month's seasonal lore once the click is done.
+     *
      * @param merchant The open merchant inventory.
      */
     public static void refreshPaymentLater(MerchantInventory merchant) {
@@ -276,23 +286,24 @@ public class ProduceTradeUtils {
 
     /**
      * Determines if the produce given to the merchant is what the trade asks for.
+     *
      * @param merchant The open merchant inventory.
      * @return Confirmation of whether the trade may be made.
      */
     private static boolean isTradeAllowed(MerchantInventory merchant) {
         Set<ProduceType> wanted = EnumSet.noneOf(ProduceType.class);
         MerchantRecipe recipe = merchant.getSelectedRecipe();
-        if (recipe != null) {
+        if (Objects.nonNull(recipe)) {
             for (ItemStack ingredient : recipe.getIngredients()) {
                 ProduceType type = Produce.getType(ingredient);
-                if (type != null) {
+                if (Objects.nonNull(type)) {
                     wanted.add(type);
                 }
             }
         }
         for (int slot = 0; slot <= 1; slot++) {
             ProduceType given = Produce.getType(merchant.getItem(slot));
-            if (given != null && !wanted.contains(given)) {
+            if (Objects.nonNull(given) && !wanted.contains(given)) {
                 return false;
             }
         }

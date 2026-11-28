@@ -24,6 +24,7 @@ import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Handles click events for the Dominion Outposts GUI.
@@ -31,7 +32,7 @@ import java.util.List;
 public class GuiOutpostsClick {
 
     public void execute(InventoryClickEvent e) {
-        if (e.getClickedInventory() == null || e.getClickedInventory().getType() != InventoryType.CHEST) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory().getType() != InventoryType.CHEST) {
             return;
         }
 
@@ -39,12 +40,12 @@ public class GuiOutpostsClick {
 
         Player player = (Player) e.getWhoClicked();
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
         ItemStack clicked = e.getCurrentItem();
-        if (clicked == null || clicked.getType() == Material.AIR) {
+        if (Objects.isNull(clicked) || clicked.getType() == Material.AIR) {
             return;
         }
 
@@ -90,19 +91,19 @@ public class GuiOutpostsClick {
         }
 
         // Active outpost, teleport to home
-        final int finalOutpostIndex = outpostIndex;
+        int finalOutpostIndex = outpostIndex;
         List<Outpost> outposts = OutpostUtils.getDominionOutposts(dominion.getId());
         Outpost outpost = outposts.stream()
                 .filter(o -> o.getOutpostIndex() == finalOutpostIndex)
                 .findFirst().orElse(null);
 
-        if (outpost == null) {
+        if (Objects.isNull(outpost)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_not_found", "name", displayName)));
             return;
         }
 
         // Drag an item onto the slot to change the outpost icon
-        Material heldItem = e.getCursor() != null ? e.getCursor().getType() : Material.AIR;
+        Material heldItem = Objects.nonNull(e.getCursor()) ? e.getCursor().getType() : Material.AIR;
         if (heldItem != Material.AIR) {
             if (!dominion.getLeader().equals(player.getUniqueId())
                     && !DominionUtils.hasPermission(player, dominion, DominionPermission.MANAGE_OUTPOSTS)) {
@@ -115,7 +116,9 @@ public class GuiOutpostsClick {
             } else {
                 outpost.setIcon(heldItem);
                 Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), PersistenceUtils::saveOutposts);
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "outpost.icon_set", "name", ChatUtils.stripColorFormatting(outpost.getName()), "icon", ChatUtils.getFormattedItemName(heldItem.name()))));
+                player.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(player, "outpost.icon_set", "name", ChatUtils.stripColorFormatting(outpost.getName()), "icon",
+                                ChatUtils.getFormattedItemName(heldItem.name()))));
                 if (NetworkManager.isActive()) {
                     NetworkManager.getInstance().publishOutpostUpdate(outpost);
                 }
@@ -137,36 +140,41 @@ public class GuiOutpostsClick {
             String currentServer = AranarthCore.getInstance().getConfig().getString("network.this-server", "survival");
             String worldName = dominion.getDominionHomeWorldName();
             String resolvedServer = null;
-            if (worldName != null) {
+            if (Objects.nonNull(worldName)) {
                 String smpServer = AranarthCore.getInstance().getConfig().getString("network.servers.smp", "smp");
                 String survivalServer = AranarthCore.getInstance().getConfig().getString("network.servers.survival", "survival");
-                if (worldName.startsWith("smp")) resolvedServer = smpServer;
-                else if (worldName.startsWith("world")) resolvedServer = survivalServer;
+                if (worldName.startsWith("smp")) {
+                    resolvedServer = smpServer;
+                } else if (worldName.startsWith("world")) {
+                    resolvedServer = survivalServer;
+                }
             }
-            final String targetServer = resolvedServer;
-            if (targetServer != null && !targetServer.equals(currentServer)) {
+            String targetServer = resolvedServer;
+            if (Objects.nonNull(targetServer) && !targetServer.equals(currentServer)) {
                 AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
                 String cmd = "dominion outpost home " + ChatUtils.stripColorFormatting(outpost.getName());
                 player.closeInventory();
                 AranarthUtils.teleportPlayer(player, player.getLocation(), player.getLocation(),
                         ap.isInAdminMode(), Lang.getFor(player, "teleport.title_dominion"), Lang.getFor(player, "teleport.transferring_outpost"), success -> {
-                    if (success) {
-                        NetworkManager.getInstance().saveInventoryAndTransfer(player, targetServer,
-                                PendingTeleport.forCommand(cmd, Lang.getFor(player, "teleport.title_dominion"), Lang.getFor(player, "teleport.to_outpost")));
-                    }
-                });
+                            if (success) {
+                                NetworkManager.getInstance().saveInventoryAndTransfer(player, targetServer,
+                                        PendingTeleport.forCommand(cmd, Lang.getFor(player, "teleport.title_dominion"),
+                                                Lang.getFor(player, "teleport.to_outpost")));
+                            }
+                        });
                 return;
             }
         }
 
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        AranarthUtils.teleportPlayer(player, player.getLocation(), outpost.getHome(), aranarthPlayer.isInAdminMode(), outpost.getName(), Lang.getFor(player, "outpost.teleported", "name", outpost.getName()), success -> {
-            if (success) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "outpost.teleported", "name", outpost.getName())));
-            } else {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "outpost.teleport_failed", "name", outpost.getName())));
-            }
-        });
+        AranarthUtils.teleportPlayer(player, player.getLocation(), outpost.getHome(), aranarthPlayer.isInAdminMode(), outpost.getName(),
+                Lang.getFor(player, "outpost.teleported", "name", outpost.getName()), success -> {
+                    if (success) {
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "outpost.teleported", "name", outpost.getName())));
+                    } else {
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "outpost.teleport_failed", "name", outpost.getName())));
+                    }
+                });
         player.closeInventory();
     }
 }

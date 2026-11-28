@@ -15,7 +15,9 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Collections;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -27,13 +29,13 @@ public class GuiDominionPlayerPermissionsClick {
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null || e.getClickedInventory().getType() != InventoryType.CHEST) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory().getType() != InventoryType.CHEST) {
             return;
         }
 
         Player player = (Player) e.getWhoClicked();
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -44,12 +46,12 @@ public class GuiDominionPlayerPermissionsClick {
         }
 
         UUID targetUuid = GuiDominionPlayerPermissions.getTarget(player.getUniqueId());
-        if (targetUuid == null) {
+        if (Objects.isNull(targetUuid)) {
             return;
         }
 
         ItemStack clicked = e.getCurrentItem();
-        if (clicked == null || !clicked.hasItemMeta() || !clicked.getItemMeta().hasDisplayName()) {
+        if (Objects.isNull(clicked) || !clicked.hasItemMeta() || !clicked.getItemMeta().hasDisplayName()) {
             return;
         }
 
@@ -71,10 +73,12 @@ public class GuiDominionPlayerPermissionsClick {
             DominionRank rankForRestore;
             if (isMemberForRestore) {
                 rankForRestore = dominion.getMemberRank(targetUuid);
-                if (rankForRestore == null) rankForRestore = DominionRank.NEWCOMER;
+                if (Objects.isNull(rankForRestore)) {
+                    rankForRestore = DominionRank.NEWCOMER;
+                }
                 isRelationForRestore = false;
             } else {
-                com.aearost.aranarthcore.objects.Dominion targetDominion = DominionUtils.getPlayerDominion(targetUuid);
+                Dominion targetDominion = DominionUtils.getPlayerDominion(targetUuid);
                 rankForRestore = DominionUtils.getRelationKey(targetDominion, dominion);
                 isRelationForRestore = true;
             }
@@ -104,7 +108,7 @@ public class GuiDominionPlayerPermissionsClick {
 
         if (isMember) {
             effectiveRank = dominion.getMemberRank(targetUuid);
-            if (effectiveRank == null) {
+            if (Objects.isNull(effectiveRank)) {
                 effectiveRank = DominionRank.NEWCOMER;
             }
             isRelation = false;
@@ -119,7 +123,7 @@ public class GuiDominionPlayerPermissionsClick {
                 : GuiDominionPermissions.getRankSlotPermissions();
 
         DominionPermission perm = slotMap.get(e.getSlot());
-        if (perm == null) {
+        if (Objects.isNull(perm)) {
             return;
         }
 
@@ -140,7 +144,7 @@ public class GuiDominionPlayerPermissionsClick {
 
         // Recompute effective value after the override toggle
         Map<DominionPermission, Boolean> overrides = dominion.getPlayerPermissionOverrides()
-                .getOrDefault(targetUuid, java.util.Collections.emptyMap());
+                .getOrDefault(targetUuid, Collections.emptyMap());
         boolean effective = overrides.containsKey(perm) ? overrides.get(perm) : inheritedValue;
         boolean isOverridden = overrides.containsKey(perm);
         e.getClickedInventory().setItem(e.getSlot(),
@@ -148,5 +152,4 @@ public class GuiDominionPlayerPermissionsClick {
         player.updateInventory();
         player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 0.5F, 1.5F);
     }
-
 }

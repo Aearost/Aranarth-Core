@@ -1,7 +1,7 @@
 package com.aearost.aranarthcore.commands.general;
 
-import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.gui.GuiMctop;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
@@ -18,11 +18,13 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -68,7 +70,7 @@ public class CommandMctop implements CommandExecutor {
     /**
      * Fetches the leaderboard of the input skill and the page number.
      */
-    public static void openGui(Player player, @org.jetbrains.annotations.Nullable PrimarySkillType skill, int pageNum) {
+    public static void openGui(Player player, @Nullable PrimarySkillType skill, int pageNum) {
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             List<PlayerStat> leaderboard = new ArrayList<>();
             try {
@@ -77,10 +79,10 @@ public class CommandMctop implements CommandExecutor {
             }
 
             // Filter out players below the minimum level threshold or with null names
-            int minLevel = (skill == null) ? 100 : 25;
+            int minLevel = (Objects.isNull(skill)) ? 100 : 25;
             leaderboard = leaderboard.stream()
                     .filter(stat -> stat.value() > minLevel)
-                    .filter(stat -> stat.playerName() != null)
+                    .filter(stat -> Objects.nonNull(stat.playerName()))
                     .collect(Collectors.toList());
 
             // If the requested page is empty and it's not page 0, wrap to the first page
@@ -90,7 +92,7 @@ public class CommandMctop implements CommandExecutor {
             }
 
             // Complete each player's profile in parallel
-            final List<PlayerStat> finalLeaderboard = leaderboard;
+            List<PlayerStat> finalLeaderboard = leaderboard;
             List<CompletableFuture<Map.Entry<String, PlayerProfile>>> futures = new ArrayList<>();
             for (PlayerStat stat : finalLeaderboard) {
                 futures.add(CompletableFuture.supplyAsync(() -> {
@@ -110,7 +112,8 @@ public class CommandMctop implements CommandExecutor {
                     AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
                     aranarthPlayer.setCurrentGuiPageNum(pageNum);
                     AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                    String skillDisplay = skill == null ? Lang.getFor(player, "mcmmo.overall") : skill.name().charAt(0) + skill.name().substring(1).toLowerCase();
+                    String skillDisplay = Objects.isNull(skill) ? Lang.getFor(player, "mcmmo.overall") :
+                            skill.name().charAt(0) + skill.name().substring(1).toLowerCase();
                     String expectedTitle = ChatUtils.stripColorFormatting(Lang.getFor(player, "gui.mctop.title", "skill", skillDisplay));
                     String openTitle = ChatUtils.stripColorFormatting(player.getOpenInventory().getTitle());
                     if (player.isOnline() && GuiHolder.isGui(player.getOpenInventory()) && openTitle.equals(expectedTitle)) {
@@ -122,5 +125,4 @@ public class CommandMctop implements CommandExecutor {
             });
         });
     }
-
 }

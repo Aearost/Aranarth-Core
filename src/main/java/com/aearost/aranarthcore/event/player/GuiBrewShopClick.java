@@ -3,10 +3,10 @@ package com.aearost.aranarthcore.event.player;
 import com.aearost.aranarthcore.gui.GuiBrewBook;
 import com.aearost.aranarthcore.gui.GuiBrewShop;
 import com.aearost.aranarthcore.items.brew.BrewRecipe;
+import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.BrewRecipeUtils;
-import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
@@ -17,6 +17,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
 import java.text.NumberFormat;
+import java.util.Objects;
 
 /**
  * Handles clicks inside the Brew Recipe Shop GUI.
@@ -29,9 +30,13 @@ public class GuiBrewShopClick {
         if (e.getClickedInventory() != e.getView().getTopInventory()) {
             return;
         }
-        if (!(e.getWhoClicked() instanceof Player player)) return;
+        if (!(e.getWhoClicked() instanceof Player player)) {
+            return;
+        }
         ItemStack clicked = e.getCurrentItem();
-        if (clicked == null || clicked.getType() == Material.AIR) return;
+        if (Objects.isNull(clicked) || clicked.getType() == Material.AIR) {
+            return;
+        }
 
         int slot = e.getSlot();
 
@@ -61,7 +66,9 @@ public class GuiBrewShopClick {
         // Recipe purchase (items are in slots 9-44)
         if (slot >= 9 && slot < 45 && clicked.getType() == Material.POTION) {
             // Find which recipe this is by matching display name
-            if (!clicked.hasItemMeta() || !clicked.getItemMeta().hasDisplayName()) return;
+            if (!clicked.hasItemMeta() || !clicked.getItemMeta().hasDisplayName()) {
+                return;
+            }
             String rawName = ChatUtils.stripColorFormatting(clicked.getItemMeta().getDisplayName()).trim();
 
             BrewRecipe target = null;
@@ -71,7 +78,9 @@ public class GuiBrewShopClick {
                     break;
                 }
             }
-            if (target == null) return;
+            if (Objects.isNull(target)) {
+                return;
+            }
 
             // Already unlocked
             if (BrewRecipeUtils.isUnlocked(player.getUniqueId(), target)) {

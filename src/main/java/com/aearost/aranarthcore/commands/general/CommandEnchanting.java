@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * Displays the Enchanting child skill in the same format as the mcMMO skill commands, along with its guide.
@@ -71,7 +72,7 @@ public class CommandEnchanting implements CommandExecutor {
 
         if (args.length == 0) {
             McMMOPlayer mcMMOPlayer = UserManager.getPlayer(player);
-            if (mcMMOPlayer == null) {
+            if (Objects.isNull(mcMMOPlayer)) {
                 player.sendMessage(LocaleLoader.getString("Profile.PendingLoad"));
                 return true;
             }

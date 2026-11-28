@@ -9,24 +9,23 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeCobweb {
 
-	public RecipeCobweb(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeCobweb(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting a Cobweb.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_COBWEB");
-		ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.COBWEB, 1));
+    /**
+     * Creates the recipe for getting a Cobweb.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_COBWEB");
+        ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.COBWEB, 1));
 
-		recipe.shape("S S", " S ", "S S");
+        recipe.shape("S S", " S ", "S S");
 
-		recipe.setIngredient('S', Material.STRING);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+        recipe.setIngredient('S', Material.STRING);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

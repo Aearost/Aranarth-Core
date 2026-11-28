@@ -5,17 +5,17 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
-import org.bukkit.event.block.Action;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.block.ShulkerBox;
 import org.bukkit.entity.Egg;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
 import org.bukkit.entity.ThrownExpBottle;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemBreakEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -33,6 +33,7 @@ import java.util.function.BiPredicate;
  * Provides functionality to automatically replenish a player's slot with a stack from their inventory.
  */
 public class PlayerAutoReplenishSlot {
+
     public void execute(BlockPlaceEvent e) {
         Player player = e.getPlayer();
 
@@ -75,10 +76,10 @@ public class PlayerAutoReplenishSlot {
         }
 
         PlayerInventory inventory = player.getInventory();
-        final ItemStack referenceItem = e.getItem().clone();
+        ItemStack referenceItem = e.getItem().clone();
 
         // Determine which hand the item is being consumed from
-        final int consumedSlot;
+        int consumedSlot;
         if (inventory.getItemInMainHand().isSimilar(e.getItem())) {
             consumedSlot = inventory.getHeldItemSlot();
         } else {
@@ -131,13 +132,13 @@ public class PlayerAutoReplenishSlot {
         }
 
         Material projectileMaterial = getProjectileMaterial(e.getEntity());
-        if (projectileMaterial == null) {
+        if (Objects.isNull(projectileMaterial)) {
             return;
         }
 
         // At event time the item is still in the player's hand, find which slot holds it
         PlayerInventory inventory = player.getInventory();
-        final int thrownSlot;
+        int thrownSlot;
         if (inventory.getItemInMainHand().getType() == projectileMaterial
                 && inventory.getItemInMainHand().getAmount() == 1) {
             thrownSlot = inventory.getHeldItemSlot();
@@ -148,7 +149,7 @@ public class PlayerAutoReplenishSlot {
             return;
         }
 
-        final ItemStack referenceItem = inventory.getItem(thrownSlot).clone();
+        ItemStack referenceItem = inventory.getItem(thrownSlot).clone();
 
         // Schedule replenishment to run after the item has been removed
         Bukkit.getScheduler().runTask(plugin, () -> {
@@ -172,12 +173,12 @@ public class PlayerAutoReplenishSlot {
         }
 
         PlayerInventory inventory = player.getInventory();
-        final ItemStack brokenItem = e.getBrokenItem().clone();
+        ItemStack brokenItem = e.getBrokenItem().clone();
 
         // Determine which slot the tool broke from
         ItemStack mainHand = inventory.getItemInMainHand();
         ItemStack offHand = inventory.getItemInOffHand();
-        final int brokenSlot;
+        int brokenSlot;
         if (mainHand.getType() == brokenItem.getType()) {
             brokenSlot = inventory.getHeldItemSlot();
         } else if (offHand.getType() == brokenItem.getType()) {
@@ -198,7 +199,7 @@ public class PlayerAutoReplenishSlot {
     }
 
     public void execute(PlayerInteractEvent e, Plugin plugin) {
-        if (e.getItem() == null || e.getItem().getType() != Material.BONE_MEAL) {
+        if (Objects.isNull(e.getItem()) || e.getItem().getType() != Material.BONE_MEAL) {
             return;
         }
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK) {
@@ -221,8 +222,8 @@ public class PlayerAutoReplenishSlot {
         }
 
         PlayerInventory inventory = player.getInventory();
-        final int usedSlot = e.getHand() == EquipmentSlot.HAND ? inventory.getHeldItemSlot() : 40;
-        final ItemStack referenceItem = e.getItem().clone();
+        int usedSlot = e.getHand() == EquipmentSlot.HAND ? inventory.getHeldItemSlot() : 40;
+        ItemStack referenceItem = e.getItem().clone();
 
         // Schedule replenishment for after the server processes the bone meal use
         Bukkit.getScheduler().runTask(plugin, () -> {
@@ -230,7 +231,7 @@ public class PlayerAutoReplenishSlot {
                 return;
             }
             ItemStack current = inventory.getItem(usedSlot);
-            if (current != null && current.getType() != Material.AIR) {
+            if (Objects.nonNull(current) && current.getType() != Material.AIR) {
                 return;
             }
             replenishSlot(player, referenceItem, usedSlot, ItemStack::isSimilar);
@@ -259,10 +260,10 @@ public class PlayerAutoReplenishSlot {
         }
         ItemMeta metaA = a.getItemMeta();
         ItemMeta metaB = b.getItemMeta();
-        if (metaA == null && metaB == null) {
+        if (Objects.isNull(metaA) && Objects.isNull(metaB)) {
             return true;
         }
-        if (metaA == null || metaB == null) {
+        if (Objects.isNull(metaA) || Objects.isNull(metaB)) {
             return false;
         }
         if (metaA.hasDisplayName() != metaB.hasDisplayName()) {
@@ -298,7 +299,7 @@ public class PlayerAutoReplenishSlot {
             }
 
             ItemStack itemStack = contents[i];
-            if (itemStack == null || itemStack.getItemMeta() instanceof BlockStateMeta) {
+            if (Objects.isNull(itemStack) || itemStack.getItemMeta() instanceof BlockStateMeta) {
                 continue;
             }
 
@@ -306,7 +307,7 @@ public class PlayerAutoReplenishSlot {
                 // Preserve any item currently occupying the slot (e.g. glass bottle after
                 // drinking a water bottle) before overwriting it with the replenished stack
                 ItemStack displaced = inventory.getItem(slot);
-                if (displaced != null && displaced.getType() != Material.AIR) {
+                if (Objects.nonNull(displaced) && displaced.getType() != Material.AIR) {
                     if (!inventory.addItem(displaced.clone()).isEmpty()) {
                         return;
                     }
@@ -329,7 +330,7 @@ public class PlayerAutoReplenishSlot {
             }
 
             ItemStack itemStack = contents[i];
-            if (itemStack == null) {
+            if (Objects.isNull(itemStack)) {
                 continue;
             }
 
@@ -338,10 +339,10 @@ public class PlayerAutoReplenishSlot {
                     Inventory shulkerInventory = shulker.getInventory();
                     ItemStack[] shulkerContents = shulkerInventory.getContents();
                     for (int j = 0; j < shulkerInventory.getSize(); j++) {
-                        if (shulkerContents[j] != null && matcher.test(shulkerContents[j], referenceItem)) {
+                        if (Objects.nonNull(shulkerContents[j]) && matcher.test(shulkerContents[j], referenceItem)) {
                             // Preserve any item currently occupying the slot before overwriting it
                             ItemStack displaced = inventory.getItem(slot);
-                            if (displaced != null && displaced.getType() != Material.AIR) {
+                            if (Objects.nonNull(displaced) && displaced.getType() != Material.AIR) {
                                 if (!inventory.addItem(displaced.clone()).isEmpty()) {
                                     return;
                                 }
@@ -362,5 +363,4 @@ public class PlayerAutoReplenishSlot {
             }
         }
     }
-
 }

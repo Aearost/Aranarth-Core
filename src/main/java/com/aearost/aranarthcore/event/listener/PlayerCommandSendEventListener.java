@@ -8,6 +8,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerCommandSendEvent;
 
+import java.util.Objects;
+
 /**
  * Filters the command list sent to each player so that only commands they have
  * permission to use appear in tab completion.
@@ -23,7 +25,7 @@ public class PlayerCommandSendEventListener implements Listener {
         Player player = event.getPlayer();
         event.getCommands().removeIf(label -> {
             Command command = Bukkit.getCommandMap().getCommand(label);
-            if (command == null) {
+            if (Objects.isNull(command)) {
                 return false;
             }
             // testPermissionSilent defers to the owning plugin's own permission logic, which is required

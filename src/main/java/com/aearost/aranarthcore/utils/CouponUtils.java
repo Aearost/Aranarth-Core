@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Scanner;
 import java.util.function.BiConsumer;
 
@@ -48,7 +49,7 @@ public class CouponUtils {
         List<Coupon> parsed = new ArrayList<>();
         List<String> invalidLines = new ArrayList<>();
         try (Scanner reader = new Scanner(file)) {
-            Bukkit.getLogger().info("[AC] Attempting to read the coupons file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the coupons file...");
             while (reader.hasNextLine()) {
                 String row = reader.nextLine().trim();
                 if (row.startsWith("#") || row.isEmpty()) {
@@ -66,14 +67,14 @@ public class CouponUtils {
                 }
             }
         } catch (IOException e) {
-            Bukkit.getLogger().warning("[AC] Failed to read coupons.txt: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to read coupons.txt: " + e.getMessage());
             return null;
         }
 
         if (!DatabaseManager.isActive()) {
             coupons.clear();
             coupons.addAll(parsed);
-            Bukkit.getLogger().info("[AC] Coupons initialised (" + coupons.size() + " available)");
+            AranarthCore.getInstance().getLogger().info("Coupons initialised (" + coupons.size() + " available)");
             return new int[]{parsed.size(), 0, invalidLines.size()};
         }
 
@@ -82,12 +83,12 @@ public class CouponUtils {
         }
 
         int[] result = DatabaseManager.getInstance().importCoupons(parsed);
-        if (result == null) {
+        if (Objects.isNull(result)) {
             return null;
         }
         // Only clear the file once the codes are safely committed to the database
         writeFile(invalidLines);
-        Bukkit.getLogger().info("[AC] Imported " + result[0] + " coupons into the database ("
+        AranarthCore.getInstance().getLogger().info("Imported " + result[0] + " coupons into the database ("
                 + result[1] + " already stored, " + invalidLines.size() + " invalid)");
         return new int[]{result[0], result[1], invalidLines.size()};
     }
@@ -111,7 +112,7 @@ public class CouponUtils {
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             DatabaseManager.ClaimedCoupon claimed = DatabaseManager.getInstance().claimCoupon(discountPercentage);
             Bukkit.getScheduler().runTask(plugin, () -> {
-                if (claimed == null) {
+                if (Objects.isNull(claimed)) {
                     callback.accept(null, 0);
                 } else {
                     callback.accept(new Coupon(discountPercentage, claimed.code()), claimed.remaining());
@@ -155,7 +156,7 @@ public class CouponUtils {
                 writer.write(line + "\n");
             }
         } catch (IOException e) {
-            Bukkit.getLogger().warning("[AC] There was an error saving coupons.txt: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("There was an error saving coupons.txt: " + e.getMessage());
         }
     }
 }

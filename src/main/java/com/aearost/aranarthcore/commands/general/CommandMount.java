@@ -13,6 +13,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -57,7 +58,7 @@ public class CommandMount implements CommandExecutor {
 
     private void sendInfo(Player player) {
         String element = MountUtils.getElementForPlayer(player);
-        if (element == null) {
+        if (Objects.isNull(element)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.need_element_use")));
             return;
         }
@@ -82,11 +83,14 @@ public class CommandMount implements CommandExecutor {
         });
 
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.info_header", "mount", displayName)));
-        player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.info_skill", "skill", Lang.getFor(player, "mount.skill_health"), "progress", skillProgress(mount.getHealthLevel(), mount.getHealthXp(), mount.xpNeededForNextHealthLevel()))));
+        player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.info_skill", "skill", Lang.getFor(player, "mount.skill_health"), "progress",
+                skillProgress(mount.getHealthLevel(), mount.getHealthXp(), mount.xpNeededForNextHealthLevel()))));
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.info_health_hint", "food", healthFoodHint)));
-        player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.info_skill", "skill", Lang.getFor(player, "mount.skill_speed"), "progress", skillProgress(mount.getSpeedLevel(), mount.getSpeedXp(), mount.xpNeededForNextSpeedLevel()))));
+        player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.info_skill", "skill", Lang.getFor(player, "mount.skill_speed"), "progress",
+                skillProgress(mount.getSpeedLevel(), mount.getSpeedXp(), mount.xpNeededForNextSpeedLevel()))));
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.info_speed_hint")));
-        player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.info_skill", "skill", thirdLabel, "progress", skillProgress(mount.getThirdLevel(), mount.getThirdXp(), mount.xpNeededForNextThirdLevel()))));
+        player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.info_skill", "skill", thirdLabel, "progress",
+                skillProgress(mount.getThirdLevel(), mount.getThirdXp(), mount.xpNeededForNextThirdLevel()))));
         player.sendMessage(ChatUtils.translateToColor("  &7&o" + thirdHowTo));
     }
 
@@ -98,7 +102,7 @@ public class CommandMount implements CommandExecutor {
 
     private void showSkills(Player player, String requestedElement) {
         String element;
-        if (requestedElement != null) {
+        if (Objects.nonNull(requestedElement)) {
             element = requestedElement;
             if (!element.equals("AIR") && !element.equals("WATER")
                     && !element.equals("EARTH") && !element.equals("FIRE")) {
@@ -107,7 +111,7 @@ public class CommandMount implements CommandExecutor {
             }
         } else {
             element = MountUtils.getElementForPlayer(player);
-            if (element == null) {
+            if (Objects.isNull(element)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.need_element")));
                 return;
             }
@@ -126,7 +130,7 @@ public class CommandMount implements CommandExecutor {
             return;
         }
         String element = MountUtils.getElementForPlayer(player);
-        if (element == null) {
+        if (Objects.isNull(element)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.need_element")));
             return;
         }
@@ -135,12 +139,14 @@ public class CommandMount implements CommandExecutor {
         PersistenceUtils.saveMountsForPlayer(player.getUniqueId());
         updateMountNametag(player.getUniqueId(), name);
 
-        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "mount.nicknamed", "mount", MountUtils.getElementColor(element) + MountUtils.getMountNameForElement(element), "name", name)));
+        player.sendMessage(ChatUtils.chatMessage(
+                Lang.getFor(player, "mount.nicknamed", "mount", MountUtils.getElementColor(element) + MountUtils.getMountNameForElement(element), "name",
+                        name)));
     }
 
     private void removeNickname(Player player) {
         String element = MountUtils.getElementForPlayer(player);
-        if (element == null) {
+        if (Objects.isNull(element)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.need_element")));
             return;
         }
@@ -149,16 +155,17 @@ public class CommandMount implements CommandExecutor {
         PersistenceUtils.saveMountsForPlayer(player.getUniqueId());
         updateMountNametag(player.getUniqueId(), MountUtils.getMountNameForElement(element));
 
-        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "mount.nickname_removed", "mount", MountUtils.getElementColor(element) + MountUtils.getMountNameForElement(element))));
+        player.sendMessage(ChatUtils.chatMessage(
+                Lang.getFor(player, "mount.nickname_removed", "mount", MountUtils.getElementColor(element) + MountUtils.getMountNameForElement(element))));
     }
 
     private void updateMountNametag(UUID playerUUID, String name) {
         UUID mountId = MountUtils.getActiveMountEntityUUID(playerUUID);
-        if (mountId == null) {
+        if (Objects.isNull(mountId)) {
             return;
         }
         Entity entity = Bukkit.getEntity(mountId);
-        if (entity != null) {
+        if (Objects.nonNull(entity)) {
             entity.setCustomName(name);
             entity.setCustomNameVisible(true);
         }

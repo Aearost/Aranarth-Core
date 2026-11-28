@@ -13,14 +13,14 @@ import org.bukkit.entity.Player;
  */
 public class CommandTopGuesses implements CommandExecutor {
 
-	@Override
-	public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
-		if (sender instanceof Player player) {
-			GuiTopGuesses.open(player, 0);
-			return true;
-		} else {
-			sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
-			return true;
-		}
-	}
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
+        if (sender instanceof Player player) {
+            GuiTopGuesses.open(player, 0);
+            return true;
+        } else {
+            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
+            return true;
+        }
+    }
 }

@@ -7,6 +7,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDeathEvent;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -19,10 +20,10 @@ public class PlayerKillDeathStats {
         Entity causingEntity = e.getDamageSource().getCausingEntity();
 
         Player killer = AranarthUtils.getKillingPlayer(e);
-        if (killer == null && causingEntity != null) {
+        if (Objects.isNull(killer) && Objects.nonNull(causingEntity)) {
             // If the killing entity is an active mount, attribute the kill to its owner
             String[] info = MountUtils.getActiveMountInfo(causingEntity.getUniqueId());
-            if (info != null) {
+            if (Objects.nonNull(info)) {
                 try {
                     killer = Bukkit.getPlayer(UUID.fromString(info[0]));
                 } catch (IllegalArgumentException ignored) {

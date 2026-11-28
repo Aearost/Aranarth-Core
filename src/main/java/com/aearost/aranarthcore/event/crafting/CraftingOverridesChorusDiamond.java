@@ -9,6 +9,8 @@ import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.Objects;
+
 import static com.aearost.aranarthcore.objects.CustomKeys.CHORUS_DIAMOND;
 import static com.aearost.aranarthcore.objects.CustomKeys.HOMEPAD;
 
@@ -23,17 +25,17 @@ public class CraftingOverridesChorusDiamond {
             ItemMeta resultMeta = e.getResult().getItemMeta();
             if (is.getType() == Material.DIAMOND) {
                 if (resultMeta.getPersistentDataContainer().has(HOMEPAD)) {
-                    if (meta == null || !meta.getPersistentDataContainer().has(CHORUS_DIAMOND)) {
+                    if (Objects.isNull(meta) || !meta.getPersistentDataContainer().has(CHORUS_DIAMOND)) {
                         e.setCancelled(true);
                     }
                 } else {
-                    if (meta != null && meta.getPersistentDataContainer().has(CHORUS_DIAMOND)) {
+                    if (Objects.nonNull(meta) && meta.getPersistentDataContainer().has(CHORUS_DIAMOND)) {
                         e.setCancelled(true);
                     }
                 }
             }
         } else {
-            if (meta != null && meta.getPersistentDataContainer().has(CHORUS_DIAMOND)) {
+            if (Objects.nonNull(meta) && meta.getPersistentDataContainer().has(CHORUS_DIAMOND)) {
                 e.setCancelled(true);
             }
         }
@@ -50,21 +52,18 @@ public class CraftingOverridesChorusDiamond {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crafting.must_use_item", "item", "Chorus Diamond")));
                         e.setCancelled(true);
                     }
-                }
-                // A chorus diamond is used as an ingredient incorrectly
-                else {
+                } else {
+                    // A chorus diamond is used as an ingredient incorrectly
                     if (meta.getPersistentDataContainer().has(CHORUS_DIAMOND)) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crafting.special_item_restricted", "item", "Chorus Diamond")));
                         e.setCancelled(true);
                     }
                 }
             }
-        }
-        // Result has no meta, therefore not requiring Chorus Diamonds
-        else {
+        } else {
+            // Result has no meta, therefore not requiring Chorus Diamonds
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crafting.special_item_restricted", "item", "Chorus Diamond")));
             e.setCancelled(true);
         }
     }
-
 }

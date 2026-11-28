@@ -1,8 +1,8 @@
 package com.aearost.aranarthcore.utils;
 
-import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.database.DatabaseManager;
+import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import org.bukkit.Bukkit;
@@ -12,10 +12,25 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.text.NumberFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -76,7 +91,7 @@ public class ChatGameUtils {
             return;
         }
         DatabaseManager.GlobalBestEntry entry = DatabaseManager.getInstance().loadGlobalBestTime();
-        if (entry != null) {
+        if (Objects.nonNull(entry)) {
             synchronized (globalRecordLock) {
                 globalBestHolderUUID = entry.holderUUID();
                 globalBestHolderNickname = entry.nickname();
@@ -104,13 +119,13 @@ public class ChatGameUtils {
     private static void syncBundledWords(File wordsFile) {
         File snapshotFile = new File(plugin.getDataFolder(), "words_snapshot.txt");
         try (InputStream in = plugin.getResource("words.txt")) {
-            if (in == null) {
+            if (Objects.isNull(in)) {
                 return;
             }
             List<String> bundled = new ArrayList<>();
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(in))) {
                 String line;
-                while ((line = reader.readLine()) != null) {
+                while (Objects.nonNull((line = reader.readLine()))) {
                     line = line.trim().toLowerCase();
                     if (!line.isEmpty() && !line.startsWith("#")) {
                         bundled.add(line);
@@ -145,11 +160,11 @@ public class ChatGameUtils {
                         pw.println(word);
                     }
                 }
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "Added " + added.size() + " new unscramble words to words.txt");
+                AranarthCore.getInstance().getLogger().info("Added " + added.size() + " new unscramble words to words.txt");
             }
             Files.write(snapshotFile.toPath(), bundled);
         } catch (IOException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to sync words.txt: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to sync words.txt: " + e.getMessage());
         }
     }
 
@@ -157,14 +172,14 @@ public class ChatGameUtils {
         wordPool.clear();
         try (BufferedReader reader = new BufferedReader(new FileReader(wordsFile))) {
             String line;
-            while ((line = reader.readLine()) != null) {
+            while (Objects.nonNull((line = reader.readLine()))) {
                 line = line.trim().toLowerCase();
                 if (!line.isEmpty() && !line.startsWith("#")) {
                     wordPool.add(line);
                 }
             }
         } catch (IOException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to load words.txt: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to load words.txt: " + e.getMessage());
         }
     }
 
@@ -200,7 +215,7 @@ public class ChatGameUtils {
                 pw.println(word);
             }
         } catch (IOException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to save words.txt: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to save words.txt: " + e.getMessage());
         }
         return true;
     }
@@ -219,13 +234,13 @@ public class ChatGameUtils {
         File wordsFile = new File(plugin.getDataFolder(), "words.txt");
         try {
             List<String> lines = Files.readAllLines(wordsFile.toPath());
-            final String finalWord = word;
+            String finalWord = word;
             List<String> filtered = lines.stream()
                     .filter(line -> !line.trim().equalsIgnoreCase(finalWord))
                     .collect(Collectors.toList());
             Files.write(wordsFile.toPath(), filtered);
         } catch (IOException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to save words.txt: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to save words.txt: " + e.getMessage());
         }
         return true;
     }
@@ -249,10 +264,10 @@ public class ChatGameUtils {
             return;
         }
 
-        final String answer;
-        final String scrambled;
+        String answer;
+        String scrambled;
         synchronized (gameLock) {
-            if (currentAnswer != null) {
+            if (Objects.nonNull(currentAnswer)) {
                 // A cross-server game is already active
                 scheduleNextGame(plugin);
                 return;
@@ -327,13 +342,13 @@ public class ChatGameUtils {
      * @return true if the player guessed correctly (caller should cancel the chat event)
      */
     public static boolean tryAnswer(Player player, String message) {
-        final String answer;
-        final String origin;
-        final int localStreakCount;
-        final double elapsedSeconds;
-        final boolean isOrigin;
+        String answer;
+        String origin;
+        int localStreakCount;
+        double elapsedSeconds;
+        boolean isOrigin;
         synchronized (gameLock) {
-            if (currentAnswer == null) {
+            if (Objects.isNull(currentAnswer)) {
                 return false;
             }
             if (!message.replaceAll("\\s+", "").equalsIgnoreCase(currentAnswer.replaceAll("\\s+", ""))) {
@@ -348,7 +363,7 @@ public class ChatGameUtils {
             currentGameOrigin = null;
             gameStartTime = 0;
 
-            if (timeoutTask != null) {
+            if (Objects.nonNull(timeoutTask)) {
                 timeoutTask.cancel();
                 timeoutTask = null;
             }
@@ -397,9 +412,8 @@ public class ChatGameUtils {
 
             // Increment in DB so /topguesses is always accurate across servers
             if (DatabaseManager.isActive()) {
-                final double finalReward = reward;
                 Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
-                        DatabaseManager.getInstance().incrementChatGameGuessCount(player.getUniqueId(), finalReward));
+                        DatabaseManager.getInstance().incrementChatGameGuessCount(player.getUniqueId(), reward));
             }
 
             String winnerNickname = ap.getNickname();
@@ -439,9 +453,9 @@ public class ChatGameUtils {
             }
 
             // Global record check
-            final String oldHolderNickname;
-            final double oldGlobalBestTime;
-            final boolean newGlobalRecord;
+            String oldHolderNickname;
+            double oldGlobalBestTime;
+            boolean newGlobalRecord;
             synchronized (globalRecordLock) {
                 if (globalBestTime == 0 || elapsedSeconds < globalBestTime) {
                     newGlobalRecord = true;
@@ -457,13 +471,15 @@ public class ChatGameUtils {
                 }
             }
 
-            if (newGlobalRecord && oldHolderNickname != null && !oldHolderNickname.isEmpty()) {
+            if (newGlobalRecord && Objects.nonNull(oldHolderNickname) && !oldHolderNickname.isEmpty()) {
                 String oldTimeStr = String.format("%.2f", oldGlobalBestTime);
                 for (Player p : Bukkit.getOnlinePlayers()) {
-                    p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, "unscramble.record", "player", winnerNickname, "holder", oldHolderNickname, "time", oldTimeStr)));
+                    p.sendMessage(ChatUtils.chatMessage(
+                            Lang.getFor(p, "unscramble.record", "player", winnerNickname, "holder", oldHolderNickname, "time", oldTimeStr)));
                 }
                 if (NetworkManager.isActive()) {
-                    NetworkManager.getInstance().publishLangBroadcast("unscramble.record", "player", winnerNickname, "holder", oldHolderNickname, "time", oldTimeStr);
+                    NetworkManager.getInstance().publishLangBroadcast("unscramble.record", "player", winnerNickname, "holder", oldHolderNickname, "time",
+                            oldTimeStr);
                 }
             }
 
@@ -498,11 +514,11 @@ public class ChatGameUtils {
      * Called by NetworkManager when a non-origin server's player has claimed the active game.
      */
     public static void processRemoteClaim(Plugin plugin, UUID winnerUUID, String winnerNickname, double elapsedSeconds) {
-        final String answer;
-        final String origin;
-        final int localStreakCount;
+        String answer;
+        String origin;
+        int localStreakCount;
         synchronized (gameLock) {
-            if (currentAnswer == null) {
+            if (Objects.isNull(currentAnswer)) {
                 return; // Already ended
             }
             boolean isOriginServer = !NetworkManager.isActive()
@@ -516,7 +532,7 @@ public class ChatGameUtils {
             currentScrambled = null;
             currentGameOrigin = null;
             gameStartTime = 0;
-            if (timeoutTask != null) {
+            if (Objects.nonNull(timeoutTask)) {
                 timeoutTask.cancel();
                 timeoutTask = null;
             }
@@ -545,9 +561,9 @@ public class ChatGameUtils {
                 }
             }
 
-            final boolean newGlobalRecord;
-            final String oldHolderNickname;
-            final double oldGlobalBestTime;
+            boolean newGlobalRecord;
+            String oldHolderNickname;
+            double oldGlobalBestTime;
             synchronized (globalRecordLock) {
                 if (globalBestTime == 0 || elapsedSeconds < globalBestTime) {
                     newGlobalRecord = true;
@@ -563,12 +579,14 @@ public class ChatGameUtils {
                 }
             }
 
-            if (newGlobalRecord && oldHolderNickname != null && !oldHolderNickname.isEmpty()) {
+            if (newGlobalRecord && Objects.nonNull(oldHolderNickname) && !oldHolderNickname.isEmpty()) {
                 String oldTimeStr = String.format("%.2f", oldGlobalBestTime);
                 for (Player p : Bukkit.getOnlinePlayers()) {
-                    p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, "unscramble.record", "player", winnerNickname, "holder", oldHolderNickname, "time", oldTimeStr)));
+                    p.sendMessage(ChatUtils.chatMessage(
+                            Lang.getFor(p, "unscramble.record", "player", winnerNickname, "holder", oldHolderNickname, "time", oldTimeStr)));
                 }
-                NetworkManager.getInstance().publishLangBroadcast("unscramble.record", "player", winnerNickname, "holder", oldHolderNickname, "time", oldTimeStr);
+                NetworkManager.getInstance().publishLangBroadcast("unscramble.record", "player", winnerNickname, "holder", oldHolderNickname, "time",
+                        oldTimeStr);
             }
 
             NetworkManager.getInstance().publishChatGameWin(winnerNickname, answer, winnerUUID,
@@ -602,17 +620,17 @@ public class ChatGameUtils {
      * Called by NetworkManager when a player on another server has won the chat game.
      */
     public static void applyNetworkGameWin(Plugin plugin, String winnerNickname, String answer, UUID winnerUUID,
-                                           double elapsedSeconds, boolean newGlobalRecord, String newHolderNickname, UUID newHolderUUID, double newGlobalBestTime,
-                                           int originStreakCount) {
-        final boolean wasOrigin;
-        final int networkStreakCount;
+            double elapsedSeconds, boolean newGlobalRecord, String newHolderNickname, UUID newHolderUUID, double newGlobalBestTime,
+            int originStreakCount) {
+        boolean wasOrigin;
+        int networkStreakCount;
         synchronized (gameLock) {
             wasOrigin = NetworkManager.isActive()
                     && NetworkManager.getInstance().getThisServer().equals(currentGameOrigin);
             currentAnswer = null;
             currentScrambled = null;
             currentGameOrigin = null;
-            if (timeoutTask != null) {
+            if (Objects.nonNull(timeoutTask)) {
                 timeoutTask.cancel();
                 timeoutTask = null;
             }
@@ -628,12 +646,12 @@ public class ChatGameUtils {
             }
             networkStreakCount = streakCount;
         }
-        if (newGlobalRecord && newHolderUUID != null) {
+        if (newGlobalRecord && Objects.nonNull(newHolderUUID)) {
             updateGlobalBestCache(newHolderUUID, newHolderNickname, newGlobalBestTime);
         }
         // The winner answered on this server, so their quest progress is counted here
         Player localWinner = Bukkit.getPlayer(winnerUUID);
-        if (localWinner != null) {
+        if (Objects.nonNull(localWinner)) {
             Bukkit.getScheduler().runTask(plugin, () -> QuestUtils.progress(localWinner, QuestTrigger.CHAT_GAME, "WIN", 1));
         }
         String timeStr = String.format("%.2f", elapsedSeconds);
@@ -651,11 +669,10 @@ public class ChatGameUtils {
         }
 
         // Award the player if they are on this server
-        final int streakForReward = networkStreakCount;
-        final double elapsedForReward = elapsedSeconds;
+        int streakForReward = networkStreakCount;
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             Player winner = Bukkit.getPlayer(winnerUUID);
-            if (winner == null) {
+            if (Objects.isNull(winner)) {
                 return;
             }
             AranarthPlayer ap = AranarthUtils.getPlayer(winner.getUniqueId());
@@ -678,11 +695,11 @@ public class ChatGameUtils {
             }
 
             double personalBest = AranarthUtils.getChatGameBestTime(winner.getUniqueId());
-            if (personalBest == 0 || elapsedForReward < personalBest) {
-                AranarthUtils.setChatGameBestTime(winner.getUniqueId(), elapsedForReward);
+            if (personalBest == 0 || elapsedSeconds < personalBest) {
+                AranarthUtils.setChatGameBestTime(winner.getUniqueId(), elapsedSeconds);
                 if (DatabaseManager.isActive()) {
                     Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
-                            DatabaseManager.getInstance().updatePersonalBestTime(winner.getUniqueId(), elapsedForReward));
+                            DatabaseManager.getInstance().updatePersonalBestTime(winner.getUniqueId(), elapsedSeconds));
                 }
             }
 
@@ -712,7 +729,7 @@ public class ChatGameUtils {
      * Called by NetworkManager when the game on another server expired with no winner.
      */
     public static void applyNetworkGameExpire(Plugin plugin, String answer) {
-        final boolean wasOrigin;
+        boolean wasOrigin;
         synchronized (gameLock) {
             // Always break the streak, even if this server already cleared the game (e.g. a local
             // guess that the origin rejected because it had already timed out)
@@ -726,7 +743,7 @@ public class ChatGameUtils {
             currentAnswer = null;
             currentScrambled = null;
             currentGameOrigin = null;
-            if (timeoutTask != null) {
+            if (Objects.nonNull(timeoutTask)) {
                 timeoutTask.cancel();
                 timeoutTask = null;
             }
@@ -749,7 +766,7 @@ public class ChatGameUtils {
      * @return true if a word-scramble game is currently active.
      */
     public static boolean isGameActive() {
-        return currentAnswer != null;
+        return Objects.nonNull(currentAnswer);
     }
 
     /**
@@ -760,7 +777,7 @@ public class ChatGameUtils {
     }
 
     private static String toTitleCase(String word) {
-        if (word == null || word.isEmpty()) {
+        if (Objects.isNull(word) || word.isEmpty()) {
             return word;
         }
         String[] parts = word.split(" ");

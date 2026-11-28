@@ -5,8 +5,18 @@ import com.aearost.aranarthcore.database.DatabaseManager;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.items.GodAppleFragment;
 import com.aearost.aranarthcore.network.NetworkManager;
-import com.aearost.aranarthcore.objects.*;
-import org.bukkit.*;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.objects.DominionPermission;
+import com.aearost.aranarthcore.objects.DominionRank;
+import com.aearost.aranarthcore.objects.DominionResourceCategory;
+import com.aearost.aranarthcore.objects.Outpost;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.Material;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Biome;
 import org.bukkit.command.CommandSender;
 import org.bukkit.enchantments.Enchantment;
@@ -15,8 +25,19 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 
 import java.awt.Color;
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Provides a large variety of utility methods for everything related to land claiming.
@@ -107,11 +128,11 @@ public class DominionUtils {
      * Finds the stored name of a dominion's region, ignoring case.
      *
      * @param dominion The dominion.
-     * @param input    The region name that was entered.
+     * @param input The region name that was entered.
      * @return The region name as it is stored, or null if the dominion has no such region.
      */
     public static String findRegionName(Dominion dominion, String input) {
-        if (input == null) {
+        if (Objects.isNull(input)) {
             return null;
         }
         for (String regionName : dominion.getRegionMembers().keySet()) {
@@ -142,7 +163,7 @@ public class DominionUtils {
     /**
      * Makes a region public or private.
      *
-     * @param dominion   The dominion.
+     * @param dominion The dominion.
      * @param regionName The region name.
      * @param makePublic Whether the region is being made public.
      */
@@ -171,11 +192,11 @@ public class DominionUtils {
     /**
      * Sets or resets the map color of a region, saves the dominion and refreshes the map.
      *
-     * @param player     The player changing the color, who is told the result.
-     * @param dominion   The dominion.
+     * @param player The player changing the color, who is told the result.
+     * @param dominion The dominion.
      * @param regionName The region name.
-     * @param colorCode  The color code (&x or &#RRGGBB), or an empty string to use the Dominion's color.
-     * @param colorName  The name of the color as it is shown to the player.
+     * @param colorCode The color code (&x or &#RRGGBB), or an empty string to use the Dominion's color.
+     * @param colorName The name of the color as it is shown to the player.
      */
     public static void setRegionMapColor(Player player, Dominion dominion, String regionName, String colorCode, String colorName) {
         if (colorCode.isEmpty()) {
@@ -188,7 +209,8 @@ public class DominionUtils {
         if (colorCode.isEmpty()) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_mapcolor_reset", "region", regionName)));
         } else {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_mapcolor_set", "region", regionName, "color", colorCode + colorName)));
+            player.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_mapcolor_set", "region", regionName, "color", colorCode + colorName)));
         }
     }
 
@@ -196,40 +218,40 @@ public class DominionUtils {
      * Removes the given chunk from the dominion's region it is part of, if any. The region itself is kept.
      *
      * @param dominion The dominion.
-     * @param chunk    The chunk.
+     * @param chunk The chunk.
      * @return True if the chunk was part of a region.
      */
     public static boolean releaseRegionChunk(Dominion dominion, Chunk chunk) {
-        return dominion.getRegionChunkNames().remove(getChunkKey(chunk)) != null;
+        return Objects.nonNull(dominion.getRegionChunkNames().remove(getChunkKey(chunk)));
     }
 
     /**
      * Checks whether a player has a specific permission within the given dominion.
      * Considers the player's rank if they are a member, or the inter-dominion relation if they are an outsider.
      *
-     * @param player     The player to check.
-     * @param dominion   The dominion to check permissions in.
+     * @param player The player to check.
+     * @param dominion The dominion to check permissions in.
      * @param permission The permission to verify.
      * @return True if the player has the permission.
      */
     public static boolean hasPermission(Player player, Dominion dominion, DominionPermission permission) {
         // Player-specific overrides take precedence over all rank/relation permissions
         Boolean playerOverride = dominion.getPlayerPermissionOverride(player.getUniqueId(), permission);
-        if (playerOverride != null) {
+        if (Objects.nonNull(playerOverride)) {
             return playerOverride;
         }
 
         Dominion playerDominion = getPlayerDominion(player.getUniqueId());
-        if (playerDominion != null && playerDominion.isSameDominion(dominion)) {
+        if (Objects.nonNull(playerDominion) && playerDominion.isSameDominion(dominion)) {
             DominionRank rank = dominion.getMemberRank(player.getUniqueId());
-            if (rank == null) {
+            if (Objects.isNull(rank)) {
                 rank = DominionRank.NEWCOMER;
             }
             return dominion.getDominionPermissions().hasPermission(rank, permission);
         }
         // Conqueror bypass build permission for the leader and lieutenants
         if (permission == DominionPermission.BUILD
-                && playerDominion != null
+                && Objects.nonNull(playerDominion)
                 && playerDominion.getConquered().contains(dominion.getLeader())) {
             DominionRank playerRank = playerDominion.getMemberRank(player.getUniqueId());
             if (playerRank == DominionRank.LEADER || playerRank == DominionRank.LIEUTENANT) {
@@ -247,21 +269,21 @@ public class DominionUtils {
      * spawn can never be harmed this way.
      *
      * @param attacker The player using the ability.
-     * @param target   The player being targeted.
+     * @param target The player being targeted.
      * @return Whether the attacker may harm the target.
      */
     public static boolean canAttackPlayer(Player attacker, Player target) {
         if (AranarthUtils.isProtectedSpawnLocation(target.getLocation()) || AranarthUtils.isProtectedSpawnLocation(attacker.getLocation())) {
             return false;
         }
-        return getPvpDenyMessage(attacker, target) == null;
+        return Objects.isNull(getPvpDenyMessage(attacker, target));
     }
 
     /**
      * Applies the dominion PvP rules between two players.
      *
      * @param attacker The attacking player.
-     * @param target   The player being attacked.
+     * @param target The player being attacked.
      * @return The message explaining why the attack is blocked, or null if it is allowed.
      */
     public static String getPvpDenyMessage(Player attacker, Player target) {
@@ -285,10 +307,10 @@ public class DominionUtils {
         AranarthPlayer aranarthTarget = AranarthUtils.getPlayer(target.getUniqueId());
 
         // Same dominion - check per-area PvP flag (outpost overrides dominion flag)
-        if (attackerDominion != null && targetDominion != null
+        if (Objects.nonNull(attackerDominion) && Objects.nonNull(targetDominion)
                 && attackerDominion.isSameDominion(targetDominion)) {
             Outpost fightOutpost = OutpostUtils.getOutpostOfChunk(attacker.getLocation().getChunk());
-            boolean pvpEnabled = (fightOutpost != null && fightOutpost.getDominionId().equals(attackerDominion.getId()))
+            boolean pvpEnabled = (Objects.nonNull(fightOutpost) && fightOutpost.getDominionId().equals(attackerDominion.getId()))
                     ? fightOutpost.isMemberPvpEnabled()
                     : attackerDominion.isMemberPvpEnabled();
             if (!pvpEnabled) {
@@ -298,7 +320,7 @@ public class DominionUtils {
         }
 
         // Both players belong to different dominions
-        if (attackerDominion != null && targetDominion != null) {
+        if (Objects.nonNull(attackerDominion) && Objects.nonNull(targetDominion)) {
             DominionRank relation = getRelationKey(attackerDominion, targetDominion);
 
             if (relation == DominionRank.ALLIED || relation == DominionRank.TRUCED) {
@@ -306,7 +328,8 @@ public class DominionUtils {
                 boolean attackerPvp = hasPermission(target, attackerDominion, DominionPermission.PVP);
                 boolean targetPvp = hasPermission(attacker, targetDominion, DominionPermission.PVP);
                 if (!attackerPvp && !targetPvp) {
-                    return Lang.getFor(attacker, "dominion.cannot_harm_player_relation", "target", aranarthTarget.getNickname(), "relation", getFormattedRankName(attacker, relation));
+                    return Lang.getFor(attacker, "dominion.cannot_harm_player_relation", "target", aranarthTarget.getNickname(), "relation",
+                            getFormattedRankName(attacker, relation));
                 }
                 return null;
             }
@@ -314,8 +337,9 @@ public class DominionUtils {
             if (relation == DominionRank.NEUTRAL) {
                 // Blocked only when the target is in their own dominion's land (including its outposts)
                 Dominion chunkDominion = getDominionOfChunkAnywhere(target.getLocation().getChunk());
-                if (chunkDominion != null && chunkDominion.isSameDominion(targetDominion)) {
-                    return Lang.getFor(attacker, "dominion.cannot_harm_player_neutral", "target", aranarthTarget.getNickname(), "relation", getFormattedRankName(attacker, DominionRank.NEUTRAL));
+                if (Objects.nonNull(chunkDominion) && chunkDominion.isSameDominion(targetDominion)) {
+                    return Lang.getFor(attacker, "dominion.cannot_harm_player_neutral", "target", aranarthTarget.getNickname(), "relation",
+                            getFormattedRankName(attacker, DominionRank.NEUTRAL));
                 }
                 return null;
             }
@@ -325,7 +349,7 @@ public class DominionUtils {
         }
 
         // Attacker has a dominion, target is a wanderer - blocked if target is not a barbarian
-        if (attackerDominion != null) {
+        if (Objects.nonNull(attackerDominion)) {
             if (!aranarthTarget.isBarbarian()) {
                 return Lang.getFor(attacker, "dominion.cannot_harm_wanderer", "target", aranarthTarget.getNickname());
             }
@@ -333,12 +357,12 @@ public class DominionUtils {
         }
 
         // Attacker is a wanderer, target has a dominion
-        if (targetDominion != null) {
+        if (Objects.nonNull(targetDominion)) {
             if (!aranarthAttacker.isBarbarian()) {
                 return Lang.getFor(attacker, "pvp.wanderer_cannot_damage");
             }
             Dominion chunkDominion = getDominionOfChunkAnywhere(target.getLocation().getChunk());
-            if (chunkDominion != null && chunkDominion.isSameDominion(targetDominion)) {
+            if (Objects.nonNull(chunkDominion) && chunkDominion.isSameDominion(targetDominion)) {
                 return Lang.getFor(attacker, "dominion.cannot_harm_in_lands", "target", aranarthTarget.getNickname());
             }
             return null;
@@ -363,7 +387,7 @@ public class DominionUtils {
      * @return The relation rank: ALLIED, TRUCED, ENEMIED, NEUTRAL, or WANDERER.
      */
     public static DominionRank getRelationKey(Dominion playerDominion, Dominion targetDominion) {
-        if (playerDominion == null) {
+        if (Objects.isNull(playerDominion)) {
             return DominionRank.WANDERER;
         }
         if (playerDominion.isAllied(targetDominion)) {
@@ -387,7 +411,7 @@ public class DominionUtils {
         }
         Dominion sourceDominion = getPlayerDominion(source.getUniqueId());
         Dominion targetDominion = getPlayerDominion(target.getUniqueId());
-        if (sourceDominion == null || targetDominion == null) {
+        if (Objects.isNull(sourceDominion) || Objects.isNull(targetDominion)) {
             return false;
         }
         if (sourceDominion.isSameDominion(targetDominion)) {
@@ -406,7 +430,7 @@ public class DominionUtils {
         }
         Dominion sourceDominion = getPlayerDominion(source.getUniqueId());
         Dominion targetDominion = getPlayerDominion(target.getUniqueId());
-        if (sourceDominion == null || targetDominion == null) {
+        if (Objects.isNull(sourceDominion) || Objects.isNull(targetDominion)) {
             return false;
         }
         return getRelationKey(sourceDominion, targetDominion) == DominionRank.ENEMIED;
@@ -482,7 +506,7 @@ public class DominionUtils {
         // Hot-save to MySQL immediately so changes are not lost between 30-minute periodic saves, and
         // refresh the other server's copy. Skip during shutdown - saveAll()/saveDominions() handles that
         // path synchronously.
-        if (AranarthCore.getInstance() != null && AranarthCore.getInstance().isEnabled()) {
+        if (Objects.nonNull(AranarthCore.getInstance()) && AranarthCore.getInstance().isEnabled()) {
             PersistenceUtils.saveDominionAndPublish(dominion);
         }
     }
@@ -499,7 +523,7 @@ public class DominionUtils {
      */
     public static String getHostingServerDisplayName(Dominion dominion) {
         String worldName = dominion.getDominionHomeWorldName();
-        return worldName != null && worldName.startsWith("smp") ? "SMP" : "Survival";
+        return Objects.nonNull(worldName) && worldName.startsWith("smp") ? "SMP" : "Survival";
     }
 
     /**
@@ -507,8 +531,8 @@ public class DominionUtils {
      * so open GUIs and pending tasks keep working.
      *
      * @param fullCopy True on the server that does not host the dominion, which takes everything except
-     *                 the land. False on the hosting server, which only takes the settings the other
-     *                 server may change.
+     * the land. False on the hosting server, which only takes the settings the other
+     * server may change.
      */
     public static void applySyncedDominion(Dominion live, Dominion loaded, boolean fullCopy) {
         List<UUID> oldMembers = new ArrayList<>(live.getMembers());
@@ -575,38 +599,38 @@ public class DominionUtils {
     /**
      * Claims the chunk for the dominion or one of its outposts.
      *
-     * @param player       The player attempting to claim the chunk.
+     * @param player The player attempting to claim the chunk.
      * @param chunkToClaim The chunk the player is attempting to claim.
      * @return A chat-formatted message describing the outcome.
      */
     public static String claimChunk(Player player, Chunk chunkToClaim) {
         // Reject if already claimed
         Dominion dominionOfChunk = getDominionOfChunk(chunkToClaim);
-        if (dominionOfChunk != null) {
+        if (Objects.nonNull(dominionOfChunk)) {
             Dominion playerDominion = getPlayerDominion(player.getUniqueId());
-            if (playerDominion != null && playerDominion.isSameDominion(dominionOfChunk)) {
+            if (Objects.nonNull(playerDominion) && playerDominion.isSameDominion(dominionOfChunk)) {
                 return Lang.getFor(player, "dominion.claim_already_yours");
             }
             return Lang.getFor(player, "dominion.claim_already_other", "name", dominionOfChunk.getName());
         }
         Outpost outpostOfChunk = OutpostUtils.getOutpostOfChunk(chunkToClaim);
-        if (outpostOfChunk != null) {
+        if (Objects.nonNull(outpostOfChunk)) {
             Dominion playerDominion = getPlayerDominion(player.getUniqueId());
-            if (playerDominion != null && outpostOfChunk.getDominionId().equals(playerDominion.getId())) {
+            if (Objects.nonNull(playerDominion) && outpostOfChunk.getDominionId().equals(playerDominion.getId())) {
                 return Lang.getFor(player, "dominion.claim_already_your_outpost", "name", outpostOfChunk.getName());
             }
             return Lang.getFor(player, "dominion.claim_already_other_outpost");
         }
 
         Dominion playerDominion = getPlayerDominion(player.getUniqueId());
-        if (playerDominion == null) {
+        if (Objects.isNull(playerDominion)) {
             return Lang.getFor(player, "dominion.not_part_of");
         }
         if (!playerDominion.getLeader().equals(player.getUniqueId())
                 && playerDominion.getMemberRank(player.getUniqueId()) != DominionRank.LIEUTENANT) {
             return Lang.getFor(player, "dominion.claim_rank_required");
         }
-        if (playerDominion.getConqueredRequest() != null) {
+        if (Objects.nonNull(playerDominion.getConqueredRequest())) {
             return Lang.getFor(player, "dominion.claim_conquest");
         }
 
@@ -672,11 +696,11 @@ public class DominionUtils {
      */
     public static Dominion getDominionOfChunkAnywhere(Chunk chunk) {
         Dominion dominion = getDominionOfChunk(chunk);
-        if (dominion != null) {
+        if (Objects.nonNull(dominion)) {
             return dominion;
         }
         Outpost outpost = OutpostUtils.getOutpostOfChunk(chunk);
-        if (outpost != null) {
+        if (Objects.nonNull(outpost)) {
             return getDominionById(outpost.getDominionId());
         }
         return null;
@@ -693,9 +717,9 @@ public class DominionUtils {
         Chunk chunk = player.getLocation().getChunk();
 
         Outpost outpostOfChunk = OutpostUtils.getOutpostOfChunk(chunk);
-        if (outpostOfChunk != null) {
+        if (Objects.nonNull(outpostOfChunk)) {
             Dominion playerDominion = getPlayerDominion(player.getUniqueId());
-            if (playerDominion == null) {
+            if (Objects.isNull(playerDominion)) {
                 return Lang.getFor(player, "dominion.not_part_of");
             }
             if (!outpostOfChunk.getDominionId().equals(playerDominion.getId())) {
@@ -706,12 +730,13 @@ public class DominionUtils {
 
         // Main dominion chunk
         Dominion dominionOfChunk = getDominionOfChunk(chunk);
-        if (dominionOfChunk != null) {
+        if (Objects.nonNull(dominionOfChunk)) {
             Dominion playerDominion = getPlayerDominion(player.getUniqueId());
-            if (playerDominion != null) {
+            if (Objects.nonNull(playerDominion)) {
                 if (playerDominion.isSameDominion(dominionOfChunk)) {
-                    if (playerDominion.getLeader().equals(player.getUniqueId()) || playerDominion.getMemberRank(player.getUniqueId()) == DominionRank.LIEUTENANT) {
-                        if (playerDominion.getConqueredRequest() != null) {
+                    if (playerDominion.getLeader().equals(player.getUniqueId()) ||
+                            playerDominion.getMemberRank(player.getUniqueId()) == DominionRank.LIEUTENANT) {
+                        if (Objects.nonNull(playerDominion.getConqueredRequest())) {
                             return Lang.getFor(player, "dominion.unclaim_conquest");
                         }
                         Chunk homeChunk = playerDominion.getDominionHome().getChunk();
@@ -771,9 +796,9 @@ public class DominionUtils {
             Player leader = Bukkit.getPlayer(dominion.getLeader());
             leader.sendMessage(ChatUtils.chatMessage(Lang.getFor(leader, "dominion.balance_returned")));
             ItemStack[] foodReserves = dominion.getFood();
-            if (foodReserves != null) {
+            if (Objects.nonNull(foodReserves)) {
                 for (ItemStack item : foodReserves) {
-                    if (item != null && item.getType() != Material.AIR) {
+                    if (Objects.nonNull(item) && item.getType() != Material.AIR) {
                         leader.getWorld().dropItemNaturally(leader.getLocation(), item);
                     }
                 }
@@ -800,7 +825,7 @@ public class DominionUtils {
 
         // Delete from database so it does not resurrect on reload
         if (DatabaseManager.isActive()) {
-            final UUID dominionId = dominion.getId();
+            UUID dominionId = dominion.getId();
             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
                 DatabaseManager db = DatabaseManager.getInstance();
                 db.deleteDominion(dominionId);
@@ -842,7 +867,7 @@ public class DominionUtils {
      * Determines if the input chunk is connected to the rest of the claims of the dominion.
      *
      * @param dominionChunks The chunks of the Dominion.
-     * @param chunk          The chunk.
+     * @param chunk The chunk.
      * @return Confirmation if the input chunk is connected to the rest of the claims of the dominion.
      */
     public static boolean isConnectedToClaims(List<Chunk> dominionChunks, Chunk chunk) {
@@ -867,7 +892,7 @@ public class DominionUtils {
     /**
      * Determines if unclaiming the input claim would result in an unconnected claim.
      *
-     * @param dominion      The dominion.
+     * @param dominion The dominion.
      * @param chunkToRemove The chunk attempting to be unclaimed.
      * @return Confirmation if unclaiming the input claim would result in an unconnected claim.
      */
@@ -937,15 +962,15 @@ public class DominionUtils {
      * @return True if the player has no Dominion.
      */
     public static boolean isWanderer(UUID uuid) {
-        return getPlayerDominion(uuid) == null;
+        return Objects.isNull(getPlayerDominion(uuid));
     }
 
     /**
      * Updates the leader of the Dominion by updating all references to the Dominion's Leader.
      *
      * @param dominionBeingUpdated The Dominion that is being updated.
-     * @param newLeader            The UUID of the new leader of the Dominion.
-     * @param isDeleting           If the Dominion is being deleted.
+     * @param newLeader The UUID of the new leader of the Dominion.
+     * @param isDeleting If the Dominion is being deleted.
      */
     public static void updateDominionLeader(Dominion dominionBeingUpdated, UUID newLeader, boolean isDeleting) {
         UUID oldLeader = dominionBeingUpdated.getLeader();
@@ -1020,7 +1045,7 @@ public class DominionUtils {
                     break;
                 }
             }
-            if (dominion.getConqueredRequest() != null) {
+            if (Objects.nonNull(dominion.getConqueredRequest())) {
                 if (dominion.getConqueredRequest().equals(oldLeader)) {
                     if (!isDeleting) {
                         dominion.setConqueredRequest(newLeader);
@@ -1029,7 +1054,7 @@ public class DominionUtils {
                     }
                 }
             }
-            if (dominion.getRebelRequest() != null) {
+            if (Objects.nonNull(dominion.getRebelRequest())) {
                 if (dominion.getRebelRequest().equals(oldLeader)) {
                     if (!isDeleting) {
                         dominion.setRebelRequest(newLeader);
@@ -1077,13 +1102,13 @@ public class DominionUtils {
             // Each server only consumes food for its own dominions.
             // SMP dominions have world names stored with a "smp:" prefix; Survival dominions do not.
             String homeWorldName = dominion.getDominionHomeWorldName();
-            boolean isSmpDominion = homeWorldName != null && homeWorldName.startsWith("smp:");
+            boolean isSmpDominion = Objects.nonNull(homeWorldName) && homeWorldName.startsWith("smp:");
             if (AranarthCore.isSmpServer() != isSmpDominion) {
                 continue;
             }
 
             // Conquered dominions still consume food, but are exempt from money/land taxes as the conqueror funds them
-            boolean isConquered = getConquerorOfDominion(dominion) != null;
+            boolean isConquered = Objects.nonNull(getConquerorOfDominion(dominion));
 
             // If the dominion has more chunks than its member count allows, unclaim one chunk
             // per day with priority over food/money consumption until within the limit
@@ -1098,7 +1123,7 @@ public class DominionUtils {
                         break;
                     }
                 }
-                if (chunkToRemove != null) {
+                if (Objects.nonNull(chunkToRemove)) {
                     removePenaltyChunk(dominion, chunkToRemove);
                     notifyCrumble(dominion);
                     for (UUID memberUuid : dominion.getMembers()) {
@@ -1141,9 +1166,8 @@ public class DominionUtils {
                     // Land was consumed
                     if (result == 0) {
                         notifyCrumble(dominion);
-                    }
-                    // Money was consumed
-                    else {
+                    } else {
+                        // Money was consumed
                         notifyCrumbleRecovery(dominion);
                     }
                     for (UUID memberUuid : dominion.getMembers()) {
@@ -1153,9 +1177,8 @@ public class DominionUtils {
                             // Money was consumed
                             if (result == 1) {
                                 member.sendMessage(ChatUtils.chatMessage(Lang.getFor(member, "dominion.tax_paid_money", "amount", (int) dailyCost)));
-                            }
-                            // Land was consumed
-                            else {
+                            } else {
+                                // Land was consumed
                                 member.sendMessage(ChatUtils.chatMessage(Lang.getFor(member, "dominion.tax_paid_chunk")));
                             }
                         }
@@ -1192,7 +1215,8 @@ public class DominionUtils {
             dominion.setCrumbleNotifiedChunks(remainingChunks);
             PersistenceUtils.saveSingleDominionToDatabase(dominion);
             String chunkWord = remainingChunks == 1 ? " chunk" : " chunks";
-            DiscordUtils.dominionMessage(dominion, dominion.getName() + " is crumbling and has " + remainingChunks + chunkWord + " remaining", new Color(180, 70, 0), true);
+            DiscordUtils.dominionMessage(dominion, dominion.getName() + " is crumbling and has " + remainingChunks + chunkWord + " remaining",
+                    new Color(180, 70, 0), true);
         }
     }
 
@@ -1219,14 +1243,14 @@ public class DominionUtils {
     public static int getTotalFoodPower(Dominion dominion) {
         int totalPower = 0;
         for (ItemStack food : dominion.getFood()) {
-            if (food == null || food.getType() == Material.AIR) {
+            if (Objects.isNull(food) || food.getType() == Material.AIR) {
                 continue;
             }
 
             // Determines if there's an increase, or if the Dominion is conquered, a decrease
             int amplifier = dominion.getConquered().size();
             if (amplifier == 0) {
-                if (getConquerorOfDominion(dominion) != null) {
+                if (Objects.nonNull(getConquerorOfDominion(dominion))) {
                     amplifier = -1;
                 }
             }
@@ -1239,7 +1263,7 @@ public class DominionUtils {
     /**
      * Determines the claim power that the input item contains.
      *
-     * @param type      The Material of item being provided.
+     * @param type The Material of item being provided.
      * @param amplifier The amplifier to be applied to the item, limited to 5.
      * @return The claim power that the input item contains.
      */
@@ -1312,14 +1336,14 @@ public class DominionUtils {
      * Meat and fish scale with passive mob spawn rates (at half-strength).
      * Apples and golden apples are buffed during Solarvor when apple drop rates are increased.
      *
-     * @param type  The food material.
+     * @param type The food material.
      * @param month The current month.
      * @return The seasonal multiplier to apply to the food's power.
      */
     private static double getSeasonalFoodMultiplier(Material type, Month month) {
         // Crop-based foods: scale with yield multiplier at half-strength
         Material cropSource = getCropSourceForFood(type);
-        if (cropSource != null) {
+        if (Objects.nonNull(cropSource)) {
             double yieldMult = CropUtils.getCropYieldMultiplier(month, cropSource);
             return 1.0 + (yieldMult - 1.0) * 0.5;
         }
@@ -1392,15 +1416,18 @@ public class DominionUtils {
 
     /**
      * Returns the food reserve percentage (0.0-1.0) for the given dominion.
+     *
      * @param dominion The dominion.
      * @return Food reserve percentage, clamped to [0.0, 1.0].
      */
     public static double getBaseFoodPercentage(Dominion dominion) {
         int totalSlots = getFoodArraySize(dominion);
-        if (totalSlots == 0) return 0.0;
+        if (totalSlots == 0) {
+            return 0.0;
+        }
         int filledSlots = 0;
         for (ItemStack food : dominion.getFood()) {
-            if (food != null && food.getType() != Material.AIR) {
+            if (Objects.nonNull(food) && food.getType() != Material.AIR) {
                 filledSlots++;
             }
         }
@@ -1409,12 +1436,17 @@ public class DominionUtils {
 
     /**
      * Converts a raw food reserve percentage (0.0-1.0) to a resource claim yield multiplier.
+     *
      * @param foodPct Raw food reserve percentage (0.0-1.0).
      * @return Yield multiplier in [0.33, 1.0].
      */
     public static double foodPercentageToYield(double foodPct) {
-        if (foodPct >= 1.0) return 1.0;
-        if (foodPct <= 0.5) return 0.33;
+        if (foodPct >= 1.0) {
+            return 1.0;
+        }
+        if (foodPct <= 0.5) {
+            return 0.33;
+        }
         // 0.33 at food of 0.5, 1.0 at food of 1.0
         return 0.33 + (foodPct - 0.5) * 1.34;
     }
@@ -1446,7 +1478,7 @@ public class DominionUtils {
      * connectivity before calling this method.
      *
      * @param dominion The dominion to remove the chunk from.
-     * @param chunk    The chunk to remove.
+     * @param chunk The chunk to remove.
      */
     public static void removePenaltyChunk(Dominion dominion, Chunk chunk) {
         AranarthUtils.removeLocksInChunk(chunk);
@@ -1492,7 +1524,7 @@ public class DominionUtils {
      */
     public static boolean isFoodInventoryLockedByOther(UUID dominionId, UUID playerUUID) {
         UUID holder = foodInventoryLocks.get(dominionId);
-        return holder != null && !holder.equals(playerUUID);
+        return Objects.nonNull(holder) && !holder.equals(playerUUID);
     }
 
     /**
@@ -1509,7 +1541,7 @@ public class DominionUtils {
     public static ItemStack[] compactFoodArray(ItemStack[] food) {
         List<ItemStack> merged = new ArrayList<>();
         for (ItemStack item : food) {
-            if (item == null || item.getType() == Material.AIR) {
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
                 continue;
             }
             ItemStack copy = item.clone();
@@ -1550,7 +1582,7 @@ public class DominionUtils {
     /**
      * Consumes food from the Dominion's food reserve.
      *
-     * @param dominion           The dominion.
+     * @param dominion The dominion.
      * @param powerBeingConsumed The total power amount being consumed.
      */
     public static void consumeFood(Dominion dominion, int powerBeingConsumed) {
@@ -1566,14 +1598,14 @@ public class DominionUtils {
 
         // Go through the food currently in the reserves
         for (ItemStack food : dominion.getFood()) {
-            if (food == null || food.getType() == Material.AIR) {
+            if (Objects.isNull(food) || food.getType() == Material.AIR) {
                 continue;
             }
 
             // Determines if there's an increase, or if the Dominion is conquered, a decrease
             int amplifier = dominion.getConquered().size();
             if (amplifier == 0) {
-                if (getConquerorOfDominion(dominion) != null) {
+                if (Objects.nonNull(getConquerorOfDominion(dominion))) {
                     amplifier = -1;
                 }
             }
@@ -1598,7 +1630,7 @@ public class DominionUtils {
     /**
      * Consumes money or land the Dominion has when there is not enough food available.
      *
-     * @param dominion       The dominion.
+     * @param dominion The dominion.
      * @param moneyToConsume The amount of money to be consumed.
      * @return 1 if consuming money, 0 if consuming a chunk, -1 if disbanding the Dominion.
      */
@@ -1683,18 +1715,18 @@ public class DominionUtils {
      * Each chunk is only sampled the first time it is seen, after which its biomes come from the
      * per-chunk cache, so claiming or unclaiming never re-scans the rest of a large Dominion.
      *
-     * @param chunks        The chunks to sample biomes from.
+     * @param chunks The chunks to sample biomes from.
      * @param expectedWorld The world these chunks must belong to; chunks in any other world are ignored.
-     *                      If null (e.g. world not loaded on this server), returns an empty set.
+     * If null (e.g. world not loaded on this server), returns an empty set.
      */
     private static Set<Biome> sampleBiomesFromChunks(List<Chunk> chunks, World expectedWorld) {
         Set<Biome> biomes = new LinkedHashSet<>();
-        if (expectedWorld == null) {
+        if (Objects.isNull(expectedWorld)) {
             return biomes;
         }
         for (Chunk chunk : chunks) {
             World world = chunk.getWorld();
-            if (world == null || !world.equals(expectedWorld)) {
+            if (Objects.isNull(world) || !world.equals(expectedWorld)) {
                 continue;
             }
             biomes.addAll(chunkBiomeCache.computeIfAbsent(getChunkKey(chunk), key -> sampleChunkBiomes(world, chunk)));
@@ -1804,6 +1836,7 @@ public class DominionUtils {
     // - Resource drop data classes for biome tables -
 
     public static class ResourceDrop {
+
         public final ItemStack item;
         public final int maxAmount;
         public final int subChanceOdds;
@@ -1832,6 +1865,7 @@ public class DominionUtils {
     }
 
     public static class SimulationGroup {
+
         public final String name;
         public final int odds;
         public final List<ResourceDrop> drops;
@@ -1844,6 +1878,7 @@ public class DominionUtils {
     }
 
     public static class VarietyGroup {
+
         public final List<ResourceDrop> options;
 
         public VarietyGroup(List<ResourceDrop> options) {
@@ -1852,13 +1887,14 @@ public class DominionUtils {
     }
 
     public static class BiomeTable {
+
         public final List<ResourceDrop> guaranteed;
         public final List<SimulationGroup> simulations;
         public final List<ResourceDrop> rares;
         public final List<VarietyGroup> varieties;
 
         public BiomeTable(List<ResourceDrop> guaranteed, List<SimulationGroup> simulations,
-                          List<ResourceDrop> rares, List<VarietyGroup> varieties) {
+                List<ResourceDrop> rares, List<VarietyGroup> varieties) {
             this.guaranteed = guaranteed;
             this.simulations = simulations;
             this.rares = rares;
@@ -1882,59 +1918,59 @@ public class DominionUtils {
     public static DominionResourceCategory getCategoryForMaterial(Material material) {
         return switch (material) {
             case STONE, COBBLESTONE, BLACKSTONE, NETHERRACK, END_STONE, BASALT,
-                    SMOOTH_BASALT, CALCITE, GRANITE, DIORITE, ANDESITE,
-                    COBBLED_DEEPSLATE, DRIPSTONE_BLOCK, SULFUR, CINNABAR -> DominionResourceCategory.STONES;
+                 SMOOTH_BASALT, CALCITE, GRANITE, DIORITE, ANDESITE,
+                 COBBLED_DEEPSLATE, DRIPSTONE_BLOCK, SULFUR, CINNABAR -> DominionResourceCategory.STONES;
             case COAL_ORE, IRON_ORE, COPPER_ORE, GOLD_ORE, EMERALD_ORE, LAPIS_ORE,
-                    NETHER_QUARTZ_ORE, NETHER_GOLD_ORE, DEEPSLATE_IRON_ORE, DEEPSLATE_GOLD_ORE,
-                    DEEPSLATE_REDSTONE_ORE, DEEPSLATE_LAPIS_ORE -> DominionResourceCategory.ORES;
+                 NETHER_QUARTZ_ORE, NETHER_GOLD_ORE, DEEPSLATE_IRON_ORE, DEEPSLATE_GOLD_ORE,
+                 DEEPSLATE_REDSTONE_ORE, DEEPSLATE_LAPIS_ORE -> DominionResourceCategory.ORES;
             case DIRT, COARSE_DIRT, GRASS_BLOCK, PODZOL, MYCELIUM, MUD,
-                    SAND, RED_SAND, GRAVEL, CLAY, SNOW, SNOW_BLOCK,
-                    ICE, PACKED_ICE, BLUE_ICE, SOUL_SAND, SOUL_SOIL,
-                    SANDSTONE, RED_SANDSTONE, MOSSY_COBBLESTONE,
-                    CRIMSON_NYLIUM, WARPED_NYLIUM, ROOTED_DIRT, MOSS_BLOCK -> DominionResourceCategory.DIRTS;
+                 SAND, RED_SAND, GRAVEL, CLAY, SNOW, SNOW_BLOCK,
+                 ICE, PACKED_ICE, BLUE_ICE, SOUL_SAND, SOUL_SOIL,
+                 SANDSTONE, RED_SANDSTONE, MOSSY_COBBLESTONE,
+                 CRIMSON_NYLIUM, WARPED_NYLIUM, ROOTED_DIRT, MOSS_BLOCK -> DominionResourceCategory.DIRTS;
             case OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG, ACACIA_LOG, DARK_OAK_LOG,
-                    MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG, POPLAR_LOG, BAMBOO,
-                    CRIMSON_STEM, WARPED_STEM -> DominionResourceCategory.WOODS;
+                 MANGROVE_LOG, CHERRY_LOG, PALE_OAK_LOG, POPLAR_LOG, BAMBOO,
+                 CRIMSON_STEM, WARPED_STEM -> DominionResourceCategory.WOODS;
             case MAGMA_BLOCK, OBSIDIAN, SEA_LANTERN,
-                    PRISMARINE, DARK_PRISMARINE,
-                    SHROOMLIGHT, VINE, KELP, SEAGRASS, SEA_PICKLE, LILY_PAD, FIREFLY_BUSH,
-                    MANGROVE_ROOTS, MUDDY_MANGROVE_ROOTS,
-                    OAK_LEAVES, SPRUCE_LEAVES, BIRCH_LEAVES, JUNGLE_LEAVES, ACACIA_LEAVES, DARK_OAK_LEAVES,
-                    MANGROVE_LEAVES, CHERRY_LEAVES, PALE_OAK_LEAVES, NETHER_WART_BLOCK, WARPED_WART_BLOCK,
-                    RED_POPLAR_LEAVES, ORANGE_POPLAR_LEAVES, YELLOW_POPLAR_LEAVES, RED_SHRUB,
-                    MOSS_CARPET, PALE_MOSS_BLOCK, PALE_HANGING_MOSS, LEAF_LITTER,
-                    RESIN_CLUMP, PINK_PETALS, WILDFLOWERS,
-                    RED_MUSHROOM, BROWN_MUSHROOM, RED_MUSHROOM_BLOCK, BROWN_MUSHROOM_BLOCK, MUSHROOM_STEM,
-                    WEEPING_VINES, TWISTING_VINES, CRIMSON_FUNGUS, WARPED_FUNGUS,
-                    SWEET_BERRIES, SUGAR_CANE, CACTUS, CACTUS_FLOWER, MELON, PUMPKIN, COCOA_BEANS, CHORUS_FRUIT, CHORUS_FLOWER,
-                    DANDELION, SUNFLOWER, POPPY, OXEYE_DAISY, CORNFLOWER, ALLIUM, AZURE_BLUET,
-                    WHITE_TULIP, PINK_TULIP, ORANGE_TULIP, RED_TULIP, LILY_OF_THE_VALLEY, LILAC, PEONY, ROSE_BUSH,
-                    TUBE_CORAL_BLOCK, TUBE_CORAL, TUBE_CORAL_FAN,
-                    BRAIN_CORAL_BLOCK, BRAIN_CORAL, BRAIN_CORAL_FAN,
-                    BUBBLE_CORAL_BLOCK, BUBBLE_CORAL, BUBBLE_CORAL_FAN,
-                    FIRE_CORAL_BLOCK, FIRE_CORAL, FIRE_CORAL_FAN,
-                    HORN_CORAL_BLOCK, HORN_CORAL, HORN_CORAL_FAN,
-                    INK_SAC, SLIME_BALL, MAGMA_CREAM, BONE,
-                    AZALEA_LEAVES, FLOWERING_AZALEA_LEAVES, AZALEA, FLOWERING_AZALEA,
-                    BIG_DRIPLEAF, SMALL_DRIPLEAF, HANGING_ROOTS, SPORE_BLOSSOM, POINTED_DRIPSTONE,
-                    SCULK, SCULK_VEIN, SULFUR_SPIKE, NETHER_WART ->DominionResourceCategory.NATURAL_BLOCKS;
+                 PRISMARINE, DARK_PRISMARINE,
+                 SHROOMLIGHT, VINE, KELP, SEAGRASS, SEA_PICKLE, LILY_PAD, FIREFLY_BUSH,
+                 MANGROVE_ROOTS, MUDDY_MANGROVE_ROOTS,
+                 OAK_LEAVES, SPRUCE_LEAVES, BIRCH_LEAVES, JUNGLE_LEAVES, ACACIA_LEAVES, DARK_OAK_LEAVES,
+                 MANGROVE_LEAVES, CHERRY_LEAVES, PALE_OAK_LEAVES, NETHER_WART_BLOCK, WARPED_WART_BLOCK,
+                 RED_POPLAR_LEAVES, ORANGE_POPLAR_LEAVES, YELLOW_POPLAR_LEAVES, RED_SHRUB,
+                 MOSS_CARPET, PALE_MOSS_BLOCK, PALE_HANGING_MOSS, LEAF_LITTER,
+                 RESIN_CLUMP, PINK_PETALS, WILDFLOWERS,
+                 RED_MUSHROOM, BROWN_MUSHROOM, RED_MUSHROOM_BLOCK, BROWN_MUSHROOM_BLOCK, MUSHROOM_STEM,
+                 WEEPING_VINES, TWISTING_VINES, CRIMSON_FUNGUS, WARPED_FUNGUS,
+                 SWEET_BERRIES, SUGAR_CANE, CACTUS, CACTUS_FLOWER, MELON, PUMPKIN, COCOA_BEANS, CHORUS_FRUIT, CHORUS_FLOWER,
+                 DANDELION, SUNFLOWER, POPPY, OXEYE_DAISY, CORNFLOWER, ALLIUM, AZURE_BLUET,
+                 WHITE_TULIP, PINK_TULIP, ORANGE_TULIP, RED_TULIP, LILY_OF_THE_VALLEY, LILAC, PEONY, ROSE_BUSH,
+                 TUBE_CORAL_BLOCK, TUBE_CORAL, TUBE_CORAL_FAN,
+                 BRAIN_CORAL_BLOCK, BRAIN_CORAL, BRAIN_CORAL_FAN,
+                 BUBBLE_CORAL_BLOCK, BUBBLE_CORAL, BUBBLE_CORAL_FAN,
+                 FIRE_CORAL_BLOCK, FIRE_CORAL, FIRE_CORAL_FAN,
+                 HORN_CORAL_BLOCK, HORN_CORAL, HORN_CORAL_FAN,
+                 INK_SAC, SLIME_BALL, MAGMA_CREAM, BONE,
+                 AZALEA_LEAVES, FLOWERING_AZALEA_LEAVES, AZALEA, FLOWERING_AZALEA,
+                 BIG_DRIPLEAF, SMALL_DRIPLEAF, HANGING_ROOTS, SPORE_BLOSSOM, POINTED_DRIPSTONE,
+                 SCULK, SCULK_VEIN, SULFUR_SPIKE, NETHER_WART -> DominionResourceCategory.NATURAL_BLOCKS;
             case COD, SALMON, TROPICAL_FISH, PUFFERFISH,
-                    BEEF, PORKCHOP, CHICKEN, RABBIT, MUTTON,
-                    APPLE, GOLDEN_CARROT, GLOW_BERRIES -> DominionResourceCategory.FOOD;
+                 BEEF, PORKCHOP, CHICKEN, RABBIT, MUTTON,
+                 APPLE, GOLDEN_CARROT, GLOW_BERRIES -> DominionResourceCategory.FOOD;
             case STONE_BRICKS, END_STONE_BRICKS, PURPUR_BLOCK, PURPUR_PILLAR,
-                    DEEPSLATE_BRICKS, DEEPSLATE_TILES, NETHER_BRICKS, POLISHED_BLACKSTONE_BRICKS,
-                    PRISMARINE_BRICKS -> DominionResourceCategory.BRICKS;
+                 DEEPSLATE_BRICKS, DEEPSLATE_TILES, NETHER_BRICKS, POLISHED_BLACKSTONE_BRICKS,
+                 PRISMARINE_BRICKS -> DominionResourceCategory.BRICKS;
             case GILDED_BLACKSTONE,
-                    END_ROD, BONE_BLOCK,
-                    TERRACOTTA, RED_TERRACOTTA, ORANGE_TERRACOTTA, YELLOW_TERRACOTTA,
-                    BROWN_TERRACOTTA, LIGHT_GRAY_TERRACOTTA, WHITE_TERRACOTTA,
-                    SOUL_LANTERN, SCULK_SENSOR, SCULK_CATALYST, AMETHYST_BLOCK -> DominionResourceCategory.MISC_BLOCKS;
+                 END_ROD, BONE_BLOCK,
+                 TERRACOTTA, RED_TERRACOTTA, ORANGE_TERRACOTTA, YELLOW_TERRACOTTA,
+                 BROWN_TERRACOTTA, LIGHT_GRAY_TERRACOTTA, WHITE_TERRACOTTA,
+                 SOUL_LANTERN, SCULK_SENSOR, SCULK_CATALYST, AMETHYST_BLOCK -> DominionResourceCategory.MISC_BLOCKS;
             case ELYTRA, HEART_OF_THE_SEA, NETHERITE_SCRAP, GHAST_TEAR,
-                    NAUTILUS_SHELL, TURTLE_SCUTE, ARMADILLO_SCUTE,
-                    BLAZE_ROD, WITHER_SKELETON_SKULL, DIAMOND,
-                    NETHERITE_UPGRADE_SMITHING_TEMPLATE, ENCHANTED_BOOK,
-                    GOLD_NUGGET, ENDER_PEARL, DRIED_GHAST, SHULKER_SHELL,
-                    ECHO_SHARD, DISC_FRAGMENT_5, POTENT_SULFUR ->DominionResourceCategory.VALUABLES;
+                 NAUTILUS_SHELL, TURTLE_SCUTE, ARMADILLO_SCUTE,
+                 BLAZE_ROD, WITHER_SKELETON_SKULL, DIAMOND,
+                 NETHERITE_UPGRADE_SMITHING_TEMPLATE, ENCHANTED_BOOK,
+                 GOLD_NUGGET, ENDER_PEARL, DRIED_GHAST, SHULKER_SHELL,
+                 ECHO_SHARD, DISC_FRAGMENT_5, POTENT_SULFUR -> DominionResourceCategory.VALUABLES;
             default -> null;
         };
     }
@@ -1947,8 +1983,8 @@ public class DominionUtils {
      * Echo Shard has a 10% chance per Dominion rank, and the Swift Sneak Book has a 1 in 13 chance
      * with its level chosen from the levels available at the Dominion's rank.
      *
-     * @param items  The items being claimed.
-     * @param rank   The Dominion's rank.
+     * @param items The items being claimed.
+     * @param rank The Dominion's rank.
      * @param random The random instance.
      */
     private static void rollAncientCityExtras(List<ItemStack> items, int rank, Random random) {
@@ -1969,11 +2005,11 @@ public class DominionUtils {
      */
     private static int[] getSwiftSneakLevels(int rank) {
         return switch (rank) {
-            case 1 -> new int[] { 1 };
-            case 2 -> new int[] { 1, 2 };
-            case 3 -> new int[] { 2 };
-            case 4 -> new int[] { 2, 3 };
-            default -> new int[] { 3 };
+            case 1 -> new int[]{1};
+            case 2 -> new int[]{1, 2};
+            case 3 -> new int[]{2};
+            case 4 -> new int[]{2, 3};
+            default -> new int[]{3};
         };
     }
 
@@ -2266,7 +2302,7 @@ public class DominionUtils {
             rares.add(new ResourceDrop(new ItemStack(Material.DIAMOND, 1), 0, commonOdds[rank - 1],
                     "Rare Drop (" + formatPct(commonOdds[rank - 1]) + " chance)"));
 
-        // Flat Biomes
+            // Flat Biomes
         } else if (biome == Biome.PLAINS) {
             guaranteed.add(new ResourceDrop(new ItemStack(Material.GRASS_BLOCK, 64)));
             guaranteed.add(new ResourceDrop(new ItemStack(Material.STONE, 64)));
@@ -2321,7 +2357,7 @@ public class DominionUtils {
             guaranteed.add(new ResourceDrop(new ItemStack(Material.IRON_ORE, 2)));
             guaranteed.add(new ResourceDrop(new ItemStack(Material.RABBIT, 4)));
 
-        // Forests
+            // Forests
         } else if (biome == Biome.FOREST) {
             guaranteed.add(new ResourceDrop(new ItemStack(Material.GRASS_BLOCK, 64)));
             guaranteed.add(new ResourceDrop(new ItemStack(Material.STONE, 64)));
@@ -2490,7 +2526,7 @@ public class DominionUtils {
             guaranteed.add(new ResourceDrop(new ItemStack(Material.IRON_ORE, 2)));
             guaranteed.add(new ResourceDrop(new ItemStack(Material.MUTTON, 8)));
 
-        // Mountains and Large Hills
+            // Mountains and Large Hills
         } else if (biome == Biome.WINDSWEPT_HILLS) {
             guaranteed.add(new ResourceDrop(new ItemStack(Material.GRASS_BLOCK, 32)));
             guaranteed.add(new ResourceDrop(new ItemStack(Material.STONE, 64)));
@@ -2610,7 +2646,7 @@ public class DominionUtils {
             rares.add(new ResourceDrop(new ItemStack(Material.EMERALD_ORE, 1), 0, 2, "Emerald Ore (" + formatPct(2) + " chance)"));
             guaranteed.add(new ResourceDrop(new ItemStack(Material.RABBIT, 4)));
 
-        // Dry and Desert Biomes
+            // Dry and Desert Biomes
         } else if (biome == Biome.DESERT) {
             guaranteed.add(new ResourceDrop(new ItemStack(Material.SAND, 64)));
             guaranteed.add(new ResourceDrop(new ItemStack(Material.SAND, 64)));
@@ -2667,7 +2703,7 @@ public class DominionUtils {
             rares.add(new ResourceDrop(new ItemStack(Material.ARMADILLO_SCUTE, 1), 0, commonOdds[rank - 1],
                     "Rare Drop (" + formatPct(commonOdds[rank - 1]) + " chance)"));
 
-        // Cave Biomes
+            // Cave Biomes
         } else if (biome == Biome.LUSH_CAVES) {
             guaranteed.add(new ResourceDrop(new ItemStack(Material.MOSS_BLOCK, 8)));
             guaranteed.add(new ResourceDrop(new ItemStack(Material.STONE, 64)));
@@ -2725,7 +2761,7 @@ public class DominionUtils {
                     "Rare Drop (" + formatPct(rareOdds[rank - 1]) + " chance)"));
             simulations.add(amethystGeode);
 
-        // Nether and End
+            // Nether and End
         } else if (biome == Biome.NETHER_WASTES) {
             guaranteed.add(new ResourceDrop(new ItemStack(Material.NETHERRACK, 64)));
             guaranteed.add(new ResourceDrop(new ItemStack(Material.NETHERRACK, 64)));
@@ -2867,18 +2903,18 @@ public class DominionUtils {
      */
     private static Material[] getLeavesForLog(Material log) {
         return switch (log) {
-            case OAK_LOG -> new Material[] { Material.OAK_LEAVES };
-            case SPRUCE_LOG -> new Material[] { Material.SPRUCE_LEAVES };
-            case BIRCH_LOG -> new Material[] { Material.BIRCH_LEAVES };
-            case JUNGLE_LOG -> new Material[] { Material.JUNGLE_LEAVES };
-            case ACACIA_LOG -> new Material[] { Material.ACACIA_LEAVES };
-            case DARK_OAK_LOG -> new Material[] { Material.DARK_OAK_LEAVES };
-            case MANGROVE_LOG -> new Material[] { Material.MANGROVE_LEAVES };
-            case CHERRY_LOG -> new Material[] { Material.CHERRY_LEAVES };
-            case PALE_OAK_LOG -> new Material[] { Material.PALE_OAK_LEAVES };
-            case POPLAR_LOG -> new Material[] { Material.ORANGE_POPLAR_LEAVES, Material.RED_POPLAR_LEAVES, Material.YELLOW_POPLAR_LEAVES };
-            case CRIMSON_STEM -> new Material[] { Material.NETHER_WART_BLOCK };
-            case WARPED_STEM -> new Material[] { Material.WARPED_WART_BLOCK };
+            case OAK_LOG -> new Material[]{Material.OAK_LEAVES};
+            case SPRUCE_LOG -> new Material[]{Material.SPRUCE_LEAVES};
+            case BIRCH_LOG -> new Material[]{Material.BIRCH_LEAVES};
+            case JUNGLE_LOG -> new Material[]{Material.JUNGLE_LEAVES};
+            case ACACIA_LOG -> new Material[]{Material.ACACIA_LEAVES};
+            case DARK_OAK_LOG -> new Material[]{Material.DARK_OAK_LEAVES};
+            case MANGROVE_LOG -> new Material[]{Material.MANGROVE_LEAVES};
+            case CHERRY_LOG -> new Material[]{Material.CHERRY_LEAVES};
+            case PALE_OAK_LOG -> new Material[]{Material.PALE_OAK_LEAVES};
+            case POPLAR_LOG -> new Material[]{Material.ORANGE_POPLAR_LEAVES, Material.RED_POPLAR_LEAVES, Material.YELLOW_POPLAR_LEAVES};
+            case CRIMSON_STEM -> new Material[]{Material.NETHER_WART_BLOCK};
+            case WARPED_STEM -> new Material[]{Material.WARPED_WART_BLOCK};
             default -> new Material[0];
         };
     }
@@ -2910,7 +2946,9 @@ public class DominionUtils {
 
         // Guaranteed drops
         for (ResourceDrop drop : table.guaranteed) {
-            if (drop.previewOnly) continue;
+            if (drop.previewOnly) {
+                continue;
+            }
             items.add(resolveAmount(drop, random));
         }
 
@@ -2918,8 +2956,12 @@ public class DominionUtils {
         for (SimulationGroup sim : table.simulations) {
             if (random.nextInt(sim.odds) == 0) {
                 for (ResourceDrop drop : sim.drops) {
-                    if (drop.previewOnly) continue;
-                    if (drop.subChanceOdds > 0 && random.nextInt(drop.subChanceOdds) != 0) continue;
+                    if (drop.previewOnly) {
+                        continue;
+                    }
+                    if (drop.subChanceOdds > 0 && random.nextInt(drop.subChanceOdds) != 0) {
+                        continue;
+                    }
                     items.add(resolveAmount(drop, random));
                 }
                 if (sim.name.equals("Ancient City")) {
@@ -2930,8 +2972,12 @@ public class DominionUtils {
 
         // Rare drops
         for (ResourceDrop drop : table.rares) {
-            if (drop.previewOnly) continue;
-            if (drop.subChanceOdds > 0 && random.nextInt(drop.subChanceOdds) != 0) continue;
+            if (drop.previewOnly) {
+                continue;
+            }
+            if (drop.subChanceOdds > 0 && random.nextInt(drop.subChanceOdds) != 0) {
+                continue;
+            }
             items.add(resolveAmount(drop, random));
         }
 
@@ -2970,36 +3016,65 @@ public class DominionUtils {
             }
         } else if (biome == Biome.FLOWER_FOREST) {
             int flowerNum = random.nextInt(14);
-            if (flowerNum == 0) { items.add(new ItemStack(Material.DANDELION, 8)); }
-            else if (flowerNum == 1) { items.add(new ItemStack(Material.POPPY, 8)); }
-            else if (flowerNum == 2) { items.add(new ItemStack(Material.WHITE_TULIP, 8)); }
-            else if (flowerNum == 3) { items.add(new ItemStack(Material.PINK_TULIP, 8)); }
-            else if (flowerNum == 4) { items.add(new ItemStack(Material.ORANGE_TULIP, 8)); }
-            else if (flowerNum == 5) { items.add(new ItemStack(Material.RED_TULIP, 8)); }
-            else if (flowerNum == 6) { items.add(new ItemStack(Material.ALLIUM, 8)); }
-            else if (flowerNum == 7) { items.add(new ItemStack(Material.AZURE_BLUET, 8)); }
-            else if (flowerNum == 8) { items.add(new ItemStack(Material.OXEYE_DAISY, 8)); }
-            else if (flowerNum == 9) { items.add(new ItemStack(Material.LILY_OF_THE_VALLEY, 8)); }
-            else if (flowerNum == 10) { items.add(new ItemStack(Material.CORNFLOWER, 8)); }
-            else if (flowerNum == 11) { items.add(new ItemStack(Material.LILAC, 4)); }
-            else if (flowerNum == 12) { items.add(new ItemStack(Material.PEONY, 4)); }
-            else { items.add(new ItemStack(Material.ROSE_BUSH, 4)); }
+            if (flowerNum == 0) {
+                items.add(new ItemStack(Material.DANDELION, 8));
+            } else if (flowerNum == 1) {
+                items.add(new ItemStack(Material.POPPY, 8));
+            } else if (flowerNum == 2) {
+                items.add(new ItemStack(Material.WHITE_TULIP, 8));
+            } else if (flowerNum == 3) {
+                items.add(new ItemStack(Material.PINK_TULIP, 8));
+            } else if (flowerNum == 4) {
+                items.add(new ItemStack(Material.ORANGE_TULIP, 8));
+            } else if (flowerNum == 5) {
+                items.add(new ItemStack(Material.RED_TULIP, 8));
+            } else if (flowerNum == 6) {
+                items.add(new ItemStack(Material.ALLIUM, 8));
+            } else if (flowerNum == 7) {
+                items.add(new ItemStack(Material.AZURE_BLUET, 8));
+            } else if (flowerNum == 8) {
+                items.add(new ItemStack(Material.OXEYE_DAISY, 8));
+            } else if (flowerNum == 9) {
+                items.add(new ItemStack(Material.LILY_OF_THE_VALLEY, 8));
+            } else if (flowerNum == 10) {
+                items.add(new ItemStack(Material.CORNFLOWER, 8));
+            } else if (flowerNum == 11) {
+                items.add(new ItemStack(Material.LILAC, 4));
+            } else if (flowerNum == 12) {
+                items.add(new ItemStack(Material.PEONY, 4));
+            } else {
+                items.add(new ItemStack(Material.ROSE_BUSH, 4));
+            }
         } else if (biome == Biome.BADLANDS || biome == Biome.ERODED_BADLANDS) {
             int terracottaVariant = random.nextInt(6);
-            if (terracottaVariant == 0) { items.add(new ItemStack(Material.RED_TERRACOTTA, 16)); }
-            else if (terracottaVariant == 1) { items.add(new ItemStack(Material.ORANGE_TERRACOTTA, 16)); }
-            else if (terracottaVariant == 2) { items.add(new ItemStack(Material.YELLOW_TERRACOTTA, 16)); }
-            else if (terracottaVariant == 3) { items.add(new ItemStack(Material.BROWN_TERRACOTTA, 16)); }
-            else if (terracottaVariant == 4) { items.add(new ItemStack(Material.LIGHT_GRAY_TERRACOTTA, 16)); }
-            else { items.add(new ItemStack(Material.WHITE_TERRACOTTA, 16)); }
+            if (terracottaVariant == 0) {
+                items.add(new ItemStack(Material.RED_TERRACOTTA, 16));
+            } else if (terracottaVariant == 1) {
+                items.add(new ItemStack(Material.ORANGE_TERRACOTTA, 16));
+            } else if (terracottaVariant == 2) {
+                items.add(new ItemStack(Material.YELLOW_TERRACOTTA, 16));
+            } else if (terracottaVariant == 3) {
+                items.add(new ItemStack(Material.BROWN_TERRACOTTA, 16));
+            } else if (terracottaVariant == 4) {
+                items.add(new ItemStack(Material.LIGHT_GRAY_TERRACOTTA, 16));
+            } else {
+                items.add(new ItemStack(Material.WHITE_TERRACOTTA, 16));
+            }
         } else if (biome == Biome.WOODED_BADLANDS) {
             int terracottaVariant = random.nextInt(6);
-            if (terracottaVariant == 0) { items.add(new ItemStack(Material.RED_TERRACOTTA, 8)); }
-            else if (terracottaVariant == 1) { items.add(new ItemStack(Material.ORANGE_TERRACOTTA, 8)); }
-            else if (terracottaVariant == 2) { items.add(new ItemStack(Material.YELLOW_TERRACOTTA, 8)); }
-            else if (terracottaVariant == 3) { items.add(new ItemStack(Material.BROWN_TERRACOTTA, 8)); }
-            else if (terracottaVariant == 4) { items.add(new ItemStack(Material.LIGHT_GRAY_TERRACOTTA, 8)); }
-            else { items.add(new ItemStack(Material.WHITE_TERRACOTTA, 8)); }
+            if (terracottaVariant == 0) {
+                items.add(new ItemStack(Material.RED_TERRACOTTA, 8));
+            } else if (terracottaVariant == 1) {
+                items.add(new ItemStack(Material.ORANGE_TERRACOTTA, 8));
+            } else if (terracottaVariant == 2) {
+                items.add(new ItemStack(Material.YELLOW_TERRACOTTA, 8));
+            } else if (terracottaVariant == 3) {
+                items.add(new ItemStack(Material.BROWN_TERRACOTTA, 8));
+            } else if (terracottaVariant == 4) {
+                items.add(new ItemStack(Material.LIGHT_GRAY_TERRACOTTA, 8));
+            } else {
+                items.add(new ItemStack(Material.WHITE_TERRACOTTA, 8));
+            }
         }
 
         // Special: Basalt Deltas ghast tear - random 0 to rank amount
@@ -3015,7 +3090,7 @@ public class DominionUtils {
         if (!disabledCategories.isEmpty()) {
             items.removeIf(item -> {
                 DominionResourceCategory cat = getCategoryForMaterial(item.getType());
-                return cat != null && disabledCategories.contains(cat);
+                return Objects.nonNull(cat) && disabledCategories.contains(cat);
             });
         }
 
@@ -3109,7 +3184,7 @@ public class DominionUtils {
                         break;
                     }
                 }
-                if (chunkToRemove != null) {
+                if (Objects.nonNull(chunkToRemove)) {
                     dominion.getChunks().remove(chunkToRemove);
                     chunkKeyToDominion.remove(getChunkKey(chunkToRemove));
                     resizeFoodArray(dominion);
@@ -3128,7 +3203,8 @@ public class DominionUtils {
                     int foodPct = (int) Math.round(getBaseFoodPercentage(dominion) * 100);
                     int yieldPct = (int) Math.round(foodPercentageToYield(foodPct / 100.0) * 100);
                     player.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(player.getPlayer(), "dominion.new_week_resources")));
-                    player.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(player.getPlayer(), "dominion.new_week_yield", "food", foodPct, "yield", yieldPct)));
+                    player.getPlayer().sendMessage(
+                            ChatUtils.chatMessage(Lang.getFor(player.getPlayer(), "dominion.new_week_yield", "food", foodPct, "yield", yieldPct)));
                 } else {
                     if (isClaimPrevented) {
                         player.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(player.getPlayer(), "dominion.claim_failed")));
@@ -3136,7 +3212,6 @@ public class DominionUtils {
                         player.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(player.getPlayer(), "dominion.claim_available")));
                     }
                 }
-
             }
         }
     }
@@ -3164,7 +3239,7 @@ public class DominionUtils {
      */
     public static int getMaxClaimableResourcesAmount(Dominion dominion) {
         // If the Dominion is conquered, they are limited to a total of 8 claims
-        if (getConquerorOfDominion(dominion) != null) {
+        if (Objects.nonNull(getConquerorOfDominion(dominion))) {
             return 8;
         }
         // Base amount by dominion level
@@ -3184,7 +3259,7 @@ public class DominionUtils {
      */
     private static boolean isAllowedToClaimResources(Dominion dominion) {
         // If the Dominion is conquered, there is a 50% chance that the claim will be skipped
-        if (getConquerorOfDominion(dominion) != null) {
+        if (Objects.nonNull(getConquerorOfDominion(dominion))) {
             return new Random().nextBoolean();
         }
 
@@ -3226,7 +3301,7 @@ public class DominionUtils {
      * Provides the colored name of the rank in the recipient's language.
      *
      * @param recipient The player or console the rank is shown to.
-     * @param rank      The rank.
+     * @param rank The rank.
      * @return The colored, translated rank name.
      */
     public static String getFormattedRankName(CommandSender recipient, DominionRank rank) {
@@ -3246,26 +3321,24 @@ public class DominionUtils {
 
         for (Dominion dominion : getDominions()) {
             // Conquest checks (inactivity takes priority over expiry)
-            if (dominion.getConqueredRequest() != null && dominion.getConqueredRequestTimestamp() > 0) {
+            if (Objects.nonNull(dominion.getConqueredRequest()) && dominion.getConqueredRequestTimestamp() > 0) {
                 long defenderLastSeen = dominion.getConqueredRequestDefenderLastSeen();
                 // If no defender has logged on for 3 consecutive days, auto-conquer
                 if (defenderLastSeen > 0 && now - defenderLastSeen >= CONQUEST_INACTIVITY_MS) {
                     conquestInactive.add(dominion);
-                }
-                // If the 7-day conquest window expires with defenders having been active
-                else if (now - dominion.getConqueredRequestTimestamp() >= CONQUEST_DEADLINE_MS) {
+                } else if (now - dominion.getConqueredRequestTimestamp() >= CONQUEST_DEADLINE_MS) {
+                    // If the 7-day conquest window expires with defenders having been active
                     conquestExpired.add(dominion);
                 }
             }
             // Rebellion checks (inactivity takes priority over expiry)
-            if (dominion.getRebelRequest() != null && dominion.getRebelRequestTimestamp() > 0) {
+            if (Objects.nonNull(dominion.getRebelRequest()) && dominion.getRebelRequestTimestamp() > 0) {
                 long lastSeen = dominion.getRebelRequestConquerorLastSeen();
                 // If the conquerors are inactive for 3 consecutive days, rebellion auto-succeeds
                 if (lastSeen > 0 && now - lastSeen >= REBEL_INACTIVITY_MS) {
                     rebellionInactive.add(dominion);
-                }
-                // If the 7-day rebellion window expires with no resolution
-                else if (now - dominion.getRebelRequestTimestamp() >= REBEL_DEADLINE_MS) {
+                } else if (now - dominion.getRebelRequestTimestamp() >= REBEL_DEADLINE_MS) {
+                    // If the 7-day rebellion window expires with no resolution
                     rebellionExpired.add(dominion);
                 }
             }
@@ -3280,7 +3353,7 @@ public class DominionUtils {
             defender.setConqueredRequestTimestamp(0L);
             defender.setConqueredRequestDefenderLastSeen(0L);
 
-            if (conqueror == null) {
+            if (Objects.isNull(conqueror)) {
                 updateDominion(defender);
                 continue;
             }
@@ -3300,10 +3373,11 @@ public class DominionUtils {
                 if (domVol > 0) {
                     onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_7, domVol / 100f, 1F);
                 }
-                onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.conquered_broadcast", "name", defender.getName(), "conqueror", conqueror.getName())));
+                onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(onlinePlayer, "dominion.conquered_broadcast", "name", defender.getName(), "conqueror", conqueror.getName())));
             }
             DiscordUtils.dominionMessage(defender, defender.getName() + " has been conquered by " + conqueror.getName(), new Color(101, 0, 0));
-            if (nm != null) {
+            if (Objects.nonNull(nm)) {
                 nm.publishLangBroadcast("dominion.conquered_broadcast", "name", defender.getName(), "conqueror", conqueror.getName());
                 // a=defender, b=conqueror
                 nm.publishDominionConquestUpdate("conquest_auto", defender, conqueror);
@@ -3317,7 +3391,7 @@ public class DominionUtils {
             defender.setConqueredRequestTimestamp(0L);
             defender.setConqueredRequestDefenderLastSeen(0L);
 
-            if (conqueror == null) {
+            if (Objects.isNull(conqueror)) {
                 updateDominion(defender);
                 continue;
             }
@@ -3330,10 +3404,11 @@ public class DominionUtils {
                 if (domVol > 0) {
                     onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, domVol / 100f, 1F);
                 }
-                onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.conquest_failed_broadcast", "conqueror", conqueror.getName(), "defender", defender.getName())));
+                onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(onlinePlayer, "dominion.conquest_failed_broadcast", "conqueror", conqueror.getName(), "defender", defender.getName())));
             }
             DiscordUtils.dominionMessage(defender, conqueror.getName() + "'s conquest of " + defender.getName() + " has failed", new Color(135, 245, 220));
-            if (nm != null) {
+            if (Objects.nonNull(nm)) {
                 nm.publishLangBroadcast("dominion.conquest_failed_broadcast", "conqueror", conqueror.getName(), "defender", defender.getName());
                 // a=defender, b=conqueror
                 nm.publishDominionConquestUpdate("conquest_expired", defender, conqueror);
@@ -3347,7 +3422,7 @@ public class DominionUtils {
             conqueror.setRebelRequestTimestamp(0L);
             conqueror.setRebelRequestConquerorLastSeen(0L);
 
-            if (rebel == null) {
+            if (Objects.isNull(rebel)) {
                 updateDominion(conqueror);
                 continue;
             }
@@ -3363,10 +3438,11 @@ public class DominionUtils {
                 if (domVol > 0) {
                     onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, domVol / 100f, 1F);
                 }
-                onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.rebelled_broadcast", "name", rebel.getName(), "conqueror", conqueror.getName())));
+                onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(onlinePlayer, "dominion.rebelled_broadcast", "name", rebel.getName(), "conqueror", conqueror.getName())));
             }
             DiscordUtils.dominionMessage(conqueror, rebel.getName() + " has successfully rebelled against " + conqueror.getName(), new Color(135, 245, 220));
-            if (nm != null) {
+            if (Objects.nonNull(nm)) {
                 nm.publishLangBroadcast("dominion.rebelled_broadcast", "name", rebel.getName(), "conqueror", conqueror.getName());
                 // a=rebel, b=conqueror
                 nm.publishDominionConquestUpdate("rebel_auto", rebel, conqueror);
@@ -3380,22 +3456,23 @@ public class DominionUtils {
             conqueror.setRebelRequestTimestamp(0L);
             conqueror.setRebelRequestConquerorLastSeen(0L);
 
-            if (rebel != null) {
+            if (Objects.nonNull(rebel)) {
                 rebel.setLastRebelAttemptTimestamp(now);
                 updateDominion(rebel);
             }
             updateDominion(conqueror);
 
-            if (rebel != null) {
+            if (Objects.nonNull(rebel)) {
                 for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                     int domVol = AranarthUtils.getPlayer(onlinePlayer.getUniqueId()).getDominionSoundVolume();
                     if (domVol > 0) {
                         onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_4, domVol / 100f, 1F);
                     }
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.rebellion_failed_broadcast", "rebel", rebel.getName(), "conqueror", conqueror.getName())));
+                    onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                            Lang.getFor(onlinePlayer, "dominion.rebellion_failed_broadcast", "rebel", rebel.getName(), "conqueror", conqueror.getName())));
                 }
                 DiscordUtils.dominionMessage(conqueror, rebel.getName() + "'s rebellion against " + conqueror.getName() + " has failed", new Color(101, 0, 0));
-                if (nm != null) {
+                if (Objects.nonNull(nm)) {
                     nm.publishLangBroadcast("dominion.rebellion_failed_broadcast", "rebel", rebel.getName(), "conqueror", conqueror.getName());
                     // a=rebel, b=conqueror
                     nm.publishDominionConquestUpdate("rebel_expired", rebel, conqueror);
@@ -3416,29 +3493,29 @@ public class DominionUtils {
         Dominion victimDom = getPlayerDominion(victimUuid);
         Dominion killerDom = getPlayerDominion(killerUuid);
         // One of the two is null
-        if (victimDom == null || killerDom == null || victimDom.isSameDominion(killerDom)) {
+        if (Objects.isNull(victimDom) || Objects.isNull(killerDom) || victimDom.isSameDominion(killerDom)) {
             return 1;
         }
 
         // Active conquest: killerDom is conquering victimDom (victim is defender)
-        if (victimDom.getConqueredRequest() != null
+        if (Objects.nonNull(victimDom.getConqueredRequest())
                 && victimDom.getConqueredRequest().equals(killerDom.getLeader())) {
             return 3;
         }
         // Active conquest: victimDom is conquering killerDom (victim is attacker)
-        if (killerDom.getConqueredRequest() != null
+        if (Objects.nonNull(killerDom.getConqueredRequest())
                 && killerDom.getConqueredRequest().equals(victimDom.getLeader())) {
             return 3;
         }
 
         // Active rebellion: victimDom is the conqueror being rebelled against by killerDom
-        if (victimDom.getRebelRequest() != null
+        if (Objects.nonNull(victimDom.getRebelRequest())
                 && victimDom.getRebelRequest().equals(killerDom.getLeader())
                 && victimDom.getConquered().contains(killerDom.getLeader())) {
             return 3;
         }
-        // Active rebellion: killerDom is the conqueror, victimDom is the rebelling dominion → 1x for rebel
-        if (killerDom.getRebelRequest() != null
+        // Active rebellion: killerDom is the conqueror, victimDom is the rebelling dominion - 1x for rebel
+        if (Objects.nonNull(killerDom.getRebelRequest())
                 && killerDom.getRebelRequest().equals(victimDom.getLeader())
                 && killerDom.getConquered().contains(victimDom.getLeader())) {
             return 1;

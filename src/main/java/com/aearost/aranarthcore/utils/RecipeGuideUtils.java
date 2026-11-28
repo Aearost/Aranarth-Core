@@ -6,10 +6,81 @@ import com.aearost.aranarthcore.items.AranarthItem;
 import com.aearost.aranarthcore.items.ChorusDiamond;
 import com.aearost.aranarthcore.items.GodAppleFragment;
 import com.aearost.aranarthcore.items.SugarcaneBlock;
-import com.aearost.aranarthcore.items.aranarthium.armour.*;
-import com.aearost.aranarthcore.items.aranarthium.clusters.*;
-import com.aearost.aranarthcore.items.aranarthium.ingots.*;
-import com.aearost.aranarthcore.items.arrowhead.*;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.clusters.CopperCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.DiamondCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.EmeraldCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.GoldCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.IronCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.LapisCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.QuartzCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.RedstoneCluster;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumAquatic;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumArdent;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumDwarven;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumEcho;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumElven;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumFae;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumIngot;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumScorched;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumSoulbound;
+import com.aearost.aranarthcore.items.arrowhead.Arrowhead;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadAmethyst;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadDiamond;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadDragon;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadExplosive;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadGold;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadGrapple;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadGust;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadHoming;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadIron;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadLightning;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadObsidian;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadRooting;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadShifting;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadSmoke;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadSpectral;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadTether;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadTide;
 import com.aearost.aranarthcore.items.essence.EssenceBlank;
 import com.aearost.aranarthcore.items.netherite.NetheriteElytra;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
@@ -22,10 +93,25 @@ import com.aearost.aranarthcore.trees.CustomTrees;
 import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
 import org.bukkit.Material;
-import org.bukkit.inventory.*;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Recipe;
+import org.bukkit.inventory.RecipeChoice;
+import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.inventory.ShapelessRecipe;
+import org.bukkit.inventory.StonecuttingRecipe;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
 
 /**
  * Builds and caches every custom recipe displayed in the recipes guide.
@@ -44,7 +130,7 @@ public class RecipeGuideUtils {
      * Provides all custom recipes, building them on first access.
      */
     public static List<RecipeGuideEntry> getEntries() {
-        if (entries == null) {
+        if (Objects.isNull(entries)) {
             entries = buildEntries();
         }
         return entries;
@@ -54,7 +140,7 @@ public class RecipeGuideUtils {
      * Provides all custom recipes matching the given filter, or all recipes if there is no filter.
      */
     public static List<RecipeGuideEntry> getEntries(String filter) {
-        if (filter == null || filter.isEmpty()) {
+        if (Objects.isNull(filter) || filter.isEmpty()) {
             return getEntries();
         }
         return getEntries().stream().filter(entry -> entry.matches(filter)).toList();
@@ -220,7 +306,7 @@ public class RecipeGuideUtils {
 
         for (Map.Entry<String, ItemStack> type : arrowheadsByType.entrySet()) {
             ItemStack arrow = AranarthUtils.getArrowFromType(type.getKey());
-            if (arrow == null) {
+            if (Objects.isNull(arrow)) {
                 continue;
             }
             all.add(createEntry(RecipeStation.FLETCHING,
@@ -292,7 +378,7 @@ public class RecipeGuideUtils {
         for (CustomTrees.Variant variant : FruitSapling.getVariants()) {
             String fruitId = FruitSapling.getFruitId(variant);
             ProduceType produce = ProduceType.fromId(fruitId);
-            ItemStack fruit = produce == null ? new ItemStack(Material.APPLE) : new Produce(produce).getItem();
+            ItemStack fruit = Objects.isNull(produce) ? new ItemStack(Material.APPLE) : new Produce(produce).getItem();
             ItemStack[] grid = new ItemStack[9];
             grid[0] = fruit;
             grid[1] = new ItemStack(variant.getSapling());
@@ -351,7 +437,7 @@ public class RecipeGuideUtils {
         if (choice instanceof RecipeChoice.MaterialChoice materialChoice && !materialChoice.getChoices().isEmpty()) {
             Material material = materialChoice.getChoices().getFirst();
             ItemStack substitute = substitutions.get(material);
-            return substitute != null ? substitute.clone() : new ItemStack(material);
+            return Objects.nonNull(substitute) ? substitute.clone() : new ItemStack(material);
         } else if (choice instanceof RecipeChoice.ExactChoice exactChoice && !exactChoice.getChoices().isEmpty()) {
             ItemStack item = exactChoice.getChoices().getFirst().clone();
             item.setAmount(1);
@@ -377,7 +463,7 @@ public class RecipeGuideUtils {
 
     private static ItemStack[] middleColumn(ItemStack top, ItemStack middle, ItemStack bottom) {
         ItemStack[] grid = new ItemStack[9];
-        grid[1] = top == null ? null : top.clone();
+        grid[1] = Objects.isNull(top) ? null : top.clone();
         grid[4] = middle;
         grid[7] = bottom;
         return grid;
@@ -391,7 +477,7 @@ public class RecipeGuideUtils {
     }
 
     private static RecipeGuideEntry createEntry(RecipeStation station, ItemStack[] grid, List<List<Material>> alternatives,
-                                                List<ItemStack> results, List<String> noteKeys) {
+            List<ItemStack> results, List<String> noteKeys) {
         StringBuilder searchText = new StringBuilder(station.name().toLowerCase());
         for (ItemStack result : results) {
             searchText.append(' ').append(getName(result).toLowerCase());
@@ -413,7 +499,7 @@ public class RecipeGuideUtils {
      */
     public static String getName(ItemStack item) {
         ItemMeta meta = item.getItemMeta();
-        if (meta != null && meta.hasDisplayName()) {
+        if (Objects.nonNull(meta) && meta.hasDisplayName()) {
             return ChatUtils.stripColorFormatting(meta.getDisplayName());
         }
         return ChatUtils.getFormattedItemName(item.getType().name());

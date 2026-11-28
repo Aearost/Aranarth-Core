@@ -9,27 +9,26 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeHomePad {
 
-	public RecipeHomePad(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeHomePad(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting a Homepad.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_HOME_PAD");
-		ShapedRecipe recipe = new ShapedRecipe(nk, new Homepad().getItem());
+    /**
+     * Creates the recipe for getting a Homepad.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_HOME_PAD");
+        ShapedRecipe recipe = new ShapedRecipe(nk, new Homepad().getItem());
 
-		recipe.shape("EDE", "NPN", "EDE");
+        recipe.shape("EDE", "NPN", "EDE");
 
-		recipe.setIngredient('E', Material.EMERALD_BLOCK);
-		recipe.setIngredient('D', Material.DIAMOND);
-		recipe.setIngredient('N', Material.NETHERITE_BLOCK);
-		recipe.setIngredient('P', Material.HEAVY_WEIGHTED_PRESSURE_PLATE);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+        recipe.setIngredient('E', Material.EMERALD_BLOCK);
+        recipe.setIngredient('D', Material.DIAMOND);
+        recipe.setIngredient('N', Material.NETHERITE_BLOCK);
+        recipe.setIngredient('P', Material.HEAVY_WEIGHTED_PRESSURE_PLATE);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

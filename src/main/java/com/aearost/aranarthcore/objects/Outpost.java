@@ -9,12 +9,13 @@ import org.bukkit.block.Biome;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 /**
  * Represents a dominion outpost that is a land claim which is disconnected from the main dominion.
- * Each dominion may have up to 4 outposts, unlocked at dominion levels 2–5 respectively.
+ * Each dominion may have up to 4 outposts, unlocked at dominion levels 2-5 respectively.
  */
 public class Outpost {
 
@@ -36,13 +37,13 @@ public class Outpost {
     private boolean explosionEnabled;
 
     public Outpost(UUID id, String name, UUID dominionId, int outpostIndex,
-                   String worldName, double homeX, double homeY, double homeZ,
-                   float homeYaw, float homePitch, List<Chunk> chunks, int boughtChunks, long createdTimestamp) {
-        this.id = id != null ? id : UUID.randomUUID();
+            String worldName, double homeX, double homeY, double homeZ,
+            float homeYaw, float homePitch, List<Chunk> chunks, int boughtChunks, long createdTimestamp) {
+        this.id = Objects.nonNull(id) ? id : UUID.randomUUID();
         this.name = name;
         this.dominionId = dominionId;
         this.outpostIndex = outpostIndex;
-        String actualWorldName = worldName != null && worldName.startsWith("smp:") ? worldName.substring(4) : worldName;
+        String actualWorldName = Objects.nonNull(worldName) && worldName.startsWith("smp:") ? worldName.substring(4) : worldName;
         this.home = new Location(Bukkit.getWorld(actualWorldName), homeX, homeY, homeZ, homeYaw, homePitch);
         this.homeWorldName = worldName;
         this.chunks = chunks;
@@ -85,7 +86,7 @@ public class Outpost {
 
     public void setHome(Location home) {
         this.home = home;
-        if (home != null && home.getWorld() != null) {
+        if (Objects.nonNull(home) && Objects.nonNull(home.getWorld())) {
             this.homeWorldName = AranarthUtils.toStoredDominionWorldName(home.getWorld().getName());
         }
     }

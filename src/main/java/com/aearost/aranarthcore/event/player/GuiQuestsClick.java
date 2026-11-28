@@ -9,6 +9,8 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 
+import java.util.Objects;
+
 /**
  * Handles clicks within the Aranarth Quests GUI.
  */
@@ -19,7 +21,7 @@ public class GuiQuestsClick {
         if (!(e.getWhoClicked() instanceof Player player)) {
             return;
         }
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
         // Only handle clicks on the GUI itself, not the player's own inventory
@@ -48,7 +50,7 @@ public class GuiQuestsClick {
                 index = i;
             }
         }
-        if (type == null || index >= QuestUtils.getQuests(player.getUniqueId(), type).size()) {
+        if (Objects.isNull(type) || index >= QuestUtils.getQuests(player.getUniqueId(), type).size()) {
             return;
         }
 

@@ -1,7 +1,46 @@
 package com.aearost.aranarthcore.event.player;
 
 import com.aearost.aranarthcore.gui.GuiEnhancedAranarthium;
-import com.aearost.aranarthcore.items.aranarthium.armour.*;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumLeggings;
 import com.aearost.aranarthcore.items.netherite.NetheriteElytra;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
@@ -17,10 +56,12 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.ARANARTHIUM_INGOT;
 import static com.aearost.aranarthcore.objects.CustomKeys.ARMOR_TYPE;
@@ -32,6 +73,7 @@ import static com.aearost.aranarthcore.objects.CustomKeys.NETHERITE_ITEM;
  * Enhances the piece of netherite armour to one of the Aranarthium armours.
  */
 public class AranarthiumArmourCraft {
+
     public void execute(InventoryClickEvent e) {
         if (e.getWhoClicked() instanceof Player player) {
             Inventory inventory = e.getClickedInventory();
@@ -78,25 +120,28 @@ public class AranarthiumArmourCraft {
                         }
                     }
                     // Yield the enhanced armor
-                    if (armor != null & ingot != null) {
+                    if (Objects.nonNull(armor) & Objects.nonNull(ingot)) {
                         // Determined before the inputs are removed so that a failure can never delete them
                         ItemStack result = determineArmourResult(armor, ingot);
                         inventory.clear();
                         e.getCursor().setAmount(0);
                         new GuiEnhancedAranarthium(player, armor, ingot, result, isArmorFirst).openGui();
                     }
-                }
-                // Picking up
-                else if (e.getAction() == InventoryAction.PICKUP_ALL || e.getAction() == InventoryAction.PICKUP_HALF
+                } else if (e.getAction() == InventoryAction.PICKUP_ALL || e.getAction() == InventoryAction.PICKUP_HALF
                         || e.getAction() == InventoryAction.PICKUP_ONE || e.getAction() == InventoryAction.PICKUP_SOME
                         || e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
+                    // Picking up
                     if (slot == 0 || slot == 1) {
                         inventory.setItem(2, null);
                     } else if (slot == 2) {
-                        boolean armorInFirst = hasNetheriteArmour(inventory.getItem(0)) && hasEnhancedAranarthium(inventory.getItem(1)) && inventory.getItem(2) != null;
-                        boolean ingotInFirst = hasEnhancedAranarthium(inventory.getItem(0)) && hasNetheriteArmour(inventory.getItem(1)) && inventory.getItem(2) != null;
-                        boolean netheriteElytraArmorFirst = hasPlainElytra(inventory.getItem(0)) && hasNetheriteIngot(inventory.getItem(1)) && inventory.getItem(2) != null;
-                        boolean netheriteElytraIngotFirst = hasNetheriteIngot(inventory.getItem(0)) && hasPlainElytra(inventory.getItem(1)) && inventory.getItem(2) != null;
+                        boolean armorInFirst = hasNetheriteArmour(inventory.getItem(0)) && hasEnhancedAranarthium(inventory.getItem(1)) &&
+                                Objects.nonNull(inventory.getItem(2));
+                        boolean ingotInFirst = hasEnhancedAranarthium(inventory.getItem(0)) && hasNetheriteArmour(inventory.getItem(1)) &&
+                                Objects.nonNull(inventory.getItem(2));
+                        boolean netheriteElytraArmorFirst =
+                                hasPlainElytra(inventory.getItem(0)) && hasNetheriteIngot(inventory.getItem(1)) && Objects.nonNull(inventory.getItem(2));
+                        boolean netheriteElytraIngotFirst =
+                                hasNetheriteIngot(inventory.getItem(0)) && hasPlainElytra(inventory.getItem(1)) && Objects.nonNull(inventory.getItem(2));
                         if (armorInFirst || ingotInFirst || netheriteElytraArmorFirst || netheriteElytraIngotFirst) {
                             ItemStack result = inventory.getItem(2).clone();
                             if (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
@@ -109,10 +154,8 @@ public class AranarthiumArmourCraft {
                                 player.getInventory().addItem(result);
                             }
 
-
                             inventory.getItem(0).setAmount(inventory.getItem(0).getAmount() - 1);
                             inventory.getItem(1).setAmount(inventory.getItem(1).getAmount() - 1);
-
 
                             ItemMeta meta = result.getItemMeta();
                             player.playSound(player, Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.5F, 1.5F);
@@ -137,15 +180,13 @@ public class AranarthiumArmourCraft {
                             && !hasNetheriteIngot(e.getClickedInventory().getItem(e.getSlot()))) {
                         e.setCancelled(true);
                         return;
-                    }
-                    // Prevents changing inventory if there is a result
-                    else if (e.getView().getTopInventory().getItem(2) != null) {
+                    } else if (Objects.nonNull(e.getView().getTopInventory().getItem(2))) {
+                        // Prevents changing inventory if there is a result
                         e.setCancelled(true);
                     }
-                }
-                // Shift clicking into the anvil
-                else if (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
-                    if (e.getView().getTopInventory().getItem(2) != null) {
+                } else if (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
+                    // Shift clicking into the anvil
+                    if (Objects.nonNull(e.getView().getTopInventory().getItem(2))) {
                         e.setCancelled(true);
                         return;
                     }
@@ -200,7 +241,7 @@ public class AranarthiumArmourCraft {
                     }
 
                     // Placing into the first slot
-                    if (first == null && second != null) {
+                    if (Objects.isNull(first) && Objects.nonNull(second)) {
                         if (hasNetheriteArmour(second) && hasEnhancedAranarthium(clickedItem)) {
                             armor = second.clone();
                             ingot = clickedItem.clone();
@@ -216,9 +257,8 @@ public class AranarthiumArmourCraft {
                             ingot = second.clone();
                             armor = clickedItem.clone();
                         }
-                    }
-                    // Placing into the second slot
-                    else if (first != null && second == null) {
+                    } else if (Objects.nonNull(first) && Objects.isNull(second)) {
+                        // Placing into the second slot
                         if (hasNetheriteArmour(first) && hasEnhancedAranarthium(clickedItem)) {
                             armor = first.clone();
                             ingot = clickedItem.clone();
@@ -248,7 +288,7 @@ public class AranarthiumArmourCraft {
                     }
 
                     // Yield the enhanced armor
-                    if (armor != null & ingot != null) {
+                    if (Objects.nonNull(armor) & Objects.nonNull(ingot)) {
                         // Determined before the inputs are removed so that a failure can never delete them
                         ItemStack result = determineArmourResult(armor, ingot);
                         e.getView().getTopInventory().clear();
@@ -260,7 +300,7 @@ public class AranarthiumArmourCraft {
             } else if (e.getClickedInventory().getType() == InventoryType.SMITHING) {
                 if (e.getSlot() == 3) {
                     ItemStack result = e.getClickedInventory().getItem(e.getSlot());
-                    if (result != null) {
+                    if (Objects.nonNull(result)) {
                         if (result.hasItemMeta()) {
                             if (result.getItemMeta().getPersistentDataContainer().has(ARMOR_TYPE)) {
                                 e.setCancelled(true);
@@ -281,7 +321,7 @@ public class AranarthiumArmourCraft {
      * @return Confirmation of whether the input slot is a normal netherite armour piece.
      */
     private boolean hasNetheriteArmour(ItemStack item) {
-        if (item != null) {
+        if (Objects.nonNull(item)) {
             Material type = item.getType();
             if (type == Material.NETHERITE_HELMET || type == Material.NETHERITE_CHESTPLATE
                     || type == Material.NETHERITE_LEGGINGS || type == Material.NETHERITE_BOOTS) {
@@ -296,7 +336,7 @@ public class AranarthiumArmourCraft {
                 if (!item.hasItemMeta()) {
                     return false;
                 }
-                var pdc = item.getItemMeta().getPersistentDataContainer();
+                PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
                 return pdc.has(NETHERITE_ITEM) && !pdc.has(ARMOR_TYPE);
             }
         }
@@ -307,13 +347,13 @@ public class AranarthiumArmourCraft {
      * Determines if the item is a regular elytra.
      */
     private boolean hasPlainElytra(ItemStack item) {
-        if (item == null || item.getType() != Material.ELYTRA) {
+        if (Objects.isNull(item) || item.getType() != Material.ELYTRA) {
             return false;
         }
         if (!item.hasItemMeta()) {
             return true;
         }
-        var pdc = item.getItemMeta().getPersistentDataContainer();
+        PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
         return !pdc.has(ARMOR_TYPE) && !pdc.has(NETHERITE_ITEM);
     }
 
@@ -321,16 +361,20 @@ public class AranarthiumArmourCraft {
      * Determines if the item is a netherite ingot.
      */
     private boolean hasNetheriteIngot(ItemStack item) {
-        return item != null && item.getType() == Material.NETHERITE_INGOT;
+        return Objects.nonNull(item) && item.getType() == Material.NETHERITE_INGOT;
     }
 
     /**
      * Copies essence PDC entries and lore from the source item to the result item.
      */
     private void transferEssence(ItemStack source, ItemStack result) {
-        if (!source.hasItemMeta() || !result.hasItemMeta()) return;
+        if (!source.hasItemMeta() || !result.hasItemMeta()) {
+            return;
+        }
         String essenceType = AranarthUtils.getEssenceType(source);
-        if (essenceType == null) return;
+        if (Objects.isNull(essenceType)) {
+            return;
+        }
 
         ItemMeta resultMeta = result.getItemMeta();
         int essenceLevel = AranarthUtils.getEssenceLevel(source);
@@ -340,7 +384,7 @@ public class AranarthiumArmourCraft {
         // Copy essence lore lines - any line in source that isn't already in result
         List<String> sourceLore = source.getItemMeta().getLore();
         List<String> resultLore = resultMeta.getLore();
-        if (sourceLore != null && resultLore != null) {
+        if (Objects.nonNull(sourceLore) && Objects.nonNull(resultLore)) {
             for (String loreLine : sourceLore) {
                 if (!resultLore.contains(loreLine)) {
                     resultLore.add(loreLine);
@@ -359,7 +403,7 @@ public class AranarthiumArmourCraft {
      * @return Confirmation of whether the input slot is an enhanced Aranarthium ingot.
      */
     private boolean hasEnhancedAranarthium(ItemStack item) {
-        if (item != null) {
+        if (Objects.nonNull(item)) {
             Material type = item.getType();
             if (type == Material.ECHO_SHARD) {
                 if (item.hasItemMeta()) {

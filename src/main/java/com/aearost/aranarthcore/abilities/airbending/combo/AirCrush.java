@@ -23,11 +23,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
 
-    public enum Phase { CHARGING, READY }
+    public enum Phase {CHARGING, READY}
 
     private static final Map<UUID, AirCrush> ACTIVE = new HashMap<>();
 
@@ -52,7 +53,7 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
     private double animAngle;
     private int ticks;
 
-    public AirCrush(final Player player) {
+    public AirCrush(Player player) {
         super(player);
 
         if (!this.bPlayer.canBendIgnoreBindsCooldowns(this)) {
@@ -77,7 +78,7 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
 
         // The Suffocate from the combo's final SHIFT_DOWN is blocked by the bending listener
         this.target = findTarget();
-        if (this.target == null) {
+        if (Objects.isNull(this.target)) {
             return;
         }
 
@@ -93,13 +94,14 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
 
     /**
      * Finds the living entity the caster is looking at within range.
+     *
      * @return The targeted entity, or null if there is no valid target.
      */
     private LivingEntity findTarget() {
         Entity entity = null;
         for (int i = 0; i < this.range; i++) {
-            final Location location = GeneralMethods.getTargetedLocation(player, i, getTransparentMaterials());
-            final List<Entity> entities = GeneralMethods.getEntitiesAroundPoint(location, 0.5);
+            Location location = GeneralMethods.getTargetedLocation(player, i, getTransparentMaterials());
+            List<Entity> entities = GeneralMethods.getEntitiesAroundPoint(location, 0.5);
             entities.remove(player);
             if (!entities.isEmpty()) {
                 entity = entities.getFirst();
@@ -131,7 +133,7 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
 
         switch (this.phase) {
             case CHARGING -> progressCharging();
-            case READY    -> progressReady();
+            case READY -> progressReady();
         }
 
         if (this.ticks % 4 == 0) {
@@ -172,9 +174,9 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
     }
 
     private void progressCharging() {
-        final long elapsed = System.currentTimeMillis() - this.chargeStartTime;
+        long elapsed = System.currentTimeMillis() - this.chargeStartTime;
         // The streams finish forming around the target first, then keep tightening until fully charged
-        final double formProgress = Math.min((double) elapsed / this.streamFormTime, 1.0);
+        double formProgress = Math.min((double) elapsed / this.streamFormTime, 1.0);
 
         spawnStreams(formProgress, getStreamRadius(), 0.25);
 
@@ -198,21 +200,21 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
      * @param radius The distance of the streams from the target.
      * @param spinSpeed How far the streams rotate each tick.
      */
-    private void spawnStreams(final double formProgress, final double radius, final double spinSpeed) {
-        final Location center = getTargetCenter();
-        final double height = this.target.getHeight() * 1.3;
-        final int pointsPerStream = 12;
-        final int drawnPoints = Math.max(1, (int) Math.ceil(pointsPerStream * formProgress));
+    private void spawnStreams(double formProgress, double radius, double spinSpeed) {
+        Location center = getTargetCenter();
+        double height = this.target.getHeight() * 1.3;
+        int pointsPerStream = 12;
+        int drawnPoints = Math.max(1, (int) Math.ceil(pointsPerStream * formProgress));
 
         for (int s = 0; s < this.streams; s++) {
-            final double streamOffset = s * (Math.PI * 2.0 / this.streams);
+            double streamOffset = s * (Math.PI * 2.0 / this.streams);
             // Alternate streams rise and fall so they cross over each other around the target
-            final double direction = s % 2 == 0 ? 1 : -1;
+            double direction = s % 2 == 0 ? 1 : -1;
             for (int i = 0; i < drawnPoints; i++) {
-                final double t = (double) i / (pointsPerStream - 1);
-                final double angle = this.animAngle + streamOffset + t * Math.PI * 1.5;
-                final double y = (t - 0.5) * height * direction;
-                final Location point = center.clone().add(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+                double t = (double) i / (pointsPerStream - 1);
+                double angle = this.animAngle + streamOffset + t * Math.PI * 1.5;
+                double y = (t - 0.5) * height * direction;
+                Location point = center.clone().add(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
                 AranarthBendingUtils.playAirbendingParticles(point, 1, 0.02, 0.02, 0.02);
             }
         }
@@ -234,13 +236,13 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
 
         this.bPlayer.addCooldown(this);
 
-        final double chargeProgress = getChargeProgress();
-        final double radius = getStreamRadius();
-        final Location center = getTargetCenter();
+        double chargeProgress = getChargeProgress();
+        double radius = getStreamRadius();
+        Location center = getTargetCenter();
         // The streams collapse inward onto the target, with a bigger burst the longer it was charged
         for (int i = 0; i < 24; i++) {
-            final double angle = i * (Math.PI * 2.0 / 24);
-            final double y = ((i % 3) - 1) * this.target.getHeight() * 0.4;
+            double angle = i * (Math.PI * 2.0 / 24);
+            double y = ((i % 3) - 1) * this.target.getHeight() * 0.4;
             AranarthBendingUtils.playAirbendingParticles(
                     center.clone().add(Math.cos(angle) * radius, y, Math.sin(angle) * radius),
                     1, 0.02, 0.02, 0.02);
@@ -261,7 +263,7 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
         ACTIVE.remove(player.getUniqueId());
     }
 
-    public static AirCrush getActiveInstance(final UUID uuid) {
+    public static AirCrush getActiveInstance(UUID uuid) {
         return ACTIVE.get(uuid);
     }
 
@@ -286,7 +288,7 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
 
     @Override
     public Location getLocation() {
-        return this.target != null && this.target.isValid() ? this.target.getLocation() : player.getLocation();
+        return Objects.nonNull(this.target) && this.target.isValid() ? this.target.getLocation() : player.getLocation();
     }
 
     @Override
@@ -295,10 +297,12 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
-    public void stop() {}
+    public void stop() {
+    }
 
     @Override
     public String getAuthor() {
@@ -311,13 +315,13 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
     }
 
     @Override
-    public Object createNewComboInstance(final Player player) {
+    public Object createNewComboInstance(Player player) {
         return new AirCrush(player);
     }
 
     @Override
     public ArrayList<AbilityInformation> getCombination() {
-        final ArrayList<AbilityInformation> combo = new ArrayList<>();
+        ArrayList<AbilityInformation> combo = new ArrayList<>();
         combo.add(new AbilityInformation("Tornado", ClickType.SHIFT_DOWN));
         combo.add(new AbilityInformation("AirBlast", ClickType.LEFT_CLICK));
         combo.add(new AbilityInformation("AirBlast", ClickType.SHIFT_UP));
@@ -329,6 +333,7 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
     public String getDescription() {
         return "Wrap streams of air tightly around your target, and crush them with some or all of your strength! " +
                 "The longer you hold the streams, the stronger the crush.\n" +
-                ChatUtils.translateToColor("&7Usage: Tornado (Hold Sneak) > AirBlast (Left Click + Release Sneak) > Suffocate (Hold Sneak to charge + Left Click)");
+                ChatUtils.translateToColor(
+                        "&7Usage: Tornado (Hold Sneak) > AirBlast (Left Click + Release Sneak) > Suffocate (Hold Sneak to charge + Left Click)");
     }
 }

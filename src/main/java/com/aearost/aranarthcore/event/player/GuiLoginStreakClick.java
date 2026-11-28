@@ -9,6 +9,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -22,7 +23,7 @@ public class GuiLoginStreakClick {
         if (!(e.getWhoClicked() instanceof Player player)) {
             return;
         }
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
         if (!e.getClickedInventory().equals(e.getView().getTopInventory())) {

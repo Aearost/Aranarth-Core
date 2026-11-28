@@ -18,6 +18,7 @@ import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -29,13 +30,13 @@ public class GuiDominionRegionsClick {
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null || e.getClickedInventory().getType() != InventoryType.CHEST) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory().getType() != InventoryType.CHEST) {
             return;
         }
 
         Player player = (Player) e.getWhoClicked();
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.closeInventory();
             return;
         }
@@ -53,7 +54,8 @@ public class GuiDominionRegionsClick {
         switch (data) {
             case GuiDominionRegions.ListScreen(int page, List<String> regions) -> handleListClick(e, player, dominion, top, slot, page, regions);
             case GuiDominionRegions.RegionScreen(String regionName) -> handleRegionClick(e, player, dominion, top, slot, regionName);
-            case GuiDominionRegions.MembersScreen(String regionName, int page, List<UUID> members) -> handleMembersClick(player, dominion, top, slot, regionName, page, members);
+            case GuiDominionRegions.MembersScreen(String regionName, int page, List<UUID> members) ->
+                    handleMembersClick(player, dominion, top, slot, regionName, page, members);
             case GuiDominionRegions.ColorScreen(String regionName) -> handleColorClick(player, dominion, top, slot, regionName);
             case null, default -> {
             }
@@ -119,7 +121,8 @@ public class GuiDominionRegionsClick {
                 boolean makePublic = !dominion.isRegionPublic(regionName);
                 DominionUtils.setRegionPublic(dominion, regionName, makePublic);
                 DominionUtils.updateDominion(dominion);
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, makePublic ? "dominion.region_now_public" : "dominion.region_now_private", "region", regionName)));
+                player.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(player, makePublic ? "dominion.region_now_public" : "dominion.region_now_private", "region", regionName)));
 
                 // The members button is only shown while the region is private
                 top.setItem(GuiDominionRegions.ACCESS_SLOT, GuiDominionRegions.buildAccessItem(player, makePublic));
@@ -208,8 +211,9 @@ public class GuiDominionRegionsClick {
             nowInRegion = true;
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_member_added", "player", nickname, "region", regionName)));
             Player targetPlayer = Bukkit.getPlayer(targetUuid);
-            if (targetPlayer != null && !targetPlayer.equals(player)) {
-                targetPlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(targetPlayer, "dominion.region_you_were_added", "region", regionName, "name", dominion.getName())));
+            if (Objects.nonNull(targetPlayer) && !targetPlayer.equals(player)) {
+                targetPlayer.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(targetPlayer, "dominion.region_you_were_added", "region", regionName, "name", dominion.getName())));
             }
         }
         DominionUtils.updateDominion(dominion);
@@ -279,7 +283,8 @@ public class GuiDominionRegionsClick {
         }
         dominion.getRegionIcons().put(regionName, heldItem);
         DominionUtils.updateDominion(dominion);
-        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_icon_set", "region", regionName, "icon", ChatUtils.getFormattedItemName(heldItem.name()))));
+        player.sendMessage(ChatUtils.chatMessage(
+                Lang.getFor(player, "dominion.region_icon_set", "region", regionName, "icon", ChatUtils.getFormattedItemName(heldItem.name()))));
         player.playSound(player, Sound.UI_BUTTON_CLICK, 0.5F, 1F);
         return true;
     }

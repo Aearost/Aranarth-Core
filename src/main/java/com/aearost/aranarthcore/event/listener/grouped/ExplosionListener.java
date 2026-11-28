@@ -11,7 +11,11 @@ import com.aearost.aranarthcore.utils.OutpostUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.block.Block;
-import org.bukkit.entity.*;
+import org.bukkit.entity.BreezeWindCharge;
+import org.bukkit.entity.Creeper;
+import org.bukkit.entity.EnderDragon;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.WindCharge;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockExplodeEvent;
@@ -19,10 +23,13 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Handles all logic regarding preventing specified explosions.
@@ -39,7 +46,7 @@ public class ExplosionListener implements Listener {
      * @param e The event.
      */
     @EventHandler
-    public void onExplodeBlock(final EntityExplodeEvent e) {
+    public void onExplodeBlock(EntityExplodeEvent e) {
         if (!(e.getEntity() instanceof WindCharge) && !(e.getEntity() instanceof BreezeWindCharge)) {
             if (e.getEntity() instanceof EnderDragon dragon
                     && dragon.getPersistentDataContainer().has(CustomKeys.FANG_OWNER, PersistentDataType.STRING)) {
@@ -51,7 +58,7 @@ public class ExplosionListener implements Listener {
                 if (DefenderUtils.isDefender(creeper.getUniqueId())) {
                     e.blockList().clear();
                     // Remove all potion effects before the explosion finalizes so no lingering cloud spawns
-                    for (org.bukkit.potion.PotionEffect effect : new java.util.ArrayList<>(creeper.getActivePotionEffects())) {
+                    for (PotionEffect effect : new ArrayList<>(creeper.getActivePotionEffects())) {
                         creeper.removePotionEffect(effect.getType());
                     }
                     // Decrement the defender count - EntityDeathEvent may not fire reliably for explosion deaths
@@ -73,10 +80,11 @@ public class ExplosionListener implements Listener {
 
     /**
      * Deals with block explosions such as beds and respawn anchors.
+     *
      * @param e The event.
      */
     @EventHandler
-    public void onBlockExplode(final BlockExplodeEvent e) {
+    public void onBlockExplode(BlockExplodeEvent e) {
         if (isExplosionAllowed(e.getBlock().getChunk())) {
             filterBlocks(e.blockList());
         } else {
@@ -93,7 +101,7 @@ public class ExplosionListener implements Listener {
         blocks.removeIf(block -> {
             long chunkKey = ((long) (block.getX() >> 4) << 32) | ((block.getZ() >> 4) & 0xFFFFFFFFL);
             boolean allowed = allowedByChunk.computeIfAbsent(chunkKey, k -> isExplosionAllowed(block.getChunk()));
-            return !allowed || AranarthUtils.getLockedContainerAtBlock(block) != null;
+            return !allowed || Objects.nonNull(AranarthUtils.getLockedContainerAtBlock(block));
         });
     }
 
@@ -103,11 +111,11 @@ public class ExplosionListener implements Listener {
      */
     private boolean isExplosionAllowed(Chunk chunk) {
         Outpost outpost = OutpostUtils.getOutpostOfChunk(chunk);
-        if (outpost != null) {
+        if (Objects.nonNull(outpost)) {
             return outpost.isExplosionEnabled();
         }
         Dominion chunkDominion = DominionUtils.getDominionOfChunk(chunk);
-        return chunkDominion == null || chunkDominion.isExplosionEnabled();
+        return Objects.isNull(chunkDominion) || chunkDominion.isExplosionEnabled();
     }
 
     /**
@@ -116,7 +124,7 @@ public class ExplosionListener implements Listener {
      * @param e The event.
      */
     @EventHandler
-    public void onExplodeItem(final EntityDamageEvent e) {
+    public void onExplodeItem(EntityDamageEvent e) {
         if (e.getEntity() instanceof Item) {
             if (e.getCause() == DamageCause.BLOCK_EXPLOSION || e.getCause() == DamageCause.ENTITY_EXPLOSION) {
                 if (!isExplosionAllowed(e.getEntity().getLocation().getChunk())) {
@@ -125,5 +133,4 @@ public class ExplosionListener implements Listener {
             }
         }
     }
-
 }

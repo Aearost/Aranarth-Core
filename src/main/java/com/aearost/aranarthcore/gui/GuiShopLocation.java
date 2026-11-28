@@ -14,14 +14,23 @@ import com.destroystokyo.paper.profile.PlayerProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
-
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -58,13 +67,15 @@ public class GuiShopLocation {
 
     public void openGui() {
         player.closeInventory();
-        if (gui != null) {
+        if (Objects.nonNull(gui)) {
             player.openInventory(gui);
         }
     }
 
     public void populateInto(Inventory inv) {
-        if (gui == null) return;
+        if (Objects.isNull(gui)) {
+            return;
+        }
         for (int i = 0; i < gui.getSize(); i++) {
             inv.setItem(i, gui.getItem(i));
         }
@@ -78,7 +89,7 @@ public class GuiShopLocation {
      */
     public static void open(Player player, int pageNum) {
         String filter = activeFilters.get(player.getUniqueId());
-        if (filter != null) {
+        if (Objects.nonNull(filter)) {
             playerPage.put(player.getUniqueId(), pageNum);
             new GuiShopLocation(player, pageNum, filter, Collections.emptyList(), Collections.emptyMap()).openGui();
             return;
@@ -92,6 +103,7 @@ public class GuiShopLocation {
 
     /**
      * Provides every shop island owner, sorted by highest net shop earnings, then by nickname.
+     *
      * @param earnings The net shop earnings of each shop owner.
      * @return The sorted shop island owners.
      */
@@ -101,13 +113,14 @@ public class GuiShopLocation {
         uuidList.sort(Comparator.comparingDouble((UUID uuid) -> earnings.getOrDefault(uuid, 0.0)).reversed()
                 .thenComparing(uuid -> {
                     AranarthPlayer owner = AranarthUtils.getPlayer(uuid);
-                    return owner != null ? ChatUtils.stripColorFormatting(owner.getNickname()).toLowerCase() : "";
+                    return Objects.nonNull(owner) ? ChatUtils.stripColorFormatting(owner.getNickname()).toLowerCase() : "";
                 }));
         return uuidList;
     }
 
     /**
      * Provides the shop order the player was last shown in the default view.
+     *
      * @param uuid The player's UUID.
      * @return The shop owners in the order they were displayed.
      */
@@ -166,7 +179,7 @@ public class GuiShopLocation {
         }
 
         // Search or back button at slot 4
-        if (filter != null) {
+        if (Objects.nonNull(filter)) {
             ItemStack back = new ItemStack(Material.ARROW);
             ItemMeta backMeta = back.getItemMeta();
             backMeta.setDisplayName(Lang.getFor(player, "gui.shoplocation.back"));
@@ -189,11 +202,11 @@ public class GuiShopLocation {
 
         // Compute total pages
         List<Shop> results = Collections.emptyList();
-        if (filter != null) {
+        if (Objects.nonNull(filter)) {
             results = getFilteredShops(filter);
             playerSearchResults.put(player.getUniqueId(), results);
         }
-        int totalEntries = (filter != null)
+        int totalEntries = (Objects.nonNull(filter))
                 ? results.size()
                 : shopOrder.size();
         int totalPages = Math.max(1, (int) Math.ceil((double) totalEntries / ITEMS_PER_PAGE));
@@ -233,7 +246,7 @@ public class GuiShopLocation {
 
         // Fill content area
         int guiSlot = ITEMS_START;
-        if (filter != null) {
+        if (Objects.nonNull(filter)) {
             // Search results: show shop items matching the filter
             int start = safePage * ITEMS_PER_PAGE;
             int end = Math.min(start + ITEMS_PER_PAGE, results.size());
@@ -245,10 +258,10 @@ public class GuiShopLocation {
 
                 ItemStack displayItem = shop.getItem().clone();
                 ItemMeta meta = displayItem.getItemMeta();
-                if (meta == null) {
+                if (Objects.isNull(meta)) {
                     meta = Bukkit.getItemFactory().getItemMeta(displayItem.getType());
                 }
-                if (meta != null) {
+                if (Objects.nonNull(meta)) {
                     List<String> lore = new ArrayList<>();
                     lore.add(Lang.getFor(player, "gui.shoplocation.result_seller", "name", ChatUtils.translateToColor(shopName)));
                     if (shop.getBuyPrice() > 0) {
@@ -298,7 +311,7 @@ public class GuiShopLocation {
                 SkullMeta shopItemMeta = (SkullMeta) shopItem.getItemMeta();
 
                 PlayerProfile profile = profiles.get(uuid);
-                if (profile != null) {
+                if (Objects.nonNull(profile)) {
                     shopItemMeta.setPlayerProfile(profile);
                 }
 
@@ -326,14 +339,24 @@ public class GuiShopLocation {
         String lowerFilter = filter.toLowerCase();
         List<Shop> results = new ArrayList<>();
         for (Map.Entry<UUID, List<Shop>> entry : ShopUtils.getShops().entrySet()) {
-            if (entry.getKey() == null) continue; // skip server shops
+            if (Objects.isNull(entry.getKey())) {
+                continue; // skip server shops
+            }
             AranarthPlayer owner = AranarthUtils.getPlayer(entry.getKey());
-            if (owner == null) continue;
+            if (Objects.isNull(owner)) {
+                continue;
+            }
             for (Shop shop : entry.getValue()) {
-                if (!ShopIslandUtils.SHOPS_WORLD.equals(shop.getWorldName())) continue;
-                if (!canBuyFrom(shop) && !canSellTo(shop, owner)) continue;
+                if (!ShopIslandUtils.SHOPS_WORLD.equals(shop.getWorldName())) {
+                    continue;
+                }
+                if (!canBuyFrom(shop) && !canSellTo(shop, owner)) {
+                    continue;
+                }
                 ItemStack item = shop.getItem();
-                if (item == null) continue;
+                if (Objects.isNull(item)) {
+                    continue;
+                }
                 String itemName;
                 if (item.hasItemMeta() && item.getItemMeta().hasDisplayName()) {
                     itemName = ChatUtils.stripColorFormatting(item.getItemMeta().getDisplayName()).toLowerCase();
@@ -347,19 +370,20 @@ public class GuiShopLocation {
         }
         results.sort(Comparator.comparing((Shop s) -> {
             ItemStack item = s.getItem();
-            if (item != null && item.hasItemMeta() && item.getItemMeta().hasDisplayName()) {
+            if (Objects.nonNull(item) && item.hasItemMeta() && item.getItemMeta().hasDisplayName()) {
                 return ChatUtils.stripColorFormatting(item.getItemMeta().getDisplayName()).toLowerCase();
             }
-            return item != null ? item.getType().name().toLowerCase() : "";
+            return Objects.nonNull(item) ? item.getType().name().toLowerCase() : "";
         }).thenComparing(s -> {
             AranarthPlayer owner = AranarthUtils.getPlayer(s.getUuid());
-            return owner != null ? owner.getNickname().toLowerCase() : "";
+            return Objects.nonNull(owner) ? owner.getNickname().toLowerCase() : "";
         }));
         return results;
     }
 
     /**
      * Determines whether a customer can buy at least one full transaction from the shop.
+     *
      * @param shop The player shop.
      * @return True if the shop can be bought from.
      */
@@ -369,6 +393,7 @@ public class GuiShopLocation {
 
     /**
      * Determines whether a customer can sell at least one full transaction to the shop.
+     *
      * @param shop The player shop.
      * @param owner The shop owner, who pays for each sale.
      * @return True if the shop can be sold to.
@@ -385,6 +410,7 @@ public class GuiShopLocation {
 
     /**
      * Provides the search results the player was last shown.
+     *
      * @param uuid The player's UUID.
      * @return The shops in the order they were displayed.
      */

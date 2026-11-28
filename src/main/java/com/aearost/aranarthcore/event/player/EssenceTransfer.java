@@ -15,6 +15,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.HashMap;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -30,6 +31,7 @@ public class EssenceTransfer {
      * The state of the player and their Essence when the confirmation prompt was displayed.
      */
     private record PendingTransfer(int slot, int imbuedXp, int totalExp, long expiry) {
+
         boolean matches(int slot, int imbuedXp, int totalExp) {
             return System.currentTimeMillis() <= expiry && this.slot == slot && this.imbuedXp == imbuedXp && this.totalExp == totalExp;
         }
@@ -37,6 +39,7 @@ public class EssenceTransfer {
 
     /**
      * Determines if the event is a sneak + right-click with a blank Essence in the main hand.
+     *
      * @param e The event.
      * @return Whether the event should be handled as an Essence transfer.
      */
@@ -98,7 +101,7 @@ public class EssenceTransfer {
         String percent = EssenceImbueUtils.formatPercent(imbuedXp + gained);
 
         PendingTransfer pending = PENDING.get(uuid);
-        if (pending == null || !pending.matches(slot, imbuedXp, totalExp)) {
+        if (Objects.isNull(pending) || !pending.matches(slot, imbuedXp, totalExp)) {
             PENDING.put(uuid, new PendingTransfer(slot, imbuedXp, totalExp, System.currentTimeMillis() + CONFIRM_WINDOW_MILLIS));
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "essence.transfer_confirm",
                     "levels", levels, "percent", percent)));

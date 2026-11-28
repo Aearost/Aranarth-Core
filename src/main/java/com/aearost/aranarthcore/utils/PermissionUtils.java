@@ -17,7 +17,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionAttachment;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -35,7 +40,7 @@ public class PermissionUtils {
 
     public static void clearPlayerAttachments(UUID uuid) {
         List<PermissionAttachment> attachments = playerAttachments.remove(uuid);
-        if (attachments != null) {
+        if (Objects.nonNull(attachments)) {
             for (PermissionAttachment attachment : attachments) {
                 try {
                     attachment.remove();
@@ -53,14 +58,14 @@ public class PermissionUtils {
      */
     public static boolean hasShulkerAssist(UUID uuid) {
         Player player = Bukkit.getPlayer(uuid);
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             return player.hasPermission("aranarth.shulker");
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-        if (aranarthPlayer == null) {
+        if (Objects.isNull(aranarthPlayer)) {
             return false;
         }
-        if (aranarthPlayer.getPerks() != null && aranarthPlayer.getPerks().getOrDefault(Perk.SHULKER, 0) == 1) {
+        if (Objects.nonNull(aranarthPlayer.getPerks()) && aranarthPlayer.getPerks().getOrDefault(Perk.SHULKER, 0) == 1) {
             return true;
         }
         // Saint 2 grants the perk, and Council 2 includes Saint 2
@@ -100,13 +105,12 @@ public class PermissionUtils {
 
         Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
         // If the player is the avatar
-        if (currentAvatar != null && currentAvatar.getUuid().equals(player.getUniqueId())) {
+        if (Objects.nonNull(currentAvatar) && currentAvatar.getUuid().equals(player.getUniqueId())) {
             // Must be applied before ProjectKorra loads the player on join, otherwise it unbinds their Avatar abilities
             setAvatarPermissions(perms);
             updateAvatarPermissions(player.getUniqueId(), false);
-        }
-        // If elements were removed while the old avatar was offline, only applies to the actual previous avatar
-        else {
+        } else {
+            // If elements were removed while the old avatar was offline, only applies to the actual previous avatar
             restoreOldAvatarElement(player);
         }
 
@@ -132,16 +136,15 @@ public class PermissionUtils {
 
         // Re-apply active elemental world event permissions so rank-ups/reloads don't strip them
         WorldEvent activeWorldEvent = AranarthUtils.getActiveWorldEvent();
-        if (activeWorldEvent != null && activeWorldEvent.isElementalEvent()
-                && WorldEventManager.getInstance() != null) {
+        if (Objects.nonNull(activeWorldEvent) && activeWorldEvent.isElementalEvent()
+                && Objects.nonNull(WorldEventManager.getInstance())) {
             WorldEventManager.getInstance().applyElementalEventToPlayer(player, activeWorldEvent);
         }
 
         AranarthUtils.updateTab();
         player.updateCommands();
-        Bukkit.getLogger().info("[AC] " + player.getName() + "'s permissions have been evaluated");
+        AranarthCore.getInstance().getLogger().info(player.getName() + "'s permissions have been evaluated");
     }
-
 
     /**
      * Updates the player's sub-elements based on their current permissions.
@@ -152,7 +155,7 @@ public class PermissionUtils {
         // Updates the sub-elements and abilities according to their current rank
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
 
-        if (bendingPlayer != null) {
+        if (Objects.nonNull(bendingPlayer)) {
             for (Element element : bendingPlayer.getElements()) {
                 for (Element.SubElement subElement : Element.getSubElements(element)) {
                     if (bendingPlayer.hasSubElementPermission(subElement)) {
@@ -164,7 +167,7 @@ public class PermissionUtils {
 
                         // Removes sub-elements with the exception of the avatar, who only loses those that always
                         // follow their permission, i.e blood and flight in the arena and blue fire when toggled
-                        if (currentAvatar == null || !currentAvatar.getUuid().equals(player.getUniqueId())
+                        if (Objects.isNull(currentAvatar) || !currentAvatar.getUuid().equals(player.getUniqueId())
                                 || subElement == Element.SubElement.BLOOD || subElement == Element.SubElement.FLIGHT
                                 || subElement == Element.SubElement.BLUE_FIRE) {
                             bendingPlayer.getSubElements().remove(subElement);
@@ -177,7 +180,7 @@ public class PermissionUtils {
             // so it must be handled explicitly. The avatar always has access; other airbenders need rank >= Duke.
             if (bendingPlayer.getElements().contains(Element.AIR)) {
                 Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-                boolean isAvatar = currentAvatar != null && currentAvatar.getUuid().equals(player.getUniqueId());
+                boolean isAvatar = Objects.nonNull(currentAvatar) && currentAvatar.getUuid().equals(player.getUniqueId());
                 if (isAvatar || player.hasPermission("bending.air.sound")) {
                     if (!bendingPlayer.hasSubElement(SoundAbility.SOUND)) {
                         bendingPlayer.addSubElement(SoundAbility.SOUND);
@@ -190,7 +193,7 @@ public class PermissionUtils {
             // Custom fire sub-elements (cosmetic) - only the active FireType sub-element should be present
             if (bendingPlayer.getElements().contains(Element.FIRE)) {
                 AranarthPlayer apForFire = AranarthUtils.getPlayer(player.getUniqueId());
-                FireType activeFireType = apForFire != null ? apForFire.getFireType() : FireType.DEFAULT;
+                FireType activeFireType = Objects.nonNull(apForFire) ? apForFire.getFireType() : FireType.DEFAULT;
 
                 boolean wantWhite = player.hasPermission("aranarth.whitefire") && activeFireType == FireType.WHITE;
                 if (wantWhite) {
@@ -210,7 +213,6 @@ public class PermissionUtils {
                     bendingPlayer.getSubElements().remove(FireParticleRegistry.PRISMATIC_FIRE_SUB);
                 }
             }
-
 
             Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), new Runnable() {
                 @Override
@@ -232,7 +234,7 @@ public class PermissionUtils {
     /**
      * Handles adding and removing all sub-element permissions as players enter and exit the arena world.
      *
-     * @param player         The player.
+     * @param player The player.
      * @param isInArenaWorld Whether the player is actively in the arena world.
      */
     public static void toggleArenaBendingPermissions(Player player, boolean isInArenaWorld) {
@@ -351,10 +353,9 @@ public class PermissionUtils {
      * Sets the default permissions for all players.
      *
      * @param player The player whose permissions are being evaluated.
-     * @param perms  The permissions the player will have access to.
+     * @param perms The permissions the player will have access to.
      */
     private static void setDefaultPermissions(Player player, PermissionAttachment perms) {
-
         // Explicitly grant bending.player so that all basic bending ability permissions
         // (bending.ability.FireBlast, etc.) are set via Bukkit's child resolution even on
         // servers using LuckPerms or other managers that don't apply plugin.yml defaults.
@@ -545,6 +546,7 @@ public class PermissionUtils {
         perms.setPermission("aranarth.marketvalue", true);
         perms.setPermission("aranarth.creative", true);
         perms.setPermission("aranarth.plot", true);
+        perms.setPermission("aranarth.itemupgrade", true);
 
         // Disable aranarth functionality
         perms.setPermission("aranarth.ac", false);
@@ -673,12 +675,12 @@ public class PermissionUtils {
     public static void restoreOldAvatarElement(Player player) {
         Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
         Avatar previousAvatar = AvatarUtils.getPreviousAvatar();
-        if (previousAvatar == null || !previousAvatar.getUuid().equals(player.getUniqueId())
-                || (currentAvatar != null && currentAvatar.getUuid().equals(player.getUniqueId()))) {
+        if (Objects.isNull(previousAvatar) || !previousAvatar.getUuid().equals(player.getUniqueId())
+                || (Objects.nonNull(currentAvatar) && currentAvatar.getUuid().equals(player.getUniqueId()))) {
             return;
         }
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        if (bendingPlayer != null && bendingPlayer.getElements().size() > 1) {
+        if (Objects.nonNull(bendingPlayer) && bendingPlayer.getElements().size() > 1) {
             AvatarUtils.logWarning(AvatarUtils.describe(player.getUniqueId()) + " still has all elements after their reign, restoring their element");
             updateAvatarPermissions(player.getUniqueId(), true);
         }
@@ -687,7 +689,7 @@ public class PermissionUtils {
     /**
      * Updates the elements and sub-elements for either removing an avatar or for a new avatar.
      *
-     * @param uuid      The player's UUID.
+     * @param uuid The player's UUID.
      * @param isRemoval Whether the player's reign has ended.
      */
     public static void updateAvatarPermissions(UUID uuid, boolean isRemoval) {
@@ -703,14 +705,14 @@ public class PermissionUtils {
         boolean wasLoaded = future.isDone();
         AvatarUtils.logInfo("Updating elements of " + AvatarUtils.describe(uuid) + ", isRemoval=" + isRemoval + ", dataAlreadyLoaded=" + wasLoaded);
         future.thenAccept(bendingPlayer -> {
-            if (bendingPlayer == null) {
+            if (Objects.isNull(bendingPlayer)) {
                 AvatarUtils.logWarning("No bending data was loaded for " + AvatarUtils.describe(uuid) + ", isRemoval=" + isRemoval);
                 return;
             }
 
             // Remove the old avatar's permissions
             if (isRemoval) {
-                if (previousAvatar == null) {
+                if (Objects.isNull(previousAvatar)) {
                     AvatarUtils.logWarning("Cannot restore the element of " + AvatarUtils.describe(uuid) + ", there is no previous Avatar");
                     return;
                 }
@@ -740,9 +742,8 @@ public class PermissionUtils {
                 if (player.isOnline()) {
                     evaluatePlayerPermissions(player.getPlayer());
                 }
-            }
-            // A new avatar
-            else {
+            } else {
+                // A new avatar
                 if (!bendingPlayer.getElements().contains(Element.AIR)) {
                     bendingPlayer.addElement(Element.AIR);
                 }
@@ -886,14 +887,14 @@ public class PermissionUtils {
     /**
      * Adds the permissions for a player's additional perks.
      *
-     * @param perms  The permissions the player will have access to.
+     * @param perms The permissions the player will have access to.
      * @param player The player.
      */
     private static void refreshPlayerPerks(PermissionAttachment perms, Player player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         HashMap<Perk, Integer> perks = aranarthPlayer.getPerks();
 
-        if (perks == null) {
+        if (Objects.isNull(perks)) {
             perks = new HashMap<>();
             aranarthPlayer.setPerks(perks);
             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
@@ -901,7 +902,7 @@ public class PermissionUtils {
         }
 
         for (Perk perk : Perk.values()) {
-            if (perks.get(perk) == null) {
+            if (Objects.isNull(perks.get(perk))) {
                 perks.put(perk, 0);
             }
         }
@@ -1002,7 +1003,7 @@ public class PermissionUtils {
      * Sets the permissions for all in-game ranks.
      *
      * @param perms The permissions the player will have access to.
-     * @param rank  The player's in-game rank.
+     * @param rank The player's in-game rank.
      */
     private static void setRankPermissions(PermissionAttachment perms, int rank) {
         // Esquire
@@ -1178,7 +1179,7 @@ public class PermissionUtils {
     /**
      * Sets the permissions for the Saint donor ranks.
      *
-     * @param perms     The permissions the player will have access to.
+     * @param perms The permissions the player will have access to.
      * @param saintRank The player's Saint rank.
      */
     private static void setSaintPermissions(PermissionAttachment perms, int saintRank) {
@@ -1257,8 +1258,8 @@ public class PermissionUtils {
     /**
      * Sets the WorldEdit permissions for the player's current world.
      *
-     * @param player         The player.
-     * @param perms          The permissions the player will have access to.
+     * @param player The player.
+     * @param perms The permissions the player will have access to.
      * @param aranarthPlayer The player's AranarthPlayer.
      */
     private static void setCreativeWorldEditPermissions(Player player, PermissionAttachment perms, AranarthPlayer aranarthPlayer) {
@@ -1361,7 +1362,7 @@ public class PermissionUtils {
     /**
      * Sets the permissions for the Council staff ranks.
      *
-     * @param perms       The permissions the player will have access to.
+     * @param perms The permissions the player will have access to.
      * @param councilRank The player's Council rank.
      */
     private static void setCouncilPermissions(PermissionAttachment perms, int councilRank) {
@@ -1493,7 +1494,7 @@ public class PermissionUtils {
     /**
      * Sets the permissions for the Architect staff ranks.
      *
-     * @param perms         The permissions the player will have access to.
+     * @param perms The permissions the player will have access to.
      * @param architectRank The player's Architect rank.
      */
     private static void setArchitectPermissions(PermissionAttachment perms, int architectRank) {
@@ -1513,5 +1514,4 @@ public class PermissionUtils {
             perms.setPermission("aranarth.nick", true);
         }
     }
-
 }

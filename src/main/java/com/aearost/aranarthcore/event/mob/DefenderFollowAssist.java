@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -40,7 +41,7 @@ public class DefenderFollowAssist {
             // Don't redirect onto a same-dominion defender
             UUID followerDominion = DefenderUtils.getDefenderDominionId(followerUUID);
             if (DefenderUtils.isDefender(targetUUID)
-                    && followerDominion != null
+                    && Objects.nonNull(followerDominion)
                     && followerDominion.equals(DefenderUtils.getDefenderDominionId(targetUUID))) {
                 continue;
             }

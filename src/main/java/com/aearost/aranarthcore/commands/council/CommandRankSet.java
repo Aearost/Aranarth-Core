@@ -14,8 +14,9 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.awt.*;
+import java.awt.Color;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -27,7 +28,7 @@ public class CommandRankSet {
 
     /**
      * @param sender The user that entered the command.
-     * @param args   The arguments of the command.
+     * @param args The arguments of the command.
      */
     public static boolean onCommand(CommandSender sender, String[] args) {
         if (sender instanceof Player player) {
@@ -51,19 +52,19 @@ public class CommandRankSet {
                 } catch (IllegalArgumentException e) {
                     targetUuid = AranarthUtils.getUUIDFromUsername(args[2]);
                 }
-                if (targetUuid != null && AranarthUtils.getPlayer(targetUuid) != null) {
+                if (Objects.nonNull(targetUuid) && Objects.nonNull(AranarthUtils.getPlayer(targetUuid))) {
                     player = Bukkit.getOfflinePlayer(targetUuid);
                 }
 
                 // Staff can only change the ranks of players below them, or their own
-                if (player != null && sender instanceof Player senderPlayer
+                if (Objects.nonNull(player) && sender instanceof Player senderPlayer
                         && !senderPlayer.getUniqueId().equals(player.getUniqueId())
                         && !PunishmentUtils.outranks(sender, player.getUniqueId())) {
                     sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "rankset.cannot_modify")));
                     return true;
                 }
 
-                if (player != null) {
+                if (Objects.nonNull(player)) {
                     int rank = -1;
                     try {
                         rank = Integer.parseInt(args[3]);
@@ -104,9 +105,8 @@ public class CommandRankSet {
                         } else {
                             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "rank.not_found")));
                         }
-                    }
-                    // Limited from 0 to 3
-                    else if (args[1].equals("saint")) {
+                    } else if (args[1].equals("saint")) {
+                        // Limited from 0 to 3
                         if (rank <= 3) {
                             // Enables all materials to be compressed by default
                             if (rank == 3) {
@@ -130,9 +130,8 @@ public class CommandRankSet {
                         } else {
                             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "rank.not_found")));
                         }
-                    }
-                    // Limited from 0 to 3
-                    else if (args[1].equals("council")) {
+                    } else if (args[1].equals("council")) {
+                        // Limited from 0 to 3
                         if (rank <= 3) {
                             // Enables all materials to be compressed by default
                             if (rank == 3) {
@@ -145,9 +144,8 @@ public class CommandRankSet {
                         } else {
                             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "rank.not_found")));
                         }
-                    }
-                    // Limited from 0 to 1
-                    else if (args[1].equals("architect")) {
+                    } else if (args[1].equals("architect")) {
+                        // Limited from 0 to 1
                         if (rank <= 1) {
                             aranarthPlayer.setArchitectRank(rank);
                             DiscordUtils.updateArchitect(player, rank, true);
@@ -155,9 +153,8 @@ public class CommandRankSet {
                         } else {
                             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "rank.not_found")));
                         }
-                    }
-                    // Limited from 0 to 3
-                    else if (args[1].equals("saintmonth")) {
+                    } else if (args[1].equals("saintmonth")) {
+                        // Limited from 0 to 3
                         if (rank <= 3) {
                             if (rank == 0) {
                                 aranarthPlayer.setSaintExpireDate(0);
@@ -180,7 +177,8 @@ public class CommandRankSet {
                                 Lang.broadcast("rankset.voteshop_broadcast", "player", name, "rank", saintRankNames[rank]);
                                 AranarthUtils.playNetworkDonationSound();
                                 if (AranarthCore.isPublicServer()) {
-                                    DiscordUtils.voteShopNotification(name + " used vote points to purchase " + saintRankNames[rank], player.getUniqueId(), Color.MAGENTA);
+                                    DiscordUtils.voteShopNotification(name + " used vote points to purchase " + saintRankNames[rank], player.getUniqueId(),
+                                            Color.MAGENTA);
                                 }
                             }
                             isSuccessful = true;
@@ -204,7 +202,8 @@ public class CommandRankSet {
                         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                         sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "rankset.success", "player", name, "type", args[1], "level", args[3])));
                         if (NetworkManager.isActive()) {
-                            NetworkManager.getInstance().publishRankUpdate(player.getUniqueId(), aranarthPlayer.getRank(), aranarthPlayer.getCouncilRank(), aranarthPlayer.getSaintRank(), aranarthPlayer.getArchitectRank());
+                            NetworkManager.getInstance().publishRankUpdate(player.getUniqueId(), aranarthPlayer.getRank(), aranarthPlayer.getCouncilRank(),
+                                    aranarthPlayer.getSaintRank(), aranarthPlayer.getArchitectRank());
                         }
                         String rankName = Character.toUpperCase(args[1].charAt(0)) + args[1].substring(1);
                         if (rankName.equals("Saintmonth")) {
@@ -239,5 +238,4 @@ public class CommandRankSet {
         }
         return true;
     }
-
 }

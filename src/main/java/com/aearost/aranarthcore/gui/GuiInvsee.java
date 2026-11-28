@@ -10,6 +10,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -18,22 +19,34 @@ import java.util.UUID;
  */
 public class GuiInvsee {
 
-    /** Maps each open invsee GUI inventory to the UUID of the player being viewed. */
+    /**
+     * Maps each open invsee GUI inventory to the UUID of the player being viewed.
+     */
     private static final HashMap<Inventory, UUID> openInvsees = new HashMap<>();
 
-    /** Reverse map: target UUID → all open GUIs currently watching that player. */
+    /**
+     * Reverse map: target UUID - all open GUIs currently watching that player.
+     */
     private static final HashMap<UUID, Set<Inventory>> watchedBy = new HashMap<>();
 
-    /** GUIs that show a copy from the other server, where clicks are sent to that server rather than applied here. */
+    /**
+     * GUIs that show a copy from the other server, where clicks are sent to that server rather than applied here.
+     */
     private static final HashSet<Inventory> remoteInvsees = new HashSet<>();
 
-    /** Reverse map for remote GUIs: target UUID -> all open remote GUIs watching that player. */
+    /**
+     * Reverse map for remote GUIs: target UUID - all open remote GUIs watching that player.
+     */
     private static final HashMap<UUID, Set<Inventory>> remoteWatchedBy = new HashMap<>();
 
-    /** Reverse map for remote ender chest GUIs: target UUID -> all open remote ender chest GUIs. */
+    /**
+     * Reverse map for remote ender chest GUIs: target UUID - all open remote ender chest GUIs.
+     */
     private static final HashMap<UUID, Set<Inventory>> remoteEnderWatchedBy = new HashMap<>();
 
-    /** Remote GUIs that show an ender chest rather than an inventory. */
+    /**
+     * Remote GUIs that show an ender chest rather than an inventory.
+     */
     private static final HashSet<Inventory> remoteEnders = new HashSet<>();
 
     public static boolean isRemoteEnder(Inventory inventory) {
@@ -42,7 +55,7 @@ public class GuiInvsee {
 
     public static boolean hasRemoteEnderOpen(UUID targetUuid) {
         Set<Inventory> guis = remoteEnderWatchedBy.get(targetUuid);
-        return guis != null && !guis.isEmpty();
+        return Objects.nonNull(guis) && !guis.isEmpty();
     }
 
     /**
@@ -61,10 +74,14 @@ public class GuiInvsee {
         viewer.openInventory(gui);
     }
 
-    /** Updates all remote ender chest GUIs currently watching the given target with a fresh copy. */
+    /**
+     * Updates all remote ender chest GUIs currently watching the given target with a fresh copy.
+     */
     public static void refreshRemoteEnderForTarget(UUID targetUuid, ItemStack[] items) {
         Set<Inventory> guis = remoteEnderWatchedBy.get(targetUuid);
-        if (guis == null) return;
+        if (Objects.isNull(guis)) {
+            return;
+        }
         for (Inventory gui : guis) {
             for (int i = 0; i < 27; i++) {
                 gui.setItem(i, i < items.length ? items[i] : null);
@@ -78,7 +95,7 @@ public class GuiInvsee {
 
     public static boolean isBeingWatched(UUID uuid) {
         Set<Inventory> guis = watchedBy.get(uuid);
-        return guis != null && !guis.isEmpty();
+        return Objects.nonNull(guis) && !guis.isEmpty();
     }
 
     public static boolean isRemote(Inventory inventory) {
@@ -87,7 +104,7 @@ public class GuiInvsee {
 
     public static boolean hasRemoteInvseeOpen(UUID targetUuid) {
         Set<Inventory> guis = remoteWatchedBy.get(targetUuid);
-        return guis != null && !guis.isEmpty();
+        return Objects.nonNull(guis) && !guis.isEmpty();
     }
 
     public static void open(Player viewer, Player target) {
@@ -101,21 +118,27 @@ public class GuiInvsee {
         UUID targetUUID = openInvsees.remove(inventory);
         remoteInvsees.remove(inventory);
         remoteEnders.remove(inventory);
-        if (targetUUID != null) {
+        if (Objects.nonNull(targetUUID)) {
             Set<Inventory> enderGuis = remoteEnderWatchedBy.get(targetUUID);
-            if (enderGuis != null) {
+            if (Objects.nonNull(enderGuis)) {
                 enderGuis.remove(inventory);
-                if (enderGuis.isEmpty()) remoteEnderWatchedBy.remove(targetUUID);
+                if (enderGuis.isEmpty()) {
+                    remoteEnderWatchedBy.remove(targetUUID);
+                }
             }
             Set<Inventory> localGuis = watchedBy.get(targetUUID);
-            if (localGuis != null) {
+            if (Objects.nonNull(localGuis)) {
                 localGuis.remove(inventory);
-                if (localGuis.isEmpty()) watchedBy.remove(targetUUID);
+                if (localGuis.isEmpty()) {
+                    watchedBy.remove(targetUUID);
+                }
             }
             Set<Inventory> remoteGuis = remoteWatchedBy.get(targetUUID);
-            if (remoteGuis != null) {
+            if (Objects.nonNull(remoteGuis)) {
                 remoteGuis.remove(inventory);
-                if (remoteGuis.isEmpty()) remoteWatchedBy.remove(targetUUID);
+                if (remoteGuis.isEmpty()) {
+                    remoteWatchedBy.remove(targetUUID);
+                }
             }
         }
     }
@@ -130,7 +153,7 @@ public class GuiInvsee {
 
         ItemStack filler = new ItemStack(Material.BLACK_STAINED_GLASS_PANE);
         ItemMeta meta = filler.getItemMeta();
-        if (meta != null) {
+        if (Objects.nonNull(meta)) {
             meta.setDisplayName(" ");
             filler.setItemMeta(meta);
         }
@@ -149,35 +172,53 @@ public class GuiInvsee {
         viewer.openInventory(gui);
     }
 
-    /** Updates all remote invsee GUIs currently watching the given target with a fresh snapshot. */
+    /**
+     * Updates all remote invsee GUIs currently watching the given target with a fresh snapshot.
+     */
     public static void refreshRemoteForTarget(UUID targetUuid, ItemStack[] guiItems) {
         Set<Inventory> guis = remoteWatchedBy.get(targetUuid);
-        if (guis == null) return;
+        if (Objects.isNull(guis)) {
+            return;
+        }
         for (Inventory gui : guis) {
             for (int i = 0; i < guiItems.length && i < 45; i++) {
-                if (i == 0 || i == 5 || i == 7 || i == 8) continue; // preserve filler slots
+                if (i == 0 || i == 5 || i == 7 || i == 8) {
+                    continue; // preserve filler slots
+                }
                 gui.setItem(i, guiItems[i]);
             }
         }
     }
 
-    /** Closes all remote invsee GUIs that are watching the given target (e.g. when they go offline). */
+    /**
+     * Closes all remote invsee GUIs that are watching the given target (e.g. when they go offline).
+     */
     public static void closeAllRemoteFor(UUID targetUuid) {
         Set<Inventory> copy = new HashSet<>();
-        if (remoteWatchedBy.get(targetUuid) != null) copy.addAll(remoteWatchedBy.get(targetUuid));
-        if (remoteEnderWatchedBy.get(targetUuid) != null) copy.addAll(remoteEnderWatchedBy.get(targetUuid));
-        if (copy.isEmpty()) return;
+        if (Objects.nonNull(remoteWatchedBy.get(targetUuid))) {
+            copy.addAll(remoteWatchedBy.get(targetUuid));
+        }
+        if (Objects.nonNull(remoteEnderWatchedBy.get(targetUuid))) {
+            copy.addAll(remoteEnderWatchedBy.get(targetUuid));
+        }
+        if (copy.isEmpty()) {
+            return;
+        }
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (copy.contains(p.getOpenInventory().getTopInventory())) {
-                p.closeInventory(); // fires InventoryCloseEvent -> GuiInvsee.close()
+                p.closeInventory(); // fires InventoryCloseEvent - GuiInvsee.close()
             }
         }
     }
 
-    /** Refreshes all open invsee GUIs that are watching the given target. */
+    /**
+     * Refreshes all open invsee GUIs that are watching the given target.
+     */
     public static void refreshForTarget(Player target) {
         Set<Inventory> guis = watchedBy.get(target.getUniqueId());
-        if (guis == null) return;
+        if (Objects.isNull(guis)) {
+            return;
+        }
         for (Inventory gui : guis) {
             updateGuiContent(gui, target);
         }
@@ -206,7 +247,7 @@ public class GuiInvsee {
         // Row 0 (armor and off-hand)
         ItemStack filler = new ItemStack(Material.BLACK_STAINED_GLASS_PANE);
         ItemMeta meta = filler.getItemMeta();
-        if (meta != null) {
+        if (Objects.nonNull(meta)) {
             meta.setDisplayName(" ");
             filler.setItemMeta(meta);
         }
@@ -220,7 +261,7 @@ public class GuiInvsee {
         gui.setItem(7, filler.clone());
         gui.setItem(8, filler.clone());
 
-        // Rows 1–3 (main storage)
+        // Rows 1-3 (main storage)
         for (int i = 9; i <= 35; i++) {
             gui.setItem(i, target.getInventory().getItem(i));
         }

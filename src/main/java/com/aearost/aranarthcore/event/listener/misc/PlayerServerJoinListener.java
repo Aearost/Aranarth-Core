@@ -16,12 +16,31 @@ import com.aearost.aranarthcore.network.PendingTeleport;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Avatar;
 import com.aearost.aranarthcore.objects.Dominion;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.AranarthiumAppearanceUtils;
+import com.aearost.aranarthcore.utils.AvatarUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.DateUtils;
+import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.ItemUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.LoginStreakUtils;
+import com.aearost.aranarthcore.utils.MailUtils;
+import com.aearost.aranarthcore.utils.PermissionUtils;
+import com.aearost.aranarthcore.utils.PersistenceUtils;
+import com.aearost.aranarthcore.utils.PunishmentUtils;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.event.BendingPlayerLoadEvent;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Keyed;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -36,7 +55,13 @@ import org.bukkit.scheduler.BukkitRunnable;
 
 import java.text.NumberFormat;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Adds a new entry to the players HashMap if the player is not being tracked.
@@ -52,21 +77,21 @@ public class PlayerServerJoinListener implements Listener {
      * Bans are shared by both servers, so a player banned on one server cannot join the other.
      */
     @EventHandler(priority = EventPriority.HIGH)
-    public void onPreLoginBanCheck(final AsyncPlayerPreLoginEvent e) {
+    public void onPreLoginBanCheck(AsyncPlayerPreLoginEvent e) {
         if (e.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED || !DatabaseManager.isActive()) {
             return;
         }
         String[] ban = DatabaseManager.getInstance().loadNetworkBan(e.getUniqueId());
-        if (ban == null) {
+        if (Objects.isNull(ban)) {
             return;
         }
         String kickMessage = PunishmentUtils.getBanKickMessage(e.getUniqueId(), ban);
-        if (kickMessage == null) {
+        if (Objects.isNull(kickMessage)) {
             // The ban has ended
             DatabaseManager.getInstance().deleteNetworkBan(e.getUniqueId());
             return;
         }
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Join] Refused connection for " + e.getName() + ": banned");
+        AranarthCore.getInstance().getLogger().info("[Join] Refused connection for " + e.getName() + ": banned");
         e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_BANNED, kickMessage);
     }
 
@@ -74,7 +99,7 @@ public class PlayerServerJoinListener implements Listener {
      * Only original players may be on the SMP.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
-    public void onPreLogin(final AsyncPlayerPreLoginEvent e) {
+    public void onPreLogin(AsyncPlayerPreLoginEvent e) {
         if (e.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) {
             return;
         }
@@ -86,10 +111,10 @@ public class PlayerServerJoinListener implements Listener {
             return;
         }
         // Fails closed when the network is down, as this is the SMP's only whitelist
-        if (NetworkManager.isActive() && NetworkManager.getInstance().getPendingTeleport(uuid) != null) {
+        if (NetworkManager.isActive() && Objects.nonNull(NetworkManager.getInstance().getPendingTeleport(uuid))) {
             return;
         }
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Join] Refused SMP connection for " + e.getName()
+        AranarthCore.getInstance().getLogger().info("[Join] Refused SMP connection for " + e.getName()
                 + ": not an original player and no transfer is pending.");
         e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_WHITELIST,
                 ChatUtils.translateToColor(Lang.getFor(uuid, "access.smp_restricted")));
@@ -170,7 +195,7 @@ public class PlayerServerJoinListener implements Listener {
         }
 
         Avatar avatar = AvatarUtils.getCurrentAvatar();
-        if (avatar == null) {
+        if (Objects.isNull(avatar)) {
             player.sendMessage("  " + Lang.getFor(player, "motd.no_avatar"));
         } else if (avatar.getUuid().equals(player.getUniqueId())) {
             player.sendMessage("  " + Lang.getFor(player, "motd.avatar_self"));
@@ -202,7 +227,7 @@ public class PlayerServerJoinListener implements Listener {
         }
 
         WorldEvent activeWorldEvent = AranarthUtils.getActiveWorldEvent();
-        if (activeWorldEvent != null) {
+        if (Objects.nonNull(activeWorldEvent)) {
             int eventIntensity = AranarthUtils.getActiveWorldEventIntensity();
             boolean useThe = activeWorldEvent != WorldEvent.SEIKOS_COMET
                     && activeWorldEvent != WorldEvent.HARMONIC_CONVERGENCE_OF_SACHSI
@@ -211,7 +236,9 @@ public class PlayerServerJoinListener implements Listener {
             player.sendMessage("  " + Lang.getFor(player, eventKey, "event", activeWorldEvent.getName(eventIntensity)));
         }
 
-        player.sendMessage("  " + Lang.getFor(player, "motd.date", "weekday", weekday, "day", DateUtils.getDayNumWithSuffix(player, day), "month", month, "year", String.valueOf(year)));
+        player.sendMessage("  " +
+                Lang.getFor(player, "motd.date", "weekday", weekday, "day", DateUtils.getDayNumWithSuffix(player, day), "month", month, "year",
+                        String.valueOf(year)));
 
         int mailCount = MailUtils.getMail(player.getUniqueId()).size();
         if (mailCount > 0) {
@@ -237,18 +264,18 @@ public class PlayerServerJoinListener implements Listener {
         Integer pr = AranarthUtils.getPendingRareKeys().get(uuid);
         Integer pe = AranarthUtils.getPendingEpicKeys().get(uuid);
         Integer pg = AranarthUtils.getPendingGodlyKeys().get(uuid);
-		if (pv != null) {
-			pendingKeys += pv;
-		}
-		if (pr != null) {
-			pendingKeys += pr;
-		}
-		if (pe != null) {
-			pendingKeys += pe;
-		}
-		if (pg != null) {
-			pendingKeys += pg;
-		}
+        if (Objects.nonNull(pv)) {
+            pendingKeys += pv;
+        }
+        if (Objects.nonNull(pr)) {
+            pendingKeys += pr;
+        }
+        if (Objects.nonNull(pe)) {
+            pendingKeys += pe;
+        }
+        if (Objects.nonNull(pg)) {
+            pendingKeys += pg;
+        }
         if (pendingKeys > 0) {
             String keyWord = pendingKeys == 1 ? Lang.getFor(player, "motd.pending_key") : Lang.getFor(player, "motd.pending_keys_plural");
             player.sendMessage("  " + Lang.getFor(player, "motd.pending_keys", "count", String.valueOf(pendingKeys), "keys", keyWord));
@@ -271,7 +298,7 @@ public class PlayerServerJoinListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onPlayerJoin(final PlayerJoinEvent e) {
+    public void onPlayerJoin(PlayerJoinEvent e) {
         Player player = e.getPlayer();
 
         // Migrate any pre-#420 Incantation items in the player's inventory to Essences.
@@ -290,21 +317,21 @@ public class PlayerServerJoinListener implements Listener {
         // Load the player's last logout location for login routing and position restoration.
         // Done synchronously here (matching the getPendingTeleport pattern below) so the result
         // is available immediately and can be captured by the delayed-task lambda.
-        final DatabaseManager.LastLocation lastLoc = DatabaseManager.isActive()
+        DatabaseManager.LastLocation lastLoc = DatabaseManager.isActive()
                 ? DatabaseManager.getInstance().loadLastLocation(player.getUniqueId())
                 : null;
 
         // Detect cross-server transfers: either a pending TP from a normal cross-server action,
         // or the player logged off on a different server and needs to be routed there on login.
         String thisServerName = NetworkManager.isActive() ? NetworkManager.getInstance().getThisServer() : null;
-        boolean needsServerRouting = lastLoc != null && thisServerName != null && !lastLoc.server.equals(thisServerName);
-        boolean hasPendingTp = NetworkManager.isActive() && NetworkManager.getInstance().getPendingTeleport(player.getUniqueId()) != null;
+        boolean needsServerRouting = Objects.nonNull(lastLoc) && Objects.nonNull(thisServerName) && !lastLoc.server.equals(thisServerName);
+        boolean hasPendingTp = NetworkManager.isActive() && Objects.nonNull(NetworkManager.getInstance().getPendingTeleport(player.getUniqueId()));
         boolean isCrossServerTransfer = needsServerRouting || hasPendingTp;
         // True when the player's lastLoc points to SMP but no pending TP exists - this means SMP
         // crashed/restarted and Velocity routed them here directly. Treat as a real join arrival.
         boolean isSurvivalFallbackLanding = needsServerRouting && !hasPendingTp && !AranarthCore.isSmpServer();
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Join] " + player.getName()
-                + " - lastLoc=" + (lastLoc == null ? "null" : lastLoc.server + "/" + lastLoc.world
+        AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
+                + " - lastLoc=" + (Objects.isNull(lastLoc) ? "null" : lastLoc.server + "/" + lastLoc.world
                 + " @ (" + String.format("%.1f", lastLoc.x) + "," + String.format("%.1f", lastLoc.y) + "," + String.format("%.1f", lastLoc.z) + ")")
                 + " thisServer=" + thisServerName
                 + " needsServerRouting=" + needsServerRouting
@@ -336,13 +363,12 @@ public class PlayerServerJoinListener implements Listener {
                 // Otherwise the other server would not know about this player until they log out
                 PersistenceUtils.shareNewPlayer(player.getUniqueId());
             }
-        }
-        // If the player changed their username/it was never resolved
-        else if (!player.getName().equals(AranarthUtils.getUsername(player))) {
+        } else if (!player.getName().equals(AranarthUtils.getUsername(player))) {
+            // If the player changed their username/it was never resolved
             AranarthUtils.setUsername(player);
         }
 
-        if (AvatarUtils.getCurrentAvatar() != null) {
+        if (Objects.nonNull(AvatarUtils.getCurrentAvatar())) {
             // Called to bind the Avatar's abilities to prevent loss of avatar abilities
             if (AvatarUtils.getCurrentAvatar().getUuid().equals(player.getUniqueId())) {
                 // Adds a 2-second delay
@@ -350,7 +376,7 @@ public class PlayerServerJoinListener implements Listener {
                     @Override
                     public void run() {
                         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-                        if (bendingPlayer != null) {
+                        if (Objects.nonNull(bendingPlayer)) {
                             player.performCommand("b board");
                             player.performCommand("b board");
                         }
@@ -361,14 +387,14 @@ public class PlayerServerJoinListener implements Listener {
 
         // Update conquest/rebellion activity tracking for this player's dominion
         Dominion playerDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (playerDominion != null) {
+        if (Objects.nonNull(playerDominion)) {
             // Defender logging on during an active conquest, reset their inactivity clock
-            if (playerDominion.getConqueredRequest() != null) {
+            if (Objects.nonNull(playerDominion.getConqueredRequest())) {
                 playerDominion.setConqueredRequestDefenderLastSeen(System.currentTimeMillis());
                 DominionUtils.updateDominion(playerDominion);
             }
             // Conqueror logging on during an active rebellion, reset their inactivity clock
-            if (playerDominion.getRebelRequest() != null) {
+            if (Objects.nonNull(playerDominion.getRebelRequest())) {
                 playerDominion.setRebelRequestConquerorLastSeen(System.currentTimeMillis());
                 DominionUtils.updateDominion(playerDominion);
             }
@@ -376,8 +402,8 @@ public class PlayerServerJoinListener implements Listener {
 
         // Load job data from MySQL for this player
         if (DatabaseManager.isActive()) {
-            final UUID joinUuid = player.getUniqueId();
-            Bukkit.getLogger().info("[AC][Jobs] Dispatching async load for " + player.getName() + " on join");
+            UUID joinUuid = player.getUniqueId();
+            AranarthCore.getInstance().getLogger().info("[Jobs] Dispatching async load for " + player.getName() + " on join");
             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
                     () -> PersistenceUtils.loadJobDataForPlayer(joinUuid));
         }
@@ -387,7 +413,7 @@ public class PlayerServerJoinListener implements Listener {
         // Players who are no longer in architect mode could not change back on their own
         AranarthUtils.removeRevokedGameMode(player);
 
-        if (AvatarUtils.getCurrentAvatar() != null && AvatarUtils.getCurrentAvatar().getUuid().equals(player.getUniqueId())) {
+        if (Objects.nonNull(AvatarUtils.getCurrentAvatar()) && AvatarUtils.getCurrentAvatar().getUuid().equals(player.getUniqueId())) {
             AvatarUtils.logInfo("The Avatar " + AvatarUtils.describe(player.getUniqueId()) + " joined this server");
             PersistenceUtils.applyAvatarBindsOnJoin();
             AvatarUtils.scheduleStateCheck(player.getUniqueId(), "joined the server", null);
@@ -413,14 +439,14 @@ public class PlayerServerJoinListener implements Listener {
             e.setJoinMessage(null);
             PendingTeleport pendingForDiscord = NetworkManager.isActive()
                     ? NetworkManager.getInstance().getPendingTeleport(player.getUniqueId()) : null;
-            boolean isLoginRoutingArrival = pendingForDiscord != null && pendingForDiscord.isLoginRouting();
+            boolean isLoginRoutingArrival = Objects.nonNull(pendingForDiscord) && pendingForDiscord.isLoginRouting();
             if (!isLoginRoutingArrival) {
                 // Suppress DiscordSRV join announcement for server-switch arrivals
                 player.addAttachment(AranarthCore.getInstance(), "discordsrv.silentjoin", true);
                 if (NetworkManager.isActive()) {
                     NetworkManager.getInstance().markCrossServerJoin(player.getUniqueId());
                 }
-            } else if (pendingForDiscord != null && pendingForDiscord.isJoinAlreadyAnnounced()) {
+            } else if (Objects.nonNull(pendingForDiscord) && pendingForDiscord.isJoinAlreadyAnnounced()) {
                 // Join was already announced on Survival before routing here; suppress Discord
                 // to prevent a duplicate announcement in the chat channel.
                 player.addAttachment(AranarthCore.getInstance(), "discordsrv.silentjoin", true);
@@ -461,7 +487,7 @@ public class PlayerServerJoinListener implements Listener {
             // Notify other servers to display the join message and play the join sound
             if (NetworkManager.isActive()) {
                 AranarthPlayer apVanishCheck = AranarthUtils.getPlayer(player.getUniqueId());
-                if (apVanishCheck == null || !apVanishCheck.isVanished()) {
+                if (Objects.isNull(apVanishCheck) || !apVanishCheck.isVanished()) {
                     NetworkManager.getInstance().publishJoinMsg(joinMsgStr, isNewPlayer);
                 }
             }
@@ -485,7 +511,7 @@ public class PlayerServerJoinListener implements Listener {
                 boolean isLoginRouting = false;
                 if (NetworkManager.isActive()) {
                     PendingTeleport pending = NetworkManager.getInstance().getPendingTeleport(player.getUniqueId());
-                    if (pending != null) {
+                    if (Objects.nonNull(pending)) {
                         hadPendingTp = true;
                         // The arrival is planned, so the inventory applied below is theirs
                         NetworkManager.getInstance().unlockPlayer(player.getUniqueId());
@@ -499,7 +525,7 @@ public class PlayerServerJoinListener implements Listener {
                             // Capture this server's balance delta before reloading
                             AranarthPlayer preReloadAp = AranarthUtils.getPlayer(player.getUniqueId());
                             double localDelta = 0.0;
-                            if (preReloadAp != null && preReloadAp.getBalanceSnapshot() >= 0.0) {
+                            if (Objects.nonNull(preReloadAp) && preReloadAp.getBalanceSnapshot() >= 0.0) {
                                 localDelta = preReloadAp.getBalance() - preReloadAp.getBalanceSnapshot();
                             }
                             PersistenceUtils.reloadPlayerFromDatabase(player.getUniqueId());
@@ -507,25 +533,26 @@ public class PlayerServerJoinListener implements Listener {
                             PersistenceUtils.loadPlayerTogglesFromDatabase(player.getUniqueId());
                             // Prevents empty jobs data
                             if (DatabaseManager.isActive()) {
-                                Bukkit.getLogger().info("[AC][Jobs] Reloading job data (sync) for "
+                                AranarthCore.getInstance().getLogger().info("[Jobs] Reloading job data (sync) for "
                                         + player.getName() + " after isApplyInventory reload");
                                 PersistenceUtils.loadJobDataForPlayer(player.getUniqueId());
                             }
                             if (localDelta != 0.0) {
                                 AranarthPlayer apBalance = AranarthUtils.getPlayer(player.getUniqueId());
-                                if (apBalance != null) {
+                                if (Objects.nonNull(apBalance)) {
                                     double mergedBalance = apBalance.getBalance() + localDelta;
                                     apBalance.setBalance(mergedBalance);
                                     apBalance.setBalanceSnapshot(mergedBalance);
                                 }
                             }
                             AranarthPlayer apInv = AranarthUtils.getPlayer(player.getUniqueId());
-                            if (apInv != null && !apInv.getSurvivalInventory().isEmpty()) {
+                            if (Objects.nonNull(apInv) && !apInv.getSurvivalInventory().isEmpty()) {
                                 try {
                                     player.getInventory().setContents(
                                             ItemUtils.itemStackArrayFromBase64(apInv.getSurvivalInventory()));
                                 } catch (Exception e) {
-                                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Inv] Failed to apply survival inventory for " + player.getName() + ": " + e.getMessage());
+                                    AranarthCore.getInstance().getLogger().warning(
+                                            "[Inv] Failed to apply survival inventory for " + player.getName() + ": " + e.getMessage());
                                     player.getInventory().clear();
                                 }
                             } else {
@@ -536,20 +563,20 @@ public class PlayerServerJoinListener implements Listener {
                                 // items (Bukkit's clear() leaves armor slots, producing the
                                 // "only armor remained" symptom). Leave Minecraft's native
                                 // player data intact and log a warning for diagnosis.
-                                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                                        + "[Inv] survivaInventory is empty for " + player.getName()
+                                AranarthCore.getInstance().getLogger().warning("[Inv] survivaInventory is empty for " + player.getName()
                                         + " on isApplyInventory arrival - skipping clear to protect items (stale pending teleport?)");
                             }
-                            if (apInv != null && !apInv.getSurvivalEnderChest().isEmpty()) {
+                            if (Objects.nonNull(apInv) && !apInv.getSurvivalEnderChest().isEmpty()) {
                                 try {
                                     player.getEnderChest().setContents(
                                             ItemUtils.itemStackArrayFromBase64(apInv.getSurvivalEnderChest()));
                                 } catch (Exception e) {
-                                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Inv] Failed to apply ender chest for " + player.getName() + ": " + e.getMessage());
+                                    AranarthCore.getInstance().getLogger().warning(
+                                            "[Inv] Failed to apply ender chest for " + player.getName() + ": " + e.getMessage());
                                     player.getEnderChest().clear();
                                 }
                             }
-                            if (apInv != null) {
+                            if (Objects.nonNull(apInv)) {
                                 // This server's player data has its own maximum health, which may be outdated
                                 LifeRip.syncMaxHealth(player);
                                 player.setHealth(Math.min(apInv.getSurvivalHealth(), player.getAttribute(Attribute.MAX_HEALTH).getValue()));
@@ -564,7 +591,7 @@ public class PlayerServerJoinListener implements Listener {
                             // (e.g. creative or arena), Minecraft will have restored them there with the
                             // survival inventory we just applied - an inconsistent state. Any pending
                             // teleport to a survival world (e.g. "dominion home") would then trigger
-                            // switchInventory(creative→world), wrongly saving the survival items as the
+                            // switchInventory(creative-world), wrongly saving the survival items as the
                             // creative inventory. Move the player to survival world spawn via a direct
                             // player.teleport() call (TeleportCause.PLUGIN) so the pending command fires
                             // from a survival-world context. PLUGIN cause is intentional: our
@@ -572,20 +599,20 @@ public class PlayerServerJoinListener implements Listener {
                             // so switchInventory is not triggered by this relocation.
                             if (!AranarthUtils.isSurvivalWorld(player.getWorld().getName())) {
                                 World fallbackWorld = Bukkit.getWorld("spawn");
-								if (fallbackWorld == null) {
-									fallbackWorld = Bukkit.getWorld("world");
-								}
-                                if (fallbackWorld != null) {
+                                if (Objects.isNull(fallbackWorld)) {
+                                    fallbackWorld = Bukkit.getWorld("world");
+                                }
+                                if (Objects.nonNull(fallbackWorld)) {
                                     player.teleport(new Location(fallbackWorld, 0.5, 101, 0.5, 180, 0));
                                 } else {
-                                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Inv] Could not find spawn/world to relocate " + player.getName()
+                                    AranarthCore.getInstance().getLogger().warning("[Inv] Could not find spawn/world to relocate " + player.getName()
                                             + " out of '" + player.getWorld().getName() + "' - pending teleport may corrupt creative/arena inventory");
                                 }
                             }
                             // Re-publish with fresh data so remote servers see the correct nickname/rank
                             if (NetworkManager.isActive()) {
                                 AranarthPlayer freshAp = AranarthUtils.getPlayer(player.getUniqueId());
-                                if (freshAp != null) {
+                                if (Objects.nonNull(freshAp)) {
                                     NetworkManager.getInstance().publishPlayerJoin(player.getUniqueId(), freshAp);
                                 }
                             }
@@ -594,7 +621,7 @@ public class PlayerServerJoinListener implements Listener {
                             // routed them through the other server which suppressed the join message).
                             if (isLoginRouting) {
                                 AranarthPlayer apJoin = AranarthUtils.getPlayer(player.getUniqueId());
-                                if (apJoin != null && !apJoin.isVanished()) {
+                                if (Objects.nonNull(apJoin) && !apJoin.isVanished()) {
                                     String routedName = "&7" + AranarthUtils.getNickname(player);
                                     DateUtils routedDateUtils = new DateUtils();
                                     String routedJoinMsg;
@@ -627,25 +654,25 @@ public class PlayerServerJoinListener implements Listener {
                             // landing) already broadcast the join to avoid a duplicate announcement here.
                             if (isLoginRouting && !pending.isJoinAlreadyAnnounced()) {
                                 int nonNull = 0;
-                                for (org.bukkit.inventory.ItemStack is : player.getInventory().getContents()) {
-									if (is != null) {
-										nonNull++;
-									}
+                                for (ItemStack is : player.getInventory().getContents()) {
+                                    if (Objects.nonNull(is)) {
+                                        nonNull++;
+                                    }
                                 }
                                 int armorNonNull = 0;
-                                for (org.bukkit.inventory.ItemStack is : player.getInventory().getArmorContents()) {
-									if (is != null) {
-										armorNonNull++;
-									}
+                                for (ItemStack is : player.getInventory().getArmorContents()) {
+                                    if (Objects.nonNull(is)) {
+                                        armorNonNull++;
+                                    }
                                 }
-                                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Inv] LoginRouting arrival for "
+                                AranarthCore.getInstance().getLogger().info("[Inv] LoginRouting arrival for "
                                         + player.getName() + " - player.dat inventory: " + nonNull
                                         + " non-null main slot(s), " + armorNonNull + " armor piece(s)."
                                         + (nonNull == 0 ? " WARNING: main inventory is empty - player.dat may be stale." : ""));
                             }
                             if (!pending.isJoinAlreadyAnnounced()) {
                                 AranarthPlayer apJoin = AranarthUtils.getPlayer(player.getUniqueId());
-                                if (apJoin != null && !apJoin.isVanished()) {
+                                if (Objects.nonNull(apJoin) && !apJoin.isVanished()) {
                                     String routedName = "&7" + AranarthUtils.getNickname(player);
                                     DateUtils routedDateUtils = new DateUtils();
                                     String routedJoinMsg;
@@ -676,7 +703,7 @@ public class PlayerServerJoinListener implements Listener {
                         if ("player".equals(pending.getType())) {
                             // TP to wherever the named player currently is
                             Player target = Bukkit.getPlayer(UUID.fromString(pending.getTargetUuid()));
-                            if (target != null) {
+                            if (Objects.nonNull(target)) {
                                 AranarthUtils.teleportPlayer(player, player.getLocation(), target.getLocation(),
                                         true, pending.getTitleMain(), pending.getTitleSub(), success -> {
                                         });
@@ -689,7 +716,7 @@ public class PlayerServerJoinListener implements Listener {
                         } else {
                             // TP to the stored coordinates
                             World w = Bukkit.getWorld(pending.getWorld());
-                            if (w != null) {
+                            if (Objects.nonNull(w)) {
                                 Location dest = new Location(w,
                                         pending.getX(), pending.getY(), pending.getZ(),
                                         pending.getYaw(), pending.getPitch());
@@ -712,7 +739,7 @@ public class PlayerServerJoinListener implements Listener {
                 // the async DB write from the quit event may not have finished yet.
                 if (hadPendingTp && !isLoginRouting && DatabaseManager.isActive()) {
                     PersistenceUtils.reloadQuestProgressForPlayer(player.getUniqueId());
-                    Bukkit.getLogger().info("[AC][Jobs] Reloading job data (sync) for " + player.getName() + " on cross-server arrival");
+                    AranarthCore.getInstance().getLogger().info("[Jobs] Reloading job data (sync) for " + player.getName() + " on cross-server arrival");
                     PersistenceUtils.loadJobDataForPlayer(player.getUniqueId());
                     // Reload the player's dominion in case it was created on the other server
                     PersistenceUtils.reloadDominionForPlayer(player.getUniqueId());
@@ -720,7 +747,7 @@ public class PlayerServerJoinListener implements Listener {
                     // Without this, the source server's claim/clear changes would be invisible here
                     // (stale data from our startup load), and when the player quits from this server,
                     // the stale data would be written back to MySQL - overwriting the correct state.
-                    Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[XServer] Reloading streak+mail from MySQL for "
+                    AranarthCore.getInstance().getLogger().info("[XServer] Reloading streak+mail from MySQL for "
                             + player.getName() + " on cross-server arrival");
                     PersistenceUtils.reloadPlayerLoginStreakFromDatabase(player.getUniqueId());
                     PersistenceUtils.reloadPlayerMailFromDatabase(player.getUniqueId());
@@ -738,11 +765,11 @@ public class PlayerServerJoinListener implements Listener {
                     new BukkitRunnable() {
                         @Override
                         public void run() {
-							if (!player.isOnline()) {
-								return;
-							}
+                            if (!player.isOnline()) {
+                                return;
+                            }
                             AranarthPlayer apRefresh = AranarthUtils.getPlayer(player.getUniqueId());
-                            boolean isVanished = apRefresh != null && apRefresh.isVanished();
+                            boolean isVanished = Objects.nonNull(apRefresh) && apRefresh.isVanished();
                             for (Player other : Bukkit.getOnlinePlayers()) {
                                 if (!other.getUniqueId().equals(player.getUniqueId())) {
                                     other.hidePlayer(AranarthCore.getInstance(), player);
@@ -762,25 +789,26 @@ public class PlayerServerJoinListener implements Listener {
                 // If they logged off on this server: teleport them to the saved position.
                 // If they logged off on another server: route them there via a pending teleport,
                 // which the receiving server will execute on arrival.
-                if (!hadPendingTp && lastLoc != null && NetworkManager.isActive()) {
+                if (!hadPendingTp && Objects.nonNull(lastLoc) && NetworkManager.isActive()) {
                     if (lastLoc.server.equals(NetworkManager.getInstance().getThisServer())) {
                         World w = Bukkit.getWorld(lastLoc.world);
-                        if (w != null) {
+                        if (Objects.nonNull(w)) {
                             Location dest = new Location(
                                     w, lastLoc.x, lastLoc.y, lastLoc.z, lastLoc.yaw, lastLoc.pitch);
-                            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Join] " + player.getName()
+                            AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
                                     + " - same-server login; restoring position to " + lastLoc.world
-                                    + " @ (" + String.format("%.1f", lastLoc.x) + "," + String.format("%.1f", lastLoc.y) + "," + String.format("%.1f", lastLoc.z) + ")");
+                                    + " @ (" + String.format("%.1f", lastLoc.x) + "," + String.format("%.1f", lastLoc.y) + "," +
+                                    String.format("%.1f", lastLoc.z) + ")");
                             new BukkitRunnable() {
                                 @Override
                                 public void run() {
-									if (player.isOnline()) {
-										player.teleport(dest);
-									}
+                                    if (player.isOnline()) {
+                                        player.teleport(dest);
+                                    }
                                 }
                             }.runTaskLater(AranarthCore.getInstance(), 2L);
                         } else {
-                            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Join] " + player.getName()
+                            AranarthCore.getInstance().getLogger().warning("[Join] " + player.getName()
                                     + " - same-server login but world '" + lastLoc.world + "' is not loaded; position restore skipped.");
                         }
                     } else {
@@ -803,41 +831,43 @@ public class PlayerServerJoinListener implements Listener {
                         // Survival's player.dat holds the correct inventory for that server.
                         // Kicking is NOT safe here: it would leave last_loc.server = "survival"
                         // unchanged, so every reconnect would hit SMP first and loop forever.
-                        final String sourceServer = lastLoc.server;
-                        final UUID uuidForAsync = player.getUniqueId();
+                        String sourceServer = lastLoc.server;
+                        UUID uuidForAsync = player.getUniqueId();
                         // Until this is resolved the inventory here is not theirs: keep them frozen
                         // and make sure a quit, restart or periodic save never writes it back
                         NetworkManager.getInstance().lockPlayer(uuidForAsync);
                         NetworkManager.getInstance().markNonAuthoritative(uuidForAsync);
                         if (!AranarthCore.isSmpServer()) {
                             // --- Survival side: snapshot check ---
-                            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Join] " + player.getName()
+                            AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
                                     + " - unplanned landing from " + sourceServer
                                     + "; checking for fallback snapshot in MySQL.");
                             NetworkManager.getInstance().markFallbackLanding(uuidForAsync);
                             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
                                 String loadedSnapJson = DatabaseManager.isActive()
                                         ? DatabaseManager.getInstance().loadTempData(
-                                                NetworkManager.KEY_SMP_RESTART_INV + uuidForAsync)
+                                        NetworkManager.KEY_SMP_RESTART_INV + uuidForAsync)
                                         : null;
                                 // A snapshot written before SMP's latest startup means SMP has already
                                 // come back up since, so route the player there instead of keeping them here
-                                if (loadedSnapJson != null && isSnapshotFromPreviousRun(loadedSnapJson, sourceServer)) {
+                                if (Objects.nonNull(loadedSnapJson) && isSnapshotFromPreviousRun(loadedSnapJson, sourceServer)) {
                                     DatabaseManager.getInstance().deleteTempData(NetworkManager.KEY_SMP_RESTART_INV + uuidForAsync);
-                                    Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Join] " + player.getName()
+                                    AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
                                             + " - fallback snapshot predates " + sourceServer + "'s latest startup; discarded.");
                                     loadedSnapJson = null;
                                 }
-                                final String snapJson = loadedSnapJson;
+                                String snapJson = loadedSnapJson;
                                 // Read from MySQL rather than relying only on heartbeat messages, which this
                                 // server misses if it started up after the source server's last heartbeat
-                                final boolean sourceOnline = NetworkManager.isActive()
+                                boolean sourceOnline = NetworkManager.isActive()
                                         && (DatabaseManager.isActive()
-                                                ? NetworkManager.getInstance().isServerOnlineInDatabase(sourceServer)
-                                                : NetworkManager.getInstance().isServerOnline(sourceServer));
+                                        ? NetworkManager.getInstance().isServerOnlineInDatabase(sourceServer)
+                                        : NetworkManager.getInstance().isServerOnline(sourceServer));
                                 Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
-                                    if (!player.isOnline()) return;
-                                    if (snapJson != null) {
+                                    if (!player.isOnline()) {
+                                        return;
+                                    }
+                                    if (Objects.nonNull(snapJson)) {
                                         // The player stays here, so this server now holds their inventory
                                         // (the snapshot below, or the existing one if applying it fails)
                                         NetworkManager.getInstance().clearNonAuthoritative(uuidForAsync);
@@ -864,31 +894,51 @@ public class PlayerServerJoinListener implements Listener {
                                                 double maxHp = player.getAttribute(Attribute.MAX_HEALTH).getValue();
                                                 player.setHealth(Math.min(snap.get("health").getAsDouble(), maxHp));
                                             }
-                                            if (snap.has("food")) player.setFoodLevel(snap.get("food").getAsInt());
-                                            if (snap.has("saturation")) player.setSaturation(snap.get("saturation").getAsFloat());
-                                            if (snap.has("expLevel")) player.setLevel(snap.get("expLevel").getAsInt());
-                                            if (snap.has("expProgress")) player.setExp(snap.get("expProgress").getAsFloat());
+                                            if (snap.has("food")) {
+                                                player.setFoodLevel(snap.get("food").getAsInt());
+                                            }
+                                            if (snap.has("saturation")) {
+                                                player.setSaturation(snap.get("saturation").getAsFloat());
+                                            }
+                                            if (snap.has("expLevel")) {
+                                                player.setLevel(snap.get("expLevel").getAsInt());
+                                            }
+                                            if (snap.has("expProgress")) {
+                                                player.setExp(snap.get("expProgress").getAsFloat());
+                                            }
                                             // Update in-memory AranarthPlayer so the quit listener saves
                                             // the SMP inventory (not the old Survival snapshot) to MySQL.
                                             AranarthPlayer ap = AranarthUtils.getPlayer(uuidForAsync);
-                                            if (ap != null) {
+                                            if (Objects.nonNull(ap)) {
                                                 ap.setSurvivalInventory(snap.get("inventory").getAsString());
                                                 ap.setSurvivalEnderChest(snap.get("enderChest").getAsString());
-                                                if (snap.has("health")) ap.setSurvivalHealth(player.getHealth());
-                                                if (snap.has("food")) ap.setSurvivalFoodLevel(player.getFoodLevel());
-                                                if (snap.has("saturation")) ap.setSurvivalSaturation(player.getSaturation());
-                                                if (snap.has("expLevel")) ap.setSurvivalExpLevel(player.getLevel());
-                                                if (snap.has("expProgress")) ap.setSurvivalExpProgress(player.getExp());
-                                                if (snap.has("effects")) ap.setSurvivalEffects(snap.get("effects").getAsString());
+                                                if (snap.has("health")) {
+                                                    ap.setSurvivalHealth(player.getHealth());
+                                                }
+                                                if (snap.has("food")) {
+                                                    ap.setSurvivalFoodLevel(player.getFoodLevel());
+                                                }
+                                                if (snap.has("saturation")) {
+                                                    ap.setSurvivalSaturation(player.getSaturation());
+                                                }
+                                                if (snap.has("expLevel")) {
+                                                    ap.setSurvivalExpLevel(player.getLevel());
+                                                }
+                                                if (snap.has("expProgress")) {
+                                                    ap.setSurvivalExpProgress(player.getExp());
+                                                }
+                                                if (snap.has("effects")) {
+                                                    ap.setSurvivalEffects(snap.get("effects").getAsString());
+                                                }
                                                 AranarthUtils.setPlayer(uuidForAsync, ap);
                                             }
                                             // Paper restored their last position on this server, which may be in a world with another inventory
                                             if (!AranarthUtils.isSurvivalWorld(player.getWorld().getName())) {
                                                 World fallbackWorld = Bukkit.getWorld("spawn");
-                                                if (fallbackWorld == null) {
+                                                if (Objects.isNull(fallbackWorld)) {
                                                     fallbackWorld = Bukkit.getWorld("world");
                                                 }
-                                                if (fallbackWorld != null) {
+                                                if (Objects.nonNull(fallbackWorld)) {
                                                     player.teleport(new Location(fallbackWorld, 0.5, 101, 0.5, 180, 0));
                                                 }
                                             }
@@ -897,7 +947,7 @@ public class PlayerServerJoinListener implements Listener {
                                             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
                                                     () -> DatabaseManager.getInstance().deleteTempData(
                                                             NetworkManager.KEY_SMP_RESTART_INV + uuidForAsync));
-                                            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Join] " + player.getName()
+                                            AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
                                                     + " - SMP fallback snapshot applied; player landed on "
                                                     + NetworkManager.getInstance().getThisServer()
                                                     + " with SMP inventory.");
@@ -905,7 +955,7 @@ public class PlayerServerJoinListener implements Listener {
                                             // If snapshot application fails, leave the player on Survival
                                             // with the inventory Paper loaded (Survival player.dat). Their
                                             // SMP items remain safe in SMP's player.dat.
-                                            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Join] " + player.getName()
+                                            AranarthCore.getInstance().getLogger().warning("[Join] " + player.getName()
                                                     + " - failed to apply SMP fallback snapshot: " + ex.getMessage()
                                                     + "; player stays on Survival with existing Survival inventory.");
                                         }
@@ -921,9 +971,9 @@ public class PlayerServerJoinListener implements Listener {
                                             // SMP is online - route the player there (old behavior).
                                             // Mark joinAlreadyAnnounced so the SMP arrival handler doesn't
                                             // broadcast a second join message.
-                                            final String velocityTarget = AranarthCore.getInstance().getConfig()
+                                            String velocityTarget = AranarthCore.getInstance().getConfig()
                                                     .getString("network.servers." + sourceServer, sourceServer);
-                                            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Join] " + player.getName()
+                                            AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
                                                     + " - no snapshot but " + sourceServer + " is online; routing to "
                                                     + velocityTarget + ".");
                                             PendingTeleport pt = new PendingTeleport(
@@ -940,7 +990,7 @@ public class PlayerServerJoinListener implements Listener {
                                             NetworkManager.getInstance().unlockPlayer(uuidForAsync);
                                             reloadFallbackLandingData(uuidForAsync, true);
                                             LifeRip.syncMaxHealth(player);
-                                            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Join] " + player.getName()
+                                            AranarthCore.getInstance().getLogger().warning("[Join] " + player.getName()
                                                     + " - no SMP fallback snapshot found and " + sourceServer
                                                     + " is offline; player stays on Survival with existing Survival inventory.");
                                         }
@@ -953,24 +1003,26 @@ public class PlayerServerJoinListener implements Listener {
                             // means Velocity always tries SMP first, so the player can never land
                             // anywhere else. Route them to their last server instead; from there
                             // they can /smp back once SMP is ready.
-                            final String velocityTarget = AranarthCore.getInstance().getConfig()
+                            String velocityTarget = AranarthCore.getInstance().getConfig()
                                     .getString("network.servers." + sourceServer, sourceServer);
-                            final String locWorld = lastLoc.world;
-                            final double locX = lastLoc.x, locY = lastLoc.y, locZ = lastLoc.z;
-                            final float locYaw = lastLoc.yaw, locPitch = lastLoc.pitch;
-                            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Join] " + player.getName()
+                            String locWorld = lastLoc.world;
+                            double locX = lastLoc.x, locY = lastLoc.y, locZ = lastLoc.z;
+                            float locYaw = lastLoc.yaw, locPitch = lastLoc.pitch;
+                            AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
                                     + " - unplanned landing on SMP from " + sourceServer
                                     + "; routing back to " + velocityTarget + " (player.dat on source server is authoritative).");
                             new BukkitRunnable() {
                                 @Override
                                 public void run() {
-                                    if (!player.isOnline()) return;
+                                    if (!player.isOnline()) {
+                                        return;
+                                    }
                                     if (DatabaseManager.isActive()) {
                                         PersistenceUtils.reloadPlayerFromDatabase(uuidForAsync);
                                         PersistenceUtils.loadPlayerTogglesFromDatabase(uuidForAsync);
                                         PersistenceUtils.loadJobDataForPlayer(uuidForAsync);
                                     }
-                                    Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Join] " + player.getName()
+                                    AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
                                             + " - routing to " + velocityTarget + " after unplanned SMP landing.");
                                     PendingTeleport pt = new PendingTeleport(
                                             locWorld, locX, locY, locZ, locYaw, locPitch, "", "");
@@ -985,11 +1037,11 @@ public class PlayerServerJoinListener implements Listener {
                 // Log survivalInventory state for players arriving from a non-survival world
                 // (e.g. creative, arena). These players won't have their survival inventory
                 // applied on login, so if it's empty here it will be empty when they /home.
-                if (lastLoc != null && !AranarthUtils.isSurvivalWorld(lastLoc.world)) {
+                if (Objects.nonNull(lastLoc) && !AranarthUtils.isSurvivalWorld(lastLoc.world)) {
                     AranarthPlayer apInvCheck = AranarthUtils.getPlayer(player.getUniqueId());
-                    if (apInvCheck != null) {
+                    if (Objects.nonNull(apInvCheck)) {
                         boolean empty = apInvCheck.getSurvivalInventory().isEmpty();
-                        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Inv] " + player.getName()
+                        AranarthCore.getInstance().getLogger().info("[Inv] " + player.getName()
                                 + " joined from non-survival world '" + lastLoc.world + "': survivalInventory "
                                 + (empty ? "EMPTY - will skip clear if they switch to survival"
                                 : "set (length=" + apInvCheck.getSurvivalInventory().length() + ")"));
@@ -999,33 +1051,33 @@ public class PlayerServerJoinListener implements Listener {
                 // Apply MySQL survival inventory as a recovery fallback for same-server logins.
                 // MySQL is kept current by quit-time and periodic snapshots, so it is more
                 // reliable than a stale player.dat left by an ungraceful server shutdown.
-                if (!hadPendingTp && lastLoc != null && NetworkManager.isActive()
+                if (!hadPendingTp && Objects.nonNull(lastLoc) && NetworkManager.isActive()
                         && lastLoc.server.equals(NetworkManager.getInstance().getThisServer())
                         && AranarthUtils.isSurvivalWorld(lastLoc.world)) {
                     AranarthPlayer apInv = AranarthUtils.getPlayer(player.getUniqueId());
-                    if (apInv != null && !apInv.getSurvivalInventory().isEmpty()) {
+                    if (Objects.nonNull(apInv) && !apInv.getSurvivalInventory().isEmpty()) {
                         try {
                             player.getInventory().setContents(
                                     ItemUtils.itemStackArrayFromBase64(apInv.getSurvivalInventory()));
                             int nonNull = 0;
-                            for (org.bukkit.inventory.ItemStack is : player.getInventory().getContents()) {
-								if (is != null) {
-									nonNull++;
-								}
+                            for (ItemStack is : player.getInventory().getContents()) {
+                                if (Objects.nonNull(is)) {
+                                    nonNull++;
+                                }
                             }
-                            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Join] " + player.getName()
+                            AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
                                     + " - same-server MySQL inventory restore applied: " + nonNull + " item(s).");
                         } catch (Exception ex) {
-                            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                                    + "[Inv] Failed to apply survival inventory on login for " + player.getName() + ": " + ex.getMessage());
+                            AranarthCore.getInstance().getLogger().warning(
+                                    "[Inv] Failed to apply survival inventory on login for " + player.getName() + ": " + ex.getMessage());
                         }
                         if (!apInv.getSurvivalEnderChest().isEmpty()) {
                             try {
                                 player.getEnderChest().setContents(
                                         ItemUtils.itemStackArrayFromBase64(apInv.getSurvivalEnderChest()));
                             } catch (Exception ex) {
-                                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                                        + "[Inv] Failed to apply ender chest on login for " + player.getName() + ": " + ex.getMessage());
+                                AranarthCore.getInstance().getLogger().warning(
+                                        "[Inv] Failed to apply ender chest on login for " + player.getName() + ": " + ex.getMessage());
                             }
                         }
                         LifeRip.syncMaxHealth(player);
@@ -1037,9 +1089,9 @@ public class PlayerServerJoinListener implements Listener {
                         player.setLevel(apInv.getSurvivalExpLevel());
                         player.setExp(apInv.getSurvivalExpProgress());
                     } else {
-                        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Join] " + player.getName()
+                        AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
                                 + " - same-server MySQL inventory restore skipped: snapshot is "
-                                + (apInv == null ? "null (no AranarthPlayer)" : "empty"));
+                                + (Objects.isNull(apInv) ? "null (no AranarthPlayer)" : "empty"));
                     }
                 }
 
@@ -1112,7 +1164,7 @@ public class PlayerServerJoinListener implements Listener {
         }
         // Vanish carries over between servers, but being invisible only applies on the server it was set on
         AranarthPlayer apVanished = AranarthUtils.getPlayer(player.getUniqueId());
-        if (apVanished != null && apVanished.isVanished()) {
+        if (Objects.nonNull(apVanished) && apVanished.isVanished()) {
             player.setInvisible(true);
         }
         AranarthUtils.updateTab();
@@ -1132,7 +1184,7 @@ public class PlayerServerJoinListener implements Listener {
         }
         BendingPlayer bendingPlayer = (BendingPlayer) e.getBendingPlayer();
         Player player = bendingPlayer.getPlayer();
-        if (player == null || !player.isOnline()) {
+        if (Objects.isNull(player) || !player.isOnline()) {
             return;
         }
         PermissionUtils.restoreOldAvatarElement(player);
@@ -1140,8 +1192,8 @@ public class PlayerServerJoinListener implements Listener {
 
         // Apply active elemental world event permissions now that BendingPlayer is loaded
         WorldEvent activeWorldEvent = AranarthUtils.getActiveWorldEvent();
-        if (activeWorldEvent != null && activeWorldEvent.isElementalEvent()
-                && WorldEventManager.getInstance() != null) {
+        if (Objects.nonNull(activeWorldEvent) && activeWorldEvent.isElementalEvent()
+                && Objects.nonNull(WorldEventManager.getInstance())) {
             WorldEventManager.getInstance().applyElementalEventToPlayer(player, activeWorldEvent);
         }
     }
@@ -1158,25 +1210,25 @@ public class PlayerServerJoinListener implements Listener {
                 if (runs == 0) {
                     for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                         int vol = AranarthUtils.getPlayer(onlinePlayer.getUniqueId()).getJoinSoundVolume();
-						if (vol > 0) {
-							onlinePlayer.playSound(onlinePlayer, Sound.BLOCK_NOTE_BLOCK_IRON_XYLOPHONE, vol / 100f, 1F);
-						}
+                        if (vol > 0) {
+                            onlinePlayer.playSound(onlinePlayer, Sound.BLOCK_NOTE_BLOCK_IRON_XYLOPHONE, vol / 100f, 1F);
+                        }
                     }
                     runs++;
                 } else if (runs == 1) {
                     for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                         int vol = AranarthUtils.getPlayer(onlinePlayer.getUniqueId()).getJoinSoundVolume();
-						if (vol > 0) {
-							onlinePlayer.playSound(onlinePlayer, Sound.BLOCK_NOTE_BLOCK_IRON_XYLOPHONE, vol / 100f, 1.2F);
-						}
+                        if (vol > 0) {
+                            onlinePlayer.playSound(onlinePlayer, Sound.BLOCK_NOTE_BLOCK_IRON_XYLOPHONE, vol / 100f, 1.2F);
+                        }
                     }
                     runs++;
                 } else {
                     for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                         int vol = AranarthUtils.getPlayer(onlinePlayer.getUniqueId()).getJoinSoundVolume();
-						if (vol > 0) {
-							onlinePlayer.playSound(onlinePlayer, Sound.BLOCK_NOTE_BLOCK_IRON_XYLOPHONE, vol / 100f, 1.6F);
-						}
+                        if (vol > 0) {
+                            onlinePlayer.playSound(onlinePlayer, Sound.BLOCK_NOTE_BLOCK_IRON_XYLOPHONE, vol / 100f, 1.6F);
+                        }
                     }
                     cancel();
                 }
@@ -1188,7 +1240,7 @@ public class PlayerServerJoinListener implements Listener {
      * Determines whether the SMP fallback snapshot was written before the source server's most
      * recent startup.
      *
-     * @param snapJson     The fallback snapshot JSON.
+     * @param snapJson The fallback snapshot JSON.
      * @param sourceServer The server the snapshot came from.
      * @return Whether the source server has restarted since the snapshot was written.
      */
@@ -1199,7 +1251,7 @@ public class PlayerServerJoinListener implements Listener {
                 return false;
             }
             String startedAt = DatabaseManager.getInstance().loadTempData(NetworkManager.KEY_SERVER_STARTED + sourceServer);
-            return startedAt != null && snap.get("ts").getAsLong() < Long.parseLong(startedAt);
+            return Objects.nonNull(startedAt) && snap.get("ts").getAsLong() < Long.parseLong(startedAt);
         } catch (Exception e) {
             return false;
         }
@@ -1209,7 +1261,7 @@ public class PlayerServerJoinListener implements Listener {
      * Reloads the player's per-player data from MySQL after an unplanned landing on Survival
      * (SMP restarted or crashed), matching what a normal cross-server arrival reloads.
      *
-     * @param uuid             The UUID of the player.
+     * @param uuid The UUID of the player.
      * @param reloadPlayerData Whether the AranarthPlayer row itself should also be reloaded from MySQL.
      */
     private void reloadFallbackLandingData(UUID uuid, boolean reloadPlayerData) {
@@ -1226,8 +1278,7 @@ public class PlayerServerJoinListener implements Listener {
         PersistenceUtils.reloadDominionForPlayer(uuid);
         PersistenceUtils.reloadPlayerLoginStreakFromDatabase(uuid);
         PersistenceUtils.reloadPlayerMailFromDatabase(uuid);
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Join] " + uuid
+        AranarthCore.getInstance().getLogger().info("[Join] " + uuid
                 + " - reloaded player data after unplanned landing (playerRow=" + (reloadPlayerData ? "MySQL" : "snapshot") + ")");
     }
-
 }

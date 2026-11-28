@@ -13,6 +13,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Opens the GUI where a player chooses which custom trees their saplings may grow into, or to generate plants around the world.
@@ -54,7 +55,7 @@ public class CommandTrees implements CommandExecutor {
             }
             case "status" -> {
                 int[] progress = WildGrowth.getProgress(name);
-                if (progress == null) {
+                if (Objects.isNull(progress)) {
                     sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "trees.regen_not_running", "world", name)));
                     return;
                 }
@@ -86,7 +87,7 @@ public class CommandTrees implements CommandExecutor {
             }
             case "start" -> {
                 World world = Bukkit.getWorld(name);
-                if (world == null) {
+                if (Objects.isNull(world)) {
                     sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "admin.world_not_found", "name", name)));
                     return;
                 }

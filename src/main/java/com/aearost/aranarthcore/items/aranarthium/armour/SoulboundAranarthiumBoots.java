@@ -21,35 +21,34 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARMOR_TYPE;
  */
 public class SoulboundAranarthiumBoots implements AranarthItem {
 
-	/**
-	 * @return The Soulbound Aranarthium Boots.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.NETHERITE_BOOTS, 1);
-		ArmorMeta meta = (ArmorMeta) item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_soulbound_boots");
-			meta.setItemModel(key);
-			AranarthiumAppearanceUtils.applyAppearance(meta, "soulbound", Material.NETHERITE_BOOTS);
-			meta.addEnchant(Enchantment.MENDING, 1, true);
-			ArrayList<String> lore = new ArrayList<>();
-			meta.getPersistentDataContainer().set(ARMOR_TYPE, PersistentDataType.STRING, "soulbound");
+    /**
+     * @return The Soulbound Aranarthium Boots.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.NETHERITE_BOOTS, 1);
+        ArmorMeta meta = (ArmorMeta) item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_soulbound_boots");
+            meta.setItemModel(key);
+            AranarthiumAppearanceUtils.applyAppearance(meta, "soulbound", Material.NETHERITE_BOOTS);
+            meta.addEnchant(Enchantment.MENDING, 1, true);
+            ArrayList<String> lore = new ArrayList<>();
+            meta.getPersistentDataContainer().set(ARMOR_TYPE, PersistentDataType.STRING, "soulbound");
 
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			lore.add(ChatUtils.translateToColor(getLore()));
-			meta.setLore(lore);
-			meta.setFireResistant(true);
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
-	
-	public String getName() {
-		return "&#9400D3&lSoulbound Aranarthium Boots";
-	}
-	
-	public String getLore() {
-		return "&7&oBound for life...";
-	}
-	
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            lore.add(ChatUtils.translateToColor(getLore()));
+            meta.setLore(lore);
+            meta.setFireResistant(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getName() {
+        return "&#9400D3&lSoulbound Aranarthium Boots";
+    }
+
+    public String getLore() {
+        return "&7&oBound for life...";
+    }
 }

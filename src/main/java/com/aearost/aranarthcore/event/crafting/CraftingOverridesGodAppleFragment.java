@@ -9,6 +9,8 @@ import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.Objects;
+
 import static com.aearost.aranarthcore.objects.CustomKeys.GOD_APPLE_FRAGMENT;
 
 /**
@@ -21,11 +23,11 @@ public class CraftingOverridesGodAppleFragment {
         ItemStack result = e.getResult();
         if (is.getType() == Material.GOLD_NUGGET) {
             if (result.getType() == Material.ENCHANTED_GOLDEN_APPLE) {
-                if (meta == null || !meta.getPersistentDataContainer().has(GOD_APPLE_FRAGMENT)) {
+                if (Objects.isNull(meta) || !meta.getPersistentDataContainer().has(GOD_APPLE_FRAGMENT)) {
                     e.setCancelled(true);
                 }
             } else {
-                if (meta != null && meta.getPersistentDataContainer().has(GOD_APPLE_FRAGMENT)) {
+                if (Objects.nonNull(meta) && meta.getPersistentDataContainer().has(GOD_APPLE_FRAGMENT)) {
                     e.setCancelled(true);
                 }
             }
@@ -38,13 +40,12 @@ public class CraftingOverridesGodAppleFragment {
         if (is.getType() == Material.GOLD_NUGGET) {
             if (result.getType() == Material.ENCHANTED_GOLDEN_APPLE) {
                 // A normal gold nugget is used as an ingredient instead of a god apple fragment
-                if (meta == null || !meta.getPersistentDataContainer().has(GOD_APPLE_FRAGMENT)) {
+                if (Objects.isNull(meta) || !meta.getPersistentDataContainer().has(GOD_APPLE_FRAGMENT)) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crafting.must_use_item", "item", "God Apple Fragment")));
                     e.setCancelled(true);
                 }
-            }
-            // A god apple fragment is used as an ingredient incorrectly
-            else {
+            } else {
+                // A god apple fragment is used as an ingredient incorrectly
                 if (meta.getPersistentDataContainer().has(GOD_APPLE_FRAGMENT)) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crafting.special_item_restricted", "item", "God Apple Fragment")));
                     e.setCancelled(true);

@@ -31,6 +31,8 @@ import org.bukkit.inventory.LoomInventory;
 import org.bukkit.inventory.SmithingInventory;
 import org.bukkit.inventory.StonecutterInventory;
 
+import java.util.Objects;
+
 import static com.aearost.aranarthcore.objects.CustomKeys.ARANARTHIUM_INGOT;
 
 /**
@@ -44,6 +46,7 @@ public class CustomItemStationListener implements Listener {
 
     /**
      * Clears the anvil result when a custom item is used incorrectly.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -56,6 +59,7 @@ public class CustomItemStationListener implements Listener {
 
     /**
      * Clears the grindstone result when a custom item is used incorrectly.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -68,6 +72,7 @@ public class CustomItemStationListener implements Listener {
 
     /**
      * Clears the smithing table result when a custom item is used in it.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -80,6 +85,7 @@ public class CustomItemStationListener implements Listener {
 
     /**
      * Clears the cartography table and loom result when a custom item is used in it.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -99,6 +105,7 @@ public class CustomItemStationListener implements Listener {
 
     /**
      * Safety net preventing the result of any station from being taken when a custom item is used incorrectly.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.LOWEST)
@@ -128,6 +135,7 @@ public class CustomItemStationListener implements Listener {
 
     /**
      * Prevents custom items from being smelted or cooked.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -139,6 +147,7 @@ public class CustomItemStationListener implements Listener {
 
     /**
      * Prevents custom items from being used as furnace fuel.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -150,6 +159,7 @@ public class CustomItemStationListener implements Listener {
 
     /**
      * Prevents custom items from being used as brewing ingredients.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.LOWEST)
@@ -165,6 +175,7 @@ public class CustomItemStationListener implements Listener {
 
     /**
      * Prevents custom items from being used as brewing stand fuel.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -219,7 +230,7 @@ public class CustomItemStationListener implements Listener {
     }
 
     private boolean isEmpty(ItemStack item) {
-        return item == null || item.getType() == Material.AIR;
+        return Objects.isNull(item) || item.getType() == Material.AIR;
     }
 
     /**

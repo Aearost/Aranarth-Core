@@ -14,8 +14,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.awt.*;
+import java.awt.Color;
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -25,7 +26,7 @@ public class CommandPerks {
 
     /**
      * @param sender The user that entered the command.
-     * @param args   The arguments of the command.
+     * @param args The arguments of the command.
      */
     public static boolean onCommand(CommandSender sender, String[] args) {
         if (sender instanceof Player player) {
@@ -38,7 +39,7 @@ public class CommandPerks {
         // Lists the player's perks
         if (args.length == 2) {
             UUID uuid = AranarthUtils.getUUIDFromUsername(args[1]);
-            if (AranarthUtils.getPlayer(uuid) != null) {
+            if (Objects.nonNull(AranarthUtils.getPlayer(uuid))) {
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
                 HashMap<Perk, Integer> perks = aranarthPlayer.getPerks();
                 sender.sendMessage(ChatUtils.translateToColor(Lang.getFor(sender, "perk.list_header", "player", aranarthPlayer.getNickname())));
@@ -65,13 +66,14 @@ public class CommandPerks {
             }
         }
 
-        boolean isHomesIncrement = args.length >= 3 && args[2].equals("homes") && (args.length == 3 || (args.length == 4 && args[3].equalsIgnoreCase("silent")));
+        boolean isHomesIncrement =
+                args.length >= 3 && args[2].equals("homes") && (args.length == 3 || (args.length == 4 && args[3].equalsIgnoreCase("silent")));
         if (args.length < 4 || isHomesIncrement) {
             // To increase the amount of homes by 3
             if (args.length == 3 || isHomesIncrement) {
                 if (args[2].equals("homes")) {
                     UUID uuid = AranarthUtils.getUUIDFromUsername(args[1]);
-                    if (AranarthUtils.getPlayer(uuid) != null) {
+                    if (Objects.nonNull(AranarthUtils.getPlayer(uuid))) {
                         if (isValidPerk(args[2].toLowerCase())) {
                             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
                             HashMap<Perk, Integer> perks = aranarthPlayer.getPerks();
@@ -115,7 +117,7 @@ public class CommandPerks {
             return true;
         } else {
             UUID uuid = AranarthUtils.getUUIDFromUsername(args[1]);
-            if (AranarthUtils.getPlayer(uuid) != null) {
+            if (Objects.nonNull(AranarthUtils.getPlayer(uuid))) {
                 if (isValidPerk(args[2].toLowerCase())) {
                     AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
 
@@ -133,7 +135,8 @@ public class CommandPerks {
                             String perk = "";
                             switch (args[2]) {
                                 case "compressor", "randomizer", "blacklist", "tables", "itemname", "chat", "shulker", "inventory",
-                                     "itemframe", "bluefire", "whitefire", "prismaticfire", "nickname", "invisiblearmor" -> perk = Lang.key("perk.name_" + args[2]);
+                                     "itemframe", "bluefire", "whitefire", "prismaticfire", "nickname", "invisiblearmor" ->
+                                        perk = Lang.key("perk.name_" + args[2]);
                             }
 
                             aranarthPlayer.setPerks(perks);
@@ -160,7 +163,8 @@ public class CommandPerks {
                                     }
                                 }
                             } else {
-                                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "perk.updated", "perk", perk, "player", aranarthPlayer.getNickname(), "value", args[3])));
+                                sender.sendMessage(ChatUtils.chatMessage(
+                                        Lang.getFor(sender, "perk.updated", "perk", perk, "player", aranarthPlayer.getNickname(), "value", args[3])));
                                 // If the sender is either console or if the sender player is not the one the perk is being applied to
                                 if (Bukkit.getOfflinePlayer(uuid).isOnline() &&
                                         (!(sender instanceof Player) || sender instanceof Player senderPlayer && !senderPlayer.getUniqueId().equals(uuid))) {
@@ -237,7 +241,7 @@ public class CommandPerks {
      * Sends the player's perks to the other server and persists them, so the change is not lost
      * when the player is online elsewhere or offline.
      *
-     * @param uuid           The UUID of the player whose perks changed.
+     * @param uuid The UUID of the player whose perks changed.
      * @param aranarthPlayer The player's AranarthPlayer.
      */
     private static void syncPerks(UUID uuid, AranarthPlayer aranarthPlayer) {
@@ -254,5 +258,4 @@ public class CommandPerks {
                 || perk.equals("whitefire") || perk.equals("prismaticfire") || perk.equals("nickname")
                 || perk.equals("invisiblearmor");
     }
-
 }

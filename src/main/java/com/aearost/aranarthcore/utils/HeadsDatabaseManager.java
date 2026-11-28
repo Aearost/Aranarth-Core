@@ -9,22 +9,24 @@ import com.google.gson.JsonParser;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.plugin.Plugin;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Fetches and caches custom head entries from the minecraft-heads.com API.
@@ -40,14 +42,14 @@ public class HeadsDatabaseManager {
     private static volatile boolean loaded = false;
 
     public static void initialize(Plugin plugin) {
-        org.bukkit.configuration.file.FileConfiguration config = plugin.getConfig();
+        FileConfiguration config = plugin.getConfig();
 
         List<String> categories = config.getStringList("head-exchange.categories");
 
         // Build manual override map
         Map<String, String> overrides = new HashMap<>();
         ConfigurationSection overridesSection = config.getConfigurationSection("head-exchange.material-overrides");
-        if (overridesSection != null) {
+        if (Objects.nonNull(overridesSection)) {
             for (String key : overridesSection.getKeys(false)) {
                 String val = overridesSection.getString(key, "");
                 if (!val.isEmpty()) {
@@ -81,15 +83,14 @@ public class HeadsDatabaseManager {
                         Material material = resolveMaterial(name, overrides);
                         HeadEntry entry = new HeadEntry(name, texture, material, cat);
 
-                        if (material != null) {
+                        if (Objects.nonNull(material)) {
                             exchangeableHeads.add(entry);
                         } else {
                             unmatched.add(entry);
                         }
                     }
                 } catch (Exception ex) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                            + "Failed to fetch heads for category '" + cat + "': " + ex.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("Failed to fetch heads for category '" + cat + "': " + ex.getMessage());
                 }
             }
 
@@ -111,18 +112,17 @@ public class HeadsDatabaseManager {
                         mobHeadTextures.putIfAbsent(name, texture);
                     }
                 } catch (Exception ex) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                            + "Failed to fetch mob head textures for category '" + category + "': " + ex.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("Failed to fetch mob head textures for category '" + category + "': " + ex.getMessage());
                 }
             }
 
             loaded = true;
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "Head Exchange: loaded "
+            AranarthCore.getInstance().getLogger().info("Head Exchange: loaded "
                     + exchangeableHeads.size() + " exchangeable heads across " + categories.size() + " category/categories. "
                     + "Mob texture DB: " + mobHeadTextures.size() + " entries.");
 
             if (!unmatched.isEmpty()) {
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "Head Exchange: " + unmatched.size()
+                AranarthCore.getInstance().getLogger().info("Head Exchange: " + unmatched.size()
                         + " heads had no vanilla material match and were skipped (use material-overrides in config.yml to include them).");
             }
         });
@@ -181,28 +181,28 @@ public class HeadsDatabaseManager {
         String key = name.toLowerCase();
         // 1. Exact match
         String exact = mobHeadTextures.get(key);
-        if (exact != null) {
+        if (Objects.nonNull(exact)) {
             return exact;
         }
-        // 2. Prefix match i.e "sheep" -> "sheep (white)"
+        // 2. Prefix match i.e "sheep" - "sheep (white)"
         String prefix = null;
         String contains = null;
         for (Map.Entry<String, String> entry : mobHeadTextures.entrySet()) {
             String entryKey = entry.getKey();
-            if (prefix == null && entryKey.startsWith(key)) {
+            if (Objects.isNull(prefix) && entryKey.startsWith(key)) {
                 prefix = entry.getValue();
             }
-            if (contains == null && entryKey.contains(key)) {
+            if (Objects.isNull(contains) && entryKey.contains(key)) {
                 contains = entry.getValue();
             }
-            if (prefix != null && contains != null) {
+            if (Objects.nonNull(prefix) && Objects.nonNull(contains)) {
                 break;
             }
         }
-        if (prefix != null) {
+        if (Objects.nonNull(prefix)) {
             return prefix;
         }
-        // 3. Contains match i.e "sheep" -> "brown sheep"
+        // 3. Contains match i.e "sheep" - "brown sheep"
         return contains;
     }
 
@@ -220,7 +220,7 @@ public class HeadsDatabaseManager {
             return Material.getMaterial(overrides.get(headName));
         }
 
-        // Strip parenthetical variant descriptions, e.g. "Acacia Log (rounded)" -> "Acacia Log"
+        // Strip parenthetical variant descriptions, e.g. "Acacia Log (rounded)" - "Acacia Log"
         String stripped = headName.replaceAll("\\s*\\(.*?\\)", "").trim();
 
         String base = stripped.toUpperCase()
@@ -229,7 +229,7 @@ public class HeadsDatabaseManager {
                 .replaceAll("[^A-Z_0-9]", "");
 
         Material m = tryResolve(base);
-        if (m != null) {
+        if (Objects.nonNull(m)) {
             return m;
         }
 
@@ -240,7 +240,7 @@ public class HeadsDatabaseManager {
                 .replaceAll("[^A-Z_0-9]", "");
         if (!baseFull.equals(base)) {
             m = tryResolve(baseFull);
-            if (m != null) {
+            if (Objects.nonNull(m)) {
                 return m;
             }
         }
@@ -254,28 +254,28 @@ public class HeadsDatabaseManager {
     private static Material tryResolve(String base) {
         // Direct match
         Material m = Material.getMaterial(base);
-        if (m != null) {
+        if (Objects.nonNull(m)) {
             return m;
         }
 
         // Remove trailing _BLOCK
         if (base.endsWith("_BLOCK")) {
             m = Material.getMaterial(base.substring(0, base.length() - 6));
-            if (m != null) {
+            if (Objects.nonNull(m)) {
                 return m;
             }
         }
 
         // Add _BLOCK suffix
         m = Material.getMaterial(base + "_BLOCK");
-        if (m != null) {
+        if (Objects.nonNull(m)) {
             return m;
         }
 
         // Remove trailing _ITEM
         if (base.endsWith("_ITEM")) {
             m = Material.getMaterial(base.substring(0, base.length() - 5));
-            if (m != null) {
+            if (Objects.nonNull(m)) {
                 return m;
             }
         }
@@ -284,12 +284,12 @@ public class HeadsDatabaseManager {
         if (base.endsWith("S") && base.length() > 2) {
             String singular = base.substring(0, base.length() - 1);
             m = Material.getMaterial(singular);
-            if (m != null) {
+            if (Objects.nonNull(m)) {
                 return m;
             }
             // Also try _BLOCK on the singular
             m = Material.getMaterial(singular + "_BLOCK");
-            if (m != null) {
+            if (Objects.nonNull(m)) {
                 return m;
             }
         }
@@ -297,14 +297,14 @@ public class HeadsDatabaseManager {
         // Strip trailing ES for plurals
         if (base.endsWith("ES") && base.length() > 3) {
             m = Material.getMaterial(base.substring(0, base.length() - 2));
-            if (m != null) {
+            if (Objects.nonNull(m)) {
                 return m;
             }
         }
 
         // Prepend RAW_
         m = Material.getMaterial("RAW_" + base);
-        if (m != null) {
+        if (Objects.nonNull(m)) {
             return m;
         }
 

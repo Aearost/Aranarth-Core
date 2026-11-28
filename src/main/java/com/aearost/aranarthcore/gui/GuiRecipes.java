@@ -14,7 +14,14 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * GUI listing every custom recipe in the Aranarth guide, with search support.
@@ -68,7 +75,7 @@ public class GuiRecipes {
         }
 
         // Search and Back button
-        if (filter != null) {
+        if (Objects.nonNull(filter)) {
             inv.setItem(SLOT_SEARCH, buildItem(Material.ARROW, Lang.getFor(player, "gui.recipes.back"), List.of(
                     Lang.getFor(player, "gui.recipes.searching", "filter", filter),
                     Lang.getFor(player, "gui.recipes.return_all"))));
@@ -143,12 +150,13 @@ public class GuiRecipes {
 
     /**
      * Opens the recipe guide, filtered by the given query as if it had been entered through the search button.
+     *
      * @param player The player opening the guide.
      * @param query The search query, or null/blank to show every recipe.
      */
     public static void open(Player player, String query) {
         awaitingSearch.remove(player.getUniqueId());
-        if (query == null || query.isBlank()) {
+        if (Objects.isNull(query) || query.isBlank()) {
             clearFilter(player.getUniqueId());
             new GuiRecipes(player, 0).openGui();
             return;

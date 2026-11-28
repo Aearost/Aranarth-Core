@@ -18,6 +18,7 @@ public class PlayerKillDeathScore {
 
     /**
      * Provides the UUID of the player.
+     *
      * @return The UUID of the player.
      */
     public UUID getUuid() {
@@ -26,6 +27,7 @@ public class PlayerKillDeathScore {
 
     /**
      * Updates the UUID of the player.
+     *
      * @param uuid The UUID of the player.
      */
     public void setUuid(UUID uuid) {
@@ -34,6 +36,7 @@ public class PlayerKillDeathScore {
 
     /**
      * Provides the prefix of the world the kills and deaths are in.
+     *
      * @return The prefix of the world the kills and deaths are in.
      */
     public String getWorldPrefix() {
@@ -42,6 +45,7 @@ public class PlayerKillDeathScore {
 
     /**
      * Updates the prefix of the world the kills and deaths are in.
+     *
      * @param worldPrefix The prefix of the world the kills and deaths are in.
      */
     public void setWorldPrefix(String worldPrefix) {
@@ -50,6 +54,7 @@ public class PlayerKillDeathScore {
 
     /**
      * Provides the number of kills the player has in the given world.
+     *
      * @return The number of kills the player has in the given world.
      */
     public int getKills() {
@@ -58,6 +63,7 @@ public class PlayerKillDeathScore {
 
     /**
      * Updates the number of kills the player has in the given world.
+     *
      * @param kills The number of kills the player has in the given world.
      */
     public void setKills(int kills) {
@@ -66,6 +72,7 @@ public class PlayerKillDeathScore {
 
     /**
      * Provides the number of deaths the player has in the given world.
+     *
      * @return The number of deaths the player has in the given world.
      */
     public int getDeaths() {
@@ -74,6 +81,7 @@ public class PlayerKillDeathScore {
 
     /**
      * Updates the number of deaths the player has in the given world.
+     *
      * @param deaths The number of deaths the player has in the given world.
      */
     public void setDeaths(int deaths) {

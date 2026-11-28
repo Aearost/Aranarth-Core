@@ -15,7 +15,12 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -36,7 +41,7 @@ public class GuiTopDeaths {
 
     public void openGui() {
         player.closeInventory();
-        if (initializedGui != null) {
+        if (Objects.nonNull(initializedGui)) {
             player.openInventory(initializedGui);
         }
     }
@@ -72,8 +77,9 @@ public class GuiTopDeaths {
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
                 aranarthPlayer.setCurrentGuiPageNum(pageNum);
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                String openTitle = com.aearost.aranarthcore.utils.ChatUtils.stripColorFormatting(player.getOpenInventory().getTitle());
-                if (player.isOnline() && GuiHolder.isGui(player.getOpenInventory()) && openTitle.equals(ChatUtils.stripColorFormatting(Lang.getFor(player, TITLE_KEY)))) {
+                String openTitle = ChatUtils.stripColorFormatting(player.getOpenInventory().getTitle());
+                if (player.isOnline() && GuiHolder.isGui(player.getOpenInventory()) &&
+                        openTitle.equals(ChatUtils.stripColorFormatting(Lang.getFor(player, TITLE_KEY)))) {
                     populate(player.getOpenInventory().getTopInventory(), player, pageNum, profiles);
                 } else {
                     new GuiTopDeaths(player, pageNum, profiles).openGui();
@@ -105,7 +111,7 @@ public class GuiTopDeaths {
             SkullMeta skullMeta = (SkullMeta) head.getItemMeta();
 
             PlayerProfile profile = profiles.get(uuid);
-            if (profile != null) {
+            if (Objects.nonNull(profile)) {
                 skullMeta.setPlayerProfile(profile);
             }
 
@@ -175,7 +181,7 @@ public class GuiTopDeaths {
             SkullMeta skullMeta = (SkullMeta) head.getItemMeta();
 
             PlayerProfile profile = profiles.get(uuid);
-            if (profile != null) {
+            if (Objects.nonNull(profile)) {
                 skullMeta.setPlayerProfile(profile);
             }
 
@@ -189,5 +195,4 @@ public class GuiTopDeaths {
         }
         return gui;
     }
-
 }

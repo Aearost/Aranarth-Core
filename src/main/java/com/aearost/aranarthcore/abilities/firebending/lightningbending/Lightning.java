@@ -1,17 +1,18 @@
 package com.aearost.aranarthcore.abilities.firebending.lightningbending;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
-
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.projectkorra.projectkorra.GeneralMethods;
+import com.projectkorra.projectkorra.ProjectKorra;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.CoreAbility;
+import com.projectkorra.projectkorra.ability.LightningAbility;
+import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.attribute.markers.DayNightFactor;
 import com.projectkorra.projectkorra.firebending.FireJet;
 import com.projectkorra.projectkorra.region.RegionProtection;
+import com.projectkorra.projectkorra.util.DamageHandler;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -27,11 +28,10 @@ import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
-import com.projectkorra.projectkorra.GeneralMethods;
-import com.projectkorra.projectkorra.ProjectKorra;
-import com.projectkorra.projectkorra.ability.LightningAbility;
-import com.projectkorra.projectkorra.attribute.Attribute;
-import com.projectkorra.projectkorra.util.DamageHandler;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class Lightning extends LightningAbility implements AddonAbility {
 
@@ -61,21 +61,27 @@ public class Lightning extends LightningAbility implements AddonAbility {
     private int maxCopperArcs;
     private int copperArcs;
     private int copperChains;
-    @Attribute(Attribute.RANGE) @DayNightFactor
+    @Attribute(Attribute.RANGE)
+    @DayNightFactor
     private double range;
-    @Attribute(Attribute.CHARGE_DURATION) @DayNightFactor(invert = true)
+    @Attribute(Attribute.CHARGE_DURATION)
+    @DayNightFactor(invert = true)
     private double chargeTime;
     @Attribute("SubArcChance")
     private double subArcChance;
-    @Attribute(Attribute.DAMAGE) @DayNightFactor
+    @Attribute(Attribute.DAMAGE)
+    @DayNightFactor
     private double damage;
     @Attribute("MaxChainArcs")
     private double maxChainArcs;
-    @Attribute("Chain" + Attribute.RANGE) @DayNightFactor
+    @Attribute("Chain" + Attribute.RANGE)
+    @DayNightFactor
     private double chainRange;
-    @Attribute("WaterArc" + Attribute.RANGE) @DayNightFactor
+    @Attribute("WaterArc" + Attribute.RANGE)
+    @DayNightFactor
     private double waterArcRange;
-    @Attribute("Conductivity" + Attribute.RANGE) @DayNightFactor
+    @Attribute("Conductivity" + Attribute.RANGE)
+    @DayNightFactor
     private double conductivityRange;
     @Attribute("ChainArcChance")
     private double chainArcChance;
@@ -86,7 +92,8 @@ public class Lightning extends LightningAbility implements AddonAbility {
     @Attribute("MaxArcAngle")
     private double maxArcAngle;
     private double particleRotation;
-    @Attribute(Attribute.COOLDOWN) @DayNightFactor(invert = true)
+    @Attribute(Attribute.COOLDOWN)
+    @DayNightFactor(invert = true)
     private long cooldown;
     private State state;
     private Location origin;
@@ -99,7 +106,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
     private ArrayList<Location> locations;
     private Block[] chargedCopperBlocks;
 
-    public Lightning(final Player player) {
+    public Lightning(Player player) {
         super(player);
 
         if (!this.bPlayer.canBend(this)) {
@@ -153,7 +160,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
      *
      * @param lent The LivingEntity that is being damaged
      */
-    public void electrocute(final LivingEntity lent) {
+    public void electrocute(LivingEntity lent) {
         playLightningbendingSound(lent.getLocation());
         playLightningbendingSound(this.player.getLocation());
         playLightningbendingHitSound(lent.getLocation());
@@ -166,10 +173,10 @@ public class Lightning extends LightningAbility implements AddonAbility {
      * Checks if a block is transparent, also considers the arcOnIce setting.
      *
      * @param player the player that is viewing the block
-     * @param block  the block
+     * @param block the block
      * @return true if the block is transparent
      */
-    private boolean isTransparentForLightning(final Player player, final Block block) {
+    private boolean isTransparentForLightning(Player player, Block block) {
         if (this.isTransparent(block)) {
             if (RegionProtection.isRegionProtected(this, block.getLocation())) {
                 return false;
@@ -188,9 +195,10 @@ public class Lightning extends LightningAbility implements AddonAbility {
      *
      * @param block the block that was struck
      */
-    private void powerLightningRods(final Block block) {
+    private void powerLightningRods(Block block) {
         if (isLightningRod(block)) {
-            AranarthBendingUtils.spawnParticle(block.getWorld(), Particle.valueOf("ELECTRIC_SPARK"), block.getLocation().clone().add(0.5, 0.5, 0.5), 6, 0.125, 0.125, 0.125, 0.05);
+            AranarthBendingUtils.spawnParticle(block.getWorld(), Particle.valueOf("ELECTRIC_SPARK"), block.getLocation().clone().add(0.5, 0.5, 0.5), 6, 0.125,
+                    0.125, 0.125, 0.05);
 
             List<Block> blocks = new ArrayList<>();
             Block down = block.getRelative(BlockFace.DOWN);
@@ -220,7 +228,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         }
     }
 
-    private boolean rodIsGrounded(final Block block) {
+    private boolean rodIsGrounded(Block block) {
         if (!isLightningRod(block)) {
             return false;
         }
@@ -239,7 +247,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return false;
     }
 
-    private void updateLightningRod(final Block block, final boolean powered) {
+    private void updateLightningRod(Block block, boolean powered) {
         Powerable powerable = (Powerable) block.getBlockData();
         powerable.setPowered(powered);
         block.setBlockData(powerable);
@@ -258,7 +266,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
      *
      * @param hit Block that was hit/block that was detected recursively
      */
-    private void setupCopperGraph(final Block hit) {
+    private void setupCopperGraph(Block hit) {
         if (this.copperArcs < this.maxCopperArcs && !this.grounded) {
             this.chargedCopperBlocks[this.copperArcs] = hit;
             hit.setMetadata("chargedcopper", new FixedMetadataValue(ProjectKorra.plugin, 0));
@@ -268,7 +276,8 @@ public class Lightning extends LightningAbility implements AddonAbility {
                 this.grounded = true;
                 return;
             }
-            List<Block> rods = GeneralMethods.getBlocksAroundPoint(hit.getLocation(), this.conductivityRange).stream().filter(b -> isLightningRod(b) && !b.hasMetadata("chargedcopper")).toList();
+            List<Block> rods = GeneralMethods.getBlocksAroundPoint(hit.getLocation(), this.conductivityRange).stream().filter(
+                    b -> isLightningRod(b) && !b.hasMetadata("chargedcopper")).toList();
 
             if (!rods.isEmpty()) {
                 rods.forEach(rod -> this.setupCopperGraph(rod));
@@ -291,8 +300,8 @@ public class Lightning extends LightningAbility implements AddonAbility {
      *
      * @param location current location of the arc
      */
-    private void chainCopperLightning(final Location location) {
-        if (this.currentCopperChainArc == null && this.copperChains + 1 < this.copperArcs) {
+    private void chainCopperLightning(Location location) {
+        if (Objects.isNull(this.currentCopperChainArc) && this.copperChains + 1 < this.copperArcs) {
             Block originBlock = this.chargedCopperBlocks[this.copperChains], destinationBlock = this.chargedCopperBlocks[this.copperChains + 1];
 
             this.chainOrigin = originBlock.getLocation().clone().add(0.5, 0.65, 0.5);
@@ -304,7 +313,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
             this.arcs.add(arc);
 
             this.currentCopperChainArc = arc;
-        } else if (this.currentCopperChainArc != null) {
+        } else if (Objects.nonNull(this.currentCopperChainArc)) {
             if (location.getBlock().equals(this.chargedCopperBlocks[this.copperChains + 1]) || location.distanceSquared(this.chainDestination) <= 0.8 * 0.8) {
                 this.copperChains++;
                 this.currentCopperChainArc = null;
@@ -325,7 +334,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
      * @param block the block to check
      * @return true if the block is a copper type
      */
-    private boolean isCopper(final Block block) {
+    private boolean isCopper(Block block) {
         return block.getType().name().contains("COPPER");
     }
 
@@ -335,7 +344,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
      * @param block the block to check
      * @return true if the block is a lightning rod
      */
-    private boolean isLightningRod(final Block block) {
+    private boolean isLightningRod(Block block) {
         return block.getType() == Material.LIGHTNING_ROD;
     }
 
@@ -364,7 +373,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
 
             if (this.charged) {
                 if (this.player.isSneaking()) {
-                    final Location loc = this.player.getEyeLocation().add(this.player.getEyeLocation().getDirection().normalize().multiply(1.2));
+                    Location loc = this.player.getEyeLocation().add(this.player.getEyeLocation().getDirection().normalize().multiply(1.2));
                     loc.add(0, 0.3, 0);
                     Particle.DustOptions chargedDust = (ThreadLocalRandom.current().nextBoolean())
                             ? AranarthBendingUtils.LIGHTNING_DUST_BRIGHT
@@ -380,10 +389,10 @@ public class Lightning extends LightningAbility implements AddonAbility {
                 } else {
                     this.state = State.MAINBOLT;
                     this.bPlayer.addCooldown(this);
-                    final Entity target = GeneralMethods.getTargetedEntity(this.player, this.range);
+                    Entity target = GeneralMethods.getTargetedEntity(this.player, this.range);
                     this.origin = this.player.getEyeLocation();
 
-                    if (target != null) {
+                    if (Objects.nonNull(target)) {
                         this.destination = target.getLocation();
                     } else {
                         Block targetBlock = GeneralMethods.getTargetedLocation(this.player, this.range, false).getBlock();
@@ -413,17 +422,17 @@ public class Lightning extends LightningAbility implements AddonAbility {
                     return;
                 }
 
-                final Location localLocation1 = this.player.getLocation();
-                final double d1 = 0.1570796326794897D;
-                final double d2 = 0.06283185307179587D;
-                final double d3 = 1.0D;
-                final double d4 = 1.0D;
-                final double d5 = d1 * this.particleRotation;
-                final double d6 = d2 * this.particleRotation;
-                final double d7 = localLocation1.getX() + d4 * Math.cos(d5);
-                final double d8 = localLocation1.getZ() + d4 * Math.sin(d5);
-                final double newY = (localLocation1.getY() + 1.0D + d4 * Math.cos(d6));
-                final Location localLocation2 = new Location(this.player.getWorld(), d7, newY, d8);
+                Location localLocation1 = this.player.getLocation();
+                double d1 = 0.1570796326794897D;
+                double d2 = 0.06283185307179587D;
+                double d3 = 1.0D;
+                double d4 = 1.0D;
+                double d5 = d1 * this.particleRotation;
+                double d6 = d2 * this.particleRotation;
+                double d7 = localLocation1.getX() + d4 * Math.cos(d5);
+                double d8 = localLocation1.getZ() + d4 * Math.sin(d5);
+                double newY = (localLocation1.getY() + 1.0D + d4 * Math.cos(d6));
+                Location localLocation2 = new Location(this.player.getWorld(), d7, newY, d8);
                 Particle.DustOptions spiralDust = (ThreadLocalRandom.current().nextBoolean())
                         ? AranarthBendingUtils.LIGHTNING_DUST_BRIGHT
                         : AranarthBendingUtils.LIGHTNING_DUST_BLUE;
@@ -434,29 +443,30 @@ public class Lightning extends LightningAbility implements AddonAbility {
                     playLightningbendingChargingSound(this.player.getLocation());
                 }
             }
-
         } else if (this.state == State.MAINBOLT) {
-            final Arc mainArc = new Arc(this.origin, this.destination);
+            Arc mainArc = new Arc(this.origin, this.destination);
             mainArc.generatePoints(POINT_GENERATION);
             this.arcs.add(mainArc);
-            final ArrayList<Arc> subArcs = mainArc.generateArcs(this.subArcChance, this.range / 2.0, this.maxArcAngle);
+            ArrayList<Arc> subArcs = mainArc.generateArcs(this.subArcChance, this.range / 2.0, this.maxArcAngle);
             this.arcs.addAll(subArcs);
             this.state = State.STRIKE;
         } else if (this.state == State.STRIKE || this.state == State.CHAIN) {
             for (int i = 0; i < this.arcs.size(); i++) {
-                final Arc arc = this.arcs.get(i);
+                Arc arc = this.arcs.get(i);
 
                 for (int j = 0; j < arc.getAnimationLocations().size() - 1; j++) {
-                    final Location iterLoc = arc.getAnimationLocations().get(j).getLocation().clone();
-                    final Location dest = arc.getAnimationLocations().get(j + 1).getLocation().clone();
-                    if (this.selfHitClose && this.player.getLocation().distanceSquared(iterLoc) < 9 && !this.isTransparentForLightning(this.player, iterLoc.getBlock()) && !this.affectedEntities.contains(this.player)) {
+                    Location iterLoc = arc.getAnimationLocations().get(j).getLocation().clone();
+                    Location dest = arc.getAnimationLocations().get(j + 1).getLocation().clone();
+                    if (this.selfHitClose && this.player.getLocation().distanceSquared(iterLoc) < 9 &&
+                            !this.isTransparentForLightning(this.player, iterLoc.getBlock()) && !this.affectedEntities.contains(this.player)) {
                         this.affectedEntities.add(this.player);
                         this.electrocute(this.player);
                     }
 
                     while (iterLoc.distanceSquared(dest) > 0.15 * 0.15) {
-                        final BukkitRunnable task = new LightningParticle(arc, iterLoc.clone(), this.selfHitWater, this.waterArcs);
-                        final double timer = this.state == State.CHAIN ? arc.getAnimationLocations().get(j).getAnimCounter() / 8 : arc.getAnimationLocations().get(j).getAnimCounter() / 2;
+                        BukkitRunnable task = new LightningParticle(arc, iterLoc.clone(), this.selfHitWater, this.waterArcs);
+                        double timer = this.state == State.CHAIN ?
+                                arc.getAnimationLocations().get(j).getAnimCounter() / 8 : arc.getAnimationLocations().get(j).getAnimCounter() / 2;
                         task.runTaskTimer(ProjectKorra.plugin, (long) timer, 1);
                         this.tasks.add(task);
                         iterLoc.add(GeneralMethods.getDirection(iterLoc, dest).normalize().multiply(0.15));
@@ -471,7 +481,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
                     return;
                 }
             } else if (this.state == State.CHAIN) {
-                if (this.currentCopperChainArc == null && this.copperChains < this.copperArcs && this.tasks.isEmpty()) {
+                if (Objects.isNull(this.currentCopperChainArc) && this.copperChains < this.copperArcs && this.tasks.isEmpty()) {
                     this.chainCopperLightning(null);
                 }
                 if (this.copperChains == this.copperArcs - 1) {
@@ -493,7 +503,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
     @Override
     public void remove() {
         for (Block block : this.chargedCopperBlocks) {
-            if (block != null) {
+            if (Objects.nonNull(block)) {
                 block.removeMetadata("chargedcopper", ProjectKorra.plugin);
             }
         }
@@ -505,10 +515,11 @@ public class Lightning extends LightningAbility implements AddonAbility {
      * of times a particle has been animated at that point.
      */
     public static class AnimationLocation {
+
         private Location location;
         private int animationCounter;
 
-        public AnimationLocation(final Location loc, final int animationCounter) {
+        public AnimationLocation(Location loc, int animationCounter) {
             this.location = loc;
             this.animationCounter = animationCounter;
         }
@@ -521,11 +532,11 @@ public class Lightning extends LightningAbility implements AddonAbility {
             return this.location;
         }
 
-        public void setAnimationCounter(final int animationCounter) {
+        public void setAnimationCounter(int animationCounter) {
             this.animationCounter = animationCounter;
         }
 
-        public void setLocation(final Location location) {
+        public void setLocation(Location location) {
             this.location = location;
         }
     }
@@ -535,6 +546,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
      * and can generate sub-arcs that chain off of their own instance.
      */
     public class Arc {
+
         private int animationCounter;
         private Vector direction;
         private final ArrayList<Location> points;
@@ -542,7 +554,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         private final ArrayList<LightningParticle> particles;
         private final ArrayList<Arc> subArcs;
 
-        public Arc(final Location startPoint, final Location endPoint) {
+        public Arc(Location startPoint, Location endPoint) {
             this.points = new ArrayList<>();
             this.points.add(startPoint.clone());
             this.points.add(endPoint.clone());
@@ -561,7 +573,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
                 particle.cancel();
             }
 
-            for (final Arc subArc : this.subArcs) {
+            for (Arc subArc : this.subArcs) {
                 subArc.cancel();
             }
         }
@@ -569,22 +581,22 @@ public class Lightning extends LightningAbility implements AddonAbility {
         /**
          * Randomly generates sub-arcs off of this arc.
          *
-         * @param chance      The chance that an arc will be generated for each specific point.
-         * @param range       The length of each sub-arc.
+         * @param chance The chance that an arc will be generated for each specific point.
+         * @param range The length of each sub-arc.
          * @param maxArcAngle The maximum angle a sub-arc can deviate from the main direction.
          */
-        public ArrayList<Arc> generateArcs(final double chance, final double range, final double maxArcAngle) {
-            final ArrayList<Arc> arcs = new ArrayList<>();
+        public ArrayList<Arc> generateArcs(double chance, double range, double maxArcAngle) {
+            ArrayList<Arc> arcs = new ArrayList<>();
 
             for (AnimationLocation animationLocation : this.animationLocations) {
                 if (ThreadLocalRandom.current().nextDouble() < chance) {
-                    final Location loc = animationLocation.getLocation();
-                    final double angle = (ThreadLocalRandom.current().nextDouble() - 0.5) * maxArcAngle * 2;
-                    final Vector dir = GeneralMethods.rotateXZ(this.direction.clone(), angle);
-                    final double randRange = (ThreadLocalRandom.current().nextDouble() * range) + (range / 3.0);
+                    Location loc = animationLocation.getLocation();
+                    double angle = (ThreadLocalRandom.current().nextDouble() - 0.5) * maxArcAngle * 2;
+                    Vector dir = GeneralMethods.rotateXZ(this.direction.clone(), angle);
+                    double randRange = (ThreadLocalRandom.current().nextDouble() * range) + (range / 3.0);
 
-                    final Location loc2 = loc.clone().add(dir.normalize().multiply(randRange));
-                    final Arc arc = new Arc(loc, loc2);
+                    Location loc2 = loc.clone().add(dir.normalize().multiply(randRange));
+                    Arc arc = new Arc(loc, loc2);
 
                     this.subArcs.add(arc);
                     arc.setAnimationCounter(animationLocation.getAnimCounter());
@@ -602,11 +614,11 @@ public class Lightning extends LightningAbility implements AddonAbility {
          *
          * @param times The number of times the arc will be subdivided (O(n^2) complexity).
          */
-        public void generatePoints(final int times) {
+        public void generatePoints(int times) {
             for (int i = 0; i < times; i++) {
                 for (int j = 0; j < this.points.size() - 1; j += 2) {
-                    final Location loc1 = this.points.get(j);
-                    final Location loc2 = this.points.get(j + 1);
+                    Location loc1 = this.points.get(j);
+                    Location loc2 = this.points.get(j + 1);
                     double adjac = 0;
                     if (loc1.getWorld().equals(loc2.getWorld())) {
                         adjac = loc1.distance(loc2) / 2;
@@ -616,10 +628,10 @@ public class Lightning extends LightningAbility implements AddonAbility {
 
                     angle += angle >= 0 ? 10 : -10;
 
-                    final double radians = Math.toRadians(angle);
-                    final double hypot = adjac / Math.cos(radians);
-                    final Vector dir = GeneralMethods.rotateXZ(this.direction.clone(), angle);
-                    final Location newLoc = loc1.clone().add(dir.normalize().multiply(hypot));
+                    double radians = Math.toRadians(angle);
+                    double hypot = adjac / Math.cos(radians);
+                    Vector dir = GeneralMethods.rotateXZ(this.direction.clone(), angle);
+                    Location newLoc = loc1.clone().add(dir.normalize().multiply(hypot));
 
                     newLoc.add(0, (ThreadLocalRandom.current().nextDouble() - 0.5) / 2.0, 0);
                     this.points.add(j + 1, newLoc);
@@ -635,7 +647,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
             return this.animationCounter;
         }
 
-        public void setAnimationCounter(final int animationCounter) {
+        public void setAnimationCounter(int animationCounter) {
             this.animationCounter = animationCounter;
         }
 
@@ -643,7 +655,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
             return this.direction;
         }
 
-        public void setDirection(final Vector direction) {
+        public void setDirection(Vector direction) {
             this.direction = direction;
         }
 
@@ -665,13 +677,14 @@ public class Lightning extends LightningAbility implements AddonAbility {
     }
 
     public class LightningParticle extends BukkitRunnable {
+
         private boolean selfHitWater;
         private int count = 0;
         private int waterArcs;
         private Arc arc;
         private Location location;
 
-        public LightningParticle(final Arc arc, final Location location, final boolean selfHitWater, final int waterArcs) {
+        public LightningParticle(Arc arc, Location location, boolean selfHitWater, int waterArcs) {
             this.arc = arc;
             this.location = location;
             this.selfHitWater = selfHitWater;
@@ -708,7 +721,8 @@ public class Lightning extends LightningAbility implements AddonAbility {
                 }
                 powerLightningRods(this.location.getBlock());
 
-                if (!Lightning.this.isTransparentForLightning(Lightning.this.player, this.location.getBlock()) && !isCopper(this.location.getBlock()) && !isLightningRod(this.location.getBlock())) {
+                if (!Lightning.this.isTransparentForLightning(Lightning.this.player, this.location.getBlock()) && !isCopper(this.location.getBlock()) &&
+                        !isLightningRod(this.location.getBlock())) {
                     this.arc.cancel();
                     return;
                 } else if (isLightningRod(this.location.getBlock())) {
@@ -722,7 +736,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
                         }
                     }
                 }
-                final Block block = this.location.getBlock();
+                Block block = this.location.getBlock();
                 Lightning.this.locations.add(block.getLocation());
 
                 if ((!Lightning.this.hitWater && isWater(block) || (Lightning.this.arcOnIce && isIce(block)))) {
@@ -732,10 +746,14 @@ public class Lightning extends LightningAbility implements AddonAbility {
                             Lightning.this.hitIce = true;
                         }
                         for (int i = 0; i < this.waterArcs; i++) {
-                            final Location origin = this.location.clone();
-                            origin.add(new Vector((ThreadLocalRandom.current().nextDouble() - 0.5) * 2, 0, (ThreadLocalRandom.current().nextDouble() - 0.5) * 2));
-                            Lightning.this.destination = origin.clone().add(new Vector((ThreadLocalRandom.current().nextDouble() - 0.5) * Lightning.this.waterArcRange, ThreadLocalRandom.current().nextDouble() - 0.7, (ThreadLocalRandom.current().nextDouble() - 0.5) * Lightning.this.waterArcRange));
-                            final Arc newArc = new Arc(origin, Lightning.this.destination);
+                            Location origin = this.location.clone();
+                            origin.add(
+                                    new Vector((ThreadLocalRandom.current().nextDouble() - 0.5) * 2, 0, (ThreadLocalRandom.current().nextDouble() - 0.5) * 2));
+                            Lightning.this.destination = origin.clone().add(
+                                    new Vector((ThreadLocalRandom.current().nextDouble() - 0.5) * Lightning.this.waterArcRange,
+                                            ThreadLocalRandom.current().nextDouble() - 0.7,
+                                            (ThreadLocalRandom.current().nextDouble() - 0.5) * Lightning.this.waterArcRange));
+                            Arc newArc = new Arc(origin, Lightning.this.destination);
                             newArc.generatePoints(POINT_GENERATION);
                             Lightning.this.arcs.add(newArc);
                         }
@@ -751,8 +769,10 @@ public class Lightning extends LightningAbility implements AddonAbility {
                     }
                 }
 
-                for (final Entity entity : GeneralMethods.getEntitiesAroundPoint(this.location, 2.5)) {
-                    if (entity.equals(Lightning.this.player) && !(this.selfHitWater && Lightning.this.hitWater && isWater(Lightning.this.player.getLocation().getBlock())) && !(this.selfHitWater && Lightning.this.hitCopper) && !(this.selfHitWater && Lightning.this.hitIce)) {
+                for (Entity entity : GeneralMethods.getEntitiesAroundPoint(this.location, 2.5)) {
+                    if (entity.equals(Lightning.this.player) &&
+                            !(this.selfHitWater && Lightning.this.hitWater && isWater(Lightning.this.player.getLocation().getBlock())) &&
+                            !(this.selfHitWater && Lightning.this.hitCopper) && !(this.selfHitWater && Lightning.this.hitIce)) {
                         continue;
                     }
 
@@ -761,8 +781,8 @@ public class Lightning extends LightningAbility implements AddonAbility {
                         if (lent instanceof Player p) {
                             playLightningbendingSound(lent.getLocation());
                             playLightningbendingSound(Lightning.this.player.getLocation());
-                            final Lightning light = getAbility(p, Lightning.class);
-                            if (light != null && light.state == State.START) {
+                            Lightning light = getAbility(p, Lightning.class);
+                            if (Objects.nonNull(light) && light.state == State.START) {
                                 light.charged = true;
                                 Lightning.this.remove();
                                 return;
@@ -773,11 +793,12 @@ public class Lightning extends LightningAbility implements AddonAbility {
 
                         if (Lightning.this.maxChainArcs >= 1 && ThreadLocalRandom.current().nextDouble() <= Lightning.this.chainArcChance) {
                             Lightning.this.maxChainArcs--;
-                            for (final Entity ent : GeneralMethods.getEntitiesAroundPoint(lent.getLocation(), Lightning.this.chainRange)) {
-                                if (!ent.equals(Lightning.this.player) && !ent.equals(lent) && ent instanceof LivingEntity && !Lightning.this.affectedEntities.contains(ent)) {
+                            for (Entity ent : GeneralMethods.getEntitiesAroundPoint(lent.getLocation(), Lightning.this.chainRange)) {
+                                if (!ent.equals(Lightning.this.player) && !ent.equals(lent) && ent instanceof LivingEntity &&
+                                        !Lightning.this.affectedEntities.contains(ent)) {
                                     Lightning.this.origin = lent.getLocation().add(0, 1, 0);
                                     Lightning.this.destination = ent.getLocation().add(0, 1, 0);
-                                    final Arc newArc = new Arc(Lightning.this.origin, Lightning.this.destination);
+                                    Arc newArc = new Arc(Lightning.this.origin, Lightning.this.destination);
                                     newArc.generatePoints(POINT_GENERATION);
                                     Lightning.this.arcs.add(newArc);
                                     this.cancel();
@@ -794,7 +815,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
             return this.selfHitWater;
         }
 
-        public void setSelfHitWater(final boolean selfHitWater) {
+        public void setSelfHitWater(boolean selfHitWater) {
             this.selfHitWater = selfHitWater;
         }
 
@@ -802,7 +823,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
             return this.count;
         }
 
-        public void setCount(final int count) {
+        public void setCount(int count) {
             this.count = count;
         }
 
@@ -810,7 +831,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
             return this.waterArcs;
         }
 
-        public void setWaterArcs(final int waterArcs) {
+        public void setWaterArcs(int waterArcs) {
             this.waterArcs = waterArcs;
         }
 
@@ -818,7 +839,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
             return this.arc;
         }
 
-        public void setArc(final Arc arc) {
+        public void setArc(Arc arc) {
             this.arc = arc;
         }
 
@@ -826,7 +847,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
             return this.location;
         }
 
-        public void setLocation(final Location location) {
+        public void setLocation(Location location) {
             this.location = location;
         }
     }
@@ -867,10 +888,12 @@ public class Lightning extends LightningAbility implements AddonAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
-    public void stop() {}
+    public void stop() {
+    }
 
     @Override
     public String getAuthor() {
@@ -894,7 +917,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.charged;
     }
 
-    public void setCharged(final boolean charged) {
+    public void setCharged(boolean charged) {
         this.charged = charged;
     }
 
@@ -902,7 +925,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.hitWater;
     }
 
-    public void setHitWater(final boolean hitWater) {
+    public void setHitWater(boolean hitWater) {
         this.hitWater = hitWater;
     }
 
@@ -910,7 +933,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.hitIce;
     }
 
-    public void setHitIce(final boolean hitIce) {
+    public void setHitIce(boolean hitIce) {
         this.hitIce = hitIce;
     }
 
@@ -918,7 +941,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.hitCopper;
     }
 
-    public void setHitCopper(final boolean hitCopper) {
+    public void setHitCopper(boolean hitCopper) {
         this.hitCopper = hitCopper;
     }
 
@@ -926,7 +949,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.chainLightningRods;
     }
 
-    public void setChainLightningRods(final boolean chainLightningRods) {
+    public void setChainLightningRods(boolean chainLightningRods) {
         this.chainLightningRods = chainLightningRods;
     }
 
@@ -934,7 +957,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.selfHitWater;
     }
 
-    public void setSelfHitWater(final boolean selfHitWater) {
+    public void setSelfHitWater(boolean selfHitWater) {
         this.selfHitWater = selfHitWater;
     }
 
@@ -942,7 +965,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.selfHitClose;
     }
 
-    public void setSelfHitClose(final boolean selfHitClose) {
+    public void setSelfHitClose(boolean selfHitClose) {
         this.selfHitClose = selfHitClose;
     }
 
@@ -950,7 +973,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.arcOnIce;
     }
 
-    public void setArcOnIce(final boolean arcOnIce) {
+    public void setArcOnIce(boolean arcOnIce) {
         this.arcOnIce = arcOnIce;
     }
 
@@ -958,7 +981,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.arcOnCopper;
     }
 
-    public void setArcOnCopper(final boolean arcOnCopper) {
+    public void setArcOnCopper(boolean arcOnCopper) {
         this.arcOnCopper = arcOnCopper;
     }
 
@@ -966,7 +989,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.waterArcs;
     }
 
-    public void setWaterArcs(final int waterArcs) {
+    public void setWaterArcs(int waterArcs) {
         this.waterArcs = waterArcs;
     }
 
@@ -974,7 +997,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.range;
     }
 
-    public void setRange(final double range) {
+    public void setRange(double range) {
         this.range = range;
     }
 
@@ -982,7 +1005,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.chargeTime;
     }
 
-    public void setChargeTime(final double chargeTime) {
+    public void setChargeTime(double chargeTime) {
         this.chargeTime = chargeTime;
     }
 
@@ -990,7 +1013,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.subArcChance;
     }
 
-    public void setSubArcChance(final double subArcChance) {
+    public void setSubArcChance(double subArcChance) {
         this.subArcChance = subArcChance;
     }
 
@@ -998,7 +1021,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.damage;
     }
 
-    public void setDamage(final double damage) {
+    public void setDamage(double damage) {
         this.damage = damage;
     }
 
@@ -1006,7 +1029,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.maxChainArcs;
     }
 
-    public void setMaxChainArcs(final double maxChainArcs) {
+    public void setMaxChainArcs(double maxChainArcs) {
         this.maxChainArcs = maxChainArcs;
     }
 
@@ -1014,7 +1037,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.chainRange;
     }
 
-    public void setChainRange(final double chainRange) {
+    public void setChainRange(double chainRange) {
         this.chainRange = chainRange;
     }
 
@@ -1022,7 +1045,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.waterArcRange;
     }
 
-    public void setWaterArcRange(final double waterArcRange) {
+    public void setWaterArcRange(double waterArcRange) {
         this.waterArcRange = waterArcRange;
     }
 
@@ -1030,7 +1053,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.chainArcChance;
     }
 
-    public void setChainArcChance(final double chainArcChance) {
+    public void setChainArcChance(double chainArcChance) {
         this.chainArcChance = chainArcChance;
     }
 
@@ -1038,7 +1061,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.stunChance;
     }
 
-    public void setStunChance(final double stunChance) {
+    public void setStunChance(double stunChance) {
         this.stunChance = stunChance;
     }
 
@@ -1046,7 +1069,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.stunDuration;
     }
 
-    public void setStunDuration(final double stunDuration) {
+    public void setStunDuration(double stunDuration) {
         this.stunDuration = stunDuration;
     }
 
@@ -1054,7 +1077,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.maxArcAngle;
     }
 
-    public void setMaxArcAngle(final double maxArcAngle) {
+    public void setMaxArcAngle(double maxArcAngle) {
         this.maxArcAngle = maxArcAngle;
     }
 
@@ -1062,7 +1085,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.particleRotation;
     }
 
-    public void setParticleRotation(final double particleRotation) {
+    public void setParticleRotation(double particleRotation) {
         this.particleRotation = particleRotation;
     }
 
@@ -1070,7 +1093,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.state;
     }
 
-    public void setState(final State state) {
+    public void setState(State state) {
         this.state = state;
     }
 
@@ -1078,7 +1101,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.origin;
     }
 
-    public void setOrigin(final Location origin) {
+    public void setOrigin(Location origin) {
         this.origin = origin;
     }
 
@@ -1086,7 +1109,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.destination;
     }
 
-    public void setDestination(final Location destination) {
+    public void setDestination(Location destination) {
         this.destination = destination;
     }
 
@@ -1106,7 +1129,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
         return this.tasks;
     }
 
-    public void setCooldown(final long cooldown) {
+    public void setCooldown(long cooldown) {
         this.cooldown = cooldown;
     }
 }

@@ -13,10 +13,13 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Objects;
+
 /**
  * Assigns the type of trader and announces the spawning of a new Wandering Trader.
  */
 public class WanderingTraderSpawn {
+
     public void execute(EntitySpawnEvent e) {
         if (e.isCancelled()) {
             return;
@@ -57,14 +60,14 @@ public class WanderingTraderSpawn {
                                 nearbyPlayer = player;
                                 break;
                             }
-                            if (nearbyPlayer == null) {
+                            if (Objects.isNull(nearbyPlayer)) {
                                 nearbyPlayer = player;
                             }
                         }
                     }
                 }
             }
-            if (nearbyPlayer != null) {
+            if (Objects.nonNull(nearbyPlayer)) {
                 Lang.broadcast("trader.spawned_nearby", "type", typeName, "player", AranarthUtils.getNickname(nearbyPlayer));
             }
         }, 1L);

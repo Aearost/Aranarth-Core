@@ -27,12 +27,13 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 public class Disalignment extends BloodAbility implements AddonAbility {
 
-    public enum Phase { CHARGING, CHARGED, DISALIGNING }
+    public enum Phase {CHARGING, CHARGED, DISALIGNING}
 
     private static final long ACTION_BAR_INTERVAL_MS = 500L;
     private double hitRadius;
@@ -73,7 +74,7 @@ public class Disalignment extends BloodAbility implements AddonAbility {
     private boolean disalignmentApplied;
     private final Set<Element> suppressedElements = new HashSet<>();
 
-    public Disalignment(final Player player) {
+    public Disalignment(Player player) {
         super(player);
 
         if (!bPlayer.canBend(this)) {
@@ -91,7 +92,7 @@ public class Disalignment extends BloodAbility implements AddonAbility {
         this.disalignmentDuration = AbilityConfig.getLong("Disalignment.Duration");
 
         LivingEntity found = findTarget();
-        if (found == null) {
+        if (Objects.isNull(found)) {
             return;
         }
 
@@ -183,7 +184,7 @@ public class Disalignment extends BloodAbility implements AddonAbility {
         if (target instanceof Player targetPlayer) {
             DISALIGNED_PLAYERS.add(targetPlayer.getUniqueId());
             BendingPlayer targetBP = BendingPlayer.getBendingPlayer(targetPlayer);
-            if (targetBP != null) {
+            if (Objects.nonNull(targetBP)) {
                 for (Element element : targetBP.getElements()) {
                     if (element != Element.CHI && targetBP.isElementToggled(element)) {
                         targetBP.toggleElement(element);
@@ -246,14 +247,14 @@ public class Disalignment extends BloodAbility implements AddonAbility {
     }
 
     private void restoreTarget() {
-        if (!disalignmentApplied || target == null) {
+        if (!disalignmentApplied || Objects.isNull(target)) {
             return;
         }
         if (target instanceof Player targetPlayer) {
             DISALIGNED_PLAYERS.remove(targetPlayer.getUniqueId());
             if (!suppressedElements.isEmpty() && targetPlayer.isOnline()) {
                 BendingPlayer targetBP = BendingPlayer.getBendingPlayer(targetPlayer);
-                if (targetBP != null) {
+                if (Objects.nonNull(targetBP)) {
                     for (Element element : suppressedElements) {
                         if (!targetBP.isElementToggled(element)) {
                             targetBP.toggleElement(element);
@@ -368,8 +369,8 @@ public class Disalignment extends BloodAbility implements AddonAbility {
                 continue;
             }
 
-            if (entity.getBoundingBox().expand(hitRadius)
-                    .rayTrace(eye.toVector(), direction, range) == null) {
+            if (Objects.isNull(entity.getBoundingBox().expand(hitRadius)
+                    .rayTrace(eye.toVector(), direction, range))) {
                 continue;
             }
 
@@ -393,15 +394,15 @@ public class Disalignment extends BloodAbility implements AddonAbility {
         restoreTarget();
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static Disalignment getActiveInstance(final UUID uuid) {
+    public static Disalignment getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 
-    public static boolean isDisaligned(final UUID targetUuid) {
+    public static boolean isDisaligned(UUID targetUuid) {
         return DISALIGNED_PLAYERS.contains(targetUuid);
     }
 
@@ -426,7 +427,7 @@ public class Disalignment extends BloodAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return target != null && target.isValid() ? target.getLocation() : player.getLocation();
+        return Objects.nonNull(target) && target.isValid() ? target.getLocation() : player.getLocation();
     }
 
     @Override
@@ -454,5 +455,4 @@ public class Disalignment extends BloodAbility implements AddonAbility {
                 "severing their connection to their bending for an extended time period.\n" +
                 ChatUtils.translateToColor("&fUsage: Sneak (hold to charge) > Left-Click (apply)");
     }
-
 }

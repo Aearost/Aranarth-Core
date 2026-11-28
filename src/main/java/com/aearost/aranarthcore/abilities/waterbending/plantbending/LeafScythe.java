@@ -20,7 +20,12 @@ import com.projectkorra.projectkorra.ability.PlantAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.BlockSource;
 import com.projectkorra.projectkorra.util.ClickType;
-import org.bukkit.*;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.entity.Entity;
@@ -29,12 +34,18 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class LeafScythe extends PlantAbility implements AddonAbility {
 
-    public enum Phase { SOURCED, SWINGING }
+    public enum Phase {SOURCED, SWINGING}
 
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
@@ -79,17 +90,17 @@ public class LeafScythe extends PlantAbility implements AddonAbility {
      * Full rendering path from the player's hand outward.
      */
     private static final int[][] SCYTHE_PATH = {
-        {0, 0},
-        {1, 0}, {2, 0}, {3, 0}, {4, 0}, {5, 0},
-        {5, 1}, {5, 2}, {4, 3}, {4, 4}, {3, 4}
+            {0, 0},
+            {1, 0}, {2, 0}, {3, 0}, {4, 0}, {5, 0},
+            {5, 1}, {5, 2}, {4, 3}, {4, 4}, {3, 4}
     };
 
     /**
      * Hit-detection points, same as the path minus the hand origin (index 0).
      */
     private static final int[][] SCYTHE_SHAPE = {
-        {1, 0}, {2, 0}, {3, 0}, {4, 0}, {5, 0},
-        {5, 1}, {5, 2}, {4, 3}, {4, 4}, {3, 4}
+            {1, 0}, {2, 0}, {3, 0}, {4, 0}, {5, 0},
+            {5, 1}, {5, 2}, {4, 3}, {4, 4}, {3, 4}
     };
 
     private static final Map<UUID, LeafScythe> activeInstances = new HashMap<>();
@@ -109,7 +120,7 @@ public class LeafScythe extends PlantAbility implements AddonAbility {
         bladeDamageMultiplier = AbilityConfig.getDouble("LeafScythe.BladeDamageMultiplier");
 
         Block found = BlockSource.getWaterSourceBlock(player, selectRange, ClickType.LEFT_CLICK, false, false, bPlayer.canPlantbend());
-        if (found == null || !isValidPlantSource(found)) {
+        if (Objects.isNull(found) || !isValidPlantSource(found)) {
             return;
         }
 
@@ -134,7 +145,7 @@ public class LeafScythe extends PlantAbility implements AddonAbility {
             return;
         }
         switch (phase) {
-            case SOURCED  -> progressSourced();
+            case SOURCED -> progressSourced();
             case SWINGING -> progressSwinging();
         }
     }
@@ -159,7 +170,7 @@ public class LeafScythe extends PlantAbility implements AddonAbility {
         Vector curDirection = player.getEyeLocation().getDirection().normalize();
 
         double yawDelta = prevDirection.getX() * curDirection.getZ()
-                        - prevDirection.getZ() * curDirection.getX();
+                - prevDirection.getZ() * curDirection.getX();
         if (prevYawDelta != 0.0 && Math.abs(yawDelta) > YAW_THRESHOLD
                 && Math.signum(yawDelta) != Math.signum(prevYawDelta)) {
             finishAbility();
@@ -310,7 +321,7 @@ public class LeafScythe extends PlantAbility implements AddonAbility {
         }
         Dominion blockDominion = DominionUtils.getDominionOfChunkAnywhere(block.getChunk());
         Dominion playerDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        boolean isEnemyCrop = blockDominion != null && playerDominion != null && playerDominion.isEnemied(blockDominion);
+        boolean isEnemyCrop = Objects.nonNull(blockDominion) && Objects.nonNull(playerDominion) && playerDominion.isEnemied(blockDominion);
         if (!isEnemyCrop && !AranarthBendingUtils.canBendBlock(player, block)) {
             return;
         }
@@ -373,7 +384,7 @@ public class LeafScythe extends PlantAbility implements AddonAbility {
         block.setBlockData(crop);
 
         McMMOPlayer mcmmoPlayer = EventUtils.getMcMMOPlayer(player);
-        if (isRewarded && mcmmoPlayer != null) {
+        if (isRewarded && Objects.nonNull(mcmmoPlayer)) {
             HerbalismManager herbalismManager = new HerbalismManager(mcmmoPlayer);
             HashSet<Block> brokenBlocks = new HashSet<>();
             brokenBlocks.add(block);
@@ -457,15 +468,19 @@ public class LeafScythe extends PlantAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        if (sourceBlock != null) return sourceBlock.getLocation();
+        if (Objects.nonNull(sourceBlock)) {
+            return sourceBlock.getLocation();
+        }
         return player.getLocation();
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
-    public void stop() {}
+    public void stop() {
+    }
 
     @Override
     public String getAuthor() {

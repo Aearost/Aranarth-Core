@@ -21,7 +21,9 @@ public class BroadcastRelayListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBroadcast(BroadcastMessageEvent e) {
-        if (!NetworkManager.isActive()) return;
+        if (!NetworkManager.isActive()) {
+            return;
+        }
         NetworkManager.getInstance().publishBroadcast(e.getMessage());
     }
 }

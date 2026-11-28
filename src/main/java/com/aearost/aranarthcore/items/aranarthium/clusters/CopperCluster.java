@@ -18,24 +18,24 @@ import static com.aearost.aranarthcore.objects.CustomKeys.CLUSTER;
  */
 public class CopperCluster implements AranarthItem {
 
-	/**
-	 * @return The Copper Cluster.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.BLAZE_POWDER, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "cluster_copper");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(CLUSTER, PersistentDataType.STRING, "copper");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			meta.setFireResistant(true);
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
-	
-	public String getName() {
-		return "&#b87333&lCopper Cluster";
-	}
+    /**
+     * @return The Copper Cluster.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.BLAZE_POWDER, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "cluster_copper");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(CLUSTER, PersistentDataType.STRING, "copper");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            meta.setFireResistant(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getName() {
+        return "&#b87333&lCopper Cluster";
+    }
 }

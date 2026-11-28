@@ -4,18 +4,24 @@ import com.aearost.aranarthcore.objects.Boost;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
-import org.bukkit.*;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
 import java.util.Random;
 
 /**
  * Adds extra ore drop rates if the player is wearing full Dwarven Aranarthium armor.
  */
 public class OreExtraDrops {
+
     public void execute(BlockBreakEvent e) {
         Player player = e.getPlayer();
         Material material = e.getBlock().getType();
@@ -31,11 +37,12 @@ public class OreExtraDrops {
         }
 
         // Only apply in the survival worlds
-        if (loc.getWorld().getName().startsWith("world") || AranarthUtils.isSmpWorld(loc.getWorld().getName()) || loc.getWorld().getName().startsWith("resource")) {
+        if (loc.getWorld().getName().startsWith("world") || AranarthUtils.isSmpWorld(loc.getWorld().getName()) ||
+                loc.getWorld().getName().startsWith("resource")) {
             Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
             Dominion chunkDominion = DominionUtils.getDominionOfChunk(e.getBlock().getChunk());
-            if (chunkDominion != null) {
-                if (dominion == null || !dominion.isSameDominion(chunkDominion)) {
+            if (Objects.nonNull(chunkDominion)) {
+                if (Objects.isNull(dominion) || !dominion.isSameDominion(chunkDominion)) {
                     e.setCancelled(true);
                     return;
                 }

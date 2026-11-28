@@ -38,10 +38,10 @@ import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.StructureGrowEvent;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -79,6 +79,7 @@ public class CustomTreeListener implements Listener {
 
     /**
      * Grows the sapling straight away through the usual growth event, so that protections and quests still apply.
+     *
      * @param block The sapling.
      * @param player The player who caused it to grow, or null if it grew on its own.
      */
@@ -102,7 +103,7 @@ public class CustomTreeListener implements Listener {
         };
         growingNow = true;
         try {
-            Bukkit.getPluginManager().callEvent(new StructureGrowEvent(block.getLocation(), species, player != null, player,
+            Bukkit.getPluginManager().callEvent(new StructureGrowEvent(block.getLocation(), species, Objects.nonNull(player), player,
                     new ArrayList<>()));
         } finally {
             growingNow = false;
@@ -116,16 +117,16 @@ public class CustomTreeListener implements Listener {
     private void growTimedSaplings() {
         for (Location loc : new ArrayList<>(CustomTreeUtils.getTimedSaplings())) {
             World world = loc.getWorld();
-            if (world == null || !world.isChunkLoaded(loc.getBlockX() >> 4, loc.getBlockZ() >> 4)) {
+            if (Objects.isNull(world) || !world.isChunkLoaded(loc.getBlockX() >> 4, loc.getBlockZ() >> 4)) {
                 continue;
             }
             Block block = loc.getBlock();
-            if (!CustomTreeUtils.growsOnTimer(block.getType()) || CustomTreeUtils.getPlanter(block) == null) {
+            if (!CustomTreeUtils.growsOnTimer(block.getType()) || Objects.isNull(CustomTreeUtils.getPlanter(block))) {
                 CustomTreeUtils.getTimedSaplings().remove(loc);
                 continue;
             }
             Integer tickSpeed = world.getGameRuleValue(GameRules.RANDOM_TICK_SPEED);
-            if (tickSpeed == null || tickSpeed <= 0 || block.getLightLevel() < 9
+            if (Objects.isNull(tickSpeed) || tickSpeed <= 0 || block.getLightLevel() < 9
                     || random.nextDouble() >= TIMED_GROWTH_CHANCE * tickSpeed / 3.0) {
                 continue;
             }
@@ -144,15 +145,15 @@ public class CustomTreeListener implements Listener {
     public void onBoneMealSapling(PlayerInteractEvent e) {
         ItemStack item = e.getItem();
         Block block = e.getClickedBlock();
-        if (e.getAction() != Action.RIGHT_CLICK_BLOCK || block == null || item == null || item.getType() != Material.BONE_MEAL
-                || e.getHand() == null || !CustomTreeUtils.growsFromBoneMeal(block.getType())
+        if (e.getAction() != Action.RIGHT_CLICK_BLOCK || Objects.isNull(block) || Objects.isNull(item) || item.getType() != Material.BONE_MEAL
+                || Objects.isNull(e.getHand()) || !CustomTreeUtils.growsFromBoneMeal(block.getType())
                 || (block.getBlockData() instanceof Hangable hangable && hangable.isHanging())) {
             return;
         }
         Player player = e.getPlayer();
         // A fruit sapling of a rare tree only grows where the rare tree can, and never into a vanilla tree
         CustomTrees.Variant fruit = CustomTreeUtils.getFruit(block);
-        if (fruit != null && !CustomTreeUtils.canFruitGrow(fruit, block)) {
+        if (Objects.nonNull(fruit) && !CustomTreeUtils.canFruitGrow(fruit, block)) {
             e.setCancelled(true);
             sendCannotGrow(player, fruit);
             return;
@@ -212,29 +213,29 @@ public class CustomTreeListener implements Listener {
         }
         // A fruit sapling always grows its fruit tree, whatever the planter's /trees choices, and otherwise waits
         CustomTrees.Variant fruit = CustomTreeUtils.getFruit(origin);
-        if (fruit != null && !CustomTreeUtils.canFruitGrow(fruit, origin)) {
+        if (Objects.nonNull(fruit) && !CustomTreeUtils.canFruitGrow(fruit, origin)) {
             e.setCancelled(true);
             return;
         }
-        if (fruit == null && !growsCustomTree(origin, square, e.getPlayer())) {
+        if (Objects.isNull(fruit) && !growsCustomTree(origin, square, e.getPlayer())) {
             return;
         }
         // Planted saplings grow on the timer instead, so that they grow at the same pace wherever the vanilla tree fits
-        if (!growingNow && e.getPlayer() == null && !e.isFromBonemeal() && CustomTreeUtils.growsOnTimer(type)
-                && getChooser(origin, saplings, null) != null) {
+        if (!growingNow && Objects.isNull(e.getPlayer()) && !e.isFromBonemeal() && CustomTreeUtils.growsOnTimer(type)
+                && Objects.nonNull(getChooser(origin, saplings, null))) {
             e.setCancelled(true);
             return;
         }
 
-        final UUID chooser = getChooser(origin, saplings, e.getPlayer());
+        UUID chooser = getChooser(origin, saplings, e.getPlayer());
         Block base = square.corner();
         // Fruit trees grow with their fruit already on them
-        TreeBuilder tree = fruit != null
+        TreeBuilder tree = Objects.nonNull(fruit)
                 ? CustomTrees.design(fruit, base.getWorld(), new Random(), base.getX(), base.getY(), base.getZ(), -1, true)
                 : CustomTrees.design(type, square.size(), base.getWorld(), new Random(), base.getX(), base.getY(),
-                        base.getZ(), variant -> CustomTreeUtils.isTreeEnabled(chooser, variant));
-        if (tree == null) {
-            if (fruit != null) {
+                base.getZ(), variant -> CustomTreeUtils.isTreeEnabled(chooser, variant));
+        if (Objects.isNull(tree)) {
+            if (Objects.nonNull(fruit)) {
                 e.setCancelled(true);
             }
             return;
@@ -242,7 +243,7 @@ public class CustomTreeListener implements Listener {
         List<BlockState> states = tree.resolve(origin.getLocation(), saplings);
         // It would grow into something a player built, into the land of another Dominion, or onto another shop island, so
         // the sapling waits instead of falling back to a vanilla tree
-        if (states == null || entersOtherDominion(origin, states) || entersOtherIsland(origin, states)) {
+        if (Objects.isNull(states) || entersOtherDominion(origin, states) || entersOtherIsland(origin, states)) {
             e.setCancelled(true);
             return;
         }
@@ -256,22 +257,26 @@ public class CustomTreeListener implements Listener {
 
     /**
      * The saplings a tree grows from.
+     *
      * @param corner The north-west sapling, or the sapling itself if it is not part of a square.
      * @param size The width of the square, or 1 if it is not part of a square.
      * @param saplings Every sapling of the square.
      */
-    private record Square(Block corner, int size, Set<Block> saplings) {}
+    private record Square(Block corner, int size, Set<Block> saplings) {
+
+    }
 
     /**
      * Provides the largest square the sapling is part of, which decides which trees it can grow into. A square only grown
      * by rare trees counts only where one of their conditions is met and the chooser left that tree on, otherwise a smaller
      * square is used.
+     *
      * @param player The player who causes it to grow, or null if it grows on its own.
      */
     private static Square findSquare(Block origin, Player player) {
         Material type = origin.getType();
         // A fruit sapling always grows on its own
-        if (CustomTreeUtils.getFruit(origin) != null) {
+        if (Objects.nonNull(CustomTreeUtils.getFruit(origin))) {
             Set<Block> saplings = new HashSet<>();
             saplings.add(origin);
             return new Square(origin, 1, saplings);
@@ -286,7 +291,7 @@ public class CustomTreeListener implements Listener {
         sizes.sort((a, b) -> b - a);
         for (int size : sizes) {
             Block corner = CustomTreeUtils.findSquareCorner(origin, size);
-            if (corner == null) {
+            if (Objects.isNull(corner)) {
                 continue;
             }
             Set<Block> saplings = new HashSet<>();
@@ -295,7 +300,7 @@ public class CustomTreeListener implements Listener {
                 for (int dz = 0; dz < size; dz++) {
                     Block sapling = corner.getRelative(dx, 0, dz);
                     saplings.add(sapling);
-                    hasFruit |= CustomTreeUtils.getFruit(sapling) != null;
+                    hasFruit |= Objects.nonNull(CustomTreeUtils.getFruit(sapling));
                 }
             }
             // A square with a fruit sapling in it does not count, so the fruit sapling is never used up by another tree
@@ -315,6 +320,7 @@ public class CustomTreeListener implements Listener {
 
     /**
      * Determines if the sapling grows into a custom tree rather than its vanilla tree.
+     *
      * @param block The sapling.
      * @param player The player who causes it to grow, or null if it grows on its own.
      */
@@ -323,7 +329,7 @@ public class CustomTreeListener implements Listener {
             return false;
         }
         CustomTrees.Variant fruit = CustomTreeUtils.getFruit(block);
-        if (fruit != null) {
+        if (Objects.nonNull(fruit)) {
             return CustomTreeUtils.canFruitGrow(fruit, block);
         }
         Square square = findSquare(block, player);
@@ -336,7 +342,7 @@ public class CustomTreeListener implements Listener {
         Material type = origin.getType();
         // A player who bone meals the sapling decides, otherwise any planter who disabled big trees keeps it vanilla
         boolean canGrowLarge = false;
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             if (!CustomTreeUtils.isBigTreeEnabled(player.getUniqueId())) {
                 return false;
             }
@@ -344,7 +350,7 @@ public class CustomTreeListener implements Listener {
         } else {
             for (Block sapling : saplings) {
                 UUID planter = CustomTreeUtils.getPlanter(sapling);
-                if (planter != null && !CustomTreeUtils.isBigTreeEnabled(planter)) {
+                if (Objects.nonNull(planter) && !CustomTreeUtils.isBigTreeEnabled(planter)) {
                     return false;
                 }
                 canGrowLarge |= CustomTreeUtils.canGrowLargeTrees(planter);
@@ -361,19 +367,20 @@ public class CustomTreeListener implements Listener {
 
     /**
      * Provides whose /trees choices decide the tree: the player bone mealing it, otherwise whoever planted it.
+     *
      * @return The UUID of the player, or null if nobody is known.
      */
     private static UUID getChooser(Block origin, Set<Block> saplings, Player player) {
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             return player.getUniqueId();
         }
         UUID planter = CustomTreeUtils.getPlanter(origin);
-        if (planter != null) {
+        if (Objects.nonNull(planter)) {
             return planter;
         }
         for (Block sapling : saplings) {
             planter = CustomTreeUtils.getPlanter(sapling);
-            if (planter != null) {
+            if (Objects.nonNull(planter)) {
                 return planter;
             }
         }
@@ -385,16 +392,16 @@ public class CustomTreeListener implements Listener {
      */
     private boolean entersOtherDominion(Block origin, List<BlockState> states) {
         Dominion home = DominionUtils.getDominionOfChunkAnywhere(origin.getChunk());
-        UUID homeId = home == null ? null : home.getId();
+        UUID homeId = Objects.isNull(home) ? null : home.getId();
         Map<Long, Boolean> checked = new HashMap<>();
         for (BlockState state : states) {
             int chunkX = state.getX() >> 4;
             int chunkZ = state.getZ() >> 4;
             long chunkKey = ((long) chunkX << 32) | (chunkZ & 0xFFFFFFFFL);
             Boolean other = checked.get(chunkKey);
-            if (other == null) {
+            if (Objects.isNull(other)) {
                 Dominion dominion = DominionUtils.getDominionOfChunkAnywhere(origin.getWorld().getChunkAt(chunkX, chunkZ));
-                other = dominion != null && !Objects.equals(dominion.getId(), homeId);
+                other = Objects.nonNull(dominion) && !Objects.equals(dominion.getId(), homeId);
                 checked.put(chunkKey, other);
             }
             if (other) {
@@ -418,8 +425,8 @@ public class CustomTreeListener implements Listener {
             long cellKey = ((long) Math.floorDiv(state.getX(), ShopIslandUtils.GRID_SIZE) << 32)
                     | (Math.floorDiv(state.getZ(), ShopIslandUtils.GRID_SIZE) & 0xFFFFFFFFL);
             Boolean other = checked.get(cellKey);
-            if (other == null) {
-                other = home == null || !home.equals(ShopIslandUtils.getIslandOwnerAtLocation(state.getLocation()));
+            if (Objects.isNull(other)) {
+                other = Objects.isNull(home) || !home.equals(ShopIslandUtils.getIslandOwnerAtLocation(state.getLocation()));
                 checked.put(cellKey, other);
             }
             if (other) {
@@ -435,7 +442,7 @@ public class CustomTreeListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onStructureGrowPlace(StructureGrowEvent e) {
         TreeBuilder tree = customTrees.remove(e);
-        if (tree == null || e.isCancelled()) {
+        if (Objects.isNull(tree) || e.isCancelled()) {
             return;
         }
         List<BlockState> states = new ArrayList<>(e.getBlocks());
@@ -519,7 +526,7 @@ public class CustomTreeListener implements Listener {
         Block block = e.getBlock();
         boolean drops = e.getPlayer().getGameMode() != GameMode.CREATIVE;
         CustomTrees.Variant fruit = CustomTreeUtils.getFruit(block);
-        if (fruit != null) {
+        if (Objects.nonNull(fruit)) {
             e.setDropItems(false);
             if (drops) {
                 block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.25, 0.5), new FruitSapling(fruit).getItem());
@@ -534,8 +541,8 @@ public class CustomTreeListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onPotFruitSapling(PlayerInteractEvent e) {
         Block block = e.getClickedBlock();
-        if (e.getAction() == Action.RIGHT_CLICK_BLOCK && block != null && block.getType() == Material.FLOWER_POT
-                && FruitSapling.getVariant(e.getItem()) != null) {
+        if (e.getAction() == Action.RIGHT_CLICK_BLOCK && Objects.nonNull(block) && block.getType() == Material.FLOWER_POT
+                && Objects.nonNull(FruitSapling.getVariant(e.getItem()))) {
             e.setCancelled(true);
         }
     }
@@ -566,13 +573,14 @@ public class CustomTreeListener implements Listener {
 
     /**
      * Removes a fruit sapling and drops it as a fruit sapling.
+     *
      * @param block The block, which is left alone if it is not a fruit sapling.
      * @param drops Whether the fruit sapling is dropped.
      * @return Confirmation of whether the block was a fruit sapling.
      */
     private static boolean popFruitSapling(Block block, boolean drops) {
         CustomTrees.Variant fruit = CustomTreeUtils.getFruit(block);
-        if (fruit == null) {
+        if (Objects.isNull(fruit)) {
             return false;
         }
         CustomTreeUtils.clearPlanter(block);
@@ -602,7 +610,7 @@ public class CustomTreeListener implements Listener {
     }
 
     private static boolean holdsFruitSapling(Block block) {
-        return CustomTreeUtils.getFruit(block) != null || CustomTreeUtils.getFruit(block.getRelative(0, 1, 0)) != null;
+        return Objects.nonNull(CustomTreeUtils.getFruit(block)) || Objects.nonNull(CustomTreeUtils.getFruit(block.getRelative(0, 1, 0)));
     }
 
     /**
@@ -613,11 +621,11 @@ public class CustomTreeListener implements Listener {
         Block block = e.getBlock();
         if (CustomTreeUtils.isGrowable(block.getType())) {
             CustomTrees.Variant fruit = FruitSapling.getVariant(e.getItemInHand());
-            if (fruit != null && fruit.getSapling() != block.getType()) {
+            if (Objects.nonNull(fruit) && fruit.getSapling() != block.getType()) {
                 fruit = null;
             }
             CustomTreeUtils.setPlanter(block, e.getPlayer().getUniqueId(), fruit);
-            if (fruit != null && !CustomTreeUtils.canFruitGrow(fruit, block)) {
+            if (Objects.nonNull(fruit) && !CustomTreeUtils.canFruitGrow(fruit, block)) {
                 sendCannotGrow(e.getPlayer(), fruit);
             }
         } else {
@@ -652,7 +660,7 @@ public class CustomTreeListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onFlowFruitSapling(BlockFromToEvent e) {
         // Water and lava would wash a fruit sapling away as a plain sapling
-        if (CustomTreeUtils.getFruit(e.getToBlock()) != null) {
+        if (Objects.nonNull(CustomTreeUtils.getFruit(e.getToBlock()))) {
             e.setCancelled(true);
         }
     }

@@ -20,9 +20,13 @@ public enum FruitSeason {
     WINTER(4, 3, 2, 1, 1, 1, 1, 2, 2, 3, 3, 4, 5, 5, 5),
     TROPICAL(3, 3, 3, 4, 4, 5, 5, 5, 4, 4, 3, 3, 3, 3, 3);
 
-    /** The share of a tree's fruit that grows in each tier, from 1 (dormant) to 5 (peak). */
+    /**
+     * The share of a tree's fruit that grows in each tier, from 1 (dormant) to 5 (peak).
+     */
     private static final double[] SHARE = {0, 0.15, 0.35, 0.55, 0.8, 1.0};
-    /** How quickly picked fruit grows back in each tier, compared to a month of normal growth. */
+    /**
+     * How quickly picked fruit grows back in each tier, compared to a month of normal growth.
+     */
     private static final double[] SPEED = {0, 0.5, 0.75, 1.0, 1.25, 1.5};
 
     private final int[] tiers;

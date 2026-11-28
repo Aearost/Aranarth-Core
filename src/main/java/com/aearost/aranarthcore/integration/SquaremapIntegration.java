@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -112,14 +113,14 @@ public class SquaremapIntegration {
         refreshTask = Bukkit.getScheduler().runTaskTimerAsynchronously(
                 AranarthCore.getInstance(), this::refresh, 20L, 600L);
 
-        Bukkit.getLogger().info("[AC] SquareMap dominion layer registered.");
+        AranarthCore.getInstance().getLogger().info("SquareMap dominion layer registered.");
     }
 
     /**
      * Cancels the refresh task and unregisters the dominion layer from all worlds.
      */
     public void disable() {
-        if (refreshTask != null) {
+        if (Objects.nonNull(refreshTask)) {
             refreshTask.cancel();
             refreshTask = null;
         }
@@ -167,8 +168,10 @@ public class SquaremapIntegration {
             // Only render dominions that belong to this server.
             // SMP dominions store their home world with the "smp:" prefix; Survival dominions do not.
             String homeWorldName = dominion.getDominionHomeWorldName();
-            boolean isSmpDominion = homeWorldName != null && homeWorldName.startsWith("smp:");
-            if (AranarthCore.isSmpServer() != isSmpDominion) continue;
+            boolean isSmpDominion = Objects.nonNull(homeWorldName) && homeWorldName.startsWith("smp:");
+            if (AranarthCore.isSmpServer() != isSmpDominion) {
+                continue;
+            }
 
             Color fillColor = parseColor(dominion.getMapColor());
             // Two shades darker for the border so it contrasts against the fill
@@ -197,7 +200,9 @@ public class SquaremapIntegration {
 
                 for (Map.Entry<String, Set<String>> entry : chunksByWorld.entrySet()) {
                     SimpleLayerProvider provider = providers.get(entry.getKey());
-                    if (provider == null) continue;
+                    if (Objects.isNull(provider)) {
+                        continue;
+                    }
 
                     List<Region> regions = buildRegions(entry.getValue());
                     int regionIdx = 0;
@@ -213,7 +218,9 @@ public class SquaremapIntegration {
             // Outpost land claims
             for (Outpost outpost : OutpostUtils.getDominionOutposts(dominion.getId())) {
                 List<Chunk> outpostChunks = outpost.getChunks();
-                if (outpostChunks.isEmpty()) continue;
+                if (outpostChunks.isEmpty()) {
+                    continue;
+                }
 
                 String outpostName = ChatUtils.stripColorFormatting(outpost.getName());
                 MarkerOptions outpostOptions = MarkerOptions.builder()
@@ -235,7 +242,9 @@ public class SquaremapIntegration {
 
                 for (Map.Entry<String, Set<String>> entry : outpostChunksByWorld.entrySet()) {
                     SimpleLayerProvider provider = outpostProviders.get(entry.getKey());
-                    if (provider == null) continue;
+                    if (Objects.isNull(provider)) {
+                        continue;
+                    }
 
                     List<Region> regions = buildRegions(entry.getValue());
                     int regionIdx = 0;
@@ -253,9 +262,13 @@ public class SquaremapIntegration {
             Map<String, Map<String, Set<String>>> regionChunksByWorld = new HashMap<>();
             for (Map.Entry<String, String> entry : new HashMap<>(dominion.getRegionChunkNames()).entrySet()) {
                 String[] parts = entry.getKey().split(":");
-                if (parts.length != 3) continue;
+                if (parts.length != 3) {
+                    continue;
+                }
                 World world = Bukkit.getWorld(parts[0]);
-                if (world == null) continue;
+                if (Objects.isNull(world)) {
+                    continue;
+                }
                 String worldKey = BukkitAdapter.worldIdentifier(world).asString();
                 regionChunksByWorld
                         .computeIfAbsent(entry.getValue(), k -> new HashMap<>())
@@ -267,7 +280,7 @@ public class SquaremapIntegration {
                 String regionName = regionEntry.getKey();
                 // Regions without their own color use a lighter shade of the Dominion's color
                 String regionMapColor = dominion.getRegionMapColors().get(regionName);
-                Color regionFillColor = regionMapColor != null ? parseColor(regionMapColor) : fillColor.brighter();
+                Color regionFillColor = Objects.nonNull(regionMapColor) ? parseColor(regionMapColor) : fillColor.brighter();
                 MarkerOptions regionOptions = MarkerOptions.builder()
                         .strokeColor(Color.WHITE)
                         .strokeWeight(1)
@@ -280,7 +293,9 @@ public class SquaremapIntegration {
 
                 for (Map.Entry<String, Set<String>> entry : regionEntry.getValue().entrySet()) {
                     SimpleLayerProvider provider = regionProviders.get(entry.getKey());
-                    if (provider == null) continue;
+                    if (Objects.isNull(provider)) {
+                        continue;
+                    }
 
                     List<Region> regions = buildRegions(entry.getValue());
                     int regionIdx = 0;
@@ -298,11 +313,14 @@ public class SquaremapIntegration {
     /**
      * A contiguous claimed region: its outer boundary plus any unclaimed gaps enclosed by it.
      */
-    private record Region(List<Point> outer, List<List<Point>> holes) {}
+    private record Region(List<Point> outer, List<List<Point>> holes) {
+
+    }
 
     /**
      * Computes the boundary of every contiguous region, separating outer boundaries from the
      * enclosed unclaimed gaps so the gaps render as negative space instead of a second fill layer.
+     *
      * @param chunkCoords Set of "cx,cz" strings for a single dominion in one world.
      * @return A list of regions, one per contiguous area.
      */
@@ -337,7 +355,9 @@ public class SquaremapIntegration {
             }
         }
 
-        if (edges.isEmpty()) return List.of();
+        if (edges.isEmpty()) {
+            return List.of();
+        }
 
         // Edge indices that start at each point
         Map<String, List<Integer>> outgoing = new HashMap<>();
@@ -352,7 +372,9 @@ public class SquaremapIntegration {
         List<List<int[]>> holeRings = new ArrayList<>();
 
         for (int startIdx = 0; startIdx < edges.size(); startIdx++) {
-            if (used[startIdx]) continue;
+            if (used[startIdx]) {
+                continue;
+            }
 
             List<int[]> ring = new ArrayList<>();
             int curIdx = startIdx;
@@ -362,11 +384,15 @@ public class SquaremapIntegration {
                 ring.add(new int[]{curEdge[0], curEdge[1]});
 
                 int nextIdx = pickNextEdge(edges, outgoing, curEdge);
-                if (nextIdx == -1 || nextIdx == startIdx || used[nextIdx]) break;
+                if (nextIdx == -1 || nextIdx == startIdx || used[nextIdx]) {
+                    break;
+                }
                 curIdx = nextIdx;
             }
 
-            if (ring.size() < 3) continue;
+            if (ring.size() < 3) {
+                continue;
+            }
             if (signedArea(ring) > 0) {
                 outerRings.add(ring);
             } else {
@@ -472,7 +498,7 @@ public class SquaremapIntegration {
      * Converts a stored mapColor string into a Color.
      */
     private static Color parseColor(String mapColor) {
-        if (mapColor == null || mapColor.isEmpty()) {
+        if (Objects.isNull(mapColor) || mapColor.isEmpty()) {
             // Cornflower blue - clearly visible on terrain maps
             return new Color(100, 149, 237);
         }

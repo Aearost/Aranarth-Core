@@ -1,7 +1,6 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
-import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 
@@ -11,6 +10,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -34,7 +34,7 @@ public class AbilityConfig {
 
         YamlConfiguration loaded = YamlConfiguration.loadConfiguration(file);
         InputStream stream = plugin.getResource(FILE_NAME);
-        if (stream != null) {
+        if (Objects.nonNull(stream)) {
             YamlConfiguration defaults = YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
             loaded.setDefaults(defaults);
 
@@ -62,7 +62,7 @@ public class AbilityConfig {
                 try {
                     loaded.save(file);
                 } catch (IOException e) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to update " + FILE_NAME + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("Failed to update " + FILE_NAME + ": " + e.getMessage());
                 }
             }
         }
@@ -96,7 +96,7 @@ public class AbilityConfig {
      */
     private static void checkPath(String path) {
         if (!config.contains(path) && warnedPaths.add(path)) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Missing value '" + path + "' in " + FILE_NAME + " - defaulting to 0");
+            AranarthCore.getInstance().getLogger().warning("Missing value '" + path + "' in " + FILE_NAME + " - defaulting to 0");
         }
     }
 }

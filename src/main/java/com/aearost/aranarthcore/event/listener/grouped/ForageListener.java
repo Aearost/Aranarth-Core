@@ -30,6 +30,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 
@@ -39,28 +40,48 @@ import java.util.Set;
  */
 public class ForageListener implements Listener {
 
-    /** The chance of an acorn falling from oak or dark oak leaves that decay or are broken. */
+    /**
+     * The chance of an acorn falling from oak or dark oak leaves that decay or are broken.
+     */
     private static final double ACORN_CHANCE = 0.03;
-    /** The chance of grass dropping something that plants a crop growing wild in its biome. */
+    /**
+     * The chance of grass dropping something that plants a crop growing wild in its biome.
+     */
     private static final double WILD_CROP_CHANCE = 0.02;
-    /** How far away pigs notice a player holding an acorn. */
+    /**
+     * How far away pigs notice a player holding an acorn.
+     */
     private static final double TEMPT_RANGE = 10;
-    /** How close pigs come to a player holding an acorn. */
+    /**
+     * How close pigs come to a player holding an acorn.
+     */
     private static final double TEMPT_STOP = 2.5;
     private static final double TEMPT_SPEED = 1.2;
     private static final long TEMPT_TICKS = 10L;
-    /** How long a pig stays ready to breed once fed, as in vanilla. */
+    /**
+     * How long a pig stays ready to breed once fed, as in vanilla.
+     */
     private static final int LOVE_TICKS = 600;
-    /** How often acorns may fall from the trees around each player: every 5 seconds. */
+    /**
+     * How often acorns may fall from the trees around each player: every 5 seconds.
+     */
     private static final long FALL_TICKS = 100L;
-    /** How many spots around each player are checked for a tree each time. */
+    /**
+     * How many spots around each player are checked for a tree each time.
+     */
     private static final int FALL_SAMPLES = 3;
-    /** How far around a player acorns fall. */
+    /**
+     * How far around a player acorns fall.
+     */
     private static final int FALL_RADIUS = 12;
-    /** How far above and below a player the canopy is searched for. */
+    /**
+     * How far above and below a player the canopy is searched for.
+     */
     private static final int FALL_ABOVE = 16;
     private static final int FALL_BELOW = 6;
-    /** The furthest an acorn falls before landing, so none fall from leaves high over a ravine or the void. */
+    /**
+     * The furthest an acorn falls before landing, so none fall from leaves high over a ravine or the void.
+     */
     private static final int FALL_DEPTH = 24;
     /**
      * The chance of an acorn falling from a checked spot under oak or dark oak leaves.
@@ -99,7 +120,7 @@ public class ForageListener implements Listener {
                     continue;
                 }
                 Block leaf = findCanopyBottom(player.getWorld().getBlockAt(x, player.getLocation().getBlockY(), z));
-                if (leaf != null && random.nextDouble() < FALL_CHANCE * getHarvestBoost()) {
+                if (Objects.nonNull(leaf) && random.nextDouble() < FALL_CHANCE * getHarvestBoost()) {
                     leaf.getWorld().dropItem(leaf.getLocation().add(0.5, -0.3, 0.5), new Produce(ProduceType.ACORN).getItem());
                 }
             }
@@ -109,6 +130,7 @@ public class ForageListener implements Listener {
     /**
      * Provides the lowest oak or dark oak leaf above or near the block that an acorn can fall from and land where players
      * can reach it, never on other leaves or in water.
+     *
      * @param around A block at the player's height in the column to search.
      * @return The leaf, or null if the column has no such leaf.
      */
@@ -125,6 +147,7 @@ public class ForageListener implements Listener {
     /**
      * Determines if an acorn falling from under the leaf lands on the ground, such as grass or dirt, rather than being stuck
      * on a lower layer of the canopy, a branch or in water.
+     *
      * @param leaf The leaf it falls from.
      * @return Whether it lands somewhere reachable.
      */

@@ -13,12 +13,12 @@ import org.bukkit.event.Listener;
  */
 public class PlayerElytraBoostEventListener implements Listener {
 
-	public PlayerElytraBoostEventListener(AranarthCore plugin) {
-		Bukkit.getPluginManager().registerEvents(this, plugin);
-	}
+    public PlayerElytraBoostEventListener(AranarthCore plugin) {
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
 
-	@EventHandler(priority = EventPriority.MONITOR)
-	public void execute(PlayerElytraBoostEvent e) {
-		new QuiverFireworkBoost().execute(e);
-	}
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void execute(PlayerElytraBoostEvent e) {
+        new QuiverFireworkBoost().execute(e);
+    }
 }

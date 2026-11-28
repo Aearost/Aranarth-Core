@@ -6,7 +6,11 @@ import com.aearost.aranarthcore.objects.Shop;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
-import org.bukkit.block.*;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.Container;
+import org.bukkit.block.DoubleChest;
+import org.bukkit.block.ShulkerBox;
 import org.bukkit.block.data.type.WallSign;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
@@ -23,8 +27,13 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.text.DecimalFormat;
-import java.util.*;
-
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 public class ShopUtils {
 
@@ -33,15 +42,17 @@ public class ShopUtils {
 
     /**
      * Confirms whether the location (a sign) is a player or server shop or not.
+     *
      * @param location The location of the sign.
      * @return Confirmation whether the location is a player or server shop or not.
      */
     public boolean isSignPlayerShop(Location location) {
-        return getShopFromLocation(location) != null;
+        return Objects.nonNull(getShopFromLocation(location));
     }
 
     /**
      * Provides the current list of player shops.
+     *
      * @return The list of player shops.
      */
     public static HashMap<UUID, List<Shop>> getShops() {
@@ -50,6 +61,7 @@ public class ShopUtils {
 
     /**
      * Provides the shop at the input sign location.
+     *
      * @param location The location of the sign.
      * @return The player shop if it exists.
      */
@@ -66,6 +78,7 @@ public class ShopUtils {
 
     /**
      * Returns the chest block associated with a shop sign, or null if none.
+     *
      * @param signBlock The sign block.
      * @return The container block, or null.
      */
@@ -93,12 +106,16 @@ public class ShopUtils {
      */
     public static Shop getShopForContainer(Block container) {
         Shop above = getShopFromLocation(container.getRelative(BlockFace.UP).getLocation());
-        if (above != null) return above;
+        if (Objects.nonNull(above)) {
+            return above;
+        }
         for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST}) {
             Block adjacent = container.getRelative(face);
             if (adjacent.getBlockData() instanceof WallSign ws && ws.getFacing() == face) {
                 Shop shop = getShopFromLocation(adjacent.getLocation());
-                if (shop != null) return shop;
+                if (Objects.nonNull(shop)) {
+                    return shop;
+                }
             }
         }
         return null;
@@ -106,12 +123,13 @@ public class ShopUtils {
 
     /**
      * Adding the input shop by the associated UUID.
+     *
      * @param uuid The UUID. Null if it is a server shop.
      * @param newShop The new player shop.
      */
     public static void addShop(UUID uuid, Shop newShop) {
         List<Shop> uuidShops = shops.get(uuid);
-        if (uuidShops == null) {
+        if (Objects.isNull(uuidShops)) {
             uuidShops = new ArrayList<>();
         }
         uuidShops.add(newShop);
@@ -120,6 +138,7 @@ public class ShopUtils {
 
     /**
      * Handles the logic of creating or updating a shop.
+     *
      * @param e The event.
      * @param player The player who created the shop.
      * @param shopItem The item being bought or sold in the shop.
@@ -129,18 +148,18 @@ public class ShopUtils {
      */
     public static void createOrUpdateShop(SignChangeEvent e, Player player, ItemStack shopItem, int quantity, double buyPrice, double sellPrice) {
         HashMap<UUID, List<Shop>> shops = ShopUtils.getShops();
-        if (shops == null) {
+        if (Objects.isNull(shops)) {
             shops = new HashMap<>();
         }
 
         List<Shop> playerShops = null;
         UUID uuid = null;
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             uuid = player.getUniqueId();
         }
 
         playerShops = shops.get(uuid);
-        if (playerShops == null) {
+        if (Objects.isNull(playerShops)) {
             playerShops = new ArrayList<>();
         }
 
@@ -149,13 +168,13 @@ public class ShopUtils {
         Shop existingShop = ShopUtils.getShopFromLocation(loc);
 
         // If the shop exists, remove it
-        if (existingShop != null) {
+        if (Objects.nonNull(existingShop)) {
             ShopUtils.removeShop(existingShop);
         }
 
         Shop newShop = new Shop(uuid, e.getBlock().getLocation(), shopItem, quantity, buyPrice, sellPrice);
         ShopUtils.addShop(uuid, newShop);
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             e.setLine(0, ChatUtils.translateToColor("&6&l[Shop]"));
             e.setLine(1, ChatUtils.translateToColor("&0&l" + ChatUtils.stripColorFormatting(e.getLines()[1]).toUpperCase()));
             e.setLine(2, ChatUtils.translateToColor(fixPriceLine(ChatUtils.stripColorFormatting(e.getLines()[2])).toUpperCase()));
@@ -167,7 +186,7 @@ public class ShopUtils {
             e.setLine(3, ChatUtils.getFormattedItemName(shopItem.getType().name()));
         }
 
-        if (existingShop == null) {
+        if (Objects.isNull(existingShop)) {
             e.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(e.getPlayer(), "shop.created")));
         } else {
             e.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(e.getPlayer(), "shop.updated")));
@@ -180,6 +199,7 @@ public class ShopUtils {
 
     /**
      * Removes redundant decimal values from the price line.
+     *
      * @param line The line.
      * @return The line without the extra decimal values.
      */
@@ -223,7 +243,6 @@ public class ShopUtils {
                     }
                 }
 
-
                 return buyAsString + " | " + sellAsString;
             }
         } else {
@@ -242,6 +261,7 @@ public class ShopUtils {
 
     /**
      * Removes the shop from the shops hashmap.
+     *
      * @param shop The shop.
      */
     public static void removeShop(Shop shop) {
@@ -264,22 +284,22 @@ public class ShopUtils {
 
     /**
      * Creates a hologram of the shop item.
+     *
      * @param shop The shop.
      */
     public static void initializeShopHologram(Shop shop) {
-        if (shop != null) {
+        if (Objects.nonNull(shop)) {
             ItemStack item = shop.getItem().clone();
             item.setAmount(1);
 
             Location loc;
             // Player shop - anchor the hologram above the chest regardless of where the sign is
-            if (shop.getUuid() != null) {
+            if (Objects.nonNull(shop.getUuid())) {
                 Block chestBlock = getChestBlockForSign(shop.getLocation().getBlock());
-                loc = (chestBlock != null ? chestBlock.getLocation() : shop.getLocation()).clone();
+                loc = (Objects.nonNull(chestBlock) ? chestBlock.getLocation() : shop.getLocation()).clone();
                 loc.add(0.5, 1.15, 0.5);
-            }
-            // Server shop
-            else {
+            } else {
+                // Server shop
                 loc = shop.getLocation().clone();
                 loc.add(0.5, 1.15, 0.5);
             }
@@ -313,12 +333,13 @@ public class ShopUtils {
 
     /**
      * Removes a hologram of the shop item.
+     *
      * @param shop The shop.
      */
     public static void removeShopHologram(Shop shop) {
-        if (shop != null) {
+        if (Objects.nonNull(shop)) {
             ItemDisplay hologram = shopToHologram.get(shop);
-            if (hologram != null) {
+            if (Objects.nonNull(hologram)) {
                 hologram.remove();
 
                 // Bug when server is restarted that holograms are created and orphaned
@@ -340,11 +361,14 @@ public class ShopUtils {
 
     /**
      * Determines if the item is a shulker box (with block state meta).
+     *
      * @param item The item to check.
      * @return True if the item is a shulker box.
      */
     private static boolean isShulkerBox(ItemStack item) {
-        if (item == null) return false;
+        if (Objects.isNull(item)) {
+            return false;
+        }
         return item.getItemMeta() instanceof BlockStateMeta bsm && bsm.getBlockState() instanceof ShulkerBox;
     }
 
@@ -356,7 +380,9 @@ public class ShopUtils {
             for (Shop shop : shops.get(uuid)) {
                 Location loc = shop.getLocation();
                 // Skip shops whose world isn't loaded on this server instance
-                if (loc.getWorld() == null) continue;
+                if (Objects.isNull(loc.getWorld())) {
+                    continue;
+                }
                 // Only initialize holograms for loaded chunks - ChunkLoadEvent handles the rest
                 if (loc.getWorld().isChunkLoaded(loc.getBlockX() >> 4, loc.getBlockZ() >> 4)) {
                     initializeShopHologram(shop);
@@ -379,24 +405,35 @@ public class ShopUtils {
     /**
      * Computes the "leave one per shulker slot" adjusted sell quantity for a bulk sale,
      * aligned down to the nearest multiple of the original shop unit. Used for preview messages.
+     *
      * @param bulkShop The bulk shop returned by getBulkShop.
      * @param originalUnit The original shop's base quantity per transaction.
      * @param player The player selling.
      * @return The aligned quantity to display, or the bulk quantity if no adjustment applies.
      */
     public static int computeLeaveOneAdjustedQuantity(Shop bulkShop, int originalUnit, Player player) {
-        if (isShulkerBox(bulkShop.getItem())) return bulkShop.getQuantity();
+        if (isShulkerBox(bulkShop.getItem())) {
+            return bulkShop.getQuantity();
+        }
 
         int bulkQuantity = bulkShop.getQuantity();
 
         // Calculate how much shulker slots can contribute (amount - 1 per slot for maxStackSize > 1)
         int shulkerContribution = 0;
         for (ItemStack invItem : player.getInventory().getStorageContents()) {
-            if (!isShulkerBox(invItem)) continue;
-            if (!(invItem.getItemMeta() instanceof BlockStateMeta bsm)) continue;
-            if (!(bsm.getBlockState() instanceof ShulkerBox shulker)) continue;
+            if (!isShulkerBox(invItem)) {
+                continue;
+            }
+            if (!(invItem.getItemMeta() instanceof BlockStateMeta bsm)) {
+                continue;
+            }
+            if (!(bsm.getBlockState() instanceof ShulkerBox shulker)) {
+                continue;
+            }
             for (ItemStack shulkerItem : shulker.getInventory().getContents()) {
-                if (shulkerItem == null) continue;
+                if (Objects.isNull(shulkerItem)) {
+                    continue;
+                }
                 boolean isSameCropSeed = CropUtils.isSameSeasonalItem(shulkerItem, bulkShop.getItem());
                 if (shulkerItem.isSimilar(bulkShop.getItem()) || isSameCropSeed) {
                     shulkerContribution += shulkerItem.getMaxStackSize() > 1
@@ -410,7 +447,9 @@ public class ShopUtils {
         // preview matches the "clear inventory first" behaviour; otherwise cap at bulkQuantity.
         int regularContribution = 0;
         for (ItemStack invItem : player.getInventory().getStorageContents()) {
-            if (invItem == null || isShulkerBox(invItem)) continue;
+            if (Objects.isNull(invItem) || isShulkerBox(invItem)) {
+                continue;
+            }
             boolean isSameCropSeed = CropUtils.isSameSeasonalItem(invItem, bulkShop.getItem());
             if (invItem.isSimilar(bulkShop.getItem()) || isSameCropSeed) {
                 regularContribution += invItem.getAmount();
@@ -433,7 +472,7 @@ public class ShopUtils {
         boolean shopItemIsShulker = isShulkerBox(shop.getItem());
         int free = 0;
         for (ItemStack item : player.getInventory().getStorageContents()) {
-            if (item == null || item.getType() == Material.AIR) {
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
                 free += 64;
                 continue;
             }
@@ -444,11 +483,15 @@ public class ShopUtils {
         }
         if (!shopItemIsShulker && player.hasPermission("aranarth.shulker")) {
             for (ItemStack item : player.getInventory().getStorageContents()) {
-                if (!isShulkerBox(item)) continue;
+                if (!isShulkerBox(item)) {
+                    continue;
+                }
                 BlockStateMeta bsm = (BlockStateMeta) item.getItemMeta();
                 ShulkerBox shulker = (ShulkerBox) bsm.getBlockState();
                 for (ItemStack shulkerItem : shulker.getInventory().getContents()) {
-                    if (shulkerItem == null) continue;
+                    if (Objects.isNull(shulkerItem)) {
+                        continue;
+                    }
                     boolean isSameCropSeed = CropUtils.isSameSeasonalItem(shulkerItem, shop.getItem());
                     if (shulkerItem.isSimilar(shop.getItem()) || isSameCropSeed) {
                         free += shulkerItem.getMaxStackSize() - shulkerItem.getAmount();
@@ -466,7 +509,9 @@ public class ShopUtils {
         boolean shopItemIsShulker = isShulkerBox(shop.getItem());
         int quantity = 0;
         for (ItemStack item : player.getInventory().getStorageContents()) {
-            if (item == null || item.getType() == Material.AIR) continue;
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
+                continue;
+            }
             boolean isSameCropSeed = CropUtils.isSameSeasonalItem(item, shop.getItem());
             if (item.isSimilar(shop.getItem()) || isSameCropSeed) {
                 quantity += item.getAmount();
@@ -474,11 +519,15 @@ public class ShopUtils {
         }
         if (!shopItemIsShulker) {
             for (ItemStack item : player.getInventory().getStorageContents()) {
-                if (!isShulkerBox(item)) continue;
+                if (!isShulkerBox(item)) {
+                    continue;
+                }
                 BlockStateMeta bsm = (BlockStateMeta) item.getItemMeta();
                 ShulkerBox shulker = (ShulkerBox) bsm.getBlockState();
                 for (ItemStack shulkerItem : shulker.getInventory().getContents()) {
-                    if (shulkerItem == null) continue;
+                    if (Objects.isNull(shulkerItem)) {
+                        continue;
+                    }
                     boolean isSameCropSeed = CropUtils.isSameSeasonalItem(shulkerItem, shop.getItem());
                     if (shulkerItem.isSimilar(shop.getItem()) || isSameCropSeed) {
                         quantity += shulkerItem.getAmount();
@@ -491,12 +540,13 @@ public class ShopUtils {
 
     /**
      * Provides the full inventory of the shop's chest, including both halves of a double chest.
+     *
      * @param shop The player shop.
      * @return The chest inventory, or null if the shop has no container.
      */
     public static Inventory getShopChestInventory(Shop shop) {
         Block chestBlock = getChestBlockForSign(shop.getLocation().getBlock());
-        if (chestBlock == null || !(chestBlock.getState() instanceof Container container)) {
+        if (Objects.isNull(chestBlock) || !(chestBlock.getState() instanceof Container container)) {
             return null;
         }
         Inventory chestInventory = container.getInventory();
@@ -508,11 +558,12 @@ public class ShopUtils {
 
     /**
      * Determines whether customers can transact with the shop item inside shulker boxes in the shop chest.
+     *
      * @param shop The player shop.
      * @return True if shulker box contents in the shop chest count toward the shop.
      */
     public static boolean isChestShulkerStockEnabled(Shop shop) {
-        return shop.getUuid() != null && !isShulkerBox(shop.getItem()) && PermissionUtils.hasShulkerAssist(shop.getUuid());
+        return Objects.nonNull(shop.getUuid()) && !isShulkerBox(shop.getItem()) && PermissionUtils.hasShulkerAssist(shop.getUuid());
     }
 
     /**
@@ -520,12 +571,14 @@ public class ShopUtils {
      */
     public static int computeChestQuantityOfItem(Shop shop) {
         Inventory chestInventory = getShopChestInventory(shop);
-        if (chestInventory == null) {
+        if (Objects.isNull(chestInventory)) {
             return 0;
         }
         int quantity = 0;
         for (ItemStack item : chestInventory.getContents()) {
-            if (item == null || item.getType() == Material.AIR) continue;
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
+                continue;
+            }
             boolean isSameCropSeed = CropUtils.isSameSeasonalItem(item, shop.getItem());
             if (item.isSimilar(shop.getItem()) || isSameCropSeed) {
                 quantity += item.getAmount();
@@ -539,6 +592,7 @@ public class ShopUtils {
 
     /**
      * Counts the shop's item stored inside shulker boxes in the given inventory.
+     *
      * @param inventory The inventory holding the shulker boxes.
      * @param shop The shop.
      * @return The quantity of the shop item inside shulker boxes.
@@ -546,11 +600,15 @@ public class ShopUtils {
     private static int countShopItemInShulkers(Inventory inventory, Shop shop) {
         int quantity = 0;
         for (ItemStack item : inventory.getContents()) {
-            if (!isShulkerBox(item)) continue;
+            if (!isShulkerBox(item)) {
+                continue;
+            }
             BlockStateMeta bsm = (BlockStateMeta) item.getItemMeta();
             ShulkerBox shulker = (ShulkerBox) bsm.getBlockState();
             for (ItemStack shulkerItem : shulker.getInventory().getContents()) {
-                if (shulkerItem == null) continue;
+                if (Objects.isNull(shulkerItem)) {
+                    continue;
+                }
                 boolean isSameCropSeed = CropUtils.isSameSeasonalItem(shulkerItem, shop.getItem());
                 if (shulkerItem.isSimilar(shop.getItem()) || isSameCropSeed) {
                     quantity += shulkerItem.getAmount();
@@ -562,6 +620,7 @@ public class ShopUtils {
 
     /**
      * Determines whether the shop chest holds the shop item inside shulker boxes.
+     *
      * @param shop The player shop.
      * @return True if any shulker box in the shop chest contains the shop item.
      */
@@ -570,7 +629,7 @@ public class ShopUtils {
             return false;
         }
         Inventory chestInventory = getShopChestInventory(shop);
-        return chestInventory != null && countShopItemInShulkers(chestInventory, shop) > 0;
+        return Objects.nonNull(chestInventory) && countShopItemInShulkers(chestInventory, shop) > 0;
     }
 
     /**
@@ -579,13 +638,13 @@ public class ShopUtils {
      */
     public static int computeChestFreeSpaceForItem(Shop shop) {
         Inventory chestInventory = getShopChestInventory(shop);
-        if (chestInventory == null) {
+        if (Objects.isNull(chestInventory)) {
             return 0;
         }
         int maxStackSize = shop.getItem().getMaxStackSize();
         int free = 0;
         for (ItemStack item : chestInventory.getStorageContents()) {
-            if (item == null || item.getType() == Material.AIR) {
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
                 free += maxStackSize;
                 continue;
             }
@@ -599,17 +658,18 @@ public class ShopUtils {
 
     /**
      * Recounts the cached stock and free space of a player shop on the shops world, so the shop search stays accurate.
+     *
      * @param shop The shop.
      */
     public static void refreshShopStock(Shop shop) {
-        if (shop == null || shop.getUuid() == null || !ShopIslandUtils.SHOPS_WORLD.equals(shop.getWorldName())) {
+        if (Objects.isNull(shop) || Objects.isNull(shop.getUuid()) || !ShopIslandUtils.SHOPS_WORLD.equals(shop.getWorldName())) {
             return;
         }
         Location loc = shop.getLocation();
-        if (loc.getWorld() == null || !loc.getWorld().isChunkLoaded(loc.getBlockX() >> 4, loc.getBlockZ() >> 4)) {
+        if (Objects.isNull(loc.getWorld()) || !loc.getWorld().isChunkLoaded(loc.getBlockX() >> 4, loc.getBlockZ() >> 4)) {
             return;
         }
-        if (getShopChestInventory(shop) == null) {
+        if (Objects.isNull(getShopChestInventory(shop))) {
             return;
         }
         int stock = computeChestQuantityOfItem(shop);
@@ -629,7 +689,9 @@ public class ShopUtils {
      */
     public static void refreshAllShopStock() {
         for (Map.Entry<UUID, List<Shop>> entry : shops.entrySet()) {
-            if (entry.getKey() == null) continue;
+            if (Objects.isNull(entry.getKey())) {
+                continue;
+            }
             for (Shop shop : entry.getValue()) {
                 refreshShopStock(shop);
             }
@@ -638,6 +700,7 @@ public class ShopUtils {
 
     /**
      * Recounts the cached stock of the registered shop at the given sign location.
+     *
      * @param signLocation The location of the shop sign.
      */
     public static void refreshShopStockAt(Location signLocation) {
@@ -646,6 +709,7 @@ public class ShopUtils {
 
     /**
      * Provides the shop with its quantities and prices maxed out, tailored to the player making the transaction.
+     *
      * @param shop The original shop object.
      * @param player The player that is interacting with the shop.
      * @param isBuying Whether the player is buying or not from the shop.
@@ -660,7 +724,7 @@ public class ShopUtils {
         // Calculates the available space for the item, and the quantity already in the player's inventory
         boolean shopItemIsShulker = isShulkerBox(shop.getItem());
         for (ItemStack inventoryItem : player.getInventory().getStorageContents().clone()) {
-            if (inventoryItem == null || inventoryItem.getType() == Material.AIR) {
+            if (Objects.isNull(inventoryItem) || inventoryItem.getType() == Material.AIR) {
                 playerFreeInventorySpace += 64;
                 continue;
             }
@@ -679,11 +743,15 @@ public class ShopUtils {
         // Also count items inside shulker boxes in the player's inventory
         if (!shopItemIsShulker) {
             for (ItemStack inventoryItem : player.getInventory().getStorageContents().clone()) {
-                if (!isShulkerBox(inventoryItem)) continue;
+                if (!isShulkerBox(inventoryItem)) {
+                    continue;
+                }
                 BlockStateMeta bsm = (BlockStateMeta) inventoryItem.getItemMeta();
                 ShulkerBox shulker = (ShulkerBox) bsm.getBlockState();
                 for (ItemStack shulkerItem : shulker.getInventory().getContents()) {
-                    if (shulkerItem == null) continue;
+                    if (Objects.isNull(shulkerItem)) {
+                        continue;
+                    }
                     boolean isSameCropSeed = CropUtils.isSameSeasonalItem(shulkerItem, shop.getItem());
                     if (shulkerItem.isSimilar(shop.getItem()) || isSameCropSeed) {
                         playerQuantityOfShopItem += shulkerItem.getAmount();
@@ -693,11 +761,15 @@ public class ShopUtils {
             // Also count non-full stacks inside shulker boxes as additional space for players with aranarth.shulker
             if (player.hasPermission("aranarth.shulker")) {
                 for (ItemStack inventoryItem : player.getInventory().getStorageContents().clone()) {
-                    if (!isShulkerBox(inventoryItem)) continue;
+                    if (!isShulkerBox(inventoryItem)) {
+                        continue;
+                    }
                     BlockStateMeta bsm = (BlockStateMeta) inventoryItem.getItemMeta();
                     ShulkerBox shulker = (ShulkerBox) bsm.getBlockState();
                     for (ItemStack shulkerItem : shulker.getInventory().getContents()) {
-                        if (shulkerItem == null) continue;
+                        if (Objects.isNull(shulkerItem)) {
+                            continue;
+                        }
                         boolean isSameCropSeed = CropUtils.isSameSeasonalItem(shulkerItem, shop.getItem());
                         if (shulkerItem.isSimilar(shop.getItem()) || isSameCropSeed) {
                             playerFreeInventorySpace += shulkerItem.getMaxStackSize() - shulkerItem.getAmount();
@@ -712,7 +784,7 @@ public class ShopUtils {
 
         // Calculates the available space for the item, and the quantity already in the chest's inventory
         // Only for player shops
-        if (shop.getUuid() != null) {
+        if (Objects.nonNull(shop.getUuid())) {
             chestFreeInventorySpace = computeChestFreeSpaceForItem(shop);
             chestQuantityOfShopItem = computeChestQuantityOfItem(shop);
         }
@@ -740,7 +812,7 @@ public class ShopUtils {
                 }
 
                 // If a player shop, verify the chest has enough of the item
-                if (shop.getUuid() != null) {
+                if (Objects.nonNull(shop.getUuid())) {
                     if (chestQuantityOfShopItem < newQuantity) {
                         canPurchaseMore = false;
                     }
@@ -754,9 +826,8 @@ public class ShopUtils {
                 }
             }
             return new Shop(shop.getUuid(), shop.getLocation(), shop.getItem().clone(), bulkQuantity, bulkBuyPrice, 0);
-        }
-        // Selling
-        else {
+        } else {
+            // Selling
             int bulkQuantity = shop.getQuantity();
             double bulkSellPrice = shop.getSellPrice();
             boolean canSellMore = true;
@@ -773,7 +844,7 @@ public class ShopUtils {
                 }
 
                 // If a player shop
-                if (shop.getUuid() != null) {
+                if (Objects.nonNull(shop.getUuid())) {
                     // Verifies there is enough space in the chest for the items to be sold
                     if (chestFreeInventorySpace < newQuantity) {
                         canSellMore = false;

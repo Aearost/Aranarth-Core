@@ -14,6 +14,9 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.Map;
+import java.util.Objects;
+
 /**
  * Allows players to view and change their preferred display language.
  */
@@ -24,7 +27,7 @@ public class CommandLanguage implements CommandExecutor {
      */
     private static String resolveLocale(String input) {
         String lower = input.toLowerCase();
-        for (java.util.Map.Entry<String, String> entry : LangManager.LOCALE_DISPLAY_NAMES.entrySet()) {
+        for (Map.Entry<String, String> entry : LangManager.LOCALE_DISPLAY_NAMES.entrySet()) {
             String code = entry.getKey();
             String displayName = entry.getValue();
             if (lower.equals(displayName.toLowerCase()) || lower.equals(code.toLowerCase())) {
@@ -53,7 +56,7 @@ public class CommandLanguage implements CommandExecutor {
 
         // /language <name>
         String locale = resolveLocale(args[0]);
-        if (locale == null) {
+        if (Objects.isNull(locale)) {
             String list = String.join(", ", LangManager.LOCALE_DISPLAY_NAMES.values());
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "language.invalid",
                     "name", args[0], "list", list)));
@@ -70,8 +73,8 @@ public class CommandLanguage implements CommandExecutor {
 
         // Immediately persist to MySQL so the preference survives cross-server transfers
         if (DatabaseManager.isActive()) {
-            final String toggleJson = PersistenceUtils.buildPlayerToggleJson(player.getUniqueId());
-            if (toggleJson != null) {
+            String toggleJson = PersistenceUtils.buildPlayerToggleJson(player.getUniqueId());
+            if (Objects.nonNull(toggleJson)) {
                 Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
                         DatabaseManager.getInstance().savePlayerToggles(player.getUniqueId(), toggleJson));
             }

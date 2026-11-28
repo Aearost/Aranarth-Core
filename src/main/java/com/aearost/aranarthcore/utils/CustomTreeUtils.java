@@ -13,6 +13,7 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -39,7 +40,9 @@ public class CustomTreeUtils {
     private static final Set<Location> TIMED_SAPLINGS = new HashSet<>();
     private static final String KEY_PREFIX = "tree_planter_";
     private static final String NO_DROP_PREFIX = "tree_nodrop_";
-    /** Blocks grown by custom trees that drop nothing, so that trees cannot be farmed for them with bone meal. */
+    /**
+     * Blocks grown by custom trees that drop nothing, so that trees cannot be farmed for them with bone meal.
+     */
     private static final Set<Material> NO_DROP = EnumSet.of(Material.COBWEB, Material.PEARLESCENT_FROGLIGHT, Material.END_ROD);
     public static final int LARGE_TREE_SIZE = 5;
     public static final int LARGE_TREE_RANK = 5;
@@ -74,11 +77,11 @@ public class CustomTreeUtils {
      * @return Confirmation of whether big trees are enabled.
      */
     public static boolean isBigTreeEnabled(UUID uuid) {
-        if (uuid == null) {
+        if (Objects.isNull(uuid)) {
             return true;
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-        return aranarthPlayer == null || !aranarthPlayer.isBigTreeDisabled();
+        return Objects.isNull(aranarthPlayer) || !aranarthPlayer.isBigTreeDisabled();
     }
 
     /**
@@ -89,11 +92,11 @@ public class CustomTreeUtils {
      * @return Confirmation of whether the tree may grow.
      */
     public static boolean isTreeEnabled(UUID uuid, Variant variant) {
-        if (uuid == null) {
+        if (Objects.isNull(uuid)) {
             return true;
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-        return aranarthPlayer == null || !aranarthPlayer.isTreeDisabled(variant.name());
+        return Objects.isNull(aranarthPlayer) || !aranarthPlayer.isTreeDisabled(variant.name());
     }
 
     /**
@@ -103,11 +106,11 @@ public class CustomTreeUtils {
      * @return Confirmation of whether the player is Duke or above.
      */
     public static boolean canGrowLargeTrees(UUID uuid) {
-        if (uuid == null) {
+        if (Objects.isNull(uuid)) {
             return false;
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-        return aranarthPlayer != null && aranarthPlayer.getRank() >= LARGE_TREE_RANK;
+        return Objects.nonNull(aranarthPlayer) && aranarthPlayer.getRank() >= LARGE_TREE_RANK;
     }
 
     /**
@@ -127,11 +130,11 @@ public class CustomTreeUtils {
                 continue;
             }
             String value = pdc.get(key, PersistentDataType.STRING);
-            if (value == null) {
+            if (Objects.isNull(value)) {
                 continue;
             }
             Material material = Material.matchMaterial(value.split(";")[0]);
-            if (material == null || !GROWS_ON_TIMER.contains(material)) {
+            if (Objects.isNull(material) || !GROWS_ON_TIMER.contains(material)) {
                 continue;
             }
             String[] parts = key.getKey().substring(KEY_PREFIX.length()).split("_");
@@ -157,7 +160,7 @@ public class CustomTreeUtils {
     /**
      * Remembers who planted the sapling, and starts its growth timer.
      *
-     * @param block   The sapling.
+     * @param block The sapling.
      * @param planter The UUID of the player who planted it.
      */
     public static void setPlanter(Block block, UUID planter) {
@@ -167,13 +170,13 @@ public class CustomTreeUtils {
     /**
      * Remembers who planted the sapling and the fruit tree it grows into, and starts its growth timer.
      *
-     * @param block   The sapling.
+     * @param block The sapling.
      * @param planter The UUID of the player who planted it.
-     * @param fruit   The fruit tree it always grows into, or null for a plain sapling.
+     * @param fruit The fruit tree it always grows into, or null for a plain sapling.
      */
     public static void setPlanter(Block block, UUID planter, Variant fruit) {
         block.getChunk().getPersistentDataContainer().set(getKey(block), PersistentDataType.STRING,
-                block.getType().name() + ";" + planter + (fruit == null ? "" : ";" + fruit.name()));
+                block.getType().name() + ";" + planter + (Objects.isNull(fruit) ? "" : ";" + fruit.name()));
         if (GROWS_ON_TIMER.contains(block.getType())) {
             TIMED_SAPLINGS.add(block.getLocation());
         }
@@ -190,7 +193,7 @@ public class CustomTreeUtils {
             return null;
         }
         String value = block.getChunk().getPersistentDataContainer().get(getKey(block), PersistentDataType.STRING);
-        if (value == null) {
+        if (Objects.isNull(value)) {
             return null;
         }
         String[] parts = value.split(";");
@@ -226,7 +229,7 @@ public class CustomTreeUtils {
         PersistentDataContainer pdc = block.getChunk().getPersistentDataContainer();
         NamespacedKey key = getKey(block);
         String value = pdc.get(key, PersistentDataType.STRING);
-        if (value == null) {
+        if (Objects.isNull(value)) {
             return null;
         }
         String[] parts = value.split(";");
@@ -276,7 +279,7 @@ public class CustomTreeUtils {
             return false;
         }
         String value = block.getChunk().getPersistentDataContainer().get(getNoDropKey(block), PersistentDataType.STRING);
-        return value != null && value.equals(block.getType().name());
+        return Objects.nonNull(value) && value.equals(block.getType().name());
     }
 
     /**
@@ -304,7 +307,7 @@ public class CustomTreeUtils {
      * Provides the north-west sapling of a square of the same sapling type that the block is part of.
      *
      * @param block The sapling.
-     * @param size  The width of the square, such as 3 for a 3x3.
+     * @param size The width of the square, such as 3 for a 3x3.
      * @return The north-west sapling, or null if the block is not part of a square of that size.
      */
     public static Block findSquareCorner(Block block, int size) {

@@ -12,32 +12,35 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.MenuType;
 
+import java.util.Objects;
+
 /**
  * Opens the sawmill GUI when a player right-clicks a stonecutter placed on top of a wood block.
  */
 public class SawmillInteract {
-	public void execute(PlayerInteractEvent e) {
-		if (e.getAction() != Action.RIGHT_CLICK_BLOCK) {
-			return;
-		}
-		if (e.getHand() != EquipmentSlot.HAND) {
-			return;
-		}
-		if (e.getClickedBlock() == null || e.getClickedBlock().getType() != Material.STONECUTTER) {
-			return;
-		}
 
-		Block below = e.getClickedBlock().getRelative(BlockFace.DOWN);
-		if (!RecipeSawmill.isWoodBlock(below.getType())) {
-			return;
-		}
+    public void execute(PlayerInteractEvent e) {
+        if (e.getAction() != Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        if (e.getHand() != EquipmentSlot.HAND) {
+            return;
+        }
+        if (Objects.isNull(e.getClickedBlock()) || e.getClickedBlock().getType() != Material.STONECUTTER) {
+            return;
+        }
 
-		e.setCancelled(true);
-		Player player = e.getPlayer();
-		MenuType.STONECUTTER.builder()
-				.title(Component.text(Lang.getFor(player, "gui.recipes.station_sawmill")))
-				.checkReachable(false)
-				.build(player)
-				.open();
-	}
+        Block below = e.getClickedBlock().getRelative(BlockFace.DOWN);
+        if (!RecipeSawmill.isWoodBlock(below.getType())) {
+            return;
+        }
+
+        e.setCancelled(true);
+        Player player = e.getPlayer();
+        MenuType.STONECUTTER.builder()
+                .title(Component.text(Lang.getFor(player, "gui.recipes.station_sawmill")))
+                .checkReachable(false)
+                .build(player)
+                .open();
+    }
 }

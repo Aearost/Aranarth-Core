@@ -67,7 +67,7 @@ public class QuiverArrowPickup {
             }
 
             // Only fill stacks of the exact same arrow type
-            if (AranarthUtils.verifyIsSameArrow(pickupItem, quiverStack) == null) {
+            if (Objects.isNull(AranarthUtils.verifyIsSameArrow(pickupItem, quiverStack))) {
                 continue;
             }
 

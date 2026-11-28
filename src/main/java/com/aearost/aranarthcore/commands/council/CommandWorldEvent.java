@@ -1,7 +1,6 @@
 package com.aearost.aranarthcore.commands.council;
 
 import com.aearost.aranarthcore.enums.WorldEvent;
-import java.util.Random;
 import com.aearost.aranarthcore.event.world.WorldEventManager;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.utils.AranarthUtils;
@@ -10,6 +9,9 @@ import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.Objects;
+import java.util.Random;
+
 /**
  * Manually starts a world event.
  */
@@ -17,7 +19,7 @@ public class CommandWorldEvent {
 
     /**
      * @param sender The user that entered the command.
-     * @param args   The arguments of the command.
+     * @param args The arguments of the command.
      */
     public static boolean onCommand(CommandSender sender, String[] args) {
         if (sender instanceof Player player) {
@@ -61,12 +63,13 @@ public class CommandWorldEvent {
         WorldEvent active = AranarthUtils.getActiveWorldEvent();
 
         if (active == event) {
-            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "world_event.already_active", "event", event.getColor() + event.getName(AranarthUtils.getActiveWorldEventIntensity()))));
+            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "world_event.already_active", "event",
+                    event.getColor() + event.getName(AranarthUtils.getActiveWorldEventIntensity()))));
             return true;
         }
 
         // End any currently active event before starting the new one
-        if (active != null) {
+        if (Objects.nonNull(active)) {
             WorldEventManager.getInstance().endEvent();
         }
 

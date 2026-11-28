@@ -215,7 +215,3 @@ waterfalls:
   geyser-water-blocks: 2
   # The burst_impulse value of the geyser_base particle (strength of the spray)
   geyser-burst-impulse: 1.0
-  # Logs the main thread time used by the waterfall particles to console, for troubleshooting performance
-  timings: true
-  # How often the timings are logged, in seconds
-  timings-interval-seconds: 300

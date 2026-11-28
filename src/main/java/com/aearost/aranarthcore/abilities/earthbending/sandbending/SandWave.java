@@ -8,18 +8,27 @@ import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.SandAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.DamageHandler;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
-import org.bukkit.scheduler.BukkitTask;
-
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class SandWave extends SandAbility implements AddonAbility {
 
@@ -50,8 +59,8 @@ public class SandWave extends SandAbility implements AddonAbility {
 
     /**
      * Height profile over the full travel distance.
-     * Index 0 = start, last index = range. Values 1–8, normalised to [0,1].
-     * Shape: gradual rise → peak → fast crash → long flat low tail.
+     * Index 0 = start, last index = range. Values 1-8, normalised to [0,1].
+     * Shape: gradual rise - peak - fast crash - long flat low tail.
      */
     private static final double[] WAVE_PROFILE =
             {1, 1, 2, 2, 3, 4, 5, 6, 7, 8, 8, 8, 7, 6, 4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
@@ -67,7 +76,7 @@ public class SandWave extends SandAbility implements AddonAbility {
         int lo = (int) idx;
         int hi = Math.min(lo + 1, WAVE_PROFILE.length - 1);
         double val = WAVE_PROFILE[lo] + (WAVE_PROFILE[hi] - WAVE_PROFILE[lo]) * (idx - lo);
-        return (val - 1.0) / 7.0; // normalise 1–8 → 0–1
+        return (val - 1.0) / 7.0; // normalise 1-8 - 0-1
     }
 
     private long waveDuration;
@@ -331,7 +340,6 @@ public class SandWave extends SandAbility implements AddonAbility {
 
         for (Entity entity : waveFront.getWorld().getNearbyEntities(
                 waveFront, hitWidth + 1, hitHeight, hitDepth + 1)) {
-
             if (!(entity instanceof LivingEntity living)) {
                 continue;
             }
@@ -408,7 +416,7 @@ public class SandWave extends SandAbility implements AddonAbility {
     public static void clearPendingSource(UUID uuid) {
         pendingSources.remove(uuid);
         BukkitTask task = indicatorTasks.remove(uuid);
-        if (task != null) {
+        if (Objects.nonNull(task)) {
             task.cancel();
         }
     }

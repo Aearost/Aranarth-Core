@@ -10,6 +10,7 @@ import org.bukkit.scheduler.BukkitRunnable;
  * Source: <a href="https://github.com/tiffany352/InvisibleItemFrames/blob/main/src/main/java/com/tiffnix/invisibleitemframes/ItemFrameUpdateRunnable.java">tiffany352 GitHub</a>
  */
 public class ItemFrameUpdateRunnable extends BukkitRunnable {
+
     public ItemFrame itemFrame;
 
     public ItemFrameUpdateRunnable(ItemFrame itemFrame) {
@@ -18,8 +19,8 @@ public class ItemFrameUpdateRunnable extends BukkitRunnable {
 
     @Override
     public void run() {
-        final ItemStack item = this.itemFrame.getItem();
-        final boolean hasItem = item.getType() != Material.AIR;
+        ItemStack item = this.itemFrame.getItem();
+        boolean hasItem = item.getType() != Material.AIR;
         itemFrame.setVisible(!hasItem);
     }
 }

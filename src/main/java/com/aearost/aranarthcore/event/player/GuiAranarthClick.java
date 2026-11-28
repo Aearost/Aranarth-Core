@@ -4,13 +4,15 @@ import com.aearost.aranarthcore.gui.GuiAranarth;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 
+import java.util.Objects;
+
 /**
  * Handles clicks in the Aranarth guide main menu GUI.
  */
 public class GuiAranarthClick {
 
     public void execute(InventoryClickEvent e) {
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
         e.setCancelled(true);

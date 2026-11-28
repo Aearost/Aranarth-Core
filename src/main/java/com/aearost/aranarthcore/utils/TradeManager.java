@@ -1,7 +1,8 @@
 package com.aearost.aranarthcore.utils;
 
-import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.gui.GuiHolder;
+import com.aearost.aranarthcore.gui.GuiTrade;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Trade;
@@ -18,7 +19,15 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.text.NumberFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Manages pending trade invites, active trades, and trade lifecycle tasks.
@@ -47,12 +56,11 @@ public class TradeManager {
      * The initiator's offer, taken out of their hands while the target's server decides the trade.
      */
     private record PendingCommit(UUID initiatorUuid, UUID targetUuid, ItemStack[] initiatorItems,
-                                 double initiatorMoney, BukkitTask timeout) {
+            double initiatorMoney, BukkitTask timeout) {
     }
 
     private TradeManager() {
     }
-
 
     public static void addInvite(UUID invitee, UUID inviter) {
         pendingInvites.put(invitee, inviter);
@@ -149,7 +157,7 @@ public class TradeManager {
     public static void stopAnimation(Trade trade) {
         UUID key = trade.getInitiatorUuid();
         BukkitTask task = animationTasks.remove(key);
-        if (task != null) {
+        if (Objects.nonNull(task)) {
             task.cancel();
         }
         animationToggle.remove(key);
@@ -158,8 +166,8 @@ public class TradeManager {
     private static void refreshPaySlots(Trade trade, boolean showFilled) {
         AranarthPlayer initiatorAp = AranarthUtils.getPlayer(trade.getInitiatorUuid());
         AranarthPlayer targetAp = AranarthUtils.getPlayer(trade.getTargetUuid());
-        String initiatorNick = initiatorAp != null ? initiatorAp.getNickname() : "Unknown";
-        String targetNick = targetAp != null ? targetAp.getNickname() : "Unknown";
+        String initiatorNick = Objects.nonNull(initiatorAp) ? initiatorAp.getNickname() : "Unknown";
+        String targetNick = Objects.nonNull(targetAp) ? targetAp.getNickname() : "Unknown";
 
         Player initiator = Bukkit.getPlayer(trade.getInitiatorUuid());
         if (isTradeGuiOpen(initiator)) {
@@ -186,7 +194,7 @@ public class TradeManager {
         ItemStack[] myItems = trade.getMyItems(player.getUniqueId());
         for (int i = 0; i < 12; i++) {
             ItemStack item = inv.getItem(leftIndexToGuiSlot(i));
-            myItems[i] = (item != null && !item.getType().isAir()) ? item.clone() : null;
+            myItems[i] = (Objects.nonNull(item) && !item.getType().isAir()) ? item.clone() : null;
         }
     }
 
@@ -202,7 +210,7 @@ public class TradeManager {
             // Same-server: update the other player's right GUI directly
             Inventory inv = other.getOpenInventory().getTopInventory();
             for (int i = 0; i < 12; i++) {
-                inv.setItem(rightIndexToGuiSlot(i), changedItems[i] != null ? changedItems[i] : buildRightOfferFillerItem());
+                inv.setItem(rightIndexToGuiSlot(i), Objects.nonNull(changedItems[i]) ? changedItems[i] : buildRightOfferFillerItem());
             }
         } else if (isCrossServer(trade) && NetworkManager.isActive()) {
             // Cross-server: publish item update to the other server
@@ -283,12 +291,12 @@ public class TradeManager {
             }
             Inventory inv = p.getOpenInventory().getTopInventory();
             ItemStack confirm = inv.getItem(CONFIRM_SLOT);
-            if (confirm != null && confirm.getType() != Material.AIR) {
+            if (Objects.nonNull(confirm) && confirm.getType() != Material.AIR) {
                 confirm.setType(material);
                 inv.setItem(CONFIRM_SLOT, confirm);
             }
             ItemStack status = inv.getItem(STATUS_OTHER_SLOT);
-            if (status != null && status.getType() != Material.AIR) {
+            if (Objects.nonNull(status) && status.getType() != Material.AIR) {
                 status.setType(material);
                 inv.setItem(STATUS_OTHER_SLOT, status);
             }
@@ -297,18 +305,18 @@ public class TradeManager {
 
     public static void cancelCompletion(Trade trade) {
         List<BukkitTask> tasks = completionTasks.remove(trade.getInitiatorUuid());
-        if (tasks != null) {
+        if (Objects.nonNull(tasks)) {
             tasks.forEach(BukkitTask::cancel);
         }
     }
 
     private static void playCompletionPing(Trade trade) {
         Player initiator = Bukkit.getPlayer(trade.getInitiatorUuid());
-        if (initiator != null) {
+        if (Objects.nonNull(initiator)) {
             initiator.playSound(initiator, Sound.BLOCK_NOTE_BLOCK_PLING, 1.0F, 1.5F);
         }
         Player target = Bukkit.getPlayer(trade.getTargetUuid());
-        if (target != null) {
+        if (Objects.nonNull(target)) {
             target.playSound(target, Sound.BLOCK_NOTE_BLOCK_PLING, 1.0F, 1.5F);
         }
     }
@@ -323,10 +331,10 @@ public class TradeManager {
         boolean crossServer = isCrossServer(trade);
 
         // Final sync from GUIs (local players only)
-        if (initiator != null) {
+        if (Objects.nonNull(initiator)) {
             syncLeftSlots(initiator, trade);
         }
-        if (target != null) {
+        if (Objects.nonNull(target)) {
             syncLeftSlots(target, trade);
         }
 
@@ -347,33 +355,33 @@ public class TradeManager {
         }
 
         // Balance validation (both players are on this server)
-        if (initiatorMoney > 0 && initiatorAp != null && initiatorAp.getBalance() < initiatorMoney) {
+        if (initiatorMoney > 0 && Objects.nonNull(initiatorAp) && initiatorAp.getBalance() < initiatorMoney) {
             unregisterTrade(trade);
-            if (initiator != null) {
+            if (Objects.nonNull(initiator)) {
                 initiator.sendMessage(ChatUtils.chatMessage(Lang.getFor(initiator, "trade.not_enough_money")));
                 returnItemsToPlayer(initiator, trade.getMyItems(trade.getInitiatorUuid()));
                 initiator.closeInventory();
             }
-            if (target != null) {
+            if (Objects.nonNull(target)) {
                 target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "trade.cancelled_money",
                         "player", initiatorAp.getNickname())));
                 returnItemsToPlayer(target, trade.getMyItems(trade.getTargetUuid()));
                 target.closeInventory();
             } else if (crossServer && NetworkManager.isActive()) {
-                String nick = initiatorAp != null ? initiatorAp.getNickname() : trade.getInitiatorUuid().toString();
+                String nick = Objects.nonNull(initiatorAp) ? initiatorAp.getNickname() : trade.getInitiatorUuid().toString();
                 NetworkManager.getInstance().publishTradeCancel(trade.getInitiatorUuid(),
                         trade.getInitiatorUuid(), nick);
             }
             return;
         }
-        if (targetMoney > 0 && targetAp != null && targetAp.getBalance() < targetMoney) {
+        if (targetMoney > 0 && Objects.nonNull(targetAp) && targetAp.getBalance() < targetMoney) {
             unregisterTrade(trade);
-            if (target != null) {
+            if (Objects.nonNull(target)) {
                 target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "trade.not_enough_money")));
                 returnItemsToPlayer(target, trade.getMyItems(trade.getTargetUuid()));
                 target.closeInventory();
             }
-            if (initiator != null) {
+            if (Objects.nonNull(initiator)) {
                 initiator.sendMessage(ChatUtils.chatMessage(Lang.getFor(initiator, "trade.cancelled_money",
                         "player", targetAp.getNickname())));
                 returnItemsToPlayer(initiator, trade.getMyItems(trade.getInitiatorUuid()));
@@ -406,22 +414,22 @@ public class TradeManager {
 
         // Same-server - apply balances for both players
         if (initiatorMoney != 0 || targetMoney != 0) {
-            if (initiatorAp != null) {
+            if (Objects.nonNull(initiatorAp)) {
                 initiatorAp.setBalance(initiatorAp.getBalance() - initiatorMoney + targetMoney);
             }
-            if (targetAp != null) {
+            if (Objects.nonNull(targetAp)) {
                 targetAp.setBalance(targetAp.getBalance() - targetMoney + initiatorMoney);
             }
             PersistenceUtils.saveAranarthPlayerImmediately(trade.getInitiatorUuid());
             PersistenceUtils.saveAranarthPlayerImmediately(trade.getTargetUuid());
         }
-        if (initiator != null) {
+        if (Objects.nonNull(initiator)) {
             giveItems(initiator, toInitiator);
             initiator.closeInventory();
             initiator.sendMessage(ChatUtils.chatMessage(Lang.getFor(initiator, "trade.completed")));
             initiator.playSound(initiator, Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.2F);
         }
-        if (target != null) {
+        if (Objects.nonNull(target)) {
             giveItems(target, toTarget);
             target.closeInventory();
             target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "trade.completed")));
@@ -436,8 +444,8 @@ public class TradeManager {
      * the target's server reports back what it actually took from the target.
      */
     private static void beginCrossServerCommit(Trade trade, Player initiator, AranarthPlayer initiatorAp,
-                                               double initiatorMoney, double targetMoney) {
-        if (initiatorAp == null || !isTradeGuiOpen(initiator) || !NetworkManager.isActive()) {
+            double initiatorMoney, double targetMoney) {
+        if (Objects.isNull(initiatorAp) || !isTradeGuiOpen(initiator) || !NetworkManager.isActive()) {
             cancelTrade(trade, trade.getInitiatorUuid());
             return;
         }
@@ -465,8 +473,8 @@ public class TradeManager {
         UUID commitId = UUID.randomUUID();
         BukkitTask timeout = Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
             PendingCommit expired = pendingCommits.remove(commitId);
-            if (expired != null) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Cross-server trade " + commitId
+            if (Objects.nonNull(expired)) {
+                AranarthCore.getInstance().getLogger().warning("Cross-server trade " + commitId
                         + " got no reply from the other server, refunding " + expired.initiatorUuid());
                 refundEscrow(expired, null);
             }
@@ -486,9 +494,9 @@ public class TradeManager {
             applyBalanceDelta(pending.initiatorUuid(), pending.initiatorMoney());
         }
         Player initiator = Bukkit.getPlayer(pending.initiatorUuid());
-        if (initiator != null) {
+        if (Objects.nonNull(initiator)) {
             giveItems(initiator, pending.initiatorItems());
-            String nick = otherNick != null ? otherNick : "?";
+            String nick = Objects.nonNull(otherNick) ? otherNick : "?";
             initiator.sendMessage(ChatUtils.chatMessage(Lang.getFor(initiator, "trade.cancelled_other", "player", nick)));
         } else {
             logUndeliveredItems(pending.initiatorUuid(), pending.initiatorItems(), "refund");
@@ -500,12 +508,12 @@ public class TradeManager {
      * has either committed or refused the trade.
      */
     public static void onRemoteTradeResult(UUID commitId, boolean success, ItemStack[] itemsForInitiator,
-                                           double targetMoney, String targetNick) {
+            double targetMoney, String targetNick) {
         PendingCommit pending = pendingCommits.remove(commitId);
-        if (pending == null) {
+        if (Objects.isNull(pending)) {
             if (success) {
                 // The escrow was already refunded after the timeout, so the initiator must not also be paid
-                Bukkit.getLogger().severe(AranarthCore.LOG_PREFIX + "Cross-server trade " + commitId
+                AranarthCore.getInstance().getLogger().severe("Cross-server trade " + commitId
                         + " completed after its timeout, the initiator was already refunded. Check for duplicated items");
             }
             return;
@@ -536,7 +544,7 @@ public class TradeManager {
         }
 
         Player initiator = Bukkit.getPlayer(pending.initiatorUuid());
-        if (initiator != null) {
+        if (Objects.nonNull(initiator)) {
             giveItems(initiator, itemsForInitiator);
             initiator.sendMessage(ChatUtils.chatMessage(Lang.getFor(initiator, "trade.completed")));
             initiator.playSound(initiator, Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.2F);
@@ -553,10 +561,10 @@ public class TradeManager {
             return;
         }
         try {
-            Bukkit.getLogger().severe(AranarthCore.LOG_PREFIX + "Could not deliver " + reason + " items to offline player "
+            AranarthCore.getInstance().getLogger().severe("Could not deliver " + reason + " items to offline player "
                     + uuid + ", restore manually: " + ItemUtils.itemStackArrayToBase64(items));
         } catch (Exception e) {
-            Bukkit.getLogger().severe(AranarthCore.LOG_PREFIX + "Could not deliver " + reason + " items to offline player "
+            AranarthCore.getInstance().getLogger().severe("Could not deliver " + reason + " items to offline player "
                     + uuid + " and could not serialize them: " + e.getMessage());
         }
     }
@@ -566,7 +574,7 @@ public class TradeManager {
      */
     private static void applyBalanceDelta(UUID uuid, double delta) {
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         ap.setBalance(ap.getBalance() + delta);
@@ -591,8 +599,8 @@ public class TradeManager {
         for (int i = 0; i < 12; i++) {
             ItemStack x = i < a.length ? a[i] : null;
             ItemStack y = i < b.length ? b[i] : null;
-            boolean xEmpty = x == null || x.getType().isAir();
-            boolean yEmpty = y == null || y.getType().isAir();
+            boolean xEmpty = Objects.isNull(x) || x.getType().isAir();
+            boolean yEmpty = Objects.isNull(y) || y.getType().isAir();
             if (xEmpty != yEmpty) {
                 return false;
             }
@@ -614,9 +622,9 @@ public class TradeManager {
         Player target = Bukkit.getPlayer(trade.getTargetUuid());
 
         AranarthPlayer cancellerAp = AranarthUtils.getPlayer(cancellerUuid);
-        String cancellerNick = cancellerAp != null ? cancellerAp.getNickname() : "Unknown";
+        String cancellerNick = Objects.nonNull(cancellerAp) ? cancellerAp.getNickname() : "Unknown";
 
-        if (initiator != null) {
+        if (Objects.nonNull(initiator)) {
             returnItemsToPlayer(initiator, trade.getMyItems(trade.getInitiatorUuid()));
             if (cancellerUuid.equals(trade.getInitiatorUuid())) {
                 initiator.sendMessage(ChatUtils.chatMessage(Lang.getFor(initiator, "trade.cancelled_self")));
@@ -626,7 +634,7 @@ public class TradeManager {
             }
             initiator.closeInventory();
         }
-        if (target != null) {
+        if (Objects.nonNull(target)) {
             returnItemsToPlayer(target, trade.getMyItems(trade.getTargetUuid()));
             if (cancellerUuid.equals(trade.getTargetUuid())) {
                 target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "trade.cancelled_self")));
@@ -650,7 +658,7 @@ public class TradeManager {
     public static void onCrossServerInvite(UUID inviterUuid, String inviterName, String inviterUsername, UUID inviteeUuid) {
         addCrossServerInvite(inviteeUuid, inviterUuid);
         Player invitee = Bukkit.getPlayer(inviteeUuid);
-        if (invitee == null) {
+        if (Objects.isNull(invitee)) {
             return;
         }
 
@@ -686,14 +694,14 @@ public class TradeManager {
     public static void onCrossServerAccept(UUID initiatorUuid, UUID targetUuid) {
         removeInvite(targetUuid);
         Player initiator = Bukkit.getPlayer(initiatorUuid);
-        if (initiator == null) {
+        if (Objects.isNull(initiator)) {
             return;
         }
 
         // Initiator may have moved to a non-survival world or entered Creative mode since sending the invite
         if (!AranarthUtils.isSurvivalWorld(initiator.getWorld().getName()) || CreativeSwapUtils.isSwapped(initiatorUuid)) {
             AranarthPlayer initiatorAp = AranarthUtils.getPlayer(initiatorUuid);
-            String initiatorNick = initiatorAp != null ? initiatorAp.getNickname() : initiator.getName();
+            String initiatorNick = Objects.nonNull(initiatorAp) ? initiatorAp.getNickname() : initiator.getName();
             initiator.sendMessage(ChatUtils.chatMessage(Lang.getFor(initiator, "general.survival_only")));
             if (NetworkManager.isActive()) {
                 NetworkManager.getInstance().publishTradeCancel(initiatorUuid, initiatorUuid, initiatorNick);
@@ -705,10 +713,10 @@ public class TradeManager {
         registerTrade(trade);
         markCrossServer(trade);
         startAnimation(trade);
-        new com.aearost.aranarthcore.gui.GuiTrade(initiator, trade).openGui();
+        new GuiTrade(initiator, trade).openGui();
 
         AranarthPlayer targetAp = AranarthUtils.getPlayer(targetUuid);
-        String targetNick = targetAp != null ? targetAp.getNickname() : targetUuid.toString();
+        String targetNick = Objects.nonNull(targetAp) ? targetAp.getNickname() : targetUuid.toString();
         initiator.sendMessage(ChatUtils.chatMessage(Lang.getFor(initiator, "trade.accepted_other", "player", targetNick)));
     }
 
@@ -717,7 +725,7 @@ public class TradeManager {
      */
     public static void onRemoteItemUpdate(UUID changerUuid, UUID initiatorUuid, ItemStack[] items) {
         Trade trade = activeTrades.get(initiatorUuid);
-        if (trade == null) {
+        if (Objects.isNull(trade)) {
             return;
         }
 
@@ -739,7 +747,7 @@ public class TradeManager {
         }
         Inventory inv = local.getOpenInventory().getTopInventory();
         for (int i = 0; i < 12; i++) {
-            inv.setItem(rightIndexToGuiSlot(i), items[i] != null ? items[i] : buildRightOfferFillerItem());
+            inv.setItem(rightIndexToGuiSlot(i), Objects.nonNull(items[i]) ? items[i] : buildRightOfferFillerItem());
         }
     }
 
@@ -748,7 +756,7 @@ public class TradeManager {
      */
     public static void onRemoteMoneyUpdate(UUID changerUuid, UUID initiatorUuid, double amount) {
         Trade trade = activeTrades.get(initiatorUuid);
-        if (trade == null || !isValidMoney(amount)) {
+        if (Objects.isNull(trade) || !isValidMoney(amount)) {
             return;
         }
 
@@ -774,7 +782,7 @@ public class TradeManager {
             return;
         }
         AranarthPlayer changerAp = AranarthUtils.getPlayer(changerUuid);
-        String changerNick = changerAp != null ? changerAp.getNickname() : Lang.getFor(local, "info.unknown");
+        String changerNick = Objects.nonNull(changerAp) ? changerAp.getNickname() : Lang.getFor(local, "info.unknown");
         Inventory inv = local.getOpenInventory().getTopInventory();
         inv.setItem(PAY_RIGHT, buildPayItem(local, amount, false, false, changerNick));
     }
@@ -784,7 +792,7 @@ public class TradeManager {
      */
     public static void onRemoteConfirm(UUID confirmerUuid, UUID initiatorUuid, boolean confirmed) {
         Trade trade = activeTrades.get(initiatorUuid);
-        if (trade == null) {
+        if (Objects.isNull(trade)) {
             return;
         }
 
@@ -795,7 +803,7 @@ public class TradeManager {
             // Both confirmed - show completing state everywhere
             trade.setCompleting(true);
             updateConfirmButtons(trade);
-            if (Bukkit.getPlayer(initiatorUuid) != null) {
+            if (Objects.nonNull(Bukkit.getPlayer(initiatorUuid))) {
                 scheduleCompletion(trade); // initiator's server: full countdown + execution
             } else {
                 scheduleCompletionAnimation(trade); // target's server: visual animation only
@@ -813,7 +821,7 @@ public class TradeManager {
      */
     public static void onRemoteCancel(UUID initiatorUuid, UUID cancellerUuid, String cancellerNick) {
         Trade trade = activeTrades.get(initiatorUuid);
-        if (trade == null) {
+        if (Objects.isNull(trade)) {
             return;
         }
 
@@ -821,7 +829,7 @@ public class TradeManager {
 
         UUID localUuid = trade.getOther(cancellerUuid);
         Player local = Bukkit.getPlayer(localUuid);
-        if (local == null) {
+        if (Objects.isNull(local)) {
             return;
         }
 
@@ -838,9 +846,9 @@ public class TradeManager {
      * or refunded.
      */
     public static void onRemoteExecute(UUID commitId, UUID initiatorUuid, ItemStack[] itemsForLocal, double initiatorMoney,
-                                       ItemStack[] expectedLocalItems, double targetMoney) {
+            ItemStack[] expectedLocalItems, double targetMoney) {
         Trade trade = activeTrades.get(initiatorUuid);
-        if (trade == null) {
+        if (Objects.isNull(trade)) {
             publishResult(commitId, initiatorUuid, false, new ItemStack[12], 0, null);
             return;
         }
@@ -848,14 +856,14 @@ public class TradeManager {
         UUID localUuid = trade.getTargetUuid();
         Player local = Bukkit.getPlayer(localUuid);
         AranarthPlayer localAp = AranarthUtils.getPlayer(localUuid);
-        String localNick = localAp != null ? localAp.getNickname() : localUuid.toString();
+        String localNick = Objects.nonNull(localAp) ? localAp.getNickname() : localUuid.toString();
 
         boolean guiOpen = isTradeGuiOpen(local);
         if (guiOpen) {
             syncLeftSlots(local, trade);
         }
 
-        boolean valid = guiOpen && localAp != null
+        boolean valid = guiOpen && Objects.nonNull(localAp)
                 && trade.areBothConfirmed()
                 && isValidMoney(initiatorMoney) && isValidMoney(targetMoney)
                 && trade.getMyMoney(localUuid) == targetMoney
@@ -866,8 +874,8 @@ public class TradeManager {
 
         if (!valid) {
             unregisterTrade(trade);
-            if (local != null) {
-                if (localAp != null && localAp.getBalance() < targetMoney) {
+            if (Objects.nonNull(local)) {
+                if (Objects.nonNull(localAp) && localAp.getBalance() < targetMoney) {
                     local.sendMessage(ChatUtils.chatMessage(Lang.getFor(local, "trade.not_enough_money")));
                 } else {
                     local.sendMessage(ChatUtils.chatMessage(Lang.getFor(local, "trade.cancelled_self")));
@@ -899,10 +907,10 @@ public class TradeManager {
     }
 
     private static void publishResult(UUID commitId, UUID initiatorUuid, boolean success, ItemStack[] itemsForInitiator,
-                                      double targetMoney, String targetNick) {
+            double targetMoney, String targetNick) {
         if (NetworkManager.isActive()) {
             NetworkManager.getInstance().publishTradeResult(commitId, initiatorUuid, success, itemsForInitiator,
-                    targetMoney, targetNick != null ? targetNick : "?");
+                    targetMoney, Objects.nonNull(targetNick) ? targetNick : "?");
         }
     }
 
@@ -913,7 +921,7 @@ public class TradeManager {
     public static void handleQuit(Player player) {
         clearAwaitingPayInput(player.getUniqueId());
         Trade trade = activeTrades.get(player.getUniqueId());
-        if (trade != null) {
+        if (Objects.nonNull(trade)) {
             cancelTrade(trade, player.getUniqueId());
         }
     }
@@ -924,7 +932,7 @@ public class TradeManager {
 
     public static void giveItems(Player player, ItemStack[] items) {
         for (ItemStack item : items) {
-            if (item == null || item.getType().isAir()) {
+            if (Objects.isNull(item) || item.getType().isAir()) {
                 continue;
             }
             Map<Integer, ItemStack> overflow = player.getInventory().addItem(item);
@@ -937,15 +945,19 @@ public class TradeManager {
     private static ItemStack[] cloneItemArray(ItemStack[] source) {
         ItemStack[] copy = new ItemStack[source.length];
         for (int i = 0; i < source.length; i++) {
-            copy[i] = (source[i] != null && !source[i].getType().isAir()) ? source[i].clone() : null;
+            copy[i] = (Objects.nonNull(source[i]) && !source[i].getType().isAir()) ? source[i].clone() : null;
         }
         return copy;
     }
 
     public static boolean isEmptyOffer(ItemStack[] items) {
-        if (items == null) return true;
+        if (Objects.isNull(items)) {
+            return true;
+        }
         for (ItemStack item : items) {
-            if (item != null && item.getType() != Material.AIR) return false;
+            if (Objects.nonNull(item) && item.getType() != Material.AIR) {
+                return false;
+            }
         }
         return true;
     }
@@ -956,11 +968,17 @@ public class TradeManager {
     private static double computeFullyKnownValue(ItemStack[] items) {
         double total = 0;
         for (ItemStack item : items) {
-            if (item == null || item.getType() == Material.AIR) continue;
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
+                continue;
+            }
             String key = TradeMarketUtils.getMarketKey(item);
-            if (key == null) return -1;
+            if (Objects.isNull(key)) {
+                return -1;
+            }
             Double unitPrice = TradeMarketUtils.getKnownUnitPrice(key, item);
-            if (unitPrice == null) return -1;
+            if (Objects.isNull(unitPrice)) {
+                return -1;
+            }
             total += unitPrice * item.getAmount();
         }
         return total;
@@ -972,7 +990,7 @@ public class TradeManager {
      * @param otherNick the other player's display name; only used when isMine=false
      */
     public static ItemStack buildPayItem(Player player, double amount, boolean isMine,
-                                         boolean showFilled, String otherNick) {
+            boolean showFilled, String otherNick) {
         NumberFormat nf = NumberFormat.getCurrencyInstance();
         Material mat;
         if (amount <= 0) {
@@ -990,7 +1008,7 @@ public class TradeManager {
                 lore.add(Lang.getFor(player, "gui.trade.pay_click"));
             } else {
                 name = Lang.getFor(player, "gui.trade.pay_none_other", "player",
-                        otherNick != null ? otherNick : "?");
+                        Objects.nonNull(otherNick) ? otherNick : "?");
             }
         } else {
             if (isMine) {
@@ -998,7 +1016,7 @@ public class TradeManager {
                 lore.add(Lang.getFor(player, "gui.trade.pay_click_change"));
             } else {
                 name = Lang.getFor(player, "gui.trade.pay_other",
-                        "player", otherNick != null ? otherNick : "?",
+                        "player", Objects.nonNull(otherNick) ? otherNick : "?",
                         "amount", nf.format(amount));
             }
         }
@@ -1044,7 +1062,7 @@ public class TradeManager {
         UUID otherUuid = trade.getOther(player.getUniqueId());
         boolean otherConfirmed = trade.isMyConfirmed(otherUuid);
         AranarthPlayer otherAp = AranarthUtils.getPlayer(otherUuid);
-        String otherNick = otherAp != null ? otherAp.getNickname() : Lang.getFor(player, "info.unknown");
+        String otherNick = Objects.nonNull(otherAp) ? otherAp.getNickname() : Lang.getFor(player, "info.unknown");
         if (otherConfirmed && trade.isCompleting()) {
             return namedItem(Material.LIME_TERRACOTTA, Lang.getFor(player, "gui.trade.other_confirmed", "player", otherNick));
         } else if (otherConfirmed) {
@@ -1085,7 +1103,7 @@ public class TradeManager {
     }
 
     public static boolean isTradeGuiOpen(Player player) {
-        if (player == null || !player.isOnline()) {
+        if (Objects.isNull(player) || !player.isOnline()) {
             return false;
         }
         // A chest renamed to the trade title is not a trade
@@ -1122,5 +1140,4 @@ public class TradeManager {
         int col = slot % 9;
         return row >= 1 && row <= 4 && col >= 5 && col <= 7;
     }
-
 }

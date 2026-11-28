@@ -210,6 +210,7 @@ public class SonicClap extends SoundAbility implements AddonAbility {
     }
 
     private static class ClapWave {
+
         Location location;
         Location prevLocation;
         final Vector direction;
@@ -272,5 +273,4 @@ public class SonicClap extends SoundAbility implements AddonAbility {
                 "striking all targets caught in their path.\n" +
                 ChatUtils.translateToColor("&fUsage: Left-Click");
     }
-
 }

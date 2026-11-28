@@ -16,23 +16,23 @@ import java.util.stream.Collectors;
  */
 public class CommandDelhomeCompleter implements TabCompleter {
 
-	/**
-	 * @param sender The user that entered the command.
-	 * @param command The command itself.
-	 * @param alias The alias of the command.
-	 * @param args The arguments of the command.
-	 * @return Confirmation of whether the command was a success or not.
-	 */
-	@Override
-	public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-		if (!(sender instanceof Player player)) {
-			return List.of();
-		}
-		AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-		String input = String.join(" ", args);
-		return aranarthPlayer.getHomes().stream()
-			.map(home -> ChatUtils.stripColorFormatting(home.getName()))
-			.filter(name -> input.isEmpty() || name.toLowerCase().startsWith(input.toLowerCase()))
-			.collect(Collectors.toList());
-	}
+    /**
+     * @param sender The user that entered the command.
+     * @param command The command itself.
+     * @param alias The alias of the command.
+     * @param args The arguments of the command.
+     * @return Confirmation of whether the command was a success or not.
+     */
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (!(sender instanceof Player player)) {
+            return List.of();
+        }
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        String input = String.join(" ", args);
+        return aranarthPlayer.getHomes().stream()
+                .map(home -> ChatUtils.stripColorFormatting(home.getName()))
+                .filter(name -> input.isEmpty() || name.toLowerCase().startsWith(input.toLowerCase()))
+                .collect(Collectors.toList());
+    }
 }

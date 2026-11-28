@@ -26,6 +26,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -46,6 +47,7 @@ public class GuiUser {
      * Identifies the hub and the player it manages.
      */
     public record HubData(UUID targetUuid, String username) {
+
     }
 
     private final Player viewer;
@@ -80,7 +82,7 @@ public class GuiUser {
         }
         if (viewer.hasPermission("aranarth.punishments")) {
             List<Punishment> punishments = AranarthUtils.getPunishments(targetUuid);
-            int count = punishments == null ? 0 : punishments.size();
+            int count = Objects.isNull(punishments) ? 0 : punishments.size();
             gui.setItem(SLOT_HISTORY, buildItem(Material.WRITABLE_BOOK, Lang.getFor(viewer, "user.hub_history_name"),
                     List.of(Lang.getFor(viewer, "user.hub_history_lore", "count", count))));
         }
@@ -89,11 +91,11 @@ public class GuiUser {
                     List.of(Lang.getFor(viewer, "user.hub_issue_lore"))));
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(targetUuid);
-        if (viewer.hasPermission("aranarth.unmute") && aranarthPlayer != null && !aranarthPlayer.getMuteEndDate().isEmpty()) {
+        if (viewer.hasPermission("aranarth.unmute") && Objects.nonNull(aranarthPlayer) && !aranarthPlayer.getMuteEndDate().isEmpty()) {
             gui.setItem(SLOT_UNMUTE, buildItem(Material.MILK_BUCKET, Lang.getFor(viewer, "user.hub_unmute_name"),
                     List.of(Lang.getFor(viewer, "user.hub_unmute_lore"))));
         }
-        if (viewer.hasPermission("aranarth.unban") && getBanEntry(targetUuid) != null) {
+        if (viewer.hasPermission("aranarth.unban") && Objects.nonNull(getBanEntry(targetUuid))) {
             gui.setItem(SLOT_UNBAN, buildItem(Material.OAK_DOOR, Lang.getFor(viewer, "user.hub_unban_name"),
                     List.of(Lang.getFor(viewer, "user.hub_unban_lore"))));
         }
@@ -105,7 +107,7 @@ public class GuiUser {
      */
     public static void handleClick(InventoryClickEvent e, HubData data) {
         e.setCancelled(true);
-        if (e.getClickedInventory() == null || e.getClickedInventory() != e.getView().getTopInventory()) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory() != e.getView().getTopInventory()) {
             return;
         }
         if (!(e.getWhoClicked() instanceof Player player)) {
@@ -123,7 +125,7 @@ public class GuiUser {
         };
         // Empty slots are filled with panes, so only real buttons run an action
         ItemStack clicked = e.getCurrentItem();
-        if (action == null || clicked == null || clicked.getType() == Material.GRAY_STAINED_GLASS_PANE) {
+        if (Objects.isNull(action) || Objects.isNull(clicked) || clicked.getType() == Material.GRAY_STAINED_GLASS_PANE) {
             return;
         }
         player.closeInventory();
@@ -149,7 +151,7 @@ public class GuiUser {
         lore.add(getStatusLine());
 
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(targetUuid);
-        String muteEndDate = aranarthPlayer == null ? "" : aranarthPlayer.getMuteEndDate();
+        String muteEndDate = Objects.isNull(aranarthPlayer) ? "" : aranarthPlayer.getMuteEndDate();
         if (muteEndDate.isEmpty()) {
             lore.add(Lang.getFor(viewer, "user.hub_not_muted"));
         } else if (muteEndDate.equals("none")) {
@@ -159,9 +161,9 @@ public class GuiUser {
         }
 
         BanEntry<?> ban = getBanEntry(targetUuid);
-        if (ban == null) {
+        if (Objects.isNull(ban)) {
             lore.add(Lang.getFor(viewer, "user.hub_not_banned"));
-        } else if (ban.getExpiration() == null) {
+        } else if (Objects.isNull(ban.getExpiration())) {
             lore.add(Lang.getFor(viewer, "user.hub_banned_permanent"));
         } else {
             lore.add(Lang.getFor(viewer, "user.hub_banned_until", "until", formatDate(ban.getExpiration())));
@@ -181,12 +183,12 @@ public class GuiUser {
     }
 
     private String getStatusLine() {
-        if (Bukkit.getPlayer(targetUuid) != null) {
+        if (Objects.nonNull(Bukkit.getPlayer(targetUuid))) {
             return Lang.getFor(viewer, "user.hub_status_here");
         }
         if (NetworkManager.isActive()) {
             NetworkPlayer remote = NetworkManager.getInstance().getRemotePlayer(targetUuid);
-            if (remote != null) {
+            if (Objects.nonNull(remote)) {
                 return Lang.getFor(viewer, "user.hub_status_remote", "server", remote.getServer().toUpperCase());
             }
         }

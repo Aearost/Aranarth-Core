@@ -12,6 +12,7 @@ import org.bukkit.block.Sign;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Manages dynamic market pricing for server shops.
@@ -51,7 +52,7 @@ public class MarketUtils {
     /**
      * Whether a server shop's sell price is currently sitting at its floor or ceiling.
      */
-    public enum PriceLimit { NONE, MAXIMUM, MINIMUM }
+    public enum PriceLimit {NONE, MAXIMUM, MINIMUM}
 
     /**
      * Returns whether the given server shop's sell price is at its ceiling, its floor, or neither.
@@ -60,7 +61,7 @@ public class MarketUtils {
      */
     public static PriceLimit getPriceLimit(Shop shop) {
         MarketDynamics data = marketData.get(getShopKey(shop));
-        if (data == null || data.getDefaultSellPrice() <= 0 || shop.getSellPrice() <= 0) {
+        if (Objects.isNull(data) || data.getDefaultSellPrice() <= 0 || shop.getSellPrice() <= 0) {
             return PriceLimit.NONE;
         }
         double sellPrice = shop.getSellPrice();
@@ -109,14 +110,14 @@ public class MarketUtils {
     public static void addSellPressure(Shop shop, int quantitySold) {
         String key = getShopKey(shop);
         MarketDynamics data = marketData.get(key);
-        if (data == null) {
+        if (Objects.isNull(data)) {
             return;
         }
         double delta = quantitySold / (double) (INVENTORY_SLOTS * PRESSURE_STACK_SIZE);
 
         // Lower the price right away instead of at the next tick, so a burst of sales cannot all get the high price
         Shop liveShop = ShopUtils.getShopFromLocation(shop.getLocation());
-        if (liveShop != null && liveShop.getUuid() == null && liveShop.getSellPrice() > 0 && data.getDefaultSellPrice() > 0) {
+        if (Objects.nonNull(liveShop) && Objects.isNull(liveShop.getUuid()) && liveShop.getSellPrice() > 0 && data.getDefaultSellPrice() > 0) {
             double floor = data.getDefaultSellPrice() * PRICE_FLOOR_MODIFIER;
             double dropped = Math.max(floor, liveShop.getSellPrice() * Math.exp(-SALE_IMPACT * delta));
             dropped = Math.round(clampToBuyPrices(liveShop, dropped) * 100.0) / 100.0;
@@ -138,7 +139,7 @@ public class MarketUtils {
     public static void initOrUpdateServerShop(Shop shop, double adminTypedSellPrice) {
         String key = getShopKey(shop);
         MarketDynamics existing = marketData.get(key);
-        if (existing == null) {
+        if (Objects.isNull(existing)) {
             MarketDynamics data = new MarketDynamics(key, adminTypedSellPrice, 1.0, 0.0);
             marketData.put(key, data);
             shop.setSellPrice(Math.round(clampToBuyPrices(shop, adminTypedSellPrice) * 100.0) / 100.0);
@@ -161,7 +162,7 @@ public class MarketUtils {
         }
 
         List<Shop> serverShops = ShopUtils.getShops().get(null);
-        if (serverShops == null) {
+        if (Objects.isNull(serverShops)) {
             return;
         }
 
@@ -181,7 +182,7 @@ public class MarketUtils {
 
                     String key = getShopKey(shop);
                     MarketDynamics data = marketData.get(key);
-                    if (data == null) {
+                    if (Objects.isNull(data)) {
                         continue;
                     }
 
@@ -261,16 +262,16 @@ public class MarketUtils {
      */
     public static double clampToBuyPrices(Shop shop, double sellPrice) {
         List<Shop> serverShops = ShopUtils.getShops().get(null);
-        if (serverShops == null || shop.getItem() == null || shop.getQuantity() <= 0) {
+        if (Objects.isNull(serverShops) || Objects.isNull(shop.getItem()) || shop.getQuantity() <= 0) {
             return sellPrice;
         }
         String itemKey = TradeMarketUtils.getMarketKey(shop.getItem());
-        if (itemKey == null) {
+        if (Objects.isNull(itemKey)) {
             return sellPrice;
         }
         double cheapestBuyPerUnit = Double.MAX_VALUE;
         for (Shop other : serverShops) {
-            if (other.getBuyPrice() <= 0 || other.getQuantity() <= 0 || other.getItem() == null) {
+            if (other.getBuyPrice() <= 0 || other.getQuantity() <= 0 || Objects.isNull(other.getItem())) {
                 continue;
             }
             if (!itemKey.equals(TradeMarketUtils.getMarketKey(other.getItem()))) {
@@ -289,7 +290,7 @@ public class MarketUtils {
      * Updates the physical sign in the world to reflect the shop's current sell price.
      */
     public static void refreshServerShopSign(Shop shop) {
-        if (shop.getLocation() == null) {
+        if (Objects.isNull(shop.getLocation())) {
             return;
         }
         Block block = shop.getLocation().getBlock();
@@ -328,7 +329,7 @@ public class MarketUtils {
             return String.valueOf((int) price);
         }
         String s = String.format("%.2f", price);
-        // Remove a single trailing zero (e.g. "78.50" -> "78.5") but keep "78.57" as-is
+        // Remove a single trailing zero (e.g. "78.50" - "78.5") but keep "78.57" as-is
         if (s.endsWith("0")) {
             s = s.substring(0, s.length() - 1);
         }

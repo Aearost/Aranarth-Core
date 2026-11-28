@@ -5,6 +5,6 @@ import org.bukkit.inventory.ItemStack;
 public interface AranarthItem {
 
     ItemStack getItem();
-    String getName();
 
+    String getName();
 }

@@ -1,8 +1,8 @@
 package com.aearost.aranarthcore.commands.council;
 
 import com.aearost.aranarthcore.enums.WorldEvent;
-import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
+import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
@@ -28,6 +28,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Objects;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.stream.Collectors;
@@ -87,10 +88,10 @@ public class CommandACCompleter implements TabCompleter {
     );
 
     /**
-     * @param sender  The user that entered the command.
+     * @param sender The user that entered the command.
      * @param command The command itself.
-     * @param alias   The alias of the command.
-     * @param args    The arguments of the command.
+     * @param alias The alias of the command.
+     * @param args The arguments of the command.
      * @return Confirmation of whether the command was a success or not.
      */
     @Override
@@ -119,7 +120,7 @@ public class CommandACCompleter implements TabCompleter {
             return List.of();
         }
         if (args.length == 1) {
-            return filter(nonCouncilOptions != null ? nonCouncilOptions : COUNCIL_OPTIONS, args[0]);
+            return filter(Objects.nonNull(nonCouncilOptions) ? nonCouncilOptions : COUNCIL_OPTIONS, args[0]);
         }
         return councilArgs(sender, args);
     }
@@ -128,7 +129,7 @@ public class CommandACCompleter implements TabCompleter {
      * Provides completions for the second argument and beyond based on the sub-command.
      *
      * @param sender The user that entered the command.
-     * @param args   The arguments of the command.
+     * @param args The arguments of the command.
      * @return The list of completions to display.
      */
     private List<String> councilArgs(CommandSender sender, String[] args) {
@@ -210,9 +211,9 @@ public class CommandACCompleter implements TabCompleter {
                 }
                 if (args.length >= 3) {
                     OfflinePlayer homeTarget = Bukkit.getOfflinePlayer(AranarthUtils.getUUIDFromUsername(args[1]));
-                    if (homeTarget != null) {
+                    if (Objects.nonNull(homeTarget)) {
                         AranarthPlayer homeTargetAranarthPlayer = AranarthUtils.getPlayer(homeTarget.getUniqueId());
-                        if (homeTargetAranarthPlayer != null) {
+                        if (Objects.nonNull(homeTargetAranarthPlayer)) {
                             String query = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
                             yield homeTargetAranarthPlayer.getHomes().stream()
                                     .map(h -> ChatUtils.stripColorFormatting(h.getName()))
@@ -297,8 +298,7 @@ public class CommandACCompleter implements TabCompleter {
             case "msg" -> args[1].isEmpty() ? List.of("message") : List.of();
             case "speed" -> args.length == 2 ? filter(List.of("1", "10"), args[1]) : List.of();
             case "time" -> args.length == 2 ? filter(List.of("day", "midnight", "night", "noon"), args[1]) : List.of();
-            case "dateset" ->
-                    args.length == 2 ? filter(List.of("day", "month", "weekday", "year"), args[1]) : List.of();
+            case "dateset" -> args.length == 2 ? filter(List.of("day", "month", "weekday", "year"), args[1]) : List.of();
             case "weather" -> {
                 if (args.length == 2) {
                     yield filter(List.of("CLEAR", "DELAY", "DURATION", "RAIN", "THUNDER"), args[1]);

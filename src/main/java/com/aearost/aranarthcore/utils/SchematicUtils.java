@@ -10,6 +10,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
@@ -40,12 +41,12 @@ public class SchematicUtils {
     /**
      * Resolves a path inside the schematics folder, refusing anything that would leave it.
      *
-     * @param folder   The schematics folder.
+     * @param folder The schematics folder.
      * @param fileName The schematic's path relative to the folder.
      * @return The resolved path, or null if it is outside the folder.
      */
     public static Path resolveInside(Path folder, String fileName) {
-        if (fileName == null || fileName.isBlank()) {
+        if (Objects.isNull(fileName) || fileName.isBlank()) {
             return null;
         }
         Path resolved = folder.resolve(fileName).toAbsolutePath().normalize();
@@ -59,7 +60,7 @@ public class SchematicUtils {
      * Finds the schematic file matching the name, with or without its extension.
      *
      * @param folder The schematics folder.
-     * @param name   The name entered by the player.
+     * @param name The name entered by the player.
      * @return The schematic file, or null if there is none.
      */
     public static Path findSchematic(Path folder, String name) {
@@ -73,7 +74,7 @@ public class SchematicUtils {
         }
         for (String candidate : candidates) {
             Path path = resolveInside(folder, candidate);
-            if (path != null && Files.isRegularFile(path)) {
+            if (Objects.nonNull(path) && Files.isRegularFile(path)) {
                 return path;
             }
         }
@@ -83,8 +84,8 @@ public class SchematicUtils {
     /**
      * Writes a received schematic into the folder, replacing the existing file only when asked to.
      *
-     * @param target   The file to write.
-     * @param data     The schematic's contents.
+     * @param target The file to write.
+     * @param data The schematic's contents.
      * @param override Whether an existing file may be replaced.
      * @return False if the file already exists and override is false.
      * @throws IOException If the file could not be written.
@@ -108,7 +109,7 @@ public class SchematicUtils {
      */
     public static List<String> getSchematicNames() {
         Path folder = getSchematicsFolder();
-        if (folder == null || !Files.isDirectory(folder)) {
+        if (Objects.isNull(folder) || !Files.isDirectory(folder)) {
             return List.of();
         }
         List<String> names = new ArrayList<>();

@@ -20,16 +20,16 @@ public class RecipeGuideEntry {
     private final String searchText;
 
     /**
-     * @param station    The station the recipe is crafted in.
-     * @param icon       The item shown in the recipe list.
-     * @param grid       The 3x3 ingredient grid, null entries being empty slots.
-     * @param results    The result(s) of the recipe.
+     * @param station The station the recipe is crafted in.
+     * @param icon The item shown in the recipe list.
+     * @param grid The 3x3 ingredient grid, null entries being empty slots.
+     * @param results The result(s) of the recipe.
      * @param alternatives The accepted materials of each grid slot, empty if only one is accepted.
-     * @param noteKeys   Lang keys of any additional notes shown on the station item.
+     * @param noteKeys Lang keys of any additional notes shown on the station item.
      * @param searchText The lowercase text matched against when searching.
      */
     public RecipeGuideEntry(RecipeStation station, ItemStack icon, ItemStack[] grid, List<ItemStack> results,
-                            List<List<Material>> alternatives, List<String> noteKeys, String searchText) {
+            List<List<Material>> alternatives, List<String> noteKeys, String searchText) {
         this.station = station;
         this.icon = icon;
         this.grid = grid;

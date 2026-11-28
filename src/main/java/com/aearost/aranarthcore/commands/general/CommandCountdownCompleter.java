@@ -12,11 +12,11 @@ import java.util.List;
  */
 public class CommandCountdownCompleter implements TabCompleter {
 
-	@Override
-	public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-		if (args.length == 1) {
-			return AranarthUtils.getNetworkPlayerNames(args[0]);
-		}
-		return List.of();
-	}
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 1) {
+            return AranarthUtils.getNetworkPlayerNames(args[0]);
+        }
+        return List.of();
+    }
 }

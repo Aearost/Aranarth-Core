@@ -1,13 +1,13 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.enums.JobType;
+import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.items.produce.FruitSeason;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceHeads;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
-import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.objects.Boost;
 import com.gmail.nossr50.api.ExperienceAPI;
 import com.gmail.nossr50.datatypes.player.McMMOPlayer;
@@ -41,6 +41,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 
@@ -50,22 +51,30 @@ import java.util.Set;
 public class FruitUtils {
 
     public enum Kind {
-        /** A textured player head clinging to the side of a leaf or log. */
+        /**
+         * A textured player head clinging to the side of a leaf or log.
+         */
         HEAD,
-        /** A tip of pale hanging moss under a leaf, for small fruit such as olives. */
+        /**
+         * A tip of pale hanging moss under a leaf, for small fruit such as olives.
+         */
         MOSS,
-        /** A coloured leaf that is itself a bunch of fruit, such as dates or bananas. */
+        /**
+         * A coloured leaf that is itself a bunch of fruit, such as dates or bananas.
+         */
         BUNCH
     }
 
     /**
      * A remembered piece of fruit.
+     *
      * @param id The produce id of the fruit.
      * @param kind How the fruit shows.
      * @param data The facing of a head, or the leaf of a ripe bunch.
      * @param pickedAt When it was picked, or 0 while it is ripe.
      */
     public record Spot(String id, Kind kind, String data, long pickedAt) {
+
         public boolean isRipe() {
             return pickedAt == 0;
         }
@@ -79,7 +88,9 @@ public class FruitUtils {
     private static final Material[] BUNCH_STAGES = {Material.JUNGLE_LEAVES, Material.AZALEA_LEAVES};
     private static final Set<Location> PICKED = new HashSet<>();
     private static final Random RANDOM = new Random();
-    /** The month whose season the fruit of every loaded tree was last thinned for. */
+    /**
+     * The month whose season the fruit of every loaded tree was last thinned for.
+     */
     private static Month seasonMonth = null;
 
     private static NamespacedKey getKey(Block block) {
@@ -141,7 +152,7 @@ public class FruitUtils {
      */
     public static Spot getStored(Block block) {
         String value = block.getChunk().getPersistentDataContainer().get(getKey(block), PersistentDataType.STRING);
-        if (value == null) {
+        if (Objects.isNull(value)) {
             return null;
         }
         String[] parts = value.split(";");
@@ -158,7 +169,7 @@ public class FruitUtils {
      */
     public static Spot getRipe(Block block) {
         Spot spot = getStored(block);
-        if (spot == null || !spot.isRipe()) {
+        if (Objects.isNull(spot) || !spot.isRipe()) {
             return null;
         }
         boolean shown = switch (spot.kind()) {
@@ -178,7 +189,7 @@ public class FruitUtils {
      */
     public static Spot getGrowingBunch(Block block) {
         Spot spot = getStored(block);
-        if (spot == null || spot.isRipe() || spot.kind() != Kind.BUNCH) {
+        if (Objects.isNull(spot) || spot.isRipe() || spot.kind() != Kind.BUNCH) {
             return null;
         }
         for (Material stage : BUNCH_STAGES) {
@@ -201,11 +212,12 @@ public class FruitUtils {
      */
     public static boolean isLeftoverHead(Block block) {
         Spot spot = getStored(block);
-        return spot != null && !spot.isRipe() && spot.kind() == Kind.HEAD && block.getType() == Material.PLAYER_WALL_HEAD;
+        return Objects.nonNull(spot) && !spot.isRipe() && spot.kind() == Kind.HEAD && block.getType() == Material.PLAYER_WALL_HEAD;
     }
 
     /**
      * Determines if the block is part of a fruit tree, as fruit, ripe or picked, is remembered within a few blocks of it.
+     *
      * @param block The block, such as a leaf.
      * @param radius How far away fruit may be, in blocks on each axis.
      */
@@ -252,13 +264,13 @@ public class FruitUtils {
         for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST}) {
             Block side = support.getRelative(face);
             Spot spot = getRipe(side);
-            if (spot != null && spot.kind() == Kind.HEAD && spot.data().equals(face.name())) {
+            if (Objects.nonNull(spot) && spot.kind() == Kind.HEAD && spot.data().equals(face.name())) {
                 attached.add(side);
             }
         }
         Block below = support.getRelative(BlockFace.DOWN);
         Spot spot = getRipe(below);
-        if (spot != null && spot.kind() == Kind.MOSS) {
+        if (Objects.nonNull(spot) && spot.kind() == Kind.MOSS) {
             attached.add(below);
         }
         return attached;
@@ -266,6 +278,7 @@ public class FruitUtils {
 
     /**
      * Picks a piece of ripe fruit, dropping the fruit and leaving the spot to grow back.
+     *
      * @param block The block showing the fruit.
      * @param player The player who picked it, or null if it fell on its own.
      * @param fortune The level of Fortune on the tool used, which adds to bunches of fruit.
@@ -274,7 +287,7 @@ public class FruitUtils {
      */
     public static boolean harvest(Block block, Player player, int fortune, boolean removed) {
         Spot spot = getRipe(block);
-        if (spot == null) {
+        if (Objects.isNull(spot)) {
             return false;
         }
         // Picked fruit is gone from the tree, a bunch included, and grows back in its place
@@ -283,14 +296,14 @@ public class FruitUtils {
         }
         save(block, new Spot(spot.id(), spot.kind(), spot.data(), System.currentTimeMillis()));
         // Players in Creative mode get nothing, as items dropped there could be picked up again in Survival
-        if (player != null && player.getGameMode() == GameMode.CREATIVE) {
+        if (Objects.nonNull(player) && player.getGameMode() == GameMode.CREATIVE) {
             return true;
         }
         ItemStack drop = createDrop(spot, fortune, player);
-        if (drop != null) {
+        if (Objects.nonNull(drop)) {
             block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5), drop);
         }
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             reward(player, spot.kind(), "FRUIT_" + spot.id().toUpperCase(Locale.ROOT));
         }
         return true;
@@ -298,11 +311,12 @@ public class FruitUtils {
 
     /**
      * Takes a piece of ripe fruit off its tree without dropping anything.
+     *
      * @param progress How far it has already grown back, from 0 when just picked to 1 when ripe.
      */
     public static void unripen(Block block, double progress) {
         Spot spot = getRipe(block);
-        if (spot == null) {
+        if (Objects.isNull(spot)) {
             return;
         }
         block.setType(Material.AIR, false);
@@ -315,12 +329,12 @@ public class FruitUtils {
      */
     public static void dropDecayedBunch(Block block) {
         Spot spot = getRipe(block);
-        if (spot == null || spot.kind() != Kind.BUNCH) {
+        if (Objects.isNull(spot) || spot.kind() != Kind.BUNCH) {
             return;
         }
         forget(block);
         ItemStack drop = createDrop(spot, 0, null);
-        if (drop != null) {
+        if (Objects.nonNull(drop)) {
             block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5), drop);
         }
     }
@@ -328,16 +342,17 @@ public class FruitUtils {
     /**
      * Drops the fruit of a head that fell off without being picked, such as when the leaf behind it decayed or was blown
      * up, as the head itself is never dropped.
+     *
      * @return Whether the head was a piece of fruit.
      */
     public static boolean dropFallenHead(Block block) {
         Spot spot = getStored(block);
-        if (spot == null || !spot.isRipe() || spot.kind() != Kind.HEAD || block.getType() == Material.PLAYER_WALL_HEAD) {
+        if (Objects.isNull(spot) || !spot.isRipe() || spot.kind() != Kind.HEAD || block.getType() == Material.PLAYER_WALL_HEAD) {
             return false;
         }
         save(block, new Spot(spot.id(), spot.kind(), spot.data(), System.currentTimeMillis()));
         ItemStack drop = createDrop(spot, 0, null);
-        if (drop != null) {
+        if (Objects.nonNull(drop)) {
             block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5), drop);
         }
         return true;
@@ -345,13 +360,14 @@ public class FruitUtils {
 
     /**
      * Creates the fruit dropped by a spot.
+     *
      * @param player The player who picked it, or null if it fell on its own.
      */
     private static ItemStack createDrop(Spot spot, int fortune, Player player) {
         ProduceType type = ProduceType.fromId(spot.id());
-        ItemStack item = type == null ? (spot.id().equals("apple") ? new ItemStack(Material.APPLE) : null)
+        ItemStack item = Objects.isNull(type) ? (spot.id().equals("apple") ? new ItemStack(Material.APPLE) : null)
                 : new Produce(type).getItem();
-        if (item == null) {
+        if (Objects.isNull(item)) {
             return null;
         }
         int amount = switch (spot.id()) {
@@ -368,12 +384,13 @@ public class FruitUtils {
 
     /**
      * Scales how much a harvest gives, the same way sweet berries are.
+     *
      * @param player The player who picked it, or null if it fell on its own.
      * @param season The vanilla crop whose seasonal yield it follows.
      * @return How much it gives, never less than 1.
      */
     public static int scaleYield(int amount, Player player, Material season) {
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             if (AranarthUtils.getServerBoosts().containsKey(Boost.HARVEST) && RANDOM.nextDouble() < 0.5) {
                 amount++;
             }
@@ -385,7 +402,7 @@ public class FruitUtils {
         double scaled = amount * CropUtils.getCropYieldMultiplier(month, season);
         boolean winter = DateUtils.isWinterMonth(month) || month == Month.IGNIVOR;
         int total = Math.max(1, winter ? (int) scaled : (int) Math.ceil(scaled));
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             total *= herbalismMultiplier(player);
         }
         return total;
@@ -397,7 +414,7 @@ public class FruitUtils {
     private static int herbalismMultiplier(Player player) {
         try {
             McMMOPlayer mcMMOPlayer = UserManager.getPlayer(player);
-            if (mcMMOPlayer == null) {
+            if (Objects.isNull(mcMMOPlayer)) {
                 return 1;
             }
             if (Permissions.isSubSkillEnabled(player, SubSkillType.HERBALISM_VERDANT_BOUNTY)
@@ -425,6 +442,7 @@ public class FruitUtils {
 
     /**
      * Gives Herbalism experience, Farmer pay and job experience to Farmers.
+     *
      * @param questKey What was harvested, for quests: FRUIT_ and the fruit's id, or PRODUCE_ and the crop's name.
      */
     public static void reward(Player player, int herbalismXp, double farmerPay, String questKey) {
@@ -433,7 +451,7 @@ public class FruitUtils {
         }
         ExperienceAPI.addXP(player, "Herbalism", herbalismXp, "UNKNOWN");
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (aranarthPlayer != null && aranarthPlayer.getJobData().hasJob(JobType.FARMER)) {
+        if (Objects.nonNull(aranarthPlayer) && aranarthPlayer.getJobData().hasJob(JobType.FARMER)) {
             JobUtils.awardJob(player, JobType.FARMER, farmerPay);
         }
         QuestUtils.progress(player, QuestTrigger.HARVEST, questKey, 1);
@@ -470,7 +488,7 @@ public class FruitUtils {
                 continue;
             }
             String value = pdc.get(key, PersistentDataType.STRING);
-            if (value == null) {
+            if (Objects.isNull(value)) {
                 continue;
             }
             String[] parts = key.getKey().substring(KEY_PREFIX.length()).split("_");
@@ -481,7 +499,7 @@ public class FruitUtils {
                 if (value.endsWith(";0")) {
                     Block block = chunk.getWorld().getBlockAt(x, y, z);
                     Spot spot = getRipe(block);
-                    if (spot != null && !FruitSeason.of(spot.id()).bears(block, month)) {
+                    if (Objects.nonNull(spot) && !FruitSeason.of(spot.id()).bears(block, month)) {
                         unripen(block, 0);
                     }
                 } else {
@@ -522,7 +540,7 @@ public class FruitUtils {
             }
             Block block = location.getBlock();
             Spot spot = getStored(block);
-            if (spot == null || spot.isRipe()) {
+            if (Objects.isNull(spot) || spot.isRipe()) {
                 PICKED.remove(location);
                 continue;
             }
@@ -546,6 +564,7 @@ public class FruitUtils {
 
     /**
      * Places the leaf a growing bunch of fruit shows once part of its time has passed, so that it grows back gradually.
+     *
      * @param progress How far it has grown back, from 0 when picked to 1 when ripe.
      */
     private static void growBunch(Block block, Spot spot, double progress) {
@@ -564,7 +583,7 @@ public class FruitUtils {
                 return;
             }
         }
-        if (!block.getType().isAir() && getGrowingBunch(block) == null) {
+        if (!block.getType().isAir() && Objects.isNull(getGrowingBunch(block))) {
             forget(block);
             return;
         }
@@ -612,7 +631,7 @@ public class FruitUtils {
                     return;
                 }
                 // Fruit only grows back where nothing else took its place and the leaf or log it hangs from remains
-                if (!block.getType().isAir() || texture == null
+                if (!block.getType().isAir() || Objects.isNull(texture)
                         || !(Tag.LEAVES.isTagged(support) || Tag.LOGS.isTagged(support))) {
                     forget(block);
                     return;
@@ -636,8 +655,8 @@ public class FruitUtils {
             }
             case BUNCH -> {
                 Material ripe = Material.matchMaterial(spot.data());
-                if (ripe == null || !Tag.LEAVES.isTagged(ripe) || !hasTreeNextTo(block)
-                        || (!block.getType().isAir() && getGrowingBunch(block) == null)) {
+                if (Objects.isNull(ripe) || !Tag.LEAVES.isTagged(ripe) || !hasTreeNextTo(block)
+                        || (!block.getType().isAir() && Objects.isNull(getGrowingBunch(block)))) {
                     forget(block);
                     return;
                 }

@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.event.listener;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.WanderingTrader;
 import org.bukkit.event.EventHandler;
@@ -22,6 +23,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -48,7 +50,7 @@ public class EnchanterLockoutListener implements Listener {
         if (e.getRawSlot() != RESULT_SLOT) {
             return;
         }
-        if (e.getCurrentItem() == null) {
+        if (Objects.isNull(e.getCurrentItem())) {
             return;
         }
         if (!isTakeAction(e.getAction()) && e.getAction() != InventoryAction.NOTHING) {
@@ -59,7 +61,7 @@ public class EnchanterLockoutListener implements Listener {
         }
 
         Set<Integer> overLeveledIndices = getOverLeveledIndices(wt);
-        if (overLeveledIndices == null) {
+        if (Objects.isNull(overLeveledIndices)) {
             return;
         }
 
@@ -95,7 +97,7 @@ public class EnchanterLockoutListener implements Listener {
         // Consume the required ingredient
         ItemStack required = recipe.getIngredients().get(0);
         ItemStack firstIndex = merchantInv.getItem(0);
-        if (firstIndex != null && firstIndex.getType() == required.getType() && firstIndex.getAmount() >= required.getAmount()) {
+        if (Objects.nonNull(firstIndex) && firstIndex.getType() == required.getType() && firstIndex.getAmount() >= required.getAmount()) {
             int leftOver = firstIndex.getAmount() - required.getAmount();
             merchantInv.setItem(0, leftOver > 0 ? new ItemStack(firstIndex.getType(), leftOver) : null);
         } else {
@@ -111,7 +113,7 @@ public class EnchanterLockoutListener implements Listener {
         if (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
             player.getInventory().addItem(result).values()
                     .forEach(i -> player.getWorld().dropItemNaturally(player.getLocation(), i));
-        } else if (player.getItemOnCursor().getType() == org.bukkit.Material.AIR) {
+        } else if (player.getItemOnCursor().getType() == Material.AIR) {
             player.setItemOnCursor(result);
         } else {
             player.getInventory().addItem(result).values()
@@ -145,7 +147,7 @@ public class EnchanterLockoutListener implements Listener {
         }
 
         Set<Integer> overLeveledIndices = getOverLeveledIndices(wt);
-        if (overLeveledIndices == null) {
+        if (Objects.isNull(overLeveledIndices)) {
             return;
         }
         if (!hasPurchased(wt.getPersistentDataContainer(), player)) {
@@ -177,7 +179,7 @@ public class EnchanterLockoutListener implements Listener {
         }
 
         Set<Integer> overLeveledIndices = getOverLeveledIndices(wt);
-        if (overLeveledIndices == null) {
+        if (Objects.isNull(overLeveledIndices)) {
             return;
         }
         if (!hasPurchased(wt.getPersistentDataContainer(), player)) {
@@ -207,7 +209,7 @@ public class EnchanterLockoutListener implements Listener {
 
             Field containerIdField = null;
             Class<?> c = containerMenu.getClass();
-            while (c != null) {
+            while (Objects.nonNull(c)) {
                 try {
                     containerIdField = c.getDeclaredField("containerId");
                     containerIdField.setAccessible(true);
@@ -216,7 +218,9 @@ public class EnchanterLockoutListener implements Listener {
                     c = c.getSuperclass();
                 }
             }
-            if (containerIdField == null) return;
+            if (Objects.isNull(containerIdField)) {
+                return;
+            }
             int containerId = (int) containerIdField.get(containerMenu);
 
             Method getOffers = containerMenu.getClass().getMethod("getOffers");
@@ -226,7 +230,9 @@ public class EnchanterLockoutListener implements Listener {
             Object playerOffers = offers.getClass().getMethod("copy").invoke(offers);
             List<?> playerOffersList = (List<?>) playerOffers;
             for (int idx : lockedIndices) {
-                if (idx >= playerOffersList.size()) continue;
+                if (idx >= playerOffersList.size()) {
+                    continue;
+                }
                 Object offer = playerOffersList.get(idx);
                 offer.getClass().getMethod("setToOutOfStock").invoke(offer);
             }
@@ -241,7 +247,9 @@ public class EnchanterLockoutListener implements Listener {
 
             Field connectionField = serverPlayer.getClass().getField("connection");
             Object connection = connectionField.get(serverPlayer);
-            if (connection == null) return;
+            if (Objects.isNull(connection)) {
+                return;
+            }
 
             for (Method m : connection.getClass().getMethods()) {
                 if (m.getName().equals("send") && m.getParameterCount() == 1) {
@@ -250,7 +258,7 @@ public class EnchanterLockoutListener implements Listener {
                 }
             }
         } catch (Exception ex) {
-            Bukkit.getLogger().warning("[AC] EnchanterLockout - sendMerchantOffersUpdate failed: "
+            AranarthCore.getInstance().getLogger().warning("EnchanterLockout - sendMerchantOffersUpdate failed: "
                     + ex.getClass().getName() + ": " + ex.getMessage());
         }
     }
@@ -271,7 +279,7 @@ public class EnchanterLockoutListener implements Listener {
 
     private boolean hasPurchased(PersistentDataContainer pdc, Player player) {
         String purchasers = pdc.get(CustomKeys.ENCHANTER_PURCHASERS, PersistentDataType.STRING);
-        if (purchasers == null) {
+        if (Objects.isNull(purchasers)) {
             return false;
         }
         return Arrays.asList(purchasers.split(",")).contains(player.getUniqueId().toString());
@@ -281,7 +289,7 @@ public class EnchanterLockoutListener implements Listener {
         String purchasers = pdc.get(CustomKeys.ENCHANTER_PURCHASERS, PersistentDataType.STRING);
         String uuid = player.getUniqueId().toString();
         pdc.set(CustomKeys.ENCHANTER_PURCHASERS, PersistentDataType.STRING,
-                purchasers == null || purchasers.isEmpty() ? uuid : purchasers + "," + uuid);
+                Objects.isNull(purchasers) || purchasers.isEmpty() ? uuid : purchasers + "," + uuid);
     }
 
     private Set<Integer> parseOverLeveledIndices(PersistentDataContainer pdc) {

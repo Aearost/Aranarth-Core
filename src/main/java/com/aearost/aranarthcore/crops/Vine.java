@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -24,10 +25,12 @@ public class Vine {
 
     /**
      * A leaf of the vine.
+     *
      * @param face The side its fruit shows on, DOWN for hanging below it, or null when it holds none.
      * @param slots Each piece of fruit it holds: 0 when it is there, or else when it grows back.
      */
     public record Leaf(CropLayout.Offset at, BlockFace face, List<Long> slots) {
+
         /**
          * Provides how much fruit is on it now.
          */
@@ -54,7 +57,7 @@ public class Vine {
     }
 
     public boolean has(CropLayout.Offset at) {
-        return find(at) != null;
+        return Objects.nonNull(find(at));
     }
 
     public boolean isTrimmed(CropLayout.Offset at) {
@@ -80,12 +83,13 @@ public class Vine {
 
     /**
      * Removes a leaf.
+     *
      * @param trim Whether it was trimmed, so the vine never grows back into its spot.
      * @return The leaf removed, or null if there was none there.
      */
     public Leaf remove(CropLayout.Offset at, boolean trim) {
         Leaf leaf = find(at);
-        if (leaf == null) {
+        if (Objects.isNull(leaf)) {
             return null;
         }
         leaves.remove(leaf);
@@ -136,7 +140,7 @@ public class Vine {
             first = false;
             CropLayout.Offset at = leaf.at();
             text.append(at.x()).append(',').append(at.y()).append(',').append(at.z()).append(',')
-                    .append(leaf.face() == null ? "-" : leaf.face().name()).append(',');
+                    .append(Objects.isNull(leaf.face()) ? "-" : leaf.face().name()).append(',');
             for (int i = 0; i < leaf.slots().size(); i++) {
                 if (i > 0) {
                     text.append(':');
@@ -161,7 +165,7 @@ public class Vine {
      */
     public static Vine parse(String text) {
         Vine vine = new Vine();
-        if (text == null || !text.startsWith(VERSION + "#")) {
+        if (Objects.isNull(text) || !text.startsWith(VERSION + "#")) {
             return vine;
         }
         String[] halves = text.substring(VERSION.length() + 1).split("\\|", -1);
@@ -174,7 +178,7 @@ public class Vine {
                 CropLayout.Offset at = new CropLayout.Offset(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
                 BlockFace face = p[3].equals("-") ? null : BlockFace.valueOf(p[3]);
                 List<Long> slots = new ArrayList<>();
-                if (face != null && !p[4].isEmpty()) {
+                if (Objects.nonNull(face) && !p[4].isEmpty()) {
                     for (String slot : p[4].split(":")) {
                         if (slots.size() < MAX_FRUIT_PER_LEAF) {
                             slots.add(Math.max(0, Long.parseLong(slot)));

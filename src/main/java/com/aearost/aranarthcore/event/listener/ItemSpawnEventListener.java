@@ -6,11 +6,13 @@ import com.aearost.aranarthcore.event.block.TrialChamberLuck;
 import com.aearost.aranarthcore.utils.CropUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.ItemSpawnEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+
+import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.MAGNETISM_TAG;
 
@@ -37,7 +39,7 @@ public class ItemSpawnEventListener implements Listener {
 
         // Tag any item spawning at an active magnetism break location so it can be pulled later.
         String toolId = EssenceMagnetismBlockBreak.getToolIdForSpawn(e.getLocation());
-        if (toolId != null) {
+        if (Objects.nonNull(toolId)) {
             e.getEntity().getPersistentDataContainer().set(MAGNETISM_TAG, PersistentDataType.STRING, toolId);
         }
 

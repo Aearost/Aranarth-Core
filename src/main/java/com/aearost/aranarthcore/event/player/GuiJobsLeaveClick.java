@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.event.player;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.JobType;
 import com.aearost.aranarthcore.gui.GuiJobs;
 import com.aearost.aranarthcore.gui.GuiJobsLeave;
@@ -10,12 +11,12 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
-import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 
 import java.util.List;
+import java.util.Objects;
 
 public class GuiJobsLeaveClick {
 
@@ -24,7 +25,7 @@ public class GuiJobsLeaveClick {
         if (!(e.getWhoClicked() instanceof Player player)) {
             return;
         }
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
         if (!e.getClickedInventory().equals(e.getView().getTopInventory())) {
@@ -40,7 +41,7 @@ public class GuiJobsLeaveClick {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         JobData jobData = ap.getJobData();
@@ -55,7 +56,7 @@ public class GuiJobsLeaveClick {
                 jobData.setLastLeftAt(System.currentTimeMillis());
                 ap.setJobDataLoaded(true);
                 AranarthUtils.setPlayer(player.getUniqueId(), ap);
-                Bukkit.getLogger().info("[AC][Jobs] " + player.getName() + " left job " + job.name()
+                AranarthCore.getInstance().getLogger().info("[Jobs] " + player.getName() + " left job " + job.name()
                         + " - active=" + jobData.getActiveJobs());
                 PersistenceUtils.saveJobDataSync(player.getUniqueId());
                 if (NetworkManager.isActive()) {

@@ -42,8 +42,12 @@ public class GuiBlacklist {
         ItemMeta paneMeta = pane.getItemMeta();
         paneMeta.setDisplayName(" ");
         pane.setItemMeta(paneMeta);
-        for (int i = 0; i <= 8; i++) inv.setItem(i, pane.clone());
-        for (int i = 36; i <= 44; i++) inv.setItem(i, pane.clone());
+        for (int i = 0; i <= 8; i++) {
+            inv.setItem(i, pane.clone());
+        }
+        for (int i = 36; i <= 44; i++) {
+            inv.setItem(i, pane.clone());
+        }
 
         // On/off toggle centered in the top row
         inv.setItem(4, buildOnOffButton(player, method != -1));

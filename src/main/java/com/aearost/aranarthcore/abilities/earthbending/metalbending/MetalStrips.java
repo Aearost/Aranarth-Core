@@ -8,8 +8,18 @@ import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.MetalAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.DamageHandler;
-import org.bukkit.*;
-import org.bukkit.entity.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerAttemptPickupItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -18,8 +28,15 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 
 public class MetalStrips extends MetalAbility implements AddonAbility {
 
@@ -29,18 +46,18 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
 
     // Base damage = 2.0 (iron)
     private static final Map<Material, Double> METAL_DAMAGE = Map.of(
-            Material.QUARTZ,          1.0,
-            Material.COPPER_INGOT,    1.0,
-            Material.IRON_INGOT,      2.0,
-            Material.GOLD_INGOT,      3.0,
+            Material.QUARTZ, 1.0,
+            Material.COPPER_INGOT, 1.0,
+            Material.IRON_INGOT, 2.0,
+            Material.GOLD_INGOT, 3.0,
             Material.NETHERITE_INGOT, 6.0
     );
 
     private static final Map<Material, Particle.DustOptions> METAL_PARTICLES = Map.of(
-            Material.QUARTZ,          new Particle.DustOptions(Color.fromRGB(240, 240, 240), 0.7f),
-            Material.COPPER_INGOT,    new Particle.DustOptions(Color.fromRGB(184, 115, 51), 0.7f),
-            Material.IRON_INGOT,      new Particle.DustOptions(Color.fromRGB(160, 160, 165), 0.7f),
-            Material.GOLD_INGOT,      new Particle.DustOptions(Color.fromRGB(255, 215, 0), 0.7f),
+            Material.QUARTZ, new Particle.DustOptions(Color.fromRGB(240, 240, 240), 0.7f),
+            Material.COPPER_INGOT, new Particle.DustOptions(Color.fromRGB(184, 115, 51), 0.7f),
+            Material.IRON_INGOT, new Particle.DustOptions(Color.fromRGB(160, 160, 165), 0.7f),
+            Material.GOLD_INGOT, new Particle.DustOptions(Color.fromRGB(255, 215, 0), 0.7f),
             Material.NETHERITE_INGOT, new Particle.DustOptions(Color.fromRGB(60, 50, 60), 0.7f)
     );
 
@@ -57,7 +74,6 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
             Material.QUARTZ
     );
 
-
     private static final Set<UUID> pendingLeftClicks = new HashSet<>();
 
     private static final Map<UUID, List<Item>> trackedStrips = new HashMap<>();
@@ -71,6 +87,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
     private static NamespacedKey stripMaterialKey;
 
     private static class BurstData {
+
         int shotsFired = 0;
         BukkitTask endTask;
         MetalStrips lastInstance;
@@ -94,14 +111,14 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
      * Must be called immediately before constructing a MetalStrips instance from the left-click
      * handler so that PK's own right-click activation is silently ignored.
      */
-    public static void markLeftClick(final UUID uuid) {
+    public static void markLeftClick(UUID uuid) {
         pendingLeftClicks.add(uuid);
     }
 
-    public MetalStrips(final Player player) {
+    public MetalStrips(Player player) {
         super(player);
 
-        final UUID uuid = player.getUniqueId();
+        UUID uuid = player.getUniqueId();
 
         // Only allow activation triggered explicitly by left-click, not PK's right-click handling
         if (!pendingLeftClicks.remove(uuid)) {
@@ -113,12 +130,12 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         }
         BurstData burst = activeBursts.get(uuid);
 
-        if (burst != null && burst.shotsFired >= AbilityConfig.getInt("MetalStrips.BurstShots")) {
+        if (Objects.nonNull(burst) && burst.shotsFired >= AbilityConfig.getInt("MetalStrips.BurstShots")) {
             return;
         }
 
-        final Material found = findMetalMaterial(player);
-        if (found == null) {
+        Material found = findMetalMaterial(player);
+        if (Objects.isNull(found)) {
             return;
         }
         if (!consumeMetal(player, found)) {
@@ -129,11 +146,11 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         this.trailParticle = METAL_PARTICLES.getOrDefault(found, METAL_PARTICLES.get(Material.IRON_INGOT));
 
         // Start a new burst on the first shot
-        if (burst == null) {
+        if (Objects.isNull(burst)) {
             burst = new BurstData();
             activeBursts.put(uuid, burst);
 
-            final BurstData finalBurst = burst;
+            BurstData finalBurst = burst;
             burst.endTask = new BukkitRunnable() {
                 @Override
                 public void run() {
@@ -161,22 +178,22 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         }
     }
 
-    private static void endBurst(final Player player, final UUID uuid) {
-        final BurstData burst = activeBursts.remove(uuid);
-        if (burst != null && burst.lastInstance != null) {
+    private static void endBurst(Player player, UUID uuid) {
+        BurstData burst = activeBursts.remove(uuid);
+        if (Objects.nonNull(burst) && Objects.nonNull(burst.lastInstance)) {
             burst.lastInstance.bPlayer.addCooldown(burst.lastInstance);
         }
     }
 
     private void fireShot() {
-        final Location eyeLoc = player.getEyeLocation();
+        Location eyeLoc = player.getEyeLocation();
         this.direction = eyeLoc.getDirection().normalize();
         this.startLocation = eyeLoc.clone();
 
         // Build a unique ItemStack so the shot items never merge with each other
-        final ItemStack ingotStack = new ItemStack(this.metalMaterial, 1);
-        final ItemMeta meta = ingotStack.getItemMeta();
-        if (meta != null) {
+        ItemStack ingotStack = new ItemStack(this.metalMaterial, 1);
+        ItemMeta meta = ingotStack.getItemMeta();
+        if (Objects.nonNull(meta)) {
             meta.getPersistentDataContainer().set(
                     getInstanceKey(), PersistentDataType.STRING, UUID.randomUUID().toString());
             ingotStack.setItemMeta(meta);
@@ -211,7 +228,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         // Register for potential recall
         trackedStrips.computeIfAbsent(player.getUniqueId(), k -> new ArrayList<>()).add(this.firedItem);
 
-        final World world = eyeLoc.getWorld();
+        World world = eyeLoc.getWorld();
         world.playSound(eyeLoc, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.85f, 1.9f);
         world.playSound(eyeLoc, Sound.BLOCK_METAL_HIT, 0.55f, 1.7f);
     }
@@ -225,7 +242,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         }
 
         // Item was removed externally (e.g. /kill, chunk unload)
-        if (this.firedItem == null || this.firedItem.isDead() || !this.firedItem.isValid()) {
+        if (Objects.isNull(this.firedItem) || this.firedItem.isDead() || !this.firedItem.isValid()) {
             removeFromTracking();
             this.remove();
             return;
@@ -234,10 +251,10 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         // Advance along the exact ray in sub-steps for precise collision detection
         double remaining = speed;
         while (remaining > 0) {
-            final double step = Math.min(STEP, remaining);
+            double step = Math.min(STEP, remaining);
             this.distanceTraveled += step;
 
-            final Location checkPos = this.startLocation.clone()
+            Location checkPos = this.startLocation.clone()
                     .add(this.direction.clone().multiply(this.distanceTraveled));
 
             // Range exceeded - arc forward and down
@@ -257,7 +274,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
             }
 
             // Living entity in the path - continue forward slightly and arc down after impact
-            for (final Entity entity : checkPos.getWorld().getNearbyEntities(checkPos, hitRadius, hitRadius, hitRadius)) {
+            for (Entity entity : checkPos.getWorld().getNearbyEntities(checkPos, hitRadius, hitRadius, hitRadius)) {
                 if (!(entity instanceof LivingEntity)) {
                     continue;
                 }
@@ -282,9 +299,9 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         // Steer the item entity onto the exact ray position each tick.
         // Using (exactPos - actualPos) as velocity means any physics drift is
         // corrected in the very next tick without needing a laggy teleport call.
-        final Location exactPos = this.startLocation.clone()
+        Location exactPos = this.startLocation.clone()
                 .add(this.direction.clone().multiply(this.distanceTraveled));
-        final Vector correction = exactPos.toVector()
+        Vector correction = exactPos.toVector()
                 .subtract(this.firedItem.getLocation().toVector());
         this.firedItem.setVelocity(correction);
 
@@ -298,7 +315,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
     }
 
     private void landItem() {
-        if (this.firedItem != null && !this.firedItem.isDead()) {
+        if (Objects.nonNull(this.firedItem) && !this.firedItem.isDead()) {
             this.firedItem.setGravity(true);
             this.firedItem.setPickupDelay(60); // 3 seconds before owner can walk-over pick up
             this.firedItem.setCanPlayerPickup(true); // Owner can retrieve by walking over (listener enforces ownership)
@@ -307,7 +324,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
     }
 
     private void removeFiredItemFromWorld() {
-        if (this.firedItem != null && !this.firedItem.isDead()) {
+        if (Objects.nonNull(this.firedItem) && !this.firedItem.isDead()) {
             removeFromTracking();
             this.firedItem.remove();
         }
@@ -315,25 +332,25 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
     }
 
     private void removeFromTracking() {
-        if (this.firedItem == null) {
+        if (Objects.isNull(this.firedItem)) {
             return;
         }
-        final List<Item> strips = trackedStrips.get(player.getUniqueId());
-        if (strips != null) {
+        List<Item> strips = trackedStrips.get(player.getUniqueId());
+        if (Objects.nonNull(strips)) {
             strips.remove(this.firedItem);
         }
     }
 
-    public static void startRecall(final Player player) {
+    public static void startRecall(Player player) {
         if (recallTasks.containsKey(player.getUniqueId())) {
             return;
         }
 
-        final double recallRange = AbilityConfig.getDouble("MetalStrips.RecallRange");
-        final double recallSpeed = AbilityConfig.getDouble("MetalStrips.RecallSpeed");
-        final double pickupRadius = AbilityConfig.getDouble("MetalStrips.PickupRadius");
+        double recallRange = AbilityConfig.getDouble("MetalStrips.RecallRange");
+        double recallSpeed = AbilityConfig.getDouble("MetalStrips.RecallSpeed");
+        double pickupRadius = AbilityConfig.getDouble("MetalStrips.PickupRadius");
 
-        final BukkitTask task = new BukkitRunnable() {
+        BukkitTask task = new BukkitRunnable() {
             @Override
             public void run() {
                 if (!player.isOnline() || player.isDead() || !player.isSneaking()) {
@@ -341,21 +358,21 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
                     return;
                 }
 
-                final Location playerAnchor = player.getLocation().add(0, 1.0, 0);
+                Location playerAnchor = player.getLocation().add(0, 1.0, 0);
 
                 // Recall own fired strips (returns the correct metal type)
-                final List<Item> strips = trackedStrips.get(player.getUniqueId());
-                if (strips != null && !strips.isEmpty()) {
-                    final Iterator<Item> iter = strips.iterator();
+                List<Item> strips = trackedStrips.get(player.getUniqueId());
+                if (Objects.nonNull(strips) && !strips.isEmpty()) {
+                    Iterator<Item> iter = strips.iterator();
                     while (iter.hasNext()) {
-                        final Item item = iter.next();
+                        Item item = iter.next();
 
                         if (item.isDead() || !item.isValid()) {
                             iter.remove();
                             continue;
                         }
 
-                        final double distSq = item.getLocation().distanceSquared(playerAnchor);
+                        double distSq = item.getLocation().distanceSquared(playerAnchor);
 
                         if (distSq > recallRange * recallRange) {
                             continue;
@@ -363,8 +380,8 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
 
                         // Within pickup radius, return the correct material
                         if (distSq <= pickupRadius * pickupRadius) {
-                            final Material returnMaterial = getStoredMaterial(item);
-                            final HashMap<Integer, ItemStack> overflow =
+                            Material returnMaterial = getStoredMaterial(item);
+                            HashMap<Integer, ItemStack> overflow =
                                     player.getInventory().addItem(new ItemStack(returnMaterial, 1));
                             if (!overflow.isEmpty()) {
                                 player.getWorld().dropItemNaturally(
@@ -375,8 +392,8 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
                             continue;
                         }
 
-                        final Particle.DustOptions particle = getParticleForItem(item);
-                        final Vector toPlayer = playerAnchor.toVector()
+                        Particle.DustOptions particle = getParticleForItem(item);
+                        Vector toPlayer = playerAnchor.toVector()
                                 .subtract(item.getLocation().toVector())
                                 .normalize()
                                 .multiply(recallSpeed);
@@ -389,7 +406,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
                 }
 
                 // Pull nearby ambient metal items
-                for (final Entity entity : player.getWorld().getNearbyEntities(
+                for (Entity entity : player.getWorld().getNearbyEntities(
                         playerAnchor, recallRange, recallRange, recallRange)) {
                     if (!(entity instanceof Item item)) {
                         continue;
@@ -408,7 +425,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
                         continue;
                     }
 
-                    final double distSq = item.getLocation().distanceSquared(playerAnchor);
+                    double distSq = item.getLocation().distanceSquared(playerAnchor);
                     if (distSq > recallRange * recallRange) {
                         continue;
                     }
@@ -416,14 +433,14 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
                     // Within pickup radius, add the item's actual stack to inventory
                     if (distSq <= pickupRadius * pickupRadius) {
                         // Let other plugins and protections refuse the pickup like a normal one
-                        final PlayerAttemptPickupItemEvent attemptEvent =
+                        PlayerAttemptPickupItemEvent attemptEvent =
                                 new PlayerAttemptPickupItemEvent(player, item, 0);
                         Bukkit.getPluginManager().callEvent(attemptEvent);
                         if (attemptEvent.isCancelled()) {
                             continue;
                         }
-                        final ItemStack stack = item.getItemStack().clone();
-                        final HashMap<Integer, ItemStack> overflow =
+                        ItemStack stack = item.getItemStack().clone();
+                        HashMap<Integer, ItemStack> overflow =
                                 player.getInventory().addItem(stack);
                         overflow.values().forEach(leftover ->
                                 player.getWorld().dropItemNaturally(player.getLocation(), leftover));
@@ -431,7 +448,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
                         continue;
                     }
 
-                    final Vector toPlayer = playerAnchor.toVector()
+                    Vector toPlayer = playerAnchor.toVector()
                             .subtract(item.getLocation().toVector())
                             .normalize()
                             .multiply(recallSpeed);
@@ -447,15 +464,15 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         recallTasks.put(player.getUniqueId(), task);
     }
 
-    public static void stopRecall(final Player player) {
-        final BukkitTask task = recallTasks.remove(player.getUniqueId());
-        if (task != null) {
+    public static void stopRecall(Player player) {
+        BukkitTask task = recallTasks.remove(player.getUniqueId());
+        if (Objects.nonNull(task)) {
             task.cancel();
         }
         // Restore gravity on tracked strips - don't touch velocity so recall momentum arcs them naturally
-        final List<Item> strips = trackedStrips.get(player.getUniqueId());
-        if (strips != null) {
-            for (final Item item : strips) {
+        List<Item> strips = trackedStrips.get(player.getUniqueId());
+        if (Objects.nonNull(strips)) {
+            for (Item item : strips) {
                 if (!item.isDead() && item.isValid()) {
                     item.setGravity(true);
                 }
@@ -466,20 +483,20 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
     /**
      * Returns the first supported fireable metal found by scanning inventory slots in order.
      */
-    private static Material findMetalMaterial(final Player player) {
-        for (final ItemStack stack : player.getInventory().getContents()) {
-            if (stack != null && METAL_DAMAGE.containsKey(stack.getType())) {
+    private static Material findMetalMaterial(Player player) {
+        for (ItemStack stack : player.getInventory().getContents()) {
+            if (Objects.nonNull(stack) && METAL_DAMAGE.containsKey(stack.getType())) {
                 return stack.getType();
             }
         }
         return null;
     }
 
-    private static boolean consumeMetal(final Player player, final Material material) {
-        final ItemStack[] contents = player.getInventory().getContents();
+    private static boolean consumeMetal(Player player, Material material) {
+        ItemStack[] contents = player.getInventory().getContents();
         for (int i = 0; i < contents.length; i++) {
-            final ItemStack stack = contents[i];
-            if (stack != null && stack.getType() == material) {
+            ItemStack stack = contents[i];
+            if (Objects.nonNull(stack) && stack.getType() == material) {
                 if (stack.getAmount() > 1) {
                     stack.setAmount(stack.getAmount() - 1);
                 } else {
@@ -491,23 +508,27 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         return false;
     }
 
-    /** Reads the stored material from a fired strip item. */
-    public static Material getStoredMaterial(final Item item) {
-        final String name = item.getPersistentDataContainer().get(
+    /**
+     * Reads the stored material from a fired strip item.
+     */
+    public static Material getStoredMaterial(Item item) {
+        String name = item.getPersistentDataContainer().get(
                 getStripMaterialKey(), PersistentDataType.STRING);
-        if (name == null) {
+        if (Objects.isNull(name)) {
             return Material.IRON_INGOT;
         }
         try {
             return Material.valueOf(name);
-        } catch (final IllegalArgumentException e) {
+        } catch (IllegalArgumentException e) {
             return Material.IRON_INGOT;
         }
     }
 
-    /** Returns the trail particle for a fired strip item based on its stored material. */
-    private static Particle.DustOptions getParticleForItem(final Item item) {
-        final Material mat = getStoredMaterial(item);
+    /**
+     * Returns the trail particle for a fired strip item based on its stored material.
+     */
+    private static Particle.DustOptions getParticleForItem(Item item) {
+        Material mat = getStoredMaterial(item);
         return METAL_PARTICLES.getOrDefault(mat, METAL_PARTICLES.get(Material.IRON_INGOT));
     }
 
@@ -518,36 +539,36 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         if (!item.canPlayerPickup() || item.getPickupDelay() == Integer.MAX_VALUE) {
             return false;
         }
-        if (item.getOwner() != null && !item.getOwner().equals(player.getUniqueId())) {
+        if (Objects.nonNull(item.getOwner()) && !item.getOwner().equals(player.getUniqueId())) {
             return false;
         }
         return AranarthBendingUtils.canBendBlock(player, item.getLocation().getBlock());
     }
 
     public static NamespacedKey getStripOwnerKey() {
-        if (stripOwnerKey == null) {
+        if (Objects.isNull(stripOwnerKey)) {
             stripOwnerKey = new NamespacedKey(AranarthCore.getInstance(), "metalstrips_owner");
         }
         return stripOwnerKey;
     }
 
     private static NamespacedKey getInstanceKey() {
-        if (instanceKey == null) {
+        if (Objects.isNull(instanceKey)) {
             instanceKey = new NamespacedKey(AranarthCore.getInstance(), "metalstrips_instance");
         }
         return instanceKey;
     }
 
     public static NamespacedKey getStripMaterialKey() {
-        if (stripMaterialKey == null) {
+        if (Objects.isNull(stripMaterialKey)) {
             stripMaterialKey = new NamespacedKey(AranarthCore.getInstance(), "metalstrips_material");
         }
         return stripMaterialKey;
     }
 
-    public static void removeTrackedItem(final Item item, final UUID playerUuid) {
-        final List<Item> strips = trackedStrips.get(playerUuid);
-        if (strips != null) {
+    public static void removeTrackedItem(Item item, UUID playerUuid) {
+        List<Item> strips = trackedStrips.get(playerUuid);
+        if (Objects.nonNull(strips)) {
             strips.remove(item);
         }
     }
@@ -555,7 +576,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
     @Override
     public void remove() {
         // If the item is still alive when the ability is removed unexpectedly, let it land
-        if (this.firedItem != null && !this.firedItem.isDead()) {
+        if (Objects.nonNull(this.firedItem) && !this.firedItem.isDead()) {
             this.firedItem.setGravity(true);
             this.firedItem.setVelocity(new Vector(0, 0, 0));
         }
@@ -566,7 +587,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
     @Override
     public void stop() {
         // Clean up the in-flight item immediately
-        if (this.firedItem != null && !this.firedItem.isDead()) {
+        if (Objects.nonNull(this.firedItem) && !this.firedItem.isDead()) {
             removeFromTracking();
             this.firedItem.remove();
         }
@@ -595,7 +616,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        if (this.firedItem != null && !this.firedItem.isDead()) {
+        if (Objects.nonNull(this.firedItem) && !this.firedItem.isDead()) {
             return this.firedItem.getLocation();
         }
         return player.getLocation();

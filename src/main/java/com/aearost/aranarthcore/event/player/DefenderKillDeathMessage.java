@@ -8,6 +8,7 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.entity.PlayerDeathEvent;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -17,7 +18,7 @@ public class DefenderKillDeathMessage {
 
     public void execute(PlayerDeathEvent e) {
         Entity damager = e.getDamageSource().getCausingEntity();
-        if (damager == null) {
+        if (Objects.isNull(damager)) {
             return;
         }
 
@@ -28,12 +29,12 @@ public class DefenderKillDeathMessage {
 
         UUID dominionId = DefenderUtils.getDefenderDominionId(damagerUUID);
         DefenderType type = DefenderUtils.getDefenderType(damagerUUID);
-        if (dominionId == null || type == null) {
+        if (Objects.isNull(dominionId) || Objects.isNull(type)) {
             return;
         }
 
         Dominion dominion = DominionUtils.getDominionById(dominionId);
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 

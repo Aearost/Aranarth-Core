@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -30,7 +31,7 @@ public class EnemyProximityUtils {
      */
     public static boolean isEnemyNear(Dominion dominion) {
         Set<UUID> enemies = areaToNearbyEnemies.get(dominion.getId());
-        return enemies != null && !enemies.isEmpty();
+        return Objects.nonNull(enemies) && !enemies.isEmpty();
     }
 
     /**
@@ -41,7 +42,7 @@ public class EnemyProximityUtils {
      */
     public static boolean isEnemyNear(Outpost outpost) {
         Set<UUID> enemies = areaToNearbyEnemies.get(outpost.getId());
-        return enemies != null && !enemies.isEmpty();
+        return Objects.nonNull(enemies) && !enemies.isEmpty();
     }
 
     /**
@@ -56,7 +57,7 @@ public class EnemyProximityUtils {
     /**
      * Recalculates which areas the player is near as an enemy, based on the given location.
      *
-     * @param player   The player.
+     * @param player The player.
      * @param location The location to evaluate from.
      */
     public static void update(Player player, Location location) {
@@ -77,7 +78,7 @@ public class EnemyProximityUtils {
      */
     private static Set<UUID> calculateNearbyAreas(Player player, Location location) {
         Set<UUID> areas = new HashSet<>();
-        if (location == null || location.getWorld() == null || !player.isOnline() || player.isDead()) {
+        if (Objects.isNull(location) || Objects.isNull(location.getWorld()) || !player.isOnline() || player.isDead()) {
             return areas;
         }
         // Staff who are hidden or not actually playing should never unlock bending
@@ -85,11 +86,11 @@ public class EnemyProximityUtils {
             return areas;
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (aranarthPlayer == null || aranarthPlayer.isVanished() || aranarthPlayer.isInAdminMode()) {
+        if (Objects.isNull(aranarthPlayer) || aranarthPlayer.isVanished() || aranarthPlayer.isInAdminMode()) {
             return areas;
         }
         Dominion playerDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (playerDominion == null) {
+        if (Objects.isNull(playerDominion)) {
             return areas;
         }
 
@@ -100,16 +101,16 @@ public class EnemyProximityUtils {
             for (int z = chunkZ - PROXIMITY_CHUNKS; z <= chunkZ + PROXIMITY_CHUNKS; z++) {
                 String chunkKey = worldName + ":" + x + ":" + z;
                 Dominion dominion = DominionUtils.getDominionOfChunkKey(chunkKey);
-                if (dominion != null) {
+                if (Objects.nonNull(dominion)) {
                     if (playerDominion.isEnemied(dominion)) {
                         areas.add(dominion.getId());
                     }
                     continue;
                 }
                 Outpost outpost = OutpostUtils.getOutpostOfChunkKey(chunkKey);
-                if (outpost != null) {
+                if (Objects.nonNull(outpost)) {
                     Dominion outpostDominion = DominionUtils.getDominionById(outpost.getDominionId());
-                    if (outpostDominion != null && playerDominion.isEnemied(outpostDominion)) {
+                    if (Objects.nonNull(outpostDominion) && playerDominion.isEnemied(outpostDominion)) {
                         areas.add(outpost.getId());
                     }
                 }
@@ -126,7 +127,7 @@ public class EnemyProximityUtils {
         for (UUID areaId : oldAreas) {
             if (!newAreas.contains(areaId)) {
                 Set<UUID> enemies = areaToNearbyEnemies.get(areaId);
-                if (enemies != null) {
+                if (Objects.nonNull(enemies)) {
                     enemies.remove(uuid);
                     if (enemies.isEmpty()) {
                         areaToNearbyEnemies.remove(areaId);

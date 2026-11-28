@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockFertilizeEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -21,18 +22,24 @@ public class CropFertilize {
 
     public void execute(BlockFertilizeEvent e) {
         Block block = e.getBlock();
-        if (!(block.getBlockData() instanceof Ageable currentCrop)) return;
+        if (!(block.getBlockData() instanceof Ageable currentCrop)) {
+            return;
+        }
 
         Material seedKey = CropUtils.getSeedMaterial(block.getType());
         double speed = CropUtils.getCropGrowthSpeed(AranarthUtils.getMonth(), seedKey);
 
         // Speed should not go below 1x for nether wart in the nether
         if (seedKey == Material.NETHER_WART && block.getWorld().getName().endsWith("_nether")) {
-            if (speed < 1.0) speed = 1.0;
+            if (speed < 1.0) {
+                speed = 1.0;
+            }
         }
 
         // At 1x speed let vanilla bone meal run normally
-        if (speed == 1.0) return;
+        if (speed == 1.0) {
+            return;
+        }
 
         // Determine the age vanilla bone meal would produce by reading the event's block list
         int currentAge = currentCrop.getAge();
@@ -46,7 +53,9 @@ public class CropFertilize {
         }
 
         int vanillaAdvance = vanillaNewAge - currentAge;
-        if (vanillaAdvance <= 0) return;
+        if (vanillaAdvance <= 0) {
+            return;
+        }
 
         int scaledAdvance;
         if (speed > 1.0) {
@@ -70,7 +79,7 @@ public class CropFertilize {
 
         // Cancelling the event prevents vanilla from consuming the bone meal, so do it manually
         Player player = e.getPlayer();
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             ItemStack mainHand = player.getInventory().getItemInMainHand();
             if (mainHand.getType() == Material.BONE_MEAL) {
                 mainHand.setAmount(mainHand.getAmount() - 1);

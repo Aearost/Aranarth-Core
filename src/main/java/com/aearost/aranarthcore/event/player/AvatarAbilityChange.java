@@ -9,6 +9,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.util.Objects;
+
 /**
  * Handles saving the Avatar's binds as they make changes to their abilities
  */
@@ -18,7 +20,7 @@ public class AvatarAbilityChange {
         Player player = e.getPlayer();
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
         // Their bending data is still loading
-        if (bendingPlayer == null) {
+        if (Objects.isNull(bendingPlayer)) {
             return;
         }
 
@@ -48,6 +50,7 @@ public class AvatarAbilityChange {
 
     /**
      * Confirms if the player is using a multi-mode ability such as ElementSphere or WaterArms.
+     *
      * @param name The ability name.
      * @return Confirmation if the player is using a multi-mode ability.
      */
@@ -60,5 +63,4 @@ public class AvatarAbilityChange {
                 || name.equals("Kyoshi") || name.equals("Roku") || name.equals("Aang") || name.equals("Korra")
                 || name.equals("Continue") || name.equals("Exit");
     }
-
 }

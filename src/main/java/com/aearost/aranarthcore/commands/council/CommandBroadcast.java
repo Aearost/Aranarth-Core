@@ -16,7 +16,7 @@ public class CommandBroadcast {
 
     /**
      * @param sender The user that entered the command.
-     * @param args   The arguments of the command.
+     * @param args The arguments of the command.
      */
     public static boolean onCommand(CommandSender sender, String[] args) {
         if (sender instanceof Player player) {
@@ -55,8 +55,5 @@ public class CommandBroadcast {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.invalid_syntax", "usage", "ac broadcast <msg>")));
             return true;
         }
-
-
     }
-
 }

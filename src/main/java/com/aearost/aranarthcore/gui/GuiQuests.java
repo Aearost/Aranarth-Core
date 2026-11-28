@@ -3,8 +3,19 @@ package com.aearost.aranarthcore.gui;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.JobType;
 import com.aearost.aranarthcore.enums.QuestType;
-import com.aearost.aranarthcore.objects.*;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.objects.JobData;
+import com.aearost.aranarthcore.objects.PlayerQuestBoard;
+import com.aearost.aranarthcore.objects.Quest;
+import com.aearost.aranarthcore.objects.QuestContract;
+import com.aearost.aranarthcore.objects.QuestDefinition;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.JobUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.QuestConfig;
+import com.aearost.aranarthcore.utils.QuestRewardUtils;
+import com.aearost.aranarthcore.utils.QuestUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
@@ -22,6 +33,7 @@ import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -53,9 +65,9 @@ public class GuiQuests {
         player.openInventory(gui);
         // Async timezone lookup - update info item once resolved
         AranarthUtils.getPlayerTimezone(player, zoneId ->
-            Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () ->
-                gui.setItem(INFO_SLOT, makeInfoItem(player, rank, zoneId != null ? zoneId : EST))
-            )
+                Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () ->
+                        gui.setItem(INFO_SLOT, makeInfoItem(player, rank, Objects.nonNull(zoneId) ? zoneId : EST))
+                )
         );
     }
 
@@ -120,7 +132,7 @@ public class GuiQuests {
         List<String> lore = new ArrayList<>();
         lore.add(getJobLine(player, quest));
         QuestDefinition def = quest.isContract() ? null : QuestConfig.getDefinition(quest.getId());
-        if (def != null && def.getLevel() > 1) {
+        if (Objects.nonNull(def) && def.getLevel() > 1) {
             lore.add(Lang.getFor(player, "gui.quests.level", "level", def.getLevel()));
         }
         String typeName = Lang.getFor(player, quest.getType() == QuestType.DAILY ? "quest.type_daily" : "quest.type_weekly");
@@ -129,7 +141,7 @@ public class GuiQuests {
 
         if (quest.isContract()) {
             QuestContract contract = QuestConfig.getContract(quest.getId());
-            for (int part = 0; part < quest.getPartCount() && contract != null; part++) {
+            for (int part = 0; part < quest.getPartCount() && Objects.nonNull(contract); part++) {
                 String partName = QuestUtils.getPartName(player, contract.getParts().get(part).questId(),
                         quest.getVariant(part), quest.getRequired(part));
                 lore.add(Lang.getFor(player, "gui.quests.part_progress", "name", partName,
@@ -181,7 +193,7 @@ public class GuiQuests {
      */
     private static void addJobRewardLines(Player player, Quest quest, List<String> lore) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (aranarthPlayer == null || aranarthPlayer.getJobData() == null) {
+        if (Objects.isNull(aranarthPlayer) || Objects.isNull(aranarthPlayer.getJobData())) {
             return;
         }
         JobData jobData = aranarthPlayer.getJobData();
@@ -305,12 +317,18 @@ public class GuiQuests {
 
     private static String getMonthName(Player player, int month) {
         return switch (month) {
-            case 1 -> Lang.getFor(player, "date.month_short_jan"); case 2 -> Lang.getFor(player, "date.month_short_feb");
-            case 3 -> Lang.getFor(player, "date.month_short_mar"); case 4 -> Lang.getFor(player, "date.month_short_apr");
-            case 5 -> Lang.getFor(player, "date.month_short_may"); case 6 -> Lang.getFor(player, "date.month_short_jun");
-            case 7 -> Lang.getFor(player, "date.month_short_jul"); case 8 -> Lang.getFor(player, "date.month_short_aug");
-            case 9 -> Lang.getFor(player, "date.month_short_sep"); case 10 -> Lang.getFor(player, "date.month_short_oct");
-            case 11 -> Lang.getFor(player, "date.month_short_nov"); case 12 -> Lang.getFor(player, "date.month_short_dec");
+            case 1 -> Lang.getFor(player, "date.month_short_jan");
+            case 2 -> Lang.getFor(player, "date.month_short_feb");
+            case 3 -> Lang.getFor(player, "date.month_short_mar");
+            case 4 -> Lang.getFor(player, "date.month_short_apr");
+            case 5 -> Lang.getFor(player, "date.month_short_may");
+            case 6 -> Lang.getFor(player, "date.month_short_jun");
+            case 7 -> Lang.getFor(player, "date.month_short_jul");
+            case 8 -> Lang.getFor(player, "date.month_short_aug");
+            case 9 -> Lang.getFor(player, "date.month_short_sep");
+            case 10 -> Lang.getFor(player, "date.month_short_oct");
+            case 11 -> Lang.getFor(player, "date.month_short_nov");
+            case 12 -> Lang.getFor(player, "date.month_short_dec");
             default -> "???";
         };
     }

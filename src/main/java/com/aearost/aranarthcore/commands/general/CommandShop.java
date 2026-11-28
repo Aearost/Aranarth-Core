@@ -5,9 +5,19 @@ import com.aearost.aranarthcore.gui.GuiShopLocation;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.PendingTeleport;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.objects.Shop;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
-import org.bukkit.*;
+import com.aearost.aranarthcore.utils.PersistenceUtils;
+import com.aearost.aranarthcore.utils.ShopIslandUtils;
+import com.aearost.aranarthcore.utils.ShopUtils;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Biome;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -16,6 +26,7 @@ import org.bukkit.entity.Player;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -27,11 +38,11 @@ public class CommandShop implements CommandExecutor {
      * Deletes the shop island, all associated shop signs, holograms, and location data for the given UUID.
      *
      * @param targetUuid The UUID of the shop owner whose island is being deleted.
-     * @param executor   The player who ran the delete command (used for feedback messages), or null for automated deletion.
+     * @param executor The player who ran the delete command (used for feedback messages), or null for automated deletion.
      */
     public static void deleteShop(UUID targetUuid, Player executor) {
         AranarthPlayer targetAranarthPlayer = AranarthUtils.getPlayer(targetUuid);
-        String targetName = targetAranarthPlayer != null ? targetAranarthPlayer.getNickname() : targetUuid.toString();
+        String targetName = Objects.nonNull(targetAranarthPlayer) ? targetAranarthPlayer.getNickname() : targetUuid.toString();
 
         Location safeSpot = new Location(Bukkit.getWorld("spawn"), 0.5, 100, 0.5, 180, 0);
         safeSpot = AranarthUtils.getSafeTeleportLocation(safeSpot);
@@ -43,10 +54,10 @@ public class CommandShop implements CommandExecutor {
             if (!online.getWorld().getName().equals(ShopIslandUtils.SHOPS_WORLD)) {
                 continue;
             }
-            if (center == null || !ShopIslandUtils.isWithinPlotBoundary(online.getLocation(), center[0], center[1])) {
+            if (Objects.isNull(center) || !ShopIslandUtils.isWithinPlotBoundary(online.getLocation(), center[0], center[1])) {
                 continue;
             }
-            if (executor != null && online.getUniqueId().equals(executor.getUniqueId())) {
+            if (Objects.nonNull(executor) && online.getUniqueId().equals(executor.getUniqueId())) {
                 executorWasOnIsland = true;
             }
             online.teleport(safeSpot);
@@ -62,9 +73,9 @@ public class CommandShop implements CommandExecutor {
         }
 
         // Remove all trading shop holograms and data belonging to this player
-        List<com.aearost.aranarthcore.objects.Shop> playerShops = ShopUtils.getShops().get(targetUuid);
-        if (playerShops != null) {
-            for (com.aearost.aranarthcore.objects.Shop shop : List.copyOf(playerShops)) {
+        List<Shop> playerShops = ShopUtils.getShops().get(targetUuid);
+        if (Objects.nonNull(playerShops)) {
+            for (Shop shop : List.copyOf(playerShops)) {
                 ShopUtils.removeShopHologram(shop);
             }
             ShopUtils.getShops().remove(targetUuid);
@@ -72,7 +83,7 @@ public class CommandShop implements CommandExecutor {
 
         // Delete the island blocks
         World shopsWorld = Bukkit.getWorld(ShopIslandUtils.SHOPS_WORLD);
-        if (center != null && shopsWorld != null) {
+        if (Objects.nonNull(center) && Objects.nonNull(shopsWorld)) {
             ShopIslandUtils.deleteShopIsland(shopsWorld, center[0], center[1]);
         }
 
@@ -84,7 +95,7 @@ public class CommandShop implements CommandExecutor {
         AranarthUtils.removeShopName(targetUuid);
 
         // Only notify the executor if they weren't already messaged by the loop above
-        if (executor != null && !executorWasOnIsland) {
+        if (Objects.nonNull(executor) && !executorWasOnIsland) {
             if (executor.getUniqueId().equals(targetUuid)) {
                 executor.sendMessage(ChatUtils.chatMessage(Lang.getFor(executor, "shop.self_deleted")));
             } else {
@@ -114,7 +125,8 @@ public class CommandShop implements CommandExecutor {
 //                return true;
 //            }
             if (aranarthPlayer.getRank() < 3 && !aranarthPlayer.isInAdminMode()) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.rank_required", "rank", Lang.key("rank.title_" + aranarthPlayer.getPronouns().getRankId(3)))));
+                player.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(player, "shop.rank_required", "rank", Lang.key("rank.title_" + aranarthPlayer.getPronouns().getRankId(3)))));
                 return true;
             }
             if (AranarthUtils.getShopLocations().containsKey(player.getUniqueId())) {
@@ -142,7 +154,7 @@ public class CommandShop implements CommandExecutor {
             }
 
             World shopsWorld = Bukkit.getWorld(ShopIslandUtils.SHOPS_WORLD);
-            if (shopsWorld == null) {
+            if (Objects.isNull(shopsWorld)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.world_error")));
                 return true;
             }
@@ -160,29 +172,31 @@ public class CommandShop implements CommandExecutor {
             AranarthUtils.addShopIslandCenter(player.getUniqueId(), centerX, centerZ);
 
             // Teleport the player immediately
-            AranarthUtils.teleportPlayer(player, player.getLocation(), homeLocation, true, Lang.getFor(player, "teleport.title_shop"), Lang.getFor(player, "shop.island_created"), success -> {
-                if (success) {
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.island_created")));
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.set_home_prompt")));
-                } else {
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.could_not_teleport")));
-                }
-            });
+            AranarthUtils.teleportPlayer(player, player.getLocation(), homeLocation, true, Lang.getFor(player, "teleport.title_shop"),
+                    Lang.getFor(player, "shop.island_created"), success -> {
+                        if (success) {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.island_created")));
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.set_home_prompt")));
+                        } else {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.could_not_teleport")));
+                        }
+                    });
             return true;
         }
 
         if (args[0].equalsIgnoreCase("home")) {
             Location shopHome = AranarthUtils.getShopLocations().get(player.getUniqueId());
-            if (shopHome == null) {
+            if (Objects.isNull(shopHome)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.no_shop_create")));
                 return true;
             }
             // Shops world only exists on Survival - transfer the player there if on SMP.
-            if (AranarthCore.isSmpServer() && NetworkManager.isActive() && shopHome.getWorld() == null) {
+            if (AranarthCore.isSmpServer() && NetworkManager.isActive() && Objects.isNull(shopHome.getWorld())) {
                 String survivalServerName = AranarthCore.getInstance().getConfig()
                         .getString("network.servers.survival", "survival");
                 AranarthUtils.teleportPlayer(player, player.getLocation(), player.getLocation(),
-                        aranarthPlayer.isInAdminMode(), Lang.getFor(player, "teleport.title_shop"), Lang.getFor(player, "teleport.transferring_shop"), success -> {
+                        aranarthPlayer.isInAdminMode(), Lang.getFor(player, "teleport.title_shop"), Lang.getFor(player, "teleport.transferring_shop"),
+                        success -> {
                             if (success) {
                                 PendingTeleport pt = new PendingTeleport(
                                         ShopIslandUtils.SHOPS_WORLD,
@@ -194,13 +208,14 @@ public class CommandShop implements CommandExecutor {
                         });
                 return true;
             }
-            AranarthUtils.teleportPlayer(player, player.getLocation(), shopHome, aranarthPlayer.isInAdminMode(), Lang.getFor(player, "teleport.title_shop"), Lang.getFor(player, "shop.teleport_success"), success -> {
-                if (success) {
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.teleport_success")));
-                } else {
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.could_not_teleport")));
-                }
-            });
+            AranarthUtils.teleportPlayer(player, player.getLocation(), shopHome, aranarthPlayer.isInAdminMode(), Lang.getFor(player, "teleport.title_shop"),
+                    Lang.getFor(player, "shop.teleport_success"), success -> {
+                        if (success) {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.teleport_success")));
+                        } else {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.could_not_teleport")));
+                        }
+                    });
             return true;
         }
 
@@ -260,7 +275,7 @@ public class CommandShop implements CommandExecutor {
 
                 targetUuid = AranarthUtils.getUUIDFromUsername(args[1]);
                 targetName = args[1];
-                if (targetUuid == null) {
+                if (Objects.isNull(targetUuid)) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
                     return true;
                 }
@@ -293,7 +308,7 @@ public class CommandShop implements CommandExecutor {
                 return true;
             }
             UUID targetUuid = AranarthUtils.getUUIDFromUsername(args[1]);
-            if (targetUuid == null) {
+            if (Objects.isNull(targetUuid)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
                 return true;
             }
@@ -315,7 +330,7 @@ public class CommandShop implements CommandExecutor {
             AranarthPlayer ownerAranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.invite_sent", "player", args[1])));
             Player target = Bukkit.getPlayer(targetUuid);
-            if (target != null) {
+            if (Objects.nonNull(target)) {
                 target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "shop.invite_received", "player", ownerAranarthPlayer.getNickname())));
                 target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "shop.invite_instructions")));
             }
@@ -324,7 +339,7 @@ public class CommandShop implements CommandExecutor {
 
         if (args[0].equalsIgnoreCase("accept")) {
             UUID ownerUuid = AranarthUtils.getPendingShopInvite(player.getUniqueId());
-            if (ownerUuid == null) {
+            if (Objects.isNull(ownerUuid)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.no_pending_invite")));
                 return true;
             }
@@ -350,10 +365,10 @@ public class CommandShop implements CommandExecutor {
             AranarthUtils.addShopCollaborator(ownerUuid, player.getUniqueId());
 
             AranarthPlayer ownerAranarthPlayer = AranarthUtils.getPlayer(ownerUuid);
-            String ownerName = ownerAranarthPlayer != null ? ownerAranarthPlayer.getNickname() : ownerUuid.toString();
+            String ownerName = Objects.nonNull(ownerAranarthPlayer) ? ownerAranarthPlayer.getNickname() : ownerUuid.toString();
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.accepted_collaborator", "player", ownerName)));
             Player owner = Bukkit.getPlayer(ownerUuid);
-            if (owner != null) {
+            if (Objects.nonNull(owner)) {
                 AranarthPlayer playerAranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
                 owner.sendMessage(ChatUtils.chatMessage(Lang.getFor(owner, "shop.collaborator_joined", "player", playerAranarthPlayer.getNickname())));
             }
@@ -362,14 +377,14 @@ public class CommandShop implements CommandExecutor {
 
         if (args[0].equalsIgnoreCase("decline")) {
             UUID ownerUuid = AranarthUtils.getPendingShopInvite(player.getUniqueId());
-            if (ownerUuid == null) {
+            if (Objects.isNull(ownerUuid)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.no_pending_invite")));
                 return true;
             }
             AranarthUtils.removePendingShopInvite(player.getUniqueId());
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.invite_declined", "player", AranarthUtils.getPlayer(ownerUuid).getNickname())));
             Player owner = Bukkit.getPlayer(ownerUuid);
-            if (owner != null) {
+            if (Objects.nonNull(owner)) {
                 AranarthPlayer playerAranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
                 owner.sendMessage(ChatUtils.chatMessage(Lang.getFor(owner, "shop.invite_declined_notify", "player", playerAranarthPlayer.getNickname())));
             }
@@ -378,7 +393,7 @@ public class CommandShop implements CommandExecutor {
 
         if (args[0].equalsIgnoreCase("leave")) {
             UUID ownerUuid = AranarthUtils.getCollaboratorShopOwner(player.getUniqueId());
-            if (ownerUuid == null) {
+            if (Objects.isNull(ownerUuid)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.not_collaborator")));
                 return true;
             }
@@ -398,7 +413,7 @@ public class CommandShop implements CommandExecutor {
             String ownerNickname = AranarthUtils.getPlayer(ownerUuid).getNickname();
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.left_shop", "player", ownerNickname)));
             Player owner = Bukkit.getPlayer(ownerUuid);
-            if (owner != null) {
+            if (Objects.nonNull(owner)) {
                 AranarthPlayer playerAranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
                 owner.sendMessage(ChatUtils.chatMessage(Lang.getFor(owner, "shop.collaborator_left", "player", playerAranarthPlayer.getNickname())));
             }
@@ -415,7 +430,7 @@ public class CommandShop implements CommandExecutor {
                 return true;
             }
             UUID targetUuid = AranarthUtils.getUUIDFromUsername(args[1]);
-            if (targetUuid == null) {
+            if (Objects.isNull(targetUuid)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
                 return true;
             }
@@ -428,7 +443,7 @@ public class CommandShop implements CommandExecutor {
             // Teleport the removed player off the island if they are currently on it
             AranarthPlayer ownerAranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
             Player target = Bukkit.getPlayer(targetUuid);
-            if (target != null && target.getWorld().getName().equals(ShopIslandUtils.SHOPS_WORLD)) {
+            if (Objects.nonNull(target) && target.getWorld().getName().equals(ShopIslandUtils.SHOPS_WORLD)) {
                 Location safeSpot = new Location(Bukkit.getWorld("spawn"), 0.5, 100, 0.5, 180, 0);
                 safeSpot = AranarthUtils.getSafeTeleportLocation(safeSpot);
                 target.teleport(safeSpot);
@@ -437,7 +452,7 @@ public class CommandShop implements CommandExecutor {
                     target.playSound(target, Sound.ENTITY_ENDERMAN_TELEPORT, tpVol / 100f, 0.9F);
                 }
                 target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "shop.removed_from_shop", "player", ownerAranarthPlayer.getNickname())));
-            } else if (target != null) {
+            } else if (Objects.nonNull(target)) {
                 target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "shop.removed_from_shop", "player", ownerAranarthPlayer.getNickname())));
             }
 
@@ -459,12 +474,12 @@ public class CommandShop implements CommandExecutor {
                 return true;
             }
             Biome biome = Registry.BIOME.get(NamespacedKey.minecraft(args[1].toLowerCase()));
-            if (biome == null) {
+            if (Objects.isNull(biome)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.biome_not_found", "biome", args[1])));
                 return true;
             }
             World shopsWorld = Bukkit.getWorld(ShopIslandUtils.SHOPS_WORLD);
-            if (shopsWorld == null) {
+            if (Objects.isNull(shopsWorld)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.world_error")));
                 return true;
             }

@@ -12,6 +12,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityBreedEvent;
 
+import java.util.Objects;
+
 public class EntityBreedEventListener implements Listener {
 
     public EntityBreedEventListener(AranarthCore plugin) {
@@ -29,7 +31,7 @@ public class EntityBreedEventListener implements Listener {
         // Real-time livestock count
         if (DominionLevelUtils.isCountedLivestock(e.getEntity())) {
             Dominion dominion = DominionUtils.getDominionOfChunkAnywhere(e.getEntity().getLocation().getChunk());
-            if (dominion != null) {
+            if (Objects.nonNull(dominion)) {
                 dominion.setCachedLivestockCount(dominion.getCachedLivestockCount() + 1);
                 DominionLevelUtils.reevaluateDominion(dominion);
             }

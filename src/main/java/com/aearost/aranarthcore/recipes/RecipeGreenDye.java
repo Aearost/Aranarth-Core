@@ -9,23 +9,22 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeGreenDye {
 
-	public RecipeGreenDye(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeGreenDye(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting green dye.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_GREEN_DYE");
-		ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.GREEN_DYE, 2));
-		
-		recipe.addIngredient(1, Material.BLUE_DYE);
-		recipe.addIngredient(1, Material.YELLOW_DYE);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+    /**
+     * Creates the recipe for getting green dye.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_GREEN_DYE");
+        ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.GREEN_DYE, 2));
+
+        recipe.addIngredient(1, Material.BLUE_DYE);
+        recipe.addIngredient(1, Material.YELLOW_DYE);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

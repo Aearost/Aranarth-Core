@@ -5,6 +5,8 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Tameable;
 import org.bukkit.event.entity.EntityDamageEvent;
 
+import java.util.Objects;
+
 /**
  * Auto-consumes food from a pet's inventory to heal the pet when it is in danger.
  */
@@ -17,7 +19,7 @@ public class PetAutoEat {
         if (!(e.getEntity() instanceof Tameable tameable)) {
             return;
         }
-        if (!tameable.isTamed() || tameable.getOwnerUniqueId() == null) {
+        if (!tameable.isTamed() || Objects.isNull(tameable.getOwnerUniqueId())) {
             return;
         }
 

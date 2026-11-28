@@ -9,6 +9,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
+
 /**
  * The GUI used when Trading.
  */
@@ -30,7 +32,7 @@ public class GuiTrade {
 
     private Inventory buildInventory() {
         AranarthPlayer other = AranarthUtils.getPlayer(trade.getOther(player.getUniqueId()));
-        String otherNick = other != null ? other.getNickname() : Lang.getFor(player, "info.unknown");
+        String otherNick = Objects.nonNull(other) ? other.getNickname() : Lang.getFor(player, "info.unknown");
         String title = Lang.getFor(player, "gui.trade.title", "player", otherNick);
 
         Inventory gui = GuiHolder.create(player, 54, title);
@@ -66,7 +68,7 @@ public class GuiTrade {
         // Populate my offered items (left side, slots already empty)
         ItemStack[] myItems = trade.getMyItems(player.getUniqueId());
         for (int i = 0; i < 12; i++) {
-            if (myItems[i] != null) {
+            if (Objects.nonNull(myItems[i])) {
                 gui.setItem(TradeManager.leftIndexToGuiSlot(i), myItems[i]);
             }
         }
@@ -76,7 +78,7 @@ public class GuiTrade {
         ItemStack[] otherItems = trade.getOtherItems(player.getUniqueId());
         for (int i = 0; i < 12; i++) {
             int slot = TradeManager.rightIndexToGuiSlot(i);
-            gui.setItem(slot, otherItems[i] != null ? otherItems[i] : TradeManager.buildRightOfferFillerItem());
+            gui.setItem(slot, Objects.nonNull(otherItems[i]) ? otherItems[i] : TradeManager.buildRightOfferFillerItem());
         }
 
         return gui;

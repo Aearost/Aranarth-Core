@@ -11,6 +11,7 @@ import com.google.gson.JsonParser;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Converts a player's quest board to and from JSON, for quest_progress.txt and the shared database.
@@ -49,7 +50,7 @@ public class QuestBoardSerializer {
             q.addProperty("rank", quest.getRank());
             JsonArray variants = new JsonArray();
             for (String variant : quest.getVariants()) {
-                variants.add(variant == null ? "" : variant);
+                variants.add(Objects.isNull(variant) ? "" : variant);
             }
             q.add("variants", variants);
             JsonArray required = new JsonArray();
@@ -80,7 +81,7 @@ public class QuestBoardSerializer {
      * @return The board, or null if the JSON is missing or from the quest system before #450.
      */
     public static PlayerQuestBoard fromJson(String text) {
-        if (text == null || text.isBlank()) {
+        if (Objects.isNull(text) || text.isBlank()) {
             return null;
         }
         try {
@@ -114,7 +115,7 @@ public class QuestBoardSerializer {
 
     private static List<Quest> questsFromJson(JsonArray array, QuestType type) {
         List<Quest> quests = new ArrayList<>();
-        if (array == null) {
+        if (Objects.isNull(array)) {
             return quests;
         }
         for (JsonElement element : array) {
@@ -122,7 +123,7 @@ public class QuestBoardSerializer {
             String id = q.get("id").getAsString();
             boolean isContract = q.get("contract").getAsBoolean();
             // A quest removed from quests.yml is dropped, so its slot shows no quest until the next reset
-            if (isContract ? QuestConfig.getContract(id) == null : QuestConfig.getDefinition(id) == null) {
+            if (isContract ? Objects.isNull(QuestConfig.getContract(id)) : Objects.isNull(QuestConfig.getDefinition(id))) {
                 continue;
             }
             JsonArray variantArray = q.getAsJsonArray("variants");

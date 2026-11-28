@@ -5,9 +5,16 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.Camel;
+import org.bukkit.entity.Cat;
+import org.bukkit.entity.Donkey;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Horse;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mule;
 import org.bukkit.entity.Tameable;
+import org.bukkit.entity.Wolf;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -16,6 +23,7 @@ import java.io.IOException;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -95,7 +103,8 @@ public class PetInventoryUtils {
         FOOD_NUTRITION.put(Material.CACTUS, 2);
     }
 
-    private PetInventoryUtils() {}
+    private PetInventoryUtils() {
+    }
 
     public static boolean isFoodItem(Material material) {
         return FOOD_NUTRITION.containsKey(material);
@@ -105,12 +114,20 @@ public class PetInventoryUtils {
      * Returns the set of food materials allowed for the given pet entity.
      */
     public static Set<Material> getAllowedFood(Entity entity) {
-        if (entity instanceof org.bukkit.entity.Wolf) return WOLF_FOOD;
-        if (entity instanceof org.bukkit.entity.Cat) return CAT_FOOD;
-        if (entity instanceof org.bukkit.entity.Horse
-                || entity instanceof org.bukkit.entity.Donkey
-                || entity instanceof org.bukkit.entity.Mule) return HORSE_FOOD;
-        if (entity instanceof org.bukkit.entity.Camel) return CAMEL_FOOD;
+        if (entity instanceof Wolf) {
+            return WOLF_FOOD;
+        }
+        if (entity instanceof Cat) {
+            return CAT_FOOD;
+        }
+        if (entity instanceof Horse
+                || entity instanceof Donkey
+                || entity instanceof Mule) {
+            return HORSE_FOOD;
+        }
+        if (entity instanceof Camel) {
+            return CAMEL_FOOD;
+        }
         return EnumSet.noneOf(Material.class);
     }
 
@@ -125,12 +142,12 @@ public class PetInventoryUtils {
      * Returns true if the entity is a pet type that supports a food inventory.
      */
     public static boolean isPetType(Entity entity) {
-        return entity instanceof org.bukkit.entity.Wolf
-                || entity instanceof org.bukkit.entity.Cat
-                || entity instanceof org.bukkit.entity.Horse
-                || entity instanceof org.bukkit.entity.Donkey
-                || entity instanceof org.bukkit.entity.Mule
-                || entity instanceof org.bukkit.entity.Camel;
+        return entity instanceof Wolf
+                || entity instanceof Cat
+                || entity instanceof Horse
+                || entity instanceof Donkey
+                || entity instanceof Mule
+                || entity instanceof Camel;
     }
 
     /**
@@ -167,8 +184,7 @@ public class PetInventoryUtils {
         try {
             return ItemUtils.itemStackArrayFromBase64(data);
         } catch (IOException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                    + "Failed to load pet food inventory for " + entity.getUniqueId() + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to load pet food inventory for " + entity.getUniqueId() + ": " + e.getMessage());
             return new ItemStack[FOOD_SLOTS];
         }
     }
@@ -182,16 +198,15 @@ public class PetInventoryUtils {
             entity.getPersistentDataContainer().set(
                     CustomKeys.PET_FOOD_INVENTORY, PersistentDataType.STRING, data);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                    + "Failed to save pet food inventory for " + entity.getUniqueId() + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to save pet food inventory for " + entity.getUniqueId() + ": " + e.getMessage());
         }
     }
 
     /**
      * Attempts to auto-consume food from the pet's own inventory to heal itself.
-     * Only consumes if the food's nutrition is ≤ the pet's missing health (no waste).
+     * Only consumes if the food's nutrition is <= the pet's missing health (no waste).
      *
-     * @param pet                The pet that was damaged.
+     * @param pet The pet that was damaged.
      * @param missingHealthAfterHit Health missing after the hit is applied (half-hearts).
      */
     public static void tryAutoEat(LivingEntity pet, double missingHealthAfterHit) {
@@ -202,12 +217,18 @@ public class PetInventoryUtils {
         ItemStack[] food = getFoodItems(pet);
         for (int i = 0; i < food.length; i++) {
             ItemStack item = food[i];
-            if (item == null || item.getType() == Material.AIR) continue;
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
+                continue;
+            }
 
             int nutrition = FOOD_NUTRITION.getOrDefault(item.getType(), 0);
-            if (nutrition <= 0) continue;
+            if (nutrition <= 0) {
+                continue;
+            }
             // Don't eat if the food restores more than what's missing (waste)
-            if (missingHealthAfterHit < nutrition) continue;
+            if (missingHealthAfterHit < nutrition) {
+                continue;
+            }
 
             // Consume one item
             if (item.getAmount() > 1) {
@@ -217,12 +238,11 @@ public class PetInventoryUtils {
             }
             setFoodItems(pet, food);
 
-            final double healAmount = nutrition;
-            final double maxHealth = pet.getAttribute(
-                    org.bukkit.attribute.Attribute.MAX_HEALTH).getValue();
+            double maxHealth = pet.getAttribute(
+                    Attribute.MAX_HEALTH).getValue();
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                 if (!pet.isDead()) {
-                    pet.setHealth(Math.min(maxHealth, pet.getHealth() + healAmount));
+                    pet.setHealth(Math.min(maxHealth, pet.getHealth() + (double) nutrition));
                     pet.getWorld().playSound(
                             pet.getLocation(), Sound.ENTITY_GENERIC_EAT, 0.8f, 1.0f);
                 }
@@ -230,5 +250,4 @@ public class PetInventoryUtils {
             return;
         }
     }
-
 }

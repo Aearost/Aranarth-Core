@@ -22,6 +22,7 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class GuiVoteShop {
 
@@ -40,8 +41,9 @@ public class GuiVoteShop {
         int[] randomKeyIndex = {1};
         int[] taskId = {-1};
         taskId[0] = Bukkit.getScheduler().scheduleSyncRepeatingTask(AranarthCore.getInstance(), () -> {
-            if (player.getOpenInventory() != null && GuiHolder.isGui(player.getOpenInventory())
-                    && ChatUtils.stripColorFormatting(player.getOpenInventory().getTitle()).equals(com.aearost.aranarthcore.utils.ChatUtils.stripColorFormatting(Lang.getFor(player, "gui.voteshop.title")))) {
+            if (Objects.nonNull(player.getOpenInventory()) && GuiHolder.isGui(player.getOpenInventory())
+                    && ChatUtils.stripColorFormatting(player.getOpenInventory().getTitle()).equals(
+                    ChatUtils.stripColorFormatting(Lang.getFor(player, "gui.voteshop.title")))) {
                 updateRandomKeyItem(randomKeyIndex[0]);
                 randomKeyIndex[0] = (randomKeyIndex[0] + 1) % 4;
             } else {
@@ -347,12 +349,11 @@ public class GuiVoteShop {
         fill.setItemMeta(fillMeta);
         // Fills in empty spaces
         for (int i = 0; i < gui.getSize(); i++) {
-            if (gui.getItem(i) == null) {
+            if (Objects.isNull(gui.getItem(i))) {
                 gui.setItem(i, fill);
             }
         }
 
         return gui;
     }
-
 }

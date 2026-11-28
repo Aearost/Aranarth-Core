@@ -160,7 +160,6 @@ public class GuiAranarth {
                 )
         ));
 
-
         // Row 4 item
         inv.setItem(SLOT_FARMING, buildItem(
                 Material.OAK_SAPLING,

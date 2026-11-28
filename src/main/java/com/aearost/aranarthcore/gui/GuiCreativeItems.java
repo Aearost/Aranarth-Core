@@ -1,19 +1,117 @@
 package com.aearost.aranarthcore.gui;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.items.*;
-import com.aearost.aranarthcore.items.aranarthium.armour.*;
-import com.aearost.aranarthcore.items.aranarthium.clusters.*;
-import com.aearost.aranarthcore.items.aranarthium.ingots.*;
-import com.aearost.aranarthcore.items.arrow.*;
-import com.aearost.aranarthcore.items.arrowhead.*;
-import com.aearost.aranarthcore.items.essence.*;
+import com.aearost.aranarthcore.items.ChorusDiamond;
+import com.aearost.aranarthcore.items.GodAppleFragment;
+import com.aearost.aranarthcore.items.HoneyGlazedHam;
+import com.aearost.aranarthcore.items.InvisibleItemFrame;
+import com.aearost.aranarthcore.items.Quiver;
+import com.aearost.aranarthcore.items.SugarcaneBlock;
+import com.aearost.aranarthcore.items.Wrench;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.ArdentAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.DwarvenAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.EchoAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.ElvenAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.FaeAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.ScorchedAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumBoots;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumChestplate;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumElytra;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumHelmet;
+import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumLeggings;
+import com.aearost.aranarthcore.items.aranarthium.clusters.CopperCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.DiamondCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.EmeraldCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.GoldCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.IronCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.LapisCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.QuartzCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.RedstoneCluster;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumAquatic;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumArdent;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumDwarven;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumEcho;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumElven;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumFae;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumIngot;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumScorched;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumSoulbound;
+import com.aearost.aranarthcore.items.arrow.ArrowAmethyst;
+import com.aearost.aranarthcore.items.arrow.ArrowDiamond;
+import com.aearost.aranarthcore.items.arrow.ArrowDragon;
+import com.aearost.aranarthcore.items.arrow.ArrowExplosive;
+import com.aearost.aranarthcore.items.arrow.ArrowGold;
+import com.aearost.aranarthcore.items.arrow.ArrowGrapple;
+import com.aearost.aranarthcore.items.arrow.ArrowGust;
+import com.aearost.aranarthcore.items.arrow.ArrowHoming;
+import com.aearost.aranarthcore.items.arrow.ArrowIron;
+import com.aearost.aranarthcore.items.arrow.ArrowLightning;
+import com.aearost.aranarthcore.items.arrow.ArrowObsidian;
+import com.aearost.aranarthcore.items.arrow.ArrowRooting;
+import com.aearost.aranarthcore.items.arrow.ArrowShifting;
+import com.aearost.aranarthcore.items.arrow.ArrowSmoke;
+import com.aearost.aranarthcore.items.arrow.ArrowTether;
+import com.aearost.aranarthcore.items.arrow.ArrowTide;
+import com.aearost.aranarthcore.items.arrowhead.Arrowhead;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadAmethyst;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadDiamond;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadDragon;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadExplosive;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadGold;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadGrapple;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadGust;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadHoming;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadIron;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadLightning;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadObsidian;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadRooting;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadShifting;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadSmoke;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadSpectral;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadTether;
+import com.aearost.aranarthcore.items.arrowhead.ArrowheadTide;
+import com.aearost.aranarthcore.items.essence.EssenceBeheading;
+import com.aearost.aranarthcore.items.essence.EssenceBlank;
+import com.aearost.aranarthcore.items.essence.EssenceLifesteal;
+import com.aearost.aranarthcore.items.essence.EssenceMagnetism;
+import com.aearost.aranarthcore.items.essence.EssencePlentiful;
+import com.aearost.aranarthcore.items.essence.EssencePreservation;
+import com.aearost.aranarthcore.items.essence.EssenceResilience;
 import com.aearost.aranarthcore.items.netherite.NetheriteElytra;
-import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
+import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
-import com.aearost.aranarthcore.trees.CustomTrees;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.trees.CustomTrees;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -26,7 +124,15 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * GUI listing every custom item so that players in the Creative worlds can take them.
@@ -73,19 +179,32 @@ public class GuiCreativeItems {
      * Provides every custom item available to the player in display order, or only those whose name matches the filter.
      */
     private static List<ItemStack> getItems(Player player, String filter) {
-        if (items == null) {
+        if (Objects.isNull(items)) {
             items = createItems();
         }
         boolean hasFramePerk = player.hasPermission("aranarth.invisible_item_frame");
-        String lowerFilter = filter == null || filter.isEmpty() ? null : filter.toLowerCase(Locale.ROOT);
-        if (hasFramePerk && lowerFilter == null) {
+        String lowerFilter = Objects.isNull(filter) || filter.isEmpty() ? null : filter.toLowerCase(Locale.ROOT);
+        if (hasFramePerk && Objects.isNull(lowerFilter)) {
             return items;
         }
         ItemStack invisibleItemFrame = new InvisibleItemFrame().getItem();
         return items.stream()
                 .filter(item -> hasFramePerk || !item.isSimilar(invisibleItemFrame))
-                .filter(item -> lowerFilter == null || RecipeGuideUtils.getName(item).toLowerCase(Locale.ROOT).contains(lowerFilter))
+                .filter(item -> Objects.isNull(lowerFilter) || RecipeGuideUtils.getName(item).toLowerCase(Locale.ROOT).contains(lowerFilter))
                 .toList();
+    }
+
+    /**
+     * Provides every custom item in display order, regardless of the viewer's perks.
+     * The returned stacks are shared, so callers must clone them before changing them.
+     *
+     * @return The custom items.
+     */
+    public static List<ItemStack> getAllItems() {
+        if (Objects.isNull(items)) {
+            items = createItems();
+        }
+        return items;
     }
 
     private static List<ItemStack> createItems() {
@@ -290,7 +409,7 @@ public class GuiCreativeItems {
         }
 
         // Search and Back button
-        if (filter != null) {
+        if (Objects.nonNull(filter)) {
             inv.setItem(SLOT_SEARCH, buildItem(Material.ARROW, Lang.getFor(player, "gui.recipes.back"), List.of(
                     Lang.getFor(player, "gui.recipes.searching", "filter", filter),
                     Lang.getFor(player, "gui.marketvalue.return_all"))));
@@ -313,7 +432,7 @@ public class GuiCreativeItems {
      */
     private ItemStack createDisplay(ItemStack item) {
         ItemMeta meta = item.getItemMeta();
-        if (meta == null) {
+        if (Objects.isNull(meta)) {
             return item;
         }
         List<String> lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();

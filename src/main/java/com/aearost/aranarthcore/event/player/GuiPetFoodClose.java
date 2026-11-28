@@ -8,6 +8,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -18,12 +19,16 @@ public class GuiPetFoodClose {
     public void execute(InventoryCloseEvent e) {
         Player player = (Player) e.getPlayer();
         UUID petUUID = PetInventoryUtils.getOpenPet(player.getUniqueId());
-        if (petUUID == null) return;
+        if (Objects.isNull(petUUID)) {
+            return;
+        }
 
         PetInventoryUtils.clearOpen(player.getUniqueId());
 
         Entity pet = Bukkit.getEntity(petUUID);
-        if (pet == null) return; // Pet no longer loaded or was removed
+        if (Objects.isNull(pet)) {
+            return; // Pet no longer loaded or was removed
+        }
 
         ItemStack[] items = e.getView().getTopInventory().getContents();
         PetInventoryUtils.setFoodItems(pet, items);

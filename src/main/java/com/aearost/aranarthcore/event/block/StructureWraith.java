@@ -11,7 +11,15 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.TileState;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Bogged;
+import org.bukkit.entity.CaveSpider;
+import org.bukkit.entity.Drowned;
+import org.bukkit.entity.Husk;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Silverfish;
+import org.bukkit.entity.WitherSkeleton;
+import org.bukkit.entity.Zombie;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
@@ -22,6 +30,7 @@ import org.bukkit.loot.Lootable;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -47,7 +56,7 @@ public class StructureWraith {
         }
 
         Block block = e.getClickedBlock();
-        if (block == null) {
+        if (Objects.isNull(block)) {
             return;
         }
 
@@ -62,7 +71,7 @@ public class StructureWraith {
         }
 
         LootTable lootTable = lootable.getLootTable();
-        if (lootTable == null) {
+        if (Objects.isNull(lootTable)) {
             return;
         }
 
@@ -72,7 +81,7 @@ public class StructureWraith {
         }
 
         WraithType wraithType = resolveWraithType(lootTable);
-        if (wraithType == null) {
+        if (Objects.isNull(wraithType)) {
             return;
         }
 
@@ -135,14 +144,14 @@ public class StructureWraith {
         World world = chest.getWorld();
         Location loc = chest.getLocation().add(0.5, 1, 0.5);
         switch (wraithType) {
-            case ANCIENT_CITY   -> spawnSilverfish(world, loc, wraithType);
-            case MINESHAFT      -> spawnCaveSpider(world, loc, wraithType);
-            case STRONGHOLD     -> spawnStrongholdZombie(world, loc, wraithType);
+            case ANCIENT_CITY -> spawnSilverfish(world, loc, wraithType);
+            case MINESHAFT -> spawnCaveSpider(world, loc, wraithType);
+            case STRONGHOLD -> spawnStrongholdZombie(world, loc, wraithType);
             case DESERT_PYRAMID -> spawnParched(world, loc, wraithType);
-            case FORTRESS       -> spawnFortress(world, loc, wraithType);
+            case FORTRESS -> spawnFortress(world, loc, wraithType);
             case JUNGLE_PYRAMID -> spawnBogged(world, loc, wraithType);
-            case OCEAN_RUINS    -> spawnDrownedTrident(world, loc, wraithType);
-            case SHIPWRECK      -> spawnDrowned(world, loc, wraithType);
+            case OCEAN_RUINS -> spawnDrownedTrident(world, loc, wraithType);
+            case SHIPWRECK -> spawnDrowned(world, loc, wraithType);
         }
     }
 
@@ -176,7 +185,7 @@ public class StructureWraith {
             tagWraith(mob, wraithType);
 
             EntityEquipment equip = mob.getEquipment();
-            if (equip != null) {
+            if (Objects.nonNull(equip)) {
                 equip.setHelmet(new ItemStack(Material.CHAINMAIL_HELMET));
                 equip.setChestplate(new ItemStack(Material.CHAINMAIL_CHESTPLATE));
                 equip.setLeggings(new ItemStack(Material.CHAINMAIL_LEGGINGS));
@@ -224,7 +233,7 @@ public class StructureWraith {
             tagWraith(mob, wraithType);
 
             EntityEquipment equip = mob.getEquipment();
-            if (equip != null) {
+            if (Objects.nonNull(equip)) {
                 equip.setItemInMainHand(new ItemStack(Material.TRIDENT));
                 equip.setItemInMainHandDropChance(0.0f);
             }
@@ -241,7 +250,7 @@ public class StructureWraith {
     }
 
     private void setHealth(LivingEntity entity, double health) {
-        if (entity.getAttribute(Attribute.MAX_HEALTH) != null) {
+        if (Objects.nonNull(entity.getAttribute(Attribute.MAX_HEALTH))) {
             entity.getAttribute(Attribute.MAX_HEALTH).setBaseValue(health);
         }
         entity.setHealth(health);

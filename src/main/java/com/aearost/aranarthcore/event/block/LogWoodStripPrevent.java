@@ -8,10 +8,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 
+import java.util.Objects;
+
 /**
  * Prevents stripping a log or wood block if the player is not sneaking.
  */
 public class LogWoodStripPrevent {
+
     public void execute(PlayerInteractEvent e) {
         if (e.getHand() == EquipmentSlot.HAND) {
             if (isHoldingAxe(e.getPlayer())) {
@@ -27,11 +30,12 @@ public class LogWoodStripPrevent {
 
     /**
      * Determines if the input block can be stripped by an axe (unstripped log, wood, stem, hyphae or bamboo block).
+     *
      * @param block The block.
      * @return Confirmation whether the block can be stripped or not.
      */
     private boolean isStrippable(Block block) {
-        if (block == null) {
+        if (Objects.isNull(block)) {
             return false;
         }
         String name = block.getType().name();
@@ -45,6 +49,7 @@ public class LogWoodStripPrevent {
 
     /**
      * Determines if the player is holding an axe or not.
+     *
      * @param player The player.
      * @return Confirmation whether the player is holding an axe or not.
      */

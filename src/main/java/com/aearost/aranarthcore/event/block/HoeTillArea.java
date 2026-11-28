@@ -12,6 +12,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
+
 /**
  * Tills the surrounding 3x3 area for the essence of plentiful.
  */
@@ -20,7 +22,7 @@ public class HoeTillArea {
     public void execute(PlayerInteractEvent e) {
         Player player = e.getPlayer();
         Block center = e.getClickedBlock();
-        if (center == null) {
+        if (Objects.isNull(center)) {
             return;
         }
 
@@ -57,8 +59,8 @@ public class HoeTillArea {
 
                     // Dominion permission check
                     Dominion chunkDominion = DominionUtils.getDominionOfChunk(block.getChunk());
-                    if (chunkDominion != null) {
-                        boolean ownsDominion = playerDominion != null && playerDominion.isSameDominion(chunkDominion);
+                    if (Objects.nonNull(chunkDominion)) {
+                        boolean ownsDominion = Objects.nonNull(playerDominion) && playerDominion.isSameDominion(chunkDominion);
                         boolean hasBuildPermission = DominionUtils.hasPermission(player, chunkDominion, DominionPermission.BUILD);
                         if (!ownsDominion && !hasBuildPermission) {
                             continue;
@@ -70,7 +72,7 @@ public class HoeTillArea {
 
                     // Track farmland for dominion leveling
                     Dominion dominion = DominionUtils.getDominionOfChunkAnywhere(block.getChunk());
-                    if (dominion != null) {
+                    if (Objects.nonNull(dominion)) {
                         dominion.setCachedFarmlandCount(dominion.getCachedFarmlandCount() + 1);
                         DominionLevelUtils.reevaluateDominion(dominion);
                     }

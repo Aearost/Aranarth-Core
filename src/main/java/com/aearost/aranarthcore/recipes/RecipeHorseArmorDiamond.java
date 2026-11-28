@@ -9,25 +9,24 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeHorseArmorDiamond {
 
-	public RecipeHorseArmorDiamond(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeHorseArmorDiamond(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting a Diamond Horse Armor.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_DIAMOND_HORSE_ARMOR");
-		ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.DIAMOND_HORSE_ARMOR, 1));
+    /**
+     * Creates the recipe for getting a Diamond Horse Armor.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_DIAMOND_HORSE_ARMOR");
+        ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.DIAMOND_HORSE_ARMOR, 1));
 
-		recipe.shape("  D", "DSD", "DDD");
+        recipe.shape("  D", "DSD", "DDD");
 
-		recipe.setIngredient('S', Material.SADDLE);
-		recipe.setIngredient('D', Material.DIAMOND);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+        recipe.setIngredient('S', Material.SADDLE);
+        recipe.setIngredient('D', Material.DIAMOND);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

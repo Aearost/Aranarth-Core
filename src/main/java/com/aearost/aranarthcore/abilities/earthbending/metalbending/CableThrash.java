@@ -52,7 +52,7 @@ public class CableThrash extends MetalAbility implements AddonAbility {
     private final Map<UUID, LivingEntity> entityInDomeCache = new HashMap<>();
     private final Random random = new Random();
 
-    public CableThrash(final Player player) {
+    public CableThrash(Player player) {
         super(player);
 
         if (!bPlayer.canBend(this)) {
@@ -78,7 +78,7 @@ public class CableThrash extends MetalAbility implements AddonAbility {
         ACTIVE_INSTANCES.put(player.getUniqueId(), this);
         this.start();
 
-        final Location loc = player.getLocation();
+        Location loc = player.getLocation();
         player.getWorld().playSound(loc, Sound.BLOCK_CHAIN_STEP, 0.9f, 0.75f);
         player.getWorld().playSound(loc, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.6f, 1.3f);
     }
@@ -94,7 +94,7 @@ public class CableThrash extends MetalAbility implements AddonAbility {
             return;
         }
 
-        final long now = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
 
         if (now - castStartTime >= duration) {
             endWithCooldown();
@@ -121,21 +121,21 @@ public class CableThrash extends MetalAbility implements AddonAbility {
      * Spawns two thrashing cable lines extending outward from the player's position
      */
     private void spawnCableParticles() {
-        final double t = tick * 0.17;
-        final Location center = player.getLocation().clone().add(0, 1.05, 0);
-        final World world = center.getWorld();
+        double t = tick * 0.17;
+        Location center = player.getLocation().clone().add(0, 1.05, 0);
+        World world = center.getWorld();
 
         // Cable 1
-        final double x1 = Math.sin(t) * 0.65 + Math.sin(t * 1.618) * 0.28 + Math.sin(t * 2.414) * 0.11;
-        final double z1 = Math.cos(t * 0.873) * 0.65 + Math.cos(t * 1.732) * 0.28 + Math.cos(t * 2.236) * 0.11;
-        final double y1 = Math.sin(t * 1.414 + 0.5) * 0.52 + Math.sin(t * 0.618) * 0.28;
-        final Vector dir1 = new Vector(x1, y1, z1).normalize();
+        double x1 = Math.sin(t) * 0.65 + Math.sin(t * 1.618) * 0.28 + Math.sin(t * 2.414) * 0.11;
+        double z1 = Math.cos(t * 0.873) * 0.65 + Math.cos(t * 1.732) * 0.28 + Math.cos(t * 2.236) * 0.11;
+        double y1 = Math.sin(t * 1.414 + 0.5) * 0.52 + Math.sin(t * 0.618) * 0.28;
+        Vector dir1 = new Vector(x1, y1, z1).normalize();
 
         // Cable 2
-        final double x2 = Math.sin(t * 0.927 + 2.1) * 0.65 + Math.sin(t * 2.236 + 0.5) * 0.26 + Math.sin(t * 1.571) * 0.13;
-        final double z2 = Math.cos(t * 1.118 + 1.3) * 0.65 + Math.cos(t * 2.718 + 0.7) * 0.26 + Math.cos(t * 1.414 + 2.0) * 0.13;
-        final double y2 = Math.sin(t * 1.272 + 3.5) * 0.50 + Math.cos(t * 2.059 + 1.0) * 0.28;
-        final Vector dir2 = new Vector(x2, y2, z2).normalize();
+        double x2 = Math.sin(t * 0.927 + 2.1) * 0.65 + Math.sin(t * 2.236 + 0.5) * 0.26 + Math.sin(t * 1.571) * 0.13;
+        double z2 = Math.cos(t * 1.118 + 1.3) * 0.65 + Math.cos(t * 2.718 + 0.7) * 0.26 + Math.cos(t * 1.414 + 2.0) * 0.13;
+        double y2 = Math.sin(t * 1.272 + 3.5) * 0.50 + Math.cos(t * 2.059 + 1.0) * 0.28;
+        Vector dir2 = new Vector(x2, y2, z2).normalize();
 
         spawnCableLine(world, center, dir1, t, 0.0);
         spawnCableLine(world, center, dir2, t, 1.9);
@@ -144,39 +144,39 @@ public class CableThrash extends MetalAbility implements AddonAbility {
     /**
      * Draws a single cable as a segmented line from origin outward in direction.
      *
-     * @param world     The world in which to spawn particles.
-     * @param origin    The base location of the cable (near the player's body).
+     * @param world The world in which to spawn particles.
+     * @param origin The base location of the cable (near the player's body).
      * @param direction The primary outward direction of the cable for this tick.
-     * @param t         The time parameter driving the oscillation animation.
-     * @param phase     A per-cable phase offset so each cable animates independently.
+     * @param t The time parameter driving the oscillation animation.
+     * @param phase A per-cable phase offset so each cable animates independently.
      */
-    private void spawnCableLine(final World world, final Location origin,
-                                final Vector direction, final double t, final double phase) {
+    private void spawnCableLine(World world, Location origin,
+            Vector direction, double t, double phase) {
         // Clone before crossProduct
         Vector perp = direction.clone().crossProduct(new Vector(0, 1, 0));
         if (perp.lengthSquared() < 0.001) {
             perp = direction.clone().crossProduct(new Vector(1, 0, 0));
         }
         perp.normalize();
-        final Vector perp2 = direction.clone().crossProduct(perp).normalize();
+        Vector perp2 = direction.clone().crossProduct(perp).normalize();
 
         for (int i = 0; i <= CABLE_SEGMENTS; i++) {
-            final double s = (double) i / CABLE_SEGMENTS;
-            final double dist = s * radius;
+            double s = (double) i / CABLE_SEGMENTS;
+            double dist = s * radius;
 
             // Two overlapping waves per axis at different speeds, amplitude grows toward the tip
-            final double wave1 = (Math.sin(s * Math.PI * 3.1 + t * 4.2 + phase) * 0.55
-                                + Math.sin(s * Math.PI * 1.7 + t * 2.6 + phase * 1.4) * 0.25) * s;
-            final double wave2 = (Math.cos(s * Math.PI * 2.6 + t * 3.5 + phase) * 0.40
-                                + Math.cos(s * Math.PI * 1.3 + t * 1.9 + phase * 0.8) * 0.20) * s;
+            double wave1 = (Math.sin(s * Math.PI * 3.1 + t * 4.2 + phase) * 0.55
+                    + Math.sin(s * Math.PI * 1.7 + t * 2.6 + phase * 1.4) * 0.25) * s;
+            double wave2 = (Math.cos(s * Math.PI * 2.6 + t * 3.5 + phase) * 0.40
+                    + Math.cos(s * Math.PI * 1.3 + t * 1.9 + phase * 0.8) * 0.20) * s;
 
-            final Location loc = origin.clone()
+            Location loc = origin.clone()
                     .add(direction.clone().multiply(dist))
                     .add(perp.clone().multiply(wave1))
                     .add(perp2.clone().multiply(wave2));
 
             // Slightly brighter particles near the whipping tips for visual contrast
-            final Particle.DustOptions dust = (s > 0.75) ? CABLE_DUST_TIP : CABLE_DUST;
+            Particle.DustOptions dust = (s > 0.75) ? CABLE_DUST_TIP : CABLE_DUST;
             AranarthBendingUtils.spawnParticle(world, Particle.DUST, loc, 1, 0, 0, 0, 0, dust);
         }
     }
@@ -186,10 +186,10 @@ public class CableThrash extends MetalAbility implements AddonAbility {
      */
     private void refreshEntityTracking() {
         entityInDomeCache.clear();
-        final Location center = player.getLocation().clone().add(0, 1.0, 0);
-        final double scanRadius = radius + 1.0;
+        Location center = player.getLocation().clone().add(0, 1.0, 0);
+        double scanRadius = radius + 1.0;
 
-        for (final Entity entity : player.getNearbyEntities(scanRadius, scanRadius, scanRadius)) {
+        for (Entity entity : player.getNearbyEntities(scanRadius, scanRadius, scanRadius)) {
             if (!(entity instanceof LivingEntity living)) {
                 continue;
             }
@@ -207,9 +207,9 @@ public class CableThrash extends MetalAbility implements AddonAbility {
      * Deals one interval of cable-whip damage to every entity currently inside the dome.
      */
     private void damageEntities() {
-        for (final LivingEntity living : entityInDomeCache.values()) {
+        for (LivingEntity living : entityInDomeCache.values()) {
             DamageHandler.damageEntity(living, this.damage, this);
-            final Location impact = living.getLocation().add(0, living.getHeight() * 0.5, 0);
+            Location impact = living.getLocation().add(0, living.getHeight() * 0.5, 0);
             impact.getWorld().playSound(impact, Sound.BLOCK_METAL_HIT, 0.75f, 1.6f + random.nextFloat() * 0.5f);
         }
     }
@@ -218,10 +218,10 @@ public class CableThrash extends MetalAbility implements AddonAbility {
      * Plays layered metallic sounds at the player's location to simulate cables cutting the air.
      */
     private void playCableThrashSounds() {
-        final Location loc = player.getLocation().clone().add(0, 1, 0);
-        final World world = player.getWorld();
-        world.playSound(loc, Sound.BLOCK_CHAIN_STEP,         0.70f, 0.85f + random.nextFloat() * 0.35f);
-        world.playSound(loc, Sound.BLOCK_METAL_HIT,          0.45f, 1.40f + random.nextFloat() * 0.50f);
+        Location loc = player.getLocation().clone().add(0, 1, 0);
+        World world = player.getWorld();
+        world.playSound(loc, Sound.BLOCK_CHAIN_STEP, 0.70f, 0.85f + random.nextFloat() * 0.35f);
+        world.playSound(loc, Sound.BLOCK_METAL_HIT, 0.45f, 1.40f + random.nextFloat() * 0.50f);
         world.playSound(loc, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.30f, 1.55f + random.nextFloat() * 0.45f);
     }
 
@@ -245,11 +245,11 @@ public class CableThrash extends MetalAbility implements AddonAbility {
         ACTIVE_INSTANCES.clear();
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static CableThrash getActiveInstance(final UUID uuid) {
+    public static CableThrash getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 

@@ -26,7 +26,12 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
 
 public class PetalStorm extends PlantAbility implements AddonAbility, ComboAbility {
 
@@ -68,6 +73,7 @@ public class PetalStorm extends PlantAbility implements AddonAbility, ComboAbili
      * A single in-flight line of petals, with smaller wisps drifting around it.
      */
     private static class StormShot {
+
         final RushPath path;
         final Particle.DustOptions lineDust;
         final Particle.DustOptions wispDust;
@@ -356,7 +362,8 @@ public class PetalStorm extends PlantAbility implements AddonAbility, ComboAbili
     public String getDescription() {
         return "Assemble an arsenal of flower petals, and rapidly fire them in the direction of your choice. " +
                 "Like with other Petal abilities, the shots will be in the colors of the flowers that you've sourced.\n" +
-                ChatUtils.translateToColor("&fUsage: PetalRush (Hold Sneak > Left-click flowers until charged) > PetalShots (Keep holding Sneak) > Left-click (Multiple Times)");
+                ChatUtils.translateToColor(
+                        "&fUsage: PetalRush (Hold Sneak > Left-click flowers until charged) > PetalShots (Keep holding Sneak) > Left-click (Multiple Times)");
     }
 
     // Only started by PetalRush when switching slots, as PK's combo tracking cannot carry over the sourced flowers

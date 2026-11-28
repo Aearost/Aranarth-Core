@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
@@ -75,12 +76,13 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
     private long lastFireTime = -1L;
 
     private static final class Disc {
+
         final FallingBlock entity;
         Vector velocity;
         final Location startLocation;
         boolean pastRange;
 
-        Disc(final FallingBlock entity, final Vector velocity, final Location start) {
+        Disc(FallingBlock entity, Vector velocity, Location start) {
             this.entity = entity;
             this.velocity = velocity.clone();
             this.startLocation = start.clone();
@@ -88,7 +90,7 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
         }
     }
 
-    public IceDiscs(final Player player) {
+    public IceDiscs(Player player) {
         super(player);
 
         if (!this.bPlayer.canBendIgnoreBindsCooldowns(this)) {
@@ -102,24 +104,24 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
         }
 
         // Find a snow or ice source block via ray trace (includes passable snow layers)
-        final RayTraceResult result = player.getWorld().rayTraceBlocks(
+        RayTraceResult result = player.getWorld().rayTraceBlocks(
                 player.getEyeLocation(),
                 player.getEyeLocation().getDirection(),
                 8.0,
                 FluidCollisionMode.NEVER,
                 false
         );
-        if (result == null || result.getHitBlock() == null) {
+        if (Objects.isNull(result) || Objects.isNull(result.getHitBlock())) {
             return;
         }
-        final Block sourceBlock = result.getHitBlock();
+        Block sourceBlock = result.getHitBlock();
         if (!isValidSource(sourceBlock.getType())) {
             return;
         }
 
         // Need at least 2 passable blocks above the source to build the pillar
-        final Block above1 = sourceBlock.getRelative(0, 1, 0);
-        final Block above2 = sourceBlock.getRelative(0, 2, 0);
+        Block above1 = sourceBlock.getRelative(0, 1, 0);
+        Block above2 = sourceBlock.getRelative(0, 2, 0);
         if ((!above1.isPassable() && !TempBlock.isTempBlock(above1))
                 || (!above2.isPassable() && !TempBlock.isTempBlock(above2))) {
             return;
@@ -149,7 +151,7 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
         this.start();
     }
 
-    private static boolean isValidSource(final Material mat) {
+    private static boolean isValidSource(Material mat) {
         return mat == Material.SNOW
                 || mat == Material.SNOW_BLOCK
                 || mat == Material.ICE
@@ -189,7 +191,7 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
         // Keep IceSpike suppressed
         this.bPlayer.addCooldown("IceSpike", 500L);
 
-        final long now = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
 
         // Add one layer every layerInterval ms until MAX_LAYERS
         if (this.currentLayers < MAX_LAYERS && now - this.lastLayerTime >= layerInterval) {
@@ -202,7 +204,7 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
         // Snow sound while forming
         if (now - this.lastSoundTime >= 400L) {
             this.lastSoundTime = now;
-            final float pitch = 1.0f + (this.currentLayers * 0.03f);
+            float pitch = 1.0f + (this.currentLayers * 0.03f);
             this.player.getWorld().playSound(this.pillarBase, Sound.BLOCK_SNOW_PLACE, 0.7f, pitch);
         }
     }
@@ -219,9 +221,9 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
         }
 
         // Keep IceSpike suppressed
-        final CoreAbility iceSpikeProt = CoreAbility.getAbility("IceSpike");
-        if (iceSpikeProt != null) {
-            for (final CoreAbility ability : new ArrayList<>(CoreAbility.getAbilities(iceSpikeProt.getClass()))) {
+        CoreAbility iceSpikeProt = CoreAbility.getAbility("IceSpike");
+        if (Objects.nonNull(iceSpikeProt)) {
+            for (CoreAbility ability : new ArrayList<>(CoreAbility.getAbilities(iceSpikeProt.getClass()))) {
                 if (ability.getPlayer().equals(this.player)) {
                     ability.remove();
                 }
@@ -230,24 +232,24 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
         this.bPlayer.addCooldown("IceSpike", 500L);
 
         for (int i = this.discs.size() - 1; i >= 0; i--) {
-            final Disc disc = this.discs.get(i);
+            Disc disc = this.discs.get(i);
 
             if (disc.entity.isDead()) {
                 this.discs.remove(i);
                 continue;
             }
 
-            final Location current = disc.entity.getLocation();
+            Location current = disc.entity.getLocation();
 
             if (!disc.pastRange) {
                 // Sub-step scan along the path this tick so fast-moving discs never skip over entities
-                final Vector direction = disc.velocity.clone().normalize();
-                final Location checkPos = current.clone();
+                Vector direction = disc.velocity.clone().normalize();
+                Location checkPos = current.clone();
                 double remaining = disc.velocity.length();
                 boolean stopped = false;
 
                 while (remaining > 0) {
-                    final double step = Math.min(STEP, remaining);
+                    double step = Math.min(STEP, remaining);
                     checkPos.add(direction.clone().multiply(step));
                     remaining -= step;
 
@@ -278,7 +280,7 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
                     }
 
                     // Each disc hits at most one entity, but any entity can be hit by multiple discs
-                    for (final Entity ent : GeneralMethods.getEntitiesAroundPoint(checkPos, hitRadius)) {
+                    for (Entity ent : GeneralMethods.getEntitiesAroundPoint(checkPos, hitRadius)) {
                         if (!(ent instanceof LivingEntity living)) {
                             continue;
                         }
@@ -333,7 +335,7 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
             return;
         }
 
-        final long now = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
         if (this.lastFireTime != -1L && now - this.lastFireTime < discCooldown) {
             return;
         }
@@ -344,26 +346,26 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
         this.updatePillar();
 
         // Spawn the FallingBlock disc from the top of the remaining pillar
-        final double layerHeight = 0.125; // each snow layer is 2/16 of a block
-        final double spawnY;
+        double layerHeight = 0.125; // each snow layer is 2/16 of a block
+        double spawnY;
         if (this.currentLayers >= 8) {
             spawnY = this.pillarBase.getY() + 1.0 + (this.currentLayers - 8) * layerHeight;
         } else {
             spawnY = this.pillarBase.getY() + Math.max(this.currentLayers, 1) * layerHeight;
         }
-        final Location spawnLoc = new Location(
+        Location spawnLoc = new Location(
                 this.pillarBase.getWorld(),
                 this.pillarBase.getX() + 0.5,
                 spawnY,
                 this.pillarBase.getZ() + 0.5);
 
-        final Location eyeLoc = this.player.getEyeLocation();
-        final Vector direction = eyeLoc.getDirection().normalize();
+        Location eyeLoc = this.player.getEyeLocation();
+        Vector direction = eyeLoc.getDirection().normalize();
 
-        final Snow snowData = (Snow) Material.SNOW.createBlockData();
+        Snow snowData = (Snow) Material.SNOW.createBlockData();
         snowData.setLayers(1);
 
-        final FallingBlock disc = this.player.getWorld().spawnFallingBlock(spawnLoc, snowData);
+        FallingBlock disc = this.player.getWorld().spawnFallingBlock(spawnLoc, snowData);
         disc.setGravity(false);
         disc.setDropItem(false);
         disc.setHurtEntities(false);
@@ -373,7 +375,7 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
         this.discs.add(new Disc(disc, direction.clone().multiply(speed), spawnLoc));
 
         // Ice break sound at a random pitch between 1.15 and 1.35
-        final float pitch = 1.15f + new Random().nextFloat() * 0.20f;
+        float pitch = 1.15f + new Random().nextFloat() * 0.20f;
         this.player.getWorld().playSound(eyeLoc, Sound.BLOCK_GLASS_BREAK, 1.0f, pitch);
     }
 
@@ -384,11 +386,11 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
     }
 
     private void updatePillar() {
-        if (this.pillarLower != null) {
+        if (Objects.nonNull(this.pillarLower)) {
             this.pillarLower.revertBlock();
             this.pillarLower = null;
         }
-        if (this.pillarUpper != null) {
+        if (Objects.nonNull(this.pillarUpper)) {
             this.pillarUpper.revertBlock();
             this.pillarUpper = null;
         }
@@ -397,36 +399,36 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
             return;
         }
 
-        final Block lowerBlock = this.pillarBase.getBlock();
+        Block lowerBlock = this.pillarBase.getBlock();
 
         if (this.currentLayers > 8) {
-            final Snow lowerData = (Snow) Material.SNOW.createBlockData();
+            Snow lowerData = (Snow) Material.SNOW.createBlockData();
             lowerData.setLayers(8);
             this.pillarLower = new TempBlock(lowerBlock, lowerData);
 
-            final Snow upperData = (Snow) Material.SNOW.createBlockData();
+            Snow upperData = (Snow) Material.SNOW.createBlockData();
             upperData.setLayers(this.currentLayers - 8);
             this.pillarUpper = new TempBlock(this.pillarBase.clone().add(0, 1, 0).getBlock(), upperData);
         } else {
-            final Snow lowerData = (Snow) Material.SNOW.createBlockData();
+            Snow lowerData = (Snow) Material.SNOW.createBlockData();
             lowerData.setLayers(this.currentLayers);
             this.pillarLower = new TempBlock(lowerBlock, lowerData);
         }
     }
 
     private void spawnFormationParticles() {
-        final double yOffset = this.currentLayers > 8 ? 1.1 : 0.1;
-        final Location loc = this.pillarBase.clone().add(0.5, yOffset, 0.5);
+        double yOffset = this.currentLayers > 8 ? 1.1 : 0.1;
+        Location loc = this.pillarBase.clone().add(0.5, yOffset, 0.5);
         AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.SNOWFLAKE, loc, 5, 0.25, 0.1, 0.25, 0.03);
         AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.BLOCK, loc, 4, 0.25, 0.1, 0.25, 0.05, Material.SNOW.createBlockData());
     }
 
-    private void spawnTrailParticles(final Location loc) {
+    private void spawnTrailParticles(Location loc) {
         AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.SNOWFLAKE, loc, 3, 0.1, 0.1, 0.1, 0.02);
         AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.BLOCK, loc, 2, 0.1, 0.1, 0.1, 0.02, Material.ICE.createBlockData());
     }
 
-    private void spawnImpactParticles(final Location loc) {
+    private void spawnImpactParticles(Location loc) {
         AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.SNOWFLAKE, loc, 8, 0.2, 0.2, 0.2, 0.05);
         AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.BLOCK, loc, 6, 0.2, 0.2, 0.2, 0.06, Material.SNOW.createBlockData());
         AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.BLOCK, loc, 4, 0.2, 0.2, 0.2, 0.06, Material.ICE.createBlockData());
@@ -434,16 +436,16 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
 
     private void crumblePillar() {
         if (this.currentLayers > 0) {
-            final Location crumbleLoc = this.pillarBase.clone().add(0.5, 0.5, 0.5);
+            Location crumbleLoc = this.pillarBase.clone().add(0.5, 0.5, 0.5);
             AranarthBendingUtils.spawnParticle(crumbleLoc.getWorld(), Particle.BLOCK, crumbleLoc, 18, 0.4, 0.5, 0.4, 0.1, Material.SNOW.createBlockData());
             AranarthBendingUtils.spawnParticle(crumbleLoc.getWorld(), Particle.BLOCK, crumbleLoc, 12, 0.4, 0.5, 0.4, 0.1, Material.ICE.createBlockData());
         }
         this.currentLayers = 0;
-        if (this.pillarLower != null) {
+        if (Objects.nonNull(this.pillarLower)) {
             this.pillarLower.revertBlock();
             this.pillarLower = null;
         }
-        if (this.pillarUpper != null) {
+        if (Objects.nonNull(this.pillarUpper)) {
             this.pillarUpper.revertBlock();
             this.pillarUpper = null;
         }
@@ -454,7 +456,7 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
         super.remove();
         ACTIVE_INSTANCES.remove(this.player.getUniqueId());
         this.crumblePillar();
-        for (final Disc disc : this.discs) {
+        for (Disc disc : this.discs) {
             if (!disc.entity.isDead()) {
                 disc.entity.remove();
             }
@@ -466,16 +468,16 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
         return this.phase;
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static IceDiscs getActiveInstance(final UUID uuid) {
+    public static IceDiscs getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 
     public static NamespacedKey getDiscKey() {
-        if (discKey == null) {
+        if (Objects.isNull(discKey)) {
             discKey = new NamespacedKey(AranarthCore.getInstance(), "icediscs_disc");
         }
         return discKey;
@@ -526,13 +528,13 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
     }
 
     @Override
-    public Object createNewComboInstance(final Player player) {
+    public Object createNewComboInstance(Player player) {
         return new IceDiscs(player);
     }
 
     @Override
     public ArrayList<AbilityInformation> getCombination() {
-        final ArrayList<AbilityInformation> combo = new ArrayList<>();
+        ArrayList<AbilityInformation> combo = new ArrayList<>();
         combo.add(new AbilityInformation("PhaseChange", ClickType.LEFT_CLICK));
         combo.add(new AbilityInformation("PhaseChange", ClickType.LEFT_CLICK));
         combo.add(new AbilityInformation("IceSpike", ClickType.SHIFT_DOWN));
@@ -543,6 +545,7 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
     public String getDescription() {
         return "Form a pillar of compressed snow, and rapidly fire icy discs out from it. " +
                 "Each left-click launches a disc of ice at your target, depleting the pillar one layer at a time.\n" +
-                ChatUtils.translateToColor("&fUsage: PhaseChange (Left-click) > PhaseChange (Left-click) > IceSpike (Hold Sneak on snow/ice) > IceSpike (Left-click multiple times)");
+                ChatUtils.translateToColor(
+                        "&fUsage: PhaseChange (Left-click) > PhaseChange (Left-click) > IceSpike (Hold Sneak on snow/ice) > IceSpike (Left-click multiple times)");
     }
 }

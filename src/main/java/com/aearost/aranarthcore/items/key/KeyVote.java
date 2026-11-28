@@ -11,28 +11,27 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.Objects;
 
-import static com.aearost.aranarthcore.objects.CustomKeys.*;
+import static com.aearost.aranarthcore.objects.CustomKeys.CRATE_KEY;
 
 public class KeyVote implements AranarthItem {
 
-	/**
-	 * @return The Vote Crate Key.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.TRIAL_KEY, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "key_vote");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(CRATE_KEY, PersistentDataType.STRING, "key_vote");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
-	
-	public String getName() {
-		return "&aVote Crate Key";
-	}
-	
+    /**
+     * @return The Vote Crate Key.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.TRIAL_KEY, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "key_vote");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(CRATE_KEY, PersistentDataType.STRING, "key_vote");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getName() {
+        return "&aVote Crate Key";
+    }
 }

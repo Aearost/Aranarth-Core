@@ -23,13 +23,13 @@ import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldedit.util.eventbus.Subscribe;
 import com.sk89q.worldedit.world.biome.BiomeType;
 import com.sk89q.worldedit.world.block.BlockStateHolder;
-import org.bukkit.Bukkit;
 import org.bukkit.block.data.BlockData;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -48,7 +48,7 @@ public class WorldEditPlotIntegration {
         }
         WorldEdit.getInstance().getEventBus().register(new WorldEditPlotIntegration());
         registered = true;
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Plots] WorldEdit plot mask enabled");
+        AranarthCore.getInstance().getLogger().info("[Plots] WorldEdit plot mask enabled");
     }
 
     /**
@@ -56,19 +56,19 @@ public class WorldEditPlotIntegration {
      */
     @Subscribe
     public void onEditSession(EditSessionEvent event) {
-        if (event.getStage() != EditSession.Stage.BEFORE_CHANGE || event.getWorld() == null
+        if (event.getStage() != EditSession.Stage.BEFORE_CHANGE || Objects.isNull(event.getWorld())
                 || !PlotUtils.isPlotWorld(event.getWorld().getName())) {
             return;
         }
 
         Actor actor = event.getActor();
-        UUID uuid = actor != null && actor.isPlayer() ? actor.getUniqueId() : null;
+        UUID uuid = Objects.nonNull(actor) && actor.isPlayer() ? actor.getUniqueId() : null;
         boolean bypass = false;
-        if (uuid != null) {
+        if (Objects.nonNull(uuid)) {
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-            bypass = aranarthPlayer != null && (aranarthPlayer.isInAdminMode() || aranarthPlayer.isInArchitectMode());
+            bypass = Objects.nonNull(aranarthPlayer) && (aranarthPlayer.isInAdminMode() || aranarthPlayer.isInArchitectMode());
         }
-        final boolean canBuildAnywhere = bypass;
+        boolean canBuildAnywhere = bypass;
 
         event.setExtent(new AbstractDelegateExtent(event.getExtent()) {
             private boolean isAllowed(int x, int y, int z) {
@@ -78,7 +78,7 @@ public class WorldEditPlotIntegration {
                 if (canBuildAnywhere) {
                     return true;
                 }
-                return uuid != null && PlotUtils.canBuild(uuid, x, z);
+                return Objects.nonNull(uuid) && PlotUtils.canBuild(uuid, x, z);
             }
 
             @Override
@@ -119,7 +119,7 @@ public class WorldEditPlotIntegration {
         }
         try {
             PlotPattern.PatternGrid tile = readGrid(tileFile, tileSize, tileSize);
-            if (tile == null) {
+            if (Objects.isNull(tile)) {
                 return null;
             }
             File roadFile = new File(folder, "road_merged.schem");
@@ -152,7 +152,7 @@ public class WorldEditPlotIntegration {
             }
             return new PlotPattern(plotSize, roadWidth, tile, mergedRoad, mergedIntersection, tJunction, tJunctionSide, corner, cornerSide);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Plots] Failed to load the plot schematics: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[Plots] Failed to load the plot schematics: " + e.getMessage());
             return null;
         }
     }
@@ -162,7 +162,7 @@ public class WorldEditPlotIntegration {
      */
     private static PlotPattern.PatternGrid readGrid(File file, int width, int depth) throws Exception {
         Clipboard clipboard = readClipboard(file);
-        return clipboard == null ? null : toGrid(file, clipboard, width, depth, 0);
+        return Objects.isNull(clipboard) ? null : toGrid(file, clipboard, width, depth, 0);
     }
 
     /**
@@ -170,7 +170,7 @@ public class WorldEditPlotIntegration {
      */
     private static PlotPattern.PatternGrid readIntersectionGrid(File file, int plotSize, int roadWidth) throws Exception {
         Clipboard clipboard = readClipboard(file);
-        if (clipboard == null) {
+        if (Objects.isNull(clipboard)) {
             return null;
         }
         BlockVector3 origin = clipboard.getOrigin();
@@ -184,8 +184,8 @@ public class WorldEditPlotIntegration {
 
     private static Clipboard readClipboard(File file) throws Exception {
         ClipboardFormat format = ClipboardFormats.findByFile(file);
-        if (format == null) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Plots] Unknown schematic format: " + file.getName());
+        if (Objects.isNull(format)) {
+            AranarthCore.getInstance().getLogger().warning("[Plots] Unknown schematic format: " + file.getName());
             return null;
         }
         try (ClipboardReader reader = format.getReader(new FileInputStream(file))) {
@@ -212,11 +212,11 @@ public class WorldEditPlotIntegration {
             blocks.put(new int[]{x, y, z}, BukkitAdapter.adapt(clipboard.getBlock(position)));
         }
         if (outside > 0) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Plots] " + outside + " blocks of " + file.getName()
+            AranarthCore.getInstance().getLogger().warning("[Plots] " + outside + " blocks of " + file.getName()
                     + " are outside the expected " + width + "x" + depth + " area and were ignored."
                     + " Make sure it was copied from its north-west corner");
         }
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Plots] Loaded " + file.getName());
+        AranarthCore.getInstance().getLogger().info("[Plots] Loaded " + file.getName());
         return PlotPattern.buildGrid(width, depth, blocks);
     }
 }

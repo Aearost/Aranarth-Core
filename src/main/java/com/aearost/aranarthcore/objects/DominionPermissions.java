@@ -1,6 +1,13 @@
 package com.aearost.aranarthcore.objects;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Holds the configurable permission sets for each DominionRank, including both member ranks
@@ -13,6 +20,7 @@ public class DominionPermissions {
 
     /**
      * Creates a new DominionPermissions with the given permission map.
+     *
      * @param permissions The permissions per rank (covers both member ranks and relation ranks).
      */
     public DominionPermissions(Map<DominionRank, Set<DominionPermission>> permissions) {
@@ -23,6 +31,7 @@ public class DominionPermissions {
      * Creates a new DominionPermissions with server defaults.
      * Members and allies default to full interaction access.
      * Newcomers, enemies, neutrals, wanderers, and truced have no interaction access.
+     *
      * @return A new DominionPermissions instance with default values.
      */
     public static DominionPermissions createDefaults() {
@@ -86,17 +95,19 @@ public class DominionPermissions {
 
     /**
      * Checks if the given rank has the given permission.
+     *
      * @param rank The rank to check.
      * @param permission The permission to check.
      * @return True if the rank has the permission.
      */
     public boolean hasPermission(DominionRank rank, DominionPermission permission) {
         Set<DominionPermission> perms = permissions.get(rank);
-        return perms != null && perms.contains(permission);
+        return Objects.nonNull(perms) && perms.contains(permission);
     }
 
     /**
      * Toggles a permission for the given rank.
+     *
      * @param rank The rank to toggle the permission for.
      * @param permission The permission to toggle.
      */
@@ -111,6 +122,7 @@ public class DominionPermissions {
 
     /**
      * Provides the permissions for the given rank.
+     *
      * @param rank The rank.
      * @return The mutable set of permissions for that rank.
      */
@@ -120,6 +132,7 @@ public class DominionPermissions {
 
     /**
      * Provides the full permissions map.
+     *
      * @return The permissions map.
      */
     public Map<DominionRank, Set<DominionPermission>> getPermissionsMap() {
@@ -128,6 +141,7 @@ public class DominionPermissions {
 
     /**
      * Resets a single rank's permissions to the server-defined defaults.
+     *
      * @param rank The rank to reset.
      */
     public void restoreDefaults(DominionRank rank) {

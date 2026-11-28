@@ -10,14 +10,20 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import java.util.*;
+import org.bukkit.inventory.meta.ItemMeta;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Adds the input potions to the player's potion inventory.
  */
 public class GuiPotionAddClose {
 
-	public void execute(final InventoryCloseEvent e) {
+    public void execute(InventoryCloseEvent e) {
         Inventory inventory = e.getInventory();
         if (inventory.getContents().length > 0) {
             Player player = (Player) e.getPlayer();
@@ -29,7 +35,6 @@ public class GuiPotionAddClose {
 
             HashMap<ItemStack, Integer> potions = aranarthPlayer.getPotions();
             List<ItemStack> inventoryPotions = new LinkedList<>(Arrays.asList(inventory.getContents()));
-
 
             if (Objects.isNull(potions)) {
                 potions = new HashMap<>();
@@ -57,7 +62,7 @@ public class GuiPotionAddClose {
                     ItemStack normalizedPotion = inventoryPotion.clone();
                     normalizedPotion.setAmount(1);
                     if (normalizedPotion.hasItemMeta()) {
-                        var normalizedMeta = normalizedPotion.getItemMeta();
+                        ItemMeta normalizedMeta = normalizedPotion.getItemMeta();
                         normalizedMeta.getPersistentDataContainer().remove(CustomKeys.BREWING_COPY);
                         normalizedMeta.getPersistentDataContainer().remove(CustomKeys.BREWED_POTION);
                         normalizedPotion.setItemMeta(normalizedMeta);
@@ -70,9 +75,8 @@ public class GuiPotionAddClose {
                         if (storedPotionNum + potionAmountAdded + 1 <= AranarthUtils.getMaxPotionNum(player)) {
                             potions.merge(normalizedPotion, 1, Integer::sum);
                             potionAmountAdded++;
-                        }
-                        // The limit has been exceeded
-                        else {
+                        } else {
+                            // The limit has been exceeded
                             potionAmountUnableToAdd++;
                             giveBack(player, normalizedPotion.clone());
                         }
@@ -89,21 +93,21 @@ public class GuiPotionAddClose {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "potions.add_failed", "count", potionAmountUnableToAdd)));
             }
         }
-	}
+    }
 
-	private boolean isPotion(ItemStack item) {
-		return item.getType() == Material.POTION
-				|| item.getType() == Material.SPLASH_POTION
-				|| item.getType() == Material.LINGERING_POTION;
-	}
+    private boolean isPotion(ItemStack item) {
+        return item.getType() == Material.POTION
+                || item.getType() == Material.SPLASH_POTION
+                || item.getType() == Material.LINGERING_POTION;
+    }
 
-	/**
-	 * Returns the item to the player's inventory, dropping it at their feet if it is full.
-	 */
-	private void giveBack(Player player, ItemStack item) {
-		HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(item);
-		for (ItemStack drop : leftover.values()) {
-			player.getWorld().dropItemNaturally(player.getLocation(), drop);
-		}
-	}
+    /**
+     * Returns the item to the player's inventory, dropping it at their feet if it is full.
+     */
+    private void giveBack(Player player, ItemStack item) {
+        HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(item);
+        for (ItemStack drop : leftover.values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), drop);
+        }
+    }
 }

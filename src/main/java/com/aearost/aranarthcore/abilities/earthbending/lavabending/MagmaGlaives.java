@@ -7,14 +7,25 @@ import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.LavaAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.DamageHandler;
-import org.bukkit.*;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class MagmaGlaives extends LavaAbility implements AddonAbility {
 
@@ -81,6 +92,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
     // -------------------------------------------------------------------------
 
     private static class FlyingGlaive {
+
         Location position;
         Location prevPosition;
         Vector direction;
@@ -230,7 +242,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
      * Restores the source block to its original state. Safe to call multiple times.
      */
     private void restoreSourceBlock() {
-        if (sourceBlock != null && sourceOriginalData != null) {
+        if (Objects.nonNull(sourceBlock) && Objects.nonNull(sourceOriginalData)) {
             sourceBlock.setBlockData(sourceOriginalData);
             sourceOriginalData = null;
         }
@@ -242,7 +254,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
         readyStartTime = System.currentTimeMillis();
         phase = Phase.READY;
         // Block becomes lava for the 8-second active window; restored when ability ends.
-        if (sourceBlock != null) {
+        if (Objects.nonNull(sourceBlock)) {
             sourceBlock.setType(Material.LAVA, false);
         }
     }
@@ -275,7 +287,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
         }
 
         // Both glaives have been thrown and both have finished flying
-        if (glaive2Fired && flyingGlaive1 == null && flyingGlaive2 == null) {
+        if (glaive2Fired && Objects.isNull(flyingGlaive1) && Objects.isNull(flyingGlaive2)) {
             remove();
         }
     }
@@ -303,7 +315,6 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
             glaive1Fired = true;
             playThrowSound(startPos);
             phase = Phase.FLYING;
-
         } else if (!glaive2Fired) {
             Location startPos = eyeLoc.clone()
                     .add(right.clone().multiply(-SIDE_OFFSET))
@@ -321,7 +332,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
      * Advances a flying glaive by one tick.
      */
     private boolean stepGlaive(FlyingGlaive g) {
-        if (g == null) {
+        if (Objects.isNull(g)) {
             return false;
         }
 
@@ -424,7 +435,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
             double baseAngle = rotation + arm * (Math.PI * 2.0 / GLAIVE_ARMS);
 
             for (int p = 0; p < POINTS_PER_ARM; p++) {
-                double t = (double) p / (POINTS_PER_ARM - 1); // 0 (center) → 1 (tip)
+                double t = (double) p / (POINTS_PER_ARM - 1); // 0 (center) - 1 (tip)
                 double r = GLAIVE_RADIUS * t;
                 double angle = baseAngle + CURVE_FACTOR * t;
 

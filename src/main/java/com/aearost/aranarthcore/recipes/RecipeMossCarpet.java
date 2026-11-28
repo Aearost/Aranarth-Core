@@ -9,22 +9,21 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeMossCarpet {
 
-	public RecipeMossCarpet(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeMossCarpet(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting Moss Carpet.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_MOSS_CARPET");
-		ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.MOSS_CARPET, 8));
-		
-		recipe.addIngredient(1, Material.MOSS_BLOCK);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+    /**
+     * Creates the recipe for getting Moss Carpet.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_MOSS_CARPET");
+        ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.MOSS_CARPET, 8));
+
+        recipe.addIngredient(1, Material.MOSS_BLOCK);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

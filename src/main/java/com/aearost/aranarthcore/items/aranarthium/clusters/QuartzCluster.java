@@ -18,24 +18,24 @@ import static com.aearost.aranarthcore.objects.CustomKeys.CLUSTER;
  */
 public class QuartzCluster implements AranarthItem {
 
-	/**
-	 * @return The Quartz Cluster.
-	 */
-	public ItemStack getItem() {
-		ItemStack quartzCluster = new ItemStack(Material.PHANTOM_MEMBRANE, 1);
-		ItemMeta meta = quartzCluster.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "cluster_quartz");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(CLUSTER, PersistentDataType.STRING, "quartz");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			meta.setFireResistant(true);
-			quartzCluster.setItemMeta(meta);
-		}
-	    return quartzCluster;
-	}
-	
-	public String getName() {
-		return "&#f8e8e8&lQuartz Cluster";
-	}
+    /**
+     * @return The Quartz Cluster.
+     */
+    public ItemStack getItem() {
+        ItemStack quartzCluster = new ItemStack(Material.PHANTOM_MEMBRANE, 1);
+        ItemMeta meta = quartzCluster.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "cluster_quartz");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(CLUSTER, PersistentDataType.STRING, "quartz");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            meta.setFireResistant(true);
+            quartzCluster.setItemMeta(meta);
+        }
+        return quartzCluster;
+    }
+
+    public String getName() {
+        return "&#f8e8e8&lQuartz Cluster";
+    }
 }

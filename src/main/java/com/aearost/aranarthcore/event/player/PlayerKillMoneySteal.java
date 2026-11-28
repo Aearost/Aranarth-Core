@@ -1,18 +1,19 @@
 package com.aearost.aranarthcore.event.player;
 
+import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
-import com.aearost.aranarthcore.utils.Lang;
-import com.aearost.aranarthcore.network.NetworkManager;
-import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.PersistenceUtils;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDeathEvent;
 
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
+import java.util.Objects;
 import java.util.Random;
 
 /**
@@ -26,7 +27,7 @@ public class PlayerKillMoneySteal {
             return;
         }
         Player killer = AranarthUtils.getKillingPlayer(e);
-        if (killer == null) {
+        if (Objects.isNull(killer)) {
             return;
         }
 

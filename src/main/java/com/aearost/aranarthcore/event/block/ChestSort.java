@@ -26,7 +26,13 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionType;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Handles the chest sort logic.
@@ -216,7 +222,7 @@ public class ChestSort {
             return;
         }
         // Handled by ShulkerDump instead
-        if (e.getItem() != null && e.getItem().getType().name().contains("SHULKER_BOX")) {
+        if (Objects.nonNull(e.getItem()) && e.getItem().getType().name().contains("SHULKER_BOX")) {
             return;
         }
 
@@ -235,7 +241,7 @@ public class ChestSort {
 
         // Deny sort if the container is locked and the player is not trusted (mirrors attemptOpen logic)
         LockedContainer lockedContainer = AranarthUtils.getLockedContainerAtBlock(block);
-        if (lockedContainer != null) {
+        if (Objects.nonNull(lockedContainer)) {
             UUID playerUuid = player.getUniqueId();
             boolean isTrusted = lockedContainer.getTrusted().contains(playerUuid);
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(playerUuid);
@@ -256,7 +262,7 @@ public class ChestSort {
         // Collect clones of all real items (skip null/air slots)
         List<ItemStack> items = new ArrayList<>();
         for (ItemStack item : inventory.getContents()) {
-            if (item != null && item.getType() != Material.AIR) {
+            if (Objects.nonNull(item) && item.getType() != Material.AIR) {
                 items.add(item.clone());
             }
         }
@@ -318,8 +324,8 @@ public class ChestSort {
      * 2. Unlisted blocks
      * 3. Custom clusters  (PDC: CustomKeys.CLUSTER)
      * 4. Aranarthium ingots (PDC: CustomKeys.ARANARTHIUM_INGOT)
-     * 5. Vanilla items per SORT_MAP (ores → farming → food → mob drops →
-     * arrows → special → potions → discs → weapons → tools → armor)
+     * 5. Vanilla items per SORT_MAP (ores - farming - food - mob drops -
+     * arrows - special - potions - discs - weapons - tools - armor)
      * 6. Custom arrowheads (PDC: CustomKeys.ARROW_HEAD)
      * 7. Custom arrows     (PDC: CustomKeys.ARROW)
      * 8. Custom armor      (PDC: CustomKeys.ARMOR_TYPE)
@@ -339,7 +345,7 @@ public class ChestSort {
 
         // --- Custom items identified by PDC keys -----------------------------
         ItemMeta meta = item.getItemMeta();
-        if (meta != null) {
+        if (Objects.nonNull(meta)) {
             PersistentDataContainer pdc = meta.getPersistentDataContainer();
             if (pdc.has(CustomKeys.CLUSTER, PersistentDataType.STRING)) {
                 return TIER_CLUSTERS;
@@ -360,7 +366,7 @@ public class ChestSort {
 
         // --- Vanilla items ---------------------------------------------------
         Integer order = SORT_MAP.get(mat);
-        if (order != null) {
+        if (Objects.nonNull(order)) {
             return order;
         }
 
@@ -379,7 +385,7 @@ public class ChestSort {
         }
         // Vanilla base type (covers the vast majority of potions)
         PotionType base = potionMeta.getBasePotionType();
-        if (base != null) {
+        if (Objects.nonNull(base)) {
             return base.getKey().getKey();
         }
         // Custom-effect potions: sort by first effect type then amplifier

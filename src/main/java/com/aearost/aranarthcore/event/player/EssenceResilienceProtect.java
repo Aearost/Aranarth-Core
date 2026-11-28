@@ -17,7 +17,9 @@ public class EssenceResilienceProtect {
     }
 
     public void executeFireLava(EntityDamageEvent e) {
-        if (!(e.getEntity() instanceof Item itemEntity)) return;
+        if (!(e.getEntity() instanceof Item itemEntity)) {
+            return;
+        }
         EntityDamageEvent.DamageCause cause = e.getCause();
         if (cause != EntityDamageEvent.DamageCause.FIRE
                 && cause != EntityDamageEvent.DamageCause.FIRE_TICK

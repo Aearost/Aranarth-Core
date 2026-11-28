@@ -5,8 +5,8 @@ import com.aearost.aranarthcore.gui.GuiHeads;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
-import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.HeadsDatabaseManager;
+import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MobHeadUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -16,6 +16,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
 import java.util.UUID;
 
 public class CommandHeads implements CommandExecutor {
@@ -52,13 +53,13 @@ public class CommandHeads implements CommandExecutor {
                 return true;
             }
             UUID skullUuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[0]);
-            if (skullUuid == null) {
+            if (Objects.isNull(skullUuid)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[0])));
                 return true;
             }
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(skullUuid);
             OfflinePlayer skullPlayer = Bukkit.getOfflinePlayer(skullUuid);
-            String displayName = aranarthPlayer != null ? aranarthPlayer.getNickname() : skullPlayer.getName();
+            String displayName = Objects.nonNull(aranarthPlayer) ? aranarthPlayer.getNickname() : skullPlayer.getName();
             ItemStack skull = MobHeadUtils.createPlayerHead(skullPlayer, "&e" + displayName + "&e's Skull");
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "heads.skull_given", "player", skullPlayer.getName())));
             player.getInventory().addItem(skull);

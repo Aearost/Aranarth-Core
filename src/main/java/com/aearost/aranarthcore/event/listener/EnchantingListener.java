@@ -49,6 +49,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
@@ -68,14 +69,17 @@ public class EnchantingListener implements Listener {
     /**
      * A grindstone result that was just taken, used to identify the EXP it drops in the same tick.
      */
-    private record PendingGrind(UUID uuid, boolean isTableEnchanted, int level, int tick) {}
+    private record PendingGrind(UUID uuid, boolean isTableEnchanted, int level, int tick) {
 
-    private enum RollState { PENDING, PAID, FAILED }
+    }
+
+    private enum RollState {PENDING, PAID, FAILED}
 
     /**
      * The enchantments rolled by Infinite Library for the item in the enchanting table.
      */
     private static class LibraryRoll {
+
         private final ItemStack item;
         private final int bonus;
         private final List<Map<Enchantment, Integer>> results = new ArrayList<>();
@@ -87,7 +91,7 @@ public class EnchantingListener implements Listener {
         }
 
         private boolean matchesItem(ItemStack other) {
-            return other != null && item.isSimilar(other);
+            return Objects.nonNull(other) && item.isSimilar(other);
         }
     }
 
@@ -97,6 +101,7 @@ public class EnchantingListener implements Listener {
 
     /**
      * Applies the Infinite Library roll, Arcane Ascension and Arcane Recall when an item is enchanted.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -105,7 +110,7 @@ public class EnchantingListener implements Listener {
         UUID uuid = player.getUniqueId();
 
         LibraryRoll roll = libraryRolls.remove(uuid);
-        if (roll != null && roll.matchesItem(e.getItem())) {
+        if (Objects.nonNull(roll) && roll.matchesItem(e.getItem())) {
             // The offers shown were rolled by Infinite Library, so they must have been paid for to be used
             if (roll.state != RollState.PAID) {
                 e.setCancelled(true);
@@ -113,7 +118,7 @@ public class EnchantingListener implements Listener {
                 return;
             }
             Map<Enchantment, Integer> rolled = roll.results.get(e.whichButton());
-            if (rolled != null) {
+            if (Objects.nonNull(rolled)) {
                 e.getEnchantsToAdd().clear();
                 e.getEnchantsToAdd().putAll(rolled);
             }
@@ -139,12 +144,12 @@ public class EnchantingListener implements Listener {
             refund = rollArcaneRecall(inventory, level, levelBefore, levelsSpent);
         }
 
-        final int finalRefund = refund;
-        final Location tableLocation = e.getEnchantBlock().getLocation();
+        int finalRefund = refund;
+        Location tableLocation = e.getEnchantBlock().getLocation();
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             // Ensures the tag is applied if the event's item was a copy of the enchanted item
             ItemStack enchanted = inventory.getItem();
-            if (enchanted != null && !EnchantingUtils.isTableEnchanted(enchanted) && enchanted.hasItemMeta()) {
+            if (Objects.nonNull(enchanted) && !EnchantingUtils.isTableEnchanted(enchanted) && enchanted.hasItemMeta()) {
                 ItemMeta meta = enchanted.getItemMeta();
                 EnchantingUtils.markTableEnchanted(meta);
                 enchanted.setItemMeta(meta);
@@ -200,11 +205,12 @@ public class EnchantingListener implements Listener {
 
     /**
      * Rolls Arcane Recall, which requires the table to hold enough lapis to pay the enchantment's lapis cost twice.
+     *
      * @return The EXP to refund, or 0 if Arcane Recall did not proc.
      */
     private int rollArcaneRecall(EnchantingInventory inventory, int level, int playerLevel, int levelsSpent) {
         ItemStack lapis = inventory.getSecondary();
-        if (lapis == null || lapis.getType() != Material.LAPIS_LAZULI || lapis.getAmount() < levelsSpent * 2) {
+        if (Objects.isNull(lapis) || lapis.getType() != Material.LAPIS_LAZULI || lapis.getAmount() < levelsSpent * 2) {
             return 0;
         }
         double chance = EnchantingUtils.getScaled("arcane-recall", "min-chance", "max-chance", level);
@@ -217,11 +223,12 @@ public class EnchantingListener implements Listener {
 
     /**
      * Removes the input amount of lapis from the enchanting table.
+     *
      * @return Whether there was enough lapis to remove.
      */
     private boolean removeLapis(EnchantingInventory inventory, int amount) {
         ItemStack lapis = inventory.getSecondary();
-        if (lapis == null || lapis.getType() != Material.LAPIS_LAZULI || lapis.getAmount() < amount) {
+        if (Objects.isNull(lapis) || lapis.getType() != Material.LAPIS_LAZULI || lapis.getAmount() < amount) {
             return false;
         }
         lapis.setAmount(lapis.getAmount() - amount);
@@ -231,6 +238,7 @@ public class EnchantingListener implements Listener {
 
     /**
      * Rolls new offers while Infinite Library is active, each roll costing lapis from the table.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -241,7 +249,7 @@ public class EnchantingListener implements Listener {
         ItemStack item = e.getItem();
 
         LibraryRoll roll = libraryRolls.get(uuid);
-        if (roll != null) {
+        if (Objects.nonNull(roll)) {
             if (roll.matchesItem(item) && roll.bonus == e.getEnchantmentBonus() && roll.state != RollState.FAILED) {
                 applyRoll(e.getOffers(), roll);
                 return;
@@ -255,7 +263,7 @@ public class EnchantingListener implements Listener {
 
         int lapisPerRoll = EnchantingUtils.getInt("infinite-library.lapis-per-roll");
         ItemStack lapis = inventory.getSecondary();
-        if (lapis == null || lapis.getType() != Material.LAPIS_LAZULI || lapis.getAmount() < lapisPerRoll) {
+        if (Objects.isNull(lapis) || lapis.getType() != Material.LAPIS_LAZULI || lapis.getAmount() < lapisPerRoll) {
             sendActionBar(player, Lang.getFor(player, "enchanting.library_no_lapis", "amount", lapisPerRoll));
             return;
         }
@@ -264,7 +272,7 @@ public class EnchantingListener implements Listener {
         rolledItem.setAmount(1);
         LibraryRoll newRoll = new LibraryRoll(rolledItem, e.getEnchantmentBonus());
         for (EnchantmentOffer offer : e.getOffers()) {
-            newRoll.results.add(offer == null ? null : rollEnchantments(rolledItem, offer.getCost()));
+            newRoll.results.add(Objects.isNull(offer) ? null : rollEnchantments(rolledItem, offer.getCost()));
         }
         applyRoll(e.getOffers(), newRoll);
         libraryRolls.put(uuid, newRoll);
@@ -307,6 +315,7 @@ public class EnchantingListener implements Listener {
 
     /**
      * Rolls a new set of enchantments for the item at the input level cost, following vanilla rules.
+     *
      * @return The rolled enchantments, or null if nothing could be rolled.
      */
     private Map<Enchantment, Integer> rollEnchantments(ItemStack item, int cost) {
@@ -331,7 +340,7 @@ public class EnchantingListener implements Listener {
     private void applyRoll(EnchantmentOffer[] offers, LibraryRoll roll) {
         for (int i = 0; i < offers.length && i < roll.results.size(); i++) {
             Map<Enchantment, Integer> rolled = roll.results.get(i);
-            if (offers[i] == null || rolled == null) {
+            if (Objects.isNull(offers[i]) || Objects.isNull(rolled)) {
                 continue;
             }
             List<Enchantment> keys = new ArrayList<>(rolled.keySet());
@@ -344,6 +353,7 @@ public class EnchantingListener implements Listener {
 
     /**
      * Clears the Infinite Library roll once the item is removed from the table, so putting it back rolls again.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -371,7 +381,7 @@ public class EnchantingListener implements Listener {
                 return;
             }
             ItemStack item = inventory.getItem();
-            if (item == null || item.getType() == Material.AIR) {
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
                 libraryRolls.remove(uuid);
             }
         });
@@ -400,11 +410,12 @@ public class EnchantingListener implements Listener {
 
     /**
      * Readies and activates Infinite Library on enchanting tables, and handles Purification on grindstones.
+     *
      * @param e The event.
      */
     @EventHandler(ignoreCancelled = true)
     public void onInteract(PlayerInteractEvent e) {
-        if (e.getHand() != EquipmentSlot.HAND || e.getClickedBlock() == null) {
+        if (e.getHand() != EquipmentSlot.HAND || Objects.isNull(e.getClickedBlock())) {
             return;
         }
         Player player = e.getPlayer();
@@ -485,7 +496,7 @@ public class EnchantingListener implements Listener {
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
             AranarthPlayer current = AranarthUtils.getPlayer(uuid);
             // Skipped if the cooldown was reset or restarted in the meantime
-            if (player.isOnline() && current != null && current.getInfiniteLibraryCooldownEnd() == cooldownEnd) {
+            if (player.isOnline() && Objects.nonNull(current) && current.getInfiniteLibraryCooldownEnd() == cooldownEnd) {
                 sendActionBar(player, Lang.getFor(player, "enchanting.library_refresh"));
             }
         }, cooldownMillis / 50 + 1);
@@ -552,6 +563,7 @@ public class EnchantingListener implements Listener {
 
     /**
      * Records the grindstone result being taken, so the EXP it drops can be boosted.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -563,12 +575,12 @@ public class EnchantingListener implements Listener {
             return;
         }
         ItemStack result = e.getCurrentItem();
-        if (result == null || result.getType() == Material.AIR) {
+        if (Objects.isNull(result) || result.getType() == Material.AIR) {
             return;
         }
         GrindstoneInventory grindstone = (GrindstoneInventory) e.getView().getTopInventory();
         Location location = grindstone.getLocation();
-        if (location == null) {
+        if (Objects.isNull(location)) {
             return;
         }
         boolean isTableEnchanted = EnchantingUtils.isTableEnchanted(grindstone.getUpperItem())
@@ -582,6 +594,7 @@ public class EnchantingListener implements Listener {
 
     /**
      * Clears the table-enchanted tag from grindstone results that no longer have any enchantments other than curses.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -607,6 +620,7 @@ public class EnchantingListener implements Listener {
 
     /**
      * Awards Repair XP for grindstone EXP, and boosts it with Distilled Wisdom unless the item was table-enchanted.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGH)
@@ -617,12 +631,12 @@ public class EnchantingListener implements Listener {
             return;
         }
         PendingGrind pending = pendingGrinds.remove(e.getBlock());
-        if (pending == null || pending.tick() != Bukkit.getCurrentTick()) {
+        if (Objects.isNull(pending) || pending.tick() != Bukkit.getCurrentTick()) {
             return;
         }
         Player player = Bukkit.getPlayer(pending.uuid());
         int baseExp = e.getExpToDrop();
-        if (player == null || baseExp <= 0) {
+        if (Objects.isNull(player) || baseExp <= 0) {
             return;
         }
 
@@ -637,12 +651,13 @@ public class EnchantingListener implements Listener {
 
     /**
      * Carries the table-enchanted tag over to anvil results, so it cannot be removed by combining items.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPrepareAnvil(PrepareAnvilEvent e) {
         ItemStack result = e.getResult();
-        if (result == null || result.getType() == Material.AIR || !result.hasItemMeta() || EnchantingUtils.isTableEnchanted(result)) {
+        if (Objects.isNull(result) || result.getType() == Material.AIR || !result.hasItemMeta() || EnchantingUtils.isTableEnchanted(result)) {
             return;
         }
         if (!EnchantingUtils.isTableEnchanted(e.getInventory().getItem(0)) && !EnchantingUtils.isTableEnchanted(e.getInventory().getItem(1))) {
@@ -662,6 +677,7 @@ public class EnchantingListener implements Listener {
 
     /**
      * Awards Repair XP based on the levels spent on an anvil, excluding renaming alone.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -675,7 +691,7 @@ public class EnchantingListener implements Listener {
         ItemStack result = e.getCurrentItem();
         ItemStack sacrifice = anvilView.getTopInventory().getItem(1);
         int cost = anvilView.getRepairCost();
-        if (result == null || result.getType() == Material.AIR || sacrifice == null || sacrifice.getType() == Material.AIR || cost <= 0) {
+        if (Objects.isNull(result) || result.getType() == Material.AIR || Objects.isNull(sacrifice) || sacrifice.getType() == Material.AIR || cost <= 0) {
             return;
         }
 
@@ -690,13 +706,14 @@ public class EnchantingListener implements Listener {
 
     /**
      * Restores over-leveled enchantments over to books extracted by mcMMO Arcane Salvaging.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSalvage(McMMOPlayerSalvageCheckEvent e) {
         ItemStack book = e.getEnchantedBook();
         ItemStack salvageItem = e.getSalvageItem();
-        if (book == null || salvageItem == null || !(book.getItemMeta() instanceof EnchantmentStorageMeta meta)) {
+        if (Objects.isNull(book) || Objects.isNull(salvageItem) || !(book.getItemMeta() instanceof EnchantmentStorageMeta meta)) {
             return;
         }
         restoreOverLeveledEnchants(salvageItem, meta);
@@ -708,6 +725,7 @@ public class EnchantingListener implements Listener {
 
     /**
      * mcMMO clamps any enchantment above its vanilla max level down to the max before extracting it.
+     *
      * @param salvageItem The item being salvaged.
      * @param meta The extracted book's meta.
      */
@@ -734,6 +752,7 @@ public class EnchantingListener implements Listener {
 
     /**
      * Resets the Infinite Library cooldown alongside the mcMMO cooldowns when /mcrefresh is used.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -765,11 +784,11 @@ public class EnchantingListener implements Listener {
             }
             target = player;
         }
-        if (target == null) {
+        if (Objects.isNull(target)) {
             return;
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(target.getUniqueId());
-        if (aranarthPlayer != null) {
+        if (Objects.nonNull(aranarthPlayer)) {
             aranarthPlayer.setInfiniteLibraryCooldownEnd(0);
         }
     }

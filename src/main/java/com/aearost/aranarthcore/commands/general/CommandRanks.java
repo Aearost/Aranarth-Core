@@ -13,22 +13,21 @@ import org.bukkit.entity.Player;
  */
 public class CommandRanks implements CommandExecutor {
 
-	/**
-	 * @param sender The user that entered the command.
-	 * @param command The command itself.
-	 * @param alias The alias of the command.
-	 * @param args The arguments of the command.
-	 * @return Confirmation of whether the command was a success or not.
-	 */
-	@Override
-	public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
-		if (sender instanceof Player player) {
-			GuiRanks gui = new GuiRanks(player);
-			gui.openGui();
-		} else {
-			sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
-		}
-		return true;
-	}
-
+    /**
+     * @param sender The user that entered the command.
+     * @param command The command itself.
+     * @param alias The alias of the command.
+     * @param args The arguments of the command.
+     * @return Confirmation of whether the command was a success or not.
+     */
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
+        if (sender instanceof Player player) {
+            GuiRanks gui = new GuiRanks(player);
+            gui.openGui();
+        } else {
+            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
+        }
+        return true;
+    }
 }

@@ -13,6 +13,7 @@ import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionType;
 
 import java.util.HashMap;
+import java.util.Objects;
 
 /**
  * When a player right-clicks a normal WATER_CAULDRON with a glass bottle, fills the bottle
@@ -26,15 +27,15 @@ public class CauldronFillBottle {
             return;
         }
         Block block = e.getClickedBlock();
-        if (block == null || block.getType() != Material.WATER_CAULDRON) {
+        if (Objects.isNull(block) || block.getType() != Material.WATER_CAULDRON) {
             return;
         }
         ItemStack item = e.getItem();
-        if (item == null || item.getType() != Material.GLASS_BOTTLE) {
+        if (Objects.isNull(item) || item.getType() != Material.GLASS_BOTTLE) {
             return;
         }
         // Leave brewery brew cauldrons alone
-        if (BCauldron.get(block) != null) {
+        if (Objects.nonNull(BCauldron.get(block))) {
             return;
         }
         e.setCancelled(true);

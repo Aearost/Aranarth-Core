@@ -2,12 +2,33 @@ package com.aearost.aranarthcore.commands.general;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.PrefixStyle;
-import com.aearost.aranarthcore.gui.*;
+import com.aearost.aranarthcore.gui.GuiDefenders;
+import com.aearost.aranarthcore.gui.GuiDominionFood;
+import com.aearost.aranarthcore.gui.GuiDominionPermissions;
+import com.aearost.aranarthcore.gui.GuiDominionRegions;
+import com.aearost.aranarthcore.gui.GuiDominionResources;
+import com.aearost.aranarthcore.gui.GuiOutposts;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.PendingTeleport;
-import com.aearost.aranarthcore.objects.*;
-import com.aearost.aranarthcore.utils.*;
-import org.bukkit.*;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.objects.DominionPermission;
+import com.aearost.aranarthcore.objects.DominionRank;
+import com.aearost.aranarthcore.objects.Outpost;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.DiscordUtils;
+import com.aearost.aranarthcore.utils.DominionLevelUtils;
+import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.OutpostUtils;
+import com.aearost.aranarthcore.utils.PersistenceUtils;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.Sound;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -17,8 +38,17 @@ import org.bukkit.inventory.ItemStack;
 import java.awt.Color;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
-import java.util.*;
+import java.util.AbstractMap;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Centralizes all functionality relating to dominions.
@@ -37,7 +67,7 @@ public class CommandDominion implements CommandExecutor {
      */
     private static void teleportToDominionHome(Player player) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion != null) {
+        if (Objects.nonNull(dominion)) {
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
             if (!aranarthPlayer.isInAdminMode()
                     && !dominion.getLeader().equals(player.getUniqueId())
@@ -45,13 +75,14 @@ public class CommandDominion implements CommandExecutor {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_home")));
                 return;
             }
-            AranarthUtils.teleportPlayer(player, player.getLocation(), dominion.getDominionHome(), aranarthPlayer.isInAdminMode(), dominion.getName(), Lang.getFor(player, "dominion.teleported_to", "name", dominion.getName()), success -> {
-                if (success) {
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.teleported_to", "name", dominion.getName())));
-                } else {
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.could_not_teleport", "name", dominion.getName())));
-                }
-            });
+            AranarthUtils.teleportPlayer(player, player.getLocation(), dominion.getDominionHome(), aranarthPlayer.isInAdminMode(), dominion.getName(),
+                    Lang.getFor(player, "dominion.teleported_to", "name", dominion.getName()), success -> {
+                        if (success) {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.teleported_to", "name", dominion.getName())));
+                        } else {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.could_not_teleport", "name", dominion.getName())));
+                        }
+                    });
         } else {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
         }
@@ -60,7 +91,7 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Teleports the player to an allied dominion's home if that dominion has HOME enabled for allies.
      *
-     * @param player             The player.
+     * @param player The player.
      * @param targetDominionName The name of the allied dominion.
      */
     private static void teleportToAllyDominionHome(Player player, String targetDominionName) {
@@ -68,14 +99,15 @@ public class CommandDominion implements CommandExecutor {
         boolean isAdmin = aranarthPlayer.isInAdminMode();
 
         Dominion playerDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (playerDominion == null && !isAdmin) {
+        if (Objects.isNull(playerDominion) && !isAdmin) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
 
-        Dominion target = DominionUtils.getDominions().stream().filter(d -> ChatUtils.stripColorFormatting(d.getName()).equalsIgnoreCase(targetDominionName)).findFirst().orElse(null);
+        Dominion target = DominionUtils.getDominions().stream().filter(
+                d -> ChatUtils.stripColorFormatting(d.getName()).equalsIgnoreCase(targetDominionName)).findFirst().orElse(null);
 
-        if (target == null) {
+        if (Objects.isNull(target)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_found", "name", targetDominionName)));
             return;
         }
@@ -84,13 +116,14 @@ public class CommandDominion implements CommandExecutor {
             return;
         }
 
-        AranarthUtils.teleportPlayer(player, player.getLocation(), target.getDominionHome(), isAdmin, target.getName(), Lang.getFor(player, "dominion.teleported_to", "name", target.getName()), success -> {
-            if (success) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.teleported_to", "name", target.getName())));
-            } else {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.could_not_teleport", "name", target.getName())));
-            }
-        });
+        AranarthUtils.teleportPlayer(player, player.getLocation(), target.getDominionHome(), isAdmin, target.getName(),
+                Lang.getFor(player, "dominion.teleported_to", "name", target.getName()), success -> {
+                    if (success) {
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.teleported_to", "name", target.getName())));
+                    } else {
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.could_not_teleport", "name", target.getName())));
+                    }
+                });
     }
 
     /**
@@ -108,18 +141,21 @@ public class CommandDominion implements CommandExecutor {
                 .filter(o -> ChatUtils.stripColorFormatting(o.getName()).equalsIgnoreCase(outpostName))
                 .findFirst().orElse(null);
 
-        if (outpost == null) {
+        if (Objects.isNull(outpost)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_outpost_named", "name", target.getName(), "outpost", outpostName)));
             return;
         }
 
-        AranarthUtils.teleportPlayer(player, player.getLocation(), outpost.getHome(), isAdmin, outpost.getName(), Lang.getFor(player, "dominion.teleported_to_outpost", "name", target.getName(), "outpost", outpost.getName()), success -> {
-            if (success) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.teleported_to_outpost", "name", target.getName(), "outpost", outpost.getName())));
-            } else {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.could_not_teleport_outpost", "name", target.getName(), "outpost", outpost.getName())));
-            }
-        });
+        AranarthUtils.teleportPlayer(player, player.getLocation(), outpost.getHome(), isAdmin, outpost.getName(),
+                Lang.getFor(player, "dominion.teleported_to_outpost", "name", target.getName(), "outpost", outpost.getName()), success -> {
+                    if (success) {
+                        player.sendMessage(ChatUtils.chatMessage(
+                                Lang.getFor(player, "dominion.teleported_to_outpost", "name", target.getName(), "outpost", outpost.getName())));
+                    } else {
+                        player.sendMessage(ChatUtils.chatMessage(
+                                Lang.getFor(player, "dominion.could_not_teleport_outpost", "name", target.getName(), "outpost", outpost.getName())));
+                    }
+                });
     }
 
     /**
@@ -132,7 +168,7 @@ public class CommandDominion implements CommandExecutor {
             return true;
         }
         Dominion playerDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (playerDominion == null) {
+        if (Objects.isNull(playerDominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return false;
         }
@@ -159,7 +195,7 @@ public class CommandDominion implements CommandExecutor {
             Dominion match = DominionUtils.getDominions().stream()
                     .filter(d -> ChatUtils.stripColorFormatting(d.getName()).equalsIgnoreCase(dominionPart))
                     .findFirst().orElse(null);
-            if (match != null) {
+            if (Objects.nonNull(match)) {
                 String outpostPart = split < remaining.length
                         ? String.join(" ", Arrays.copyOfRange(remaining, split, remaining.length)) : null;
                 return new HomeTarget(match, outpostPart);
@@ -169,12 +205,13 @@ public class CommandDominion implements CommandExecutor {
     }
 
     private record HomeTarget(Dominion dominion, String outpostPart) {
+
     }
 
     /**
      * Creates a new dominion.
      *
-     * @param args   The arguments of the command.
+     * @param args The arguments of the command.
      * @param player The player that executed the command.
      */
     private static void createDominion(String[] args, Player player) {
@@ -182,12 +219,12 @@ public class CommandDominion implements CommandExecutor {
         if (player.hasPermission("aranarth.dominion.create")) {
             if (args.length >= 2) {
                 String dominionName = verifyDominionName(args, player);
-                if (dominionName == null) {
+                if (Objects.isNull(dominionName)) {
                     return;
                 }
 
                 // Ensures the player is not in a dominion
-                if (DominionUtils.getPlayerDominion(player.getUniqueId()) == null) {
+                if (Objects.isNull(DominionUtils.getPlayerDominion(player.getUniqueId()))) {
                     AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
                     long cooldownEnd = aranarthPlayer.getConquestDisbandCooldownEnd();
                     if (cooldownEnd > System.currentTimeMillis()) {
@@ -197,7 +234,7 @@ public class CommandDominion implements CommandExecutor {
                     }
                     Dominion dominionOfChunk = DominionUtils.getDominionOfChunk(player.getLocation().getChunk());
                     // Ensures the chunk is not already claimed
-                    if (dominionOfChunk == null) {
+                    if (Objects.isNull(dominionOfChunk)) {
                         if (aranarthPlayer.getBalance() >= dominionCost) {
                             if (isGameplayWorld(player.getWorld().getName())) {
                                 if (AranarthUtils.isSpawnLocation(player.getLocation())) {
@@ -216,7 +253,7 @@ public class CommandDominion implements CommandExecutor {
                                 List<UUID> enemies = new ArrayList<>();
 
                                 Location loc = AranarthUtils.getSafeTeleportLocation(player.getLocation());
-                                if (loc == null) {
+                                if (Objects.isNull(loc)) {
                                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.home_unsafe")));
                                     return;
                                 }
@@ -233,7 +270,8 @@ public class CommandDominion implements CommandExecutor {
                                 memberRanks.put(player.getUniqueId(), DominionRank.LEADER);
 
                                 Dominion dominion = new Dominion(
-                                        null, dominionName, player.getUniqueId(), members, memberRanks, allies, truced, enemies, AranarthUtils.toStoredDominionWorldName(loc.getWorld().getName()), chunks,
+                                        null, dominionName, player.getUniqueId(), members, memberRanks, allies, truced, enemies,
+                                        AranarthUtils.toStoredDominionWorldName(loc.getWorld().getName()), chunks,
                                         loc.getX(), loc.getY(), loc.getZ(), loc.getYaw(), loc.getPitch(), new ItemStack[18], 0,
                                         conquered, null,
                                         // Keep the balance at the end
@@ -255,7 +293,8 @@ public class CommandDominion implements CommandExecutor {
                                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.must_be_gameplay_world")));
                             }
                         } else {
-                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.cannot_afford_create", "cost", NumberFormat.getNumberInstance().format((long) dominionCost))));
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.cannot_afford_create", "cost",
+                                    NumberFormat.getNumberInstance().format((long) dominionCost))));
                         }
                     } else {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.chunk_already_owned", "name", dominionOfChunk.getName())));
@@ -264,7 +303,8 @@ public class CommandDominion implements CommandExecutor {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.already_in")));
                 }
             } else {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "dominion create [gradient|gradientbold] <name>")));
+                player.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "dominion create [gradient|gradientbold] <name>")));
             }
         } else {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_create")));
@@ -275,8 +315,8 @@ public class CommandDominion implements CommandExecutor {
      * Disbands an existing dominion.
      *
      * @param dominion The dominion of the executing player, if any.
-     * @param player   The player attempting to disband the dominion.
-     * @param args     The full command arguments.
+     * @param player The player attempting to disband the dominion.
+     * @param args The full command arguments.
      */
     private static void disbandDominion(Dominion dominion, Player player, String[] args) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
@@ -287,7 +327,7 @@ public class CommandDominion implements CommandExecutor {
             Dominion target = DominionUtils.getDominions().stream()
                     .filter(d -> ChatUtils.stripColorFormatting(d.getName()).equalsIgnoreCase(targetName))
                     .findFirst().orElse(null);
-            if (target == null) {
+            if (Objects.isNull(target)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.named_not_found", "name", targetName)));
                 return;
             }
@@ -304,7 +344,7 @@ public class CommandDominion implements CommandExecutor {
         }
 
         // Regular leader path
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -312,12 +352,12 @@ public class CommandDominion implements CommandExecutor {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.only_owner_disband")));
             return;
         }
-        if (dominion.getConqueredRequest() != null) {
+        if (Objects.nonNull(dominion.getConqueredRequest())) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.disband_conquest_active")));
             return;
         }
         long oneWeekMs = 7L * 24 * 60 * 60 * 1000;
-        boolean wasConquered = DominionUtils.getConquerorOfDominion(dominion) != null;
+        boolean wasConquered = Objects.nonNull(DominionUtils.getConquerorOfDominion(dominion));
         if (wasConquered) {
             long timeElapsed = System.currentTimeMillis() - dominion.getConqueredTimestamp();
             if (timeElapsed < oneWeekMs) {
@@ -345,13 +385,13 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Provides the dominion name of the input name in the command arguments.
      *
-     * @param args   The arguments of the command.
+     * @param args The arguments of the command.
      * @param player The player who executed the command.
      */
     private static void getDominionWho(String[] args, Player player) {
         if (args.length == 1) {
             Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-            if (dominion != null) {
+            if (Objects.nonNull(dominion)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.you_are_in", "name", dominion.getName())));
             } else {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
@@ -361,14 +401,14 @@ public class CommandDominion implements CommandExecutor {
 
         if (!args[1].isEmpty()) {
             UUID uuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[1]);
-            if (uuid == null) {
+            if (Objects.isNull(uuid)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
                 return;
             }
 
             if (uuid.equals(player.getUniqueId())) {
                 Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-                if (dominion != null) {
+                if (Objects.nonNull(dominion)) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.you_are_in", "name", dominion.getName())));
                 } else {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
@@ -376,12 +416,15 @@ public class CommandDominion implements CommandExecutor {
                 return;
             }
 
-            if (uuid != null) {
+            if (Objects.nonNull(uuid)) {
                 Dominion searchedPlayerDominion = DominionUtils.getPlayerDominion(uuid);
-                if (searchedPlayerDominion != null) {
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.player_is_in", "player", AranarthUtils.getPlayer(uuid).getNickname(), "name", searchedPlayerDominion.getName())));
+                if (Objects.nonNull(searchedPlayerDominion)) {
+                    player.sendMessage(ChatUtils.chatMessage(
+                            Lang.getFor(player, "dominion.player_is_in", "player", AranarthUtils.getPlayer(uuid).getNickname(), "name",
+                                    searchedPlayerDominion.getName())));
                 } else {
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.player_not_in", "player", AranarthUtils.getPlayer(uuid).getNickname())));
+                    player.sendMessage(
+                            ChatUtils.chatMessage(Lang.getFor(player, "dominion.player_not_in", "player", AranarthUtils.getPlayer(uuid).getNickname())));
                 }
             } else {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
@@ -395,13 +438,13 @@ public class CommandDominion implements CommandExecutor {
      * Updates the home of the dominion to the player's current location.
      *
      * @param dominion The dominion of the player.
-     * @param player   The player executing the command.
+     * @param player The player executing the command.
      */
     private static void updateDominionHome(Dominion dominion, Player player) {
         List<Chunk> chunks = dominion.getChunks();
         if (chunks.contains(player.getLocation().getChunk())) {
             Location loc = AranarthUtils.getSafeTeleportLocation(player.getLocation());
-            if (loc == null) {
+            if (Objects.isNull(loc)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.home_unsafe")));
                 return;
             }
@@ -417,23 +460,23 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Adds the input player to the dominion.
      *
-     * @param args     The arguments of the command.
+     * @param args The arguments of the command.
      * @param dominion The dominion of the player executing the command.
-     * @param player   The player executing the command.
+     * @param player The player executing the command.
      */
     private static void invitePlayerToDominion(String[] args, Dominion dominion, Player player) {
         if (args.length == 1) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "dominion invite <player>")));
             return;
         } else {
-            if (dominion == null) {
+            if (Objects.isNull(dominion)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
                 return;
             }
 
             if (DominionUtils.hasPermission(player, dominion, DominionPermission.INVITE)) {
                 UUID inputUuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[1]);
-                if (inputUuid == null) {
+                if (Objects.isNull(inputUuid)) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
                     return;
                 }
@@ -441,14 +484,15 @@ public class CommandDominion implements CommandExecutor {
                 Dominion inputDominion = DominionUtils.getPlayerDominion(inputUuid);
 
                 // If the player is not already in a Dominion
-                if (inputDominion == null) {
+                if (Objects.isNull(inputDominion)) {
                     aranarthPlayer.setPendingDominion(dominion);
                     AranarthUtils.setPlayer(inputUuid, aranarthPlayer);
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.invite_sent", "player", aranarthPlayer.getNickname())));
                     Player invitedPlayer = Bukkit.getPlayer(inputUuid);
-                    if (invitedPlayer != null) {
+                    if (Objects.nonNull(invitedPlayer)) {
                         if (invitedPlayer.isOnline()) {
-                            invitedPlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(invitedPlayer, "dominion.invite_received", "name", dominion.getName())));
+                            invitedPlayer.sendMessage(
+                                    ChatUtils.chatMessage(Lang.getFor(invitedPlayer, "dominion.invite_received", "name", dominion.getName())));
                             invitedPlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(invitedPlayer, "dominion.invite_hint")));
                         }
                     }
@@ -456,7 +500,8 @@ public class CommandDominion implements CommandExecutor {
                     if (inputDominion.isSameDominion(dominion)) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.already_member", "player", aranarthPlayer.getNickname())));
                     } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.already_in_other", "player", aranarthPlayer.getNickname(), "name", inputDominion.getName())));
+                        player.sendMessage(ChatUtils.chatMessage(
+                                Lang.getFor(player, "dominion.already_in_other", "player", aranarthPlayer.getNickname(), "name", inputDominion.getName())));
                     }
                 }
             } else {
@@ -473,7 +518,7 @@ public class CommandDominion implements CommandExecutor {
     private static void acceptDominionInvite(Player player) {
         Dominion playerDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
         // Trying to join a Dominion when already in one
-        if (playerDominion != null) {
+        if (Objects.nonNull(playerDominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.must_leave_first")));
             return;
         }
@@ -490,9 +535,9 @@ public class CommandDominion implements CommandExecutor {
         aranarthPlayer.setPendingDominion(null);
         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
         // If the player has a pending Dominion invitation
-        if (dominion != null) {
+        if (Objects.nonNull(dominion)) {
             // Guard against stale invites where the dominion was disbanded before acceptance
-            if (DominionUtils.getDominionById(dominion.getId()) == null) {
+            if (Objects.isNull(DominionUtils.getDominionById(dominion.getId()))) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_longer_exists")));
                 return;
             }
@@ -503,7 +548,8 @@ public class CommandDominion implements CommandExecutor {
 
             for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                 if (dominion.getMembers().contains(onlinePlayer.getUniqueId())) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.member_joined", "player", aranarthPlayer.getNickname())));
+                    onlinePlayer.sendMessage(
+                            ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.member_joined", "player", aranarthPlayer.getNickname())));
                     onlinePlayer.playSound(onlinePlayer, Sound.ENTITY_PLAYER_LEVELUP, 1F, 1.2F);
                 }
             }
@@ -527,27 +573,28 @@ public class CommandDominion implements CommandExecutor {
             target = DominionUtils.getDominions().stream()
                     .filter(d -> d.getName().equalsIgnoreCase(name))
                     .findFirst().orElse(null);
-            if (target == null) {
+            if (Objects.isNull(target)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.named_not_found", "name", name)));
                 return;
             }
         } else {
             target = DominionUtils.getPlayerDominion(player.getUniqueId());
-            if (target == null) {
+            if (Objects.isNull(target)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
                 return;
             }
         }
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.rescan_start", "name", target.getName())));
         DominionLevelUtils.rescanFarmland(target, count ->
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.rescan_complete", "count", String.valueOf(count), "name", target.getName()))));
+                player.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(player, "dominion.rescan_complete", "count", String.valueOf(count), "name", target.getName()))));
     }
 
     /**
      * Dispatches /d region sub-commands.
      */
     private static void handleRegion(String[] args, Dominion dominion, Player player) {
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -575,7 +622,8 @@ public class CommandDominion implements CommandExecutor {
             case "public" -> regionSetPublic(dominion, player, true);
             case "private" -> regionSetPublic(dominion, player, false);
             case "mapcolor" -> regionSetMapColor(args, dominion, player);
-            default -> player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "d region <create|claim|unclaim|rename|add|remove|public|private|mapcolor>")));
+            default -> player.sendMessage(ChatUtils.chatMessage(
+                    Lang.getFor(player, "general.invalid_syntax", "usage", "d region <create|claim|unclaim|rename|add|remove|public|private|mapcolor>")));
         }
     }
 
@@ -593,31 +641,32 @@ public class CommandDominion implements CommandExecutor {
         }
         int currentRegions = dominion.getRegionMembers().size();
         if (maxRegions != Integer.MAX_VALUE && currentRegions >= maxRegions) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_limit_reached", "limit", String.valueOf(maxRegions), "level", String.valueOf(level))));
+            player.sendMessage(ChatUtils.chatMessage(
+                    Lang.getFor(player, "dominion.region_limit_reached", "limit", String.valueOf(maxRegions), "level", String.valueOf(level))));
             return;
         }
 
         String regionName = DominionUtils.parseRegionName(args, 2);
-        if (regionName == null) {
+        if (Objects.isNull(regionName)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_name_invalid")));
             return;
         }
 
         Chunk currentChunk = player.getLocation().getChunk();
         Dominion chunkDominion = DominionUtils.getDominionOfChunk(currentChunk);
-        if (chunkDominion == null || !chunkDominion.isSameDominion(dominion)) {
+        if (Objects.isNull(chunkDominion) || !chunkDominion.isSameDominion(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.must_stand_in_chunk")));
             return;
         }
 
         String chunkKey = currentChunk.getWorld().getName() + ":" + currentChunk.getX() + ":" + currentChunk.getZ();
         String existingRegion = dominion.getRegionChunkNames().get(chunkKey);
-        if (existingRegion != null) {
+        if (Objects.nonNull(existingRegion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.chunk_already_in_region", "region", existingRegion)));
             return;
         }
 
-        if (DominionUtils.findRegionName(dominion, regionName) != null) {
+        if (Objects.nonNull(DominionUtils.findRegionName(dominion, regionName))) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_already_exists", "region", regionName)));
             return;
         }
@@ -636,21 +685,21 @@ public class CommandDominion implements CommandExecutor {
 
         String inputName = String.join(" ", Arrays.copyOfRange(args, 2, args.length)).trim().replaceAll("\\s+", " ");
         String regionName = DominionUtils.findRegionName(dominion, inputName);
-        if (regionName == null) {
+        if (Objects.isNull(regionName)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_not_found", "region", inputName)));
             return;
         }
 
         Chunk currentChunk = player.getLocation().getChunk();
         Dominion chunkDominion = DominionUtils.getDominionOfChunk(currentChunk);
-        if (chunkDominion == null || !chunkDominion.isSameDominion(dominion)) {
+        if (Objects.isNull(chunkDominion) || !chunkDominion.isSameDominion(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.must_stand_in_chunk")));
             return;
         }
 
         String chunkKey = currentChunk.getWorld().getName() + ":" + currentChunk.getX() + ":" + currentChunk.getZ();
         String existingRegion = dominion.getRegionChunkNames().get(chunkKey);
-        if (existingRegion != null) {
+        if (Objects.nonNull(existingRegion)) {
             if (existingRegion.equals(regionName)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.chunk_already_in_region", "region", regionName)));
             } else {
@@ -669,18 +718,18 @@ public class CommandDominion implements CommandExecutor {
      * chunks left, so it can be claimed into again or deleted from the GUI.
      *
      * @param dominion The player's dominion.
-     * @param player   The player.
+     * @param player The player.
      */
     private static void regionUnclaim(Dominion dominion, Player player) {
         Chunk currentChunk = player.getLocation().getChunk();
         Dominion chunkDominion = DominionUtils.getDominionOfChunk(currentChunk);
-        if (chunkDominion == null || !chunkDominion.isSameDominion(dominion)) {
+        if (Objects.isNull(chunkDominion) || !chunkDominion.isSameDominion(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.must_stand_in_chunk")));
             return;
         }
 
         String regionName = dominion.getRegionChunkNames().remove(DominionUtils.getChunkKey(currentChunk));
-        if (regionName == null) {
+        if (Objects.isNull(regionName)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_region")));
             return;
         }
@@ -695,15 +744,16 @@ public class CommandDominion implements CommandExecutor {
      * is named, or the one the player is standing in when no name is given. Resetting it makes the
      * region use the Dominion's color again.
      *
-     * @param args     The command arguments (args[2] is the color, and any arguments after it are the region name).
+     * @param args The command arguments (args[2] is the color, and any arguments after it are the region name).
      * @param dominion The player's dominion.
-     * @param player   The player.
+     * @param player The player.
      */
     private static void regionSetMapColor(String[] args, Dominion dominion, Player player) {
         // Hex map colors are restricted to Saints with gradient access
         boolean canUseHex = player.hasPermission("aranarth.chat.gradient");
         if (args.length < 3) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, canUseHex ? "dominion.region_mapcolor_usage" : "dominion.region_mapcolor_usage_no_hex")));
+            player.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(player, canUseHex ? "dominion.region_mapcolor_usage" : "dominion.region_mapcolor_usage_no_hex")));
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.mapcolor_colors")));
             return;
         }
@@ -712,20 +762,20 @@ public class CommandDominion implements CommandExecutor {
         if (args.length > 3) {
             String inputName = String.join(" ", Arrays.copyOfRange(args, 3, args.length)).trim().replaceAll("\\s+", " ");
             regionName = DominionUtils.findRegionName(dominion, inputName);
-            if (regionName == null) {
+            if (Objects.isNull(regionName)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_not_found", "region", inputName)));
                 return;
             }
         } else {
             Chunk currentChunk = player.getLocation().getChunk();
             Dominion chunkDominion = DominionUtils.getDominionOfChunk(currentChunk);
-            if (chunkDominion == null || !chunkDominion.isSameDominion(dominion)) {
+            if (Objects.isNull(chunkDominion) || !chunkDominion.isSameDominion(dominion)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.must_stand_in_chunk")));
                 return;
             }
 
             regionName = dominion.getRegionChunkNames().get(DominionUtils.getChunkKey(currentChunk));
-            if (regionName == null) {
+            if (Objects.isNull(regionName)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_region")));
                 return;
             }
@@ -733,7 +783,7 @@ public class CommandDominion implements CommandExecutor {
 
         String input = args[2].toLowerCase();
         String colorCode = parseMapColor(input);
-        if (colorCode == null) {
+        if (Objects.isNull(colorCode)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, canUseHex ? "dominion.mapcolor_invalid" : "dominion.mapcolor_invalid_no_hex")));
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.mapcolor_colors")));
             return;
@@ -754,42 +804,42 @@ public class CommandDominion implements CommandExecutor {
 
         Chunk currentChunk = player.getLocation().getChunk();
         Dominion chunkDominion = DominionUtils.getDominionOfChunk(currentChunk);
-        if (chunkDominion == null || !chunkDominion.isSameDominion(dominion)) {
+        if (Objects.isNull(chunkDominion) || !chunkDominion.isSameDominion(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.must_stand_in_chunk")));
             return;
         }
 
         String chunkKey = currentChunk.getWorld().getName() + ":" + currentChunk.getX() + ":" + currentChunk.getZ();
         String regionName = dominion.getRegionChunkNames().get(chunkKey);
-        if (regionName == null) {
+        if (Objects.isNull(regionName)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_region")));
             return;
         }
 
         String newName = DominionUtils.parseRegionName(args, 2);
-        if (newName == null) {
+        if (Objects.isNull(newName)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_name_invalid")));
             return;
         }
         // Changing only the capitalization of the region's own name is allowed
         String existingName = DominionUtils.findRegionName(dominion, newName);
-        if (existingName != null && !existingName.equals(regionName)) {
+        if (Objects.nonNull(existingName) && !existingName.equals(regionName)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_already_exists", "region", newName)));
             return;
         }
 
         dominion.getRegionChunkNames().replaceAll((k, v) -> v.equals(regionName) ? newName : v);
         Set<UUID> members = dominion.getRegionMembers().remove(regionName);
-        dominion.getRegionMembers().put(newName, members != null ? members : new HashSet<>());
+        dominion.getRegionMembers().put(newName, Objects.nonNull(members) ? members : new HashSet<>());
         if (dominion.getPublicRegions().remove(regionName)) {
             dominion.getPublicRegions().add(newName);
         }
         String mapColor = dominion.getRegionMapColors().remove(regionName);
-        if (mapColor != null) {
+        if (Objects.nonNull(mapColor)) {
             dominion.getRegionMapColors().put(newName, mapColor);
         }
         Material icon = dominion.getRegionIcons().remove(regionName);
-        if (icon != null) {
+        if (Objects.nonNull(icon)) {
             dominion.getRegionIcons().put(newName, icon);
         }
         DominionUtils.updateDominion(dominion);
@@ -804,20 +854,20 @@ public class CommandDominion implements CommandExecutor {
 
         Chunk currentChunk = player.getLocation().getChunk();
         Dominion chunkDominion = DominionUtils.getDominionOfChunk(currentChunk);
-        if (chunkDominion == null || !chunkDominion.isSameDominion(dominion)) {
+        if (Objects.isNull(chunkDominion) || !chunkDominion.isSameDominion(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.must_stand_in_chunk")));
             return;
         }
 
         String chunkKey = currentChunk.getWorld().getName() + ":" + currentChunk.getX() + ":" + currentChunk.getZ();
         String regionName = dominion.getRegionChunkNames().get(chunkKey);
-        if (regionName == null) {
+        if (Objects.isNull(regionName)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_region")));
             return;
         }
 
         UUID inputUuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[2]);
-        if (inputUuid == null) {
+        if (Objects.isNull(inputUuid)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[2])));
             return;
         }
@@ -830,15 +880,18 @@ public class CommandDominion implements CommandExecutor {
 
         Set<UUID> members = dominion.getRegionMembers().computeIfAbsent(regionName, k -> new HashSet<>());
         if (members.contains(inputUuid)) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_already_member", "player", targetAranarthPlayer.getNickname(), "region", regionName)));
+            player.sendMessage(ChatUtils.chatMessage(
+                    Lang.getFor(player, "dominion.region_already_member", "player", targetAranarthPlayer.getNickname(), "region", regionName)));
             return;
         }
         members.add(inputUuid);
         DominionUtils.updateDominion(dominion);
-        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_member_added", "player", targetAranarthPlayer.getNickname(), "region", regionName)));
+        player.sendMessage(
+                ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_member_added", "player", targetAranarthPlayer.getNickname(), "region", regionName)));
         Player targetPlayer = Bukkit.getPlayer(inputUuid);
-        if (targetPlayer != null) {
-            targetPlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(targetPlayer, "dominion.region_you_were_added", "region", regionName, "name", dominion.getName())));
+        if (Objects.nonNull(targetPlayer)) {
+            targetPlayer.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(targetPlayer, "dominion.region_you_were_added", "region", regionName, "name", dominion.getName())));
         }
     }
 
@@ -850,20 +903,20 @@ public class CommandDominion implements CommandExecutor {
 
         Chunk currentChunk = player.getLocation().getChunk();
         Dominion chunkDominion = DominionUtils.getDominionOfChunk(currentChunk);
-        if (chunkDominion == null || !chunkDominion.isSameDominion(dominion)) {
+        if (Objects.isNull(chunkDominion) || !chunkDominion.isSameDominion(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.must_stand_in_chunk")));
             return;
         }
 
         String chunkKey = currentChunk.getWorld().getName() + ":" + currentChunk.getX() + ":" + currentChunk.getZ();
         String regionName = dominion.getRegionChunkNames().get(chunkKey);
-        if (regionName == null) {
+        if (Objects.isNull(regionName)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_region")));
             return;
         }
 
         UUID inputUuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[2]);
-        if (inputUuid == null) {
+        if (Objects.isNull(inputUuid)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[2])));
             return;
         }
@@ -871,48 +924,52 @@ public class CommandDominion implements CommandExecutor {
         AranarthPlayer targetAranarthPlayer = AranarthUtils.getPlayer(inputUuid);
         Set<UUID> members = dominion.getRegionMembers().getOrDefault(regionName, new HashSet<>());
         if (!members.contains(inputUuid)) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_not_member", "player", targetAranarthPlayer.getNickname(), "region", regionName)));
+            player.sendMessage(ChatUtils.chatMessage(
+                    Lang.getFor(player, "dominion.region_not_member", "player", targetAranarthPlayer.getNickname(), "region", regionName)));
             return;
         }
         members.remove(inputUuid);
         DominionUtils.updateDominion(dominion);
-        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_member_removed", "player", targetAranarthPlayer.getNickname(), "region", regionName)));
+        player.sendMessage(ChatUtils.chatMessage(
+                Lang.getFor(player, "dominion.region_member_removed", "player", targetAranarthPlayer.getNickname(), "region", regionName)));
     }
 
     /**
      * Makes the region the player is standing in public or private. A public region uses the normal
      * Dominion permissions, while a private region can only be used by its members.
      *
-     * @param dominion   The player's dominion.
-     * @param player     The player.
+     * @param dominion The player's dominion.
+     * @param player The player.
      * @param makePublic Whether the region is being made public.
      */
     private static void regionSetPublic(Dominion dominion, Player player, boolean makePublic) {
         Chunk currentChunk = player.getLocation().getChunk();
         Dominion chunkDominion = DominionUtils.getDominionOfChunk(currentChunk);
-        if (chunkDominion == null || !chunkDominion.isSameDominion(dominion)) {
+        if (Objects.isNull(chunkDominion) || !chunkDominion.isSameDominion(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.must_stand_in_chunk")));
             return;
         }
 
         String regionName = dominion.getRegionChunkNames().get(DominionUtils.getChunkKey(currentChunk));
-        if (regionName == null) {
+        if (Objects.isNull(regionName)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_region")));
             return;
         }
 
         if (dominion.isRegionPublic(regionName) == makePublic) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, makePublic ? "dominion.region_already_public" : "dominion.region_already_private", "region", regionName)));
+            player.sendMessage(ChatUtils.chatMessage(
+                    Lang.getFor(player, makePublic ? "dominion.region_already_public" : "dominion.region_already_private", "region", regionName)));
             return;
         }
 
         DominionUtils.setRegionPublic(dominion, regionName, makePublic);
         DominionUtils.updateDominion(dominion);
-        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, makePublic ? "dominion.region_now_public" : "dominion.region_now_private", "region", regionName)));
+        player.sendMessage(
+                ChatUtils.chatMessage(Lang.getFor(player, makePublic ? "dominion.region_now_public" : "dominion.region_now_private", "region", regionName)));
     }
 
     private static void leaveDominion(Dominion dominion, Player player) {
-        if (dominion != null) {
+        if (Objects.nonNull(dominion)) {
             if (dominion.getLeader().equals(player.getUniqueId())) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.cannot_leave_own")));
                 return;
@@ -939,9 +996,9 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Removes the specified Player from the Dominion.
      *
-     * @param args     The command arguments.
+     * @param args The command arguments.
      * @param dominion The Dominion of the player executing the command.
-     * @param player   The player executing the command.
+     * @param player The player executing the command.
      */
     private static void removePlayer(String[] args, Dominion dominion, Player player) {
         if (args.length == 1) {
@@ -949,7 +1006,7 @@ public class CommandDominion implements CommandExecutor {
             return;
         }
 
-        if (dominion != null) {
+        if (Objects.nonNull(dominion)) {
             if (DominionUtils.hasPermission(player, dominion, DominionPermission.REMOVE_MEMBER)) {
                 if (player.getName().equalsIgnoreCase(args[1])) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.cannot_remove_self")));
@@ -957,7 +1014,7 @@ public class CommandDominion implements CommandExecutor {
                 }
 
                 UUID inputUuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[1]);
-                if (inputUuid != null) {
+                if (Objects.nonNull(inputUuid)) {
                     AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(inputUuid);
                     if (!dominion.getMembers().contains(inputUuid)) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.player_not_member", "player", aranarthPlayer.getNickname())));
@@ -972,13 +1029,15 @@ public class CommandDominion implements CommandExecutor {
                     DominionLevelUtils.reevaluateDominion(dominion);
                     for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                         if (dominion.getMembers().contains(onlinePlayer.getUniqueId())) {
-                            onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.member_removed_broadcast", "player", aranarthPlayer.getNickname())));
+                            onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                                    Lang.getFor(onlinePlayer, "dominion.member_removed_broadcast", "player", aranarthPlayer.getNickname())));
                         }
                     }
 
                     OfflinePlayer removedPlayer = Bukkit.getOfflinePlayer(inputUuid);
                     if (removedPlayer.isOnline()) {
-                        removedPlayer.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(removedPlayer.getPlayer(), "dominion.you_were_removed", "name", dominion.getName())));
+                        removedPlayer.getPlayer().sendMessage(
+                                ChatUtils.chatMessage(Lang.getFor(removedPlayer.getPlayer(), "dominion.you_were_removed", "name", dominion.getName())));
                     }
                 } else {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
@@ -994,12 +1053,12 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Handles sending or accepting an alliance request with another Dominion.
      *
-     * @param args     The arguments of the command.
+     * @param args The arguments of the command.
      * @param dominion The dominion of the player executing the command.
-     * @param player   The player executing the command.
+     * @param player The player executing the command.
      */
     private static void allyDominion(String[] args, Dominion dominion, Player player) {
-        if (dominion != null) {
+        if (Objects.nonNull(dominion)) {
             StringBuilder dominionNameBuilder = new StringBuilder();
             for (int i = 1; i < args.length; i++) {
                 dominionNameBuilder.append(args[i]);
@@ -1025,7 +1084,8 @@ public class CommandDominion implements CommandExecutor {
                     wasDominionFound = true;
                     if (dominion.getLeader().equals(player.getUniqueId())) {
                         if (dominionFromList.getAllianceRequests().contains(dominion.getLeader())) {
-                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.ally_request_already_sent", "name", dominionFromList.getName())));
+                            player.sendMessage(
+                                    ChatUtils.chatMessage(Lang.getFor(player, "dominion.ally_request_already_sent", "name", dominionFromList.getName())));
                             return;
                         }
 
@@ -1048,17 +1108,20 @@ public class CommandDominion implements CommandExecutor {
                             DominionUtils.updateDominion(dominionFromList);
 
                             for (Player online : Bukkit.getOnlinePlayers()) {
-                                online.sendMessage(ChatUtils.chatMessage(Lang.getFor(online, "dominion.now_allied", "name", dominion.getName(), "other", dominionFromList.getName())));
+                                online.sendMessage(ChatUtils.chatMessage(
+                                        Lang.getFor(online, "dominion.now_allied", "name", dominion.getName(), "other", dominionFromList.getName())));
                             }
-                            Bukkit.getConsoleSender().sendMessage(ChatUtils.chatMessage(Lang.getDefault("dominion.now_allied", "name", dominion.getName(), "other", dominionFromList.getName())));
-                            DiscordUtils.dominionMessage(dominion, dominion.getName() + " is now allied with " + dominionFromList.getName(), new Color(170, 0, 170));
+                            Bukkit.getConsoleSender().sendMessage(ChatUtils.chatMessage(
+                                    Lang.getDefault("dominion.now_allied", "name", dominion.getName(), "other", dominionFromList.getName())));
+                            DiscordUtils.dominionMessage(dominion, dominion.getName() + " is now allied with " + dominionFromList.getName(),
+                                    new Color(170, 0, 170));
                             if (NetworkManager.isActive()) {
-                                NetworkManager.getInstance().publishLangBroadcast("dominion.now_allied", "name", dominion.getName(), "other", dominionFromList.getName());
+                                NetworkManager.getInstance().publishLangBroadcast("dominion.now_allied", "name", dominion.getName(), "other",
+                                        dominionFromList.getName());
                                 NetworkManager.getInstance().publishDominionRelationUpdate(dominion.getId(), dominionFromList.getId(), "ally");
                             }
-                        }
-                        // If sending a new request for an alliance
-                        else {
+                        } else {
+                            // If sending a new request for an alliance
                             List<UUID> allianceRequests = dominionFromList.getAllianceRequests();
                             allianceRequests.add(dominion.getLeader());
                             dominionFromList.setAllianceRequests(allianceRequests);
@@ -1074,12 +1137,14 @@ public class CommandDominion implements CommandExecutor {
                                         if (domVol > 0) {
                                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, domVol / 100f, 0.9F);
                                         }
-                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.ally_request_sent_notify", "name", dominionFromList.getName())));
+                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                                                Lang.getFor(onlinePlayer, "dominion.ally_request_sent_notify", "name", dominionFromList.getName())));
                                     } else if (dominionFromList.getMembers().contains(onlinePlayer.getUniqueId())) {
                                         if (domVol > 0) {
                                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, domVol / 100f, 0.9F);
                                         }
-                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.ally_request_received_notify", "name", dominion.getName())));
+                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                                                Lang.getFor(onlinePlayer, "dominion.ally_request_received_notify", "name", dominion.getName())));
                                     }
                                 }
                                 if (NetworkManager.isActive()) {
@@ -1106,12 +1171,12 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Handles sending or accepting a truce request with another Dominion.
      *
-     * @param args     The arguments of the command.
+     * @param args The arguments of the command.
      * @param dominion The dominion of the player executing the command.
-     * @param player   The player executing the command.
+     * @param player The player executing the command.
      */
     private static void truceDominion(String[] args, Dominion dominion, Player player) {
-        if (dominion != null) {
+        if (Objects.nonNull(dominion)) {
             StringBuilder dominionNameBuilder = new StringBuilder();
             for (int i = 1; i < args.length; i++) {
                 dominionNameBuilder.append(args[i]);
@@ -1137,7 +1202,8 @@ public class CommandDominion implements CommandExecutor {
                     wasDominionFound = true;
                     if (dominion.getLeader().equals(player.getUniqueId())) {
                         if (dominionFromList.getTruceRequests().contains(dominion.getLeader())) {
-                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.truce_request_already_sent", "name", dominionFromList.getName())));
+                            player.sendMessage(
+                                    ChatUtils.chatMessage(Lang.getFor(player, "dominion.truce_request_already_sent", "name", dominionFromList.getName())));
                             return;
                         }
 
@@ -1160,17 +1226,20 @@ public class CommandDominion implements CommandExecutor {
                             DominionUtils.updateDominion(dominionFromList);
 
                             for (Player online : Bukkit.getOnlinePlayers()) {
-                                online.sendMessage(ChatUtils.chatMessage(Lang.getFor(online, "dominion.now_truced", "name", dominion.getName(), "other", dominionFromList.getName())));
+                                online.sendMessage(ChatUtils.chatMessage(
+                                        Lang.getFor(online, "dominion.now_truced", "name", dominion.getName(), "other", dominionFromList.getName())));
                             }
-                            Bukkit.getConsoleSender().sendMessage(ChatUtils.chatMessage(Lang.getDefault("dominion.now_truced", "name", dominion.getName(), "other", dominionFromList.getName())));
-                            DiscordUtils.dominionMessage(dominion, dominion.getName() + " is now truced with " + dominionFromList.getName(), new Color(255, 85, 255));
+                            Bukkit.getConsoleSender().sendMessage(ChatUtils.chatMessage(
+                                    Lang.getDefault("dominion.now_truced", "name", dominion.getName(), "other", dominionFromList.getName())));
+                            DiscordUtils.dominionMessage(dominion, dominion.getName() + " is now truced with " + dominionFromList.getName(),
+                                    new Color(255, 85, 255));
                             if (NetworkManager.isActive()) {
-                                NetworkManager.getInstance().publishLangBroadcast("dominion.now_truced", "name", dominion.getName(), "other", dominionFromList.getName());
+                                NetworkManager.getInstance().publishLangBroadcast("dominion.now_truced", "name", dominion.getName(), "other",
+                                        dominionFromList.getName());
                                 NetworkManager.getInstance().publishDominionRelationUpdate(dominion.getId(), dominionFromList.getId(), "truce");
                             }
-                        }
-                        // If sending a new request for a truce
-                        else {
+                        } else {
+                            // If sending a new request for a truce
                             List<UUID> truceRequests = dominionFromList.getTruceRequests();
                             truceRequests.add(dominion.getLeader());
                             dominionFromList.setTruceRequests(truceRequests);
@@ -1186,12 +1255,14 @@ public class CommandDominion implements CommandExecutor {
                                         if (domVol > 0) {
                                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, domVol / 100f, 0.9F);
                                         }
-                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.truce_request_sent_notify", "name", dominionFromList.getName())));
+                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                                                Lang.getFor(onlinePlayer, "dominion.truce_request_sent_notify", "name", dominionFromList.getName())));
                                     } else if (dominionFromList.getMembers().contains(onlinePlayer.getUniqueId())) {
                                         if (domVol > 0) {
                                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, domVol / 100f, 0.9F);
                                         }
-                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.truce_request_received_notify", "name", dominion.getName())));
+                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                                                Lang.getFor(onlinePlayer, "dominion.truce_request_received_notify", "name", dominion.getName())));
                                     }
                                 }
                                 if (NetworkManager.isActive()) {
@@ -1218,12 +1289,12 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Handles setting another Dominion as an enemy.
      *
-     * @param args     The arguments of the command.
+     * @param args The arguments of the command.
      * @param dominion The dominion of the player executing the command.
-     * @param player   The player executing the command.
+     * @param player The player executing the command.
      */
     private static void enemyDominion(String[] args, Dominion dominion, Player player) {
-        if (dominion != null) {
+        if (Objects.nonNull(dominion)) {
             StringBuilder dominionNameBuilder = new StringBuilder();
             for (int i = 1; i < args.length; i++) {
                 dominionNameBuilder.append(args[i]);
@@ -1264,12 +1335,15 @@ public class CommandDominion implements CommandExecutor {
                             }
 
                             for (Player online : Bukkit.getOnlinePlayers()) {
-                                online.sendMessage(ChatUtils.chatMessage(Lang.getFor(online, "dominion.now_enemied", "name", dominion.getName(), "other", dominionFromList.getName())));
+                                online.sendMessage(ChatUtils.chatMessage(
+                                        Lang.getFor(online, "dominion.now_enemied", "name", dominion.getName(), "other", dominionFromList.getName())));
                             }
-                            Bukkit.getConsoleSender().sendMessage(ChatUtils.chatMessage(Lang.getDefault("dominion.now_enemied", "name", dominion.getName(), "other", dominionFromList.getName())));
+                            Bukkit.getConsoleSender().sendMessage(ChatUtils.chatMessage(
+                                    Lang.getDefault("dominion.now_enemied", "name", dominion.getName(), "other", dominionFromList.getName())));
                             DiscordUtils.dominionMessage(dominion, dominion.getName() + " has enemied " + dominionFromList.getName(), new Color(255, 85, 85));
                             if (NetworkManager.isActive()) {
-                                NetworkManager.getInstance().publishLangBroadcast("dominion.now_enemied", "name", dominion.getName(), "other", dominionFromList.getName());
+                                NetworkManager.getInstance().publishLangBroadcast("dominion.now_enemied", "name", dominion.getName(), "other",
+                                        dominionFromList.getName());
                                 NetworkManager.getInstance().publishDominionRelationUpdate(dominion.getId(), dominionFromList.getId(), "enemy");
                             }
                         } else {
@@ -1295,12 +1369,12 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Handles setting another Dominion as neutral.
      *
-     * @param args     The arguments of the command.
+     * @param args The arguments of the command.
      * @param dominion The dominion of the player executing the command.
-     * @param player   The player executing the command.
+     * @param player The player executing the command.
      */
     private static void neutralDominion(String[] args, Dominion dominion, Player player) {
-        if (dominion != null) {
+        if (Objects.nonNull(dominion)) {
             StringBuilder dominionNameBuilder = new StringBuilder();
             for (int i = 1; i < args.length; i++) {
                 dominionNameBuilder.append(args[i]);
@@ -1326,7 +1400,8 @@ public class CommandDominion implements CommandExecutor {
                     wasDominionFound = true;
                     if (dominion.getLeader().equals(player.getUniqueId())) {
                         if (dominionFromList.getNeutralRequests().contains(dominion.getLeader())) {
-                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.neutral_request_already_sent", "name", dominionFromList.getName())));
+                            player.sendMessage(
+                                    ChatUtils.chatMessage(Lang.getFor(player, "dominion.neutral_request_already_sent", "name", dominionFromList.getName())));
                             return;
                         }
 
@@ -1339,17 +1414,20 @@ public class CommandDominion implements CommandExecutor {
                             resetDominionRelations(dominion, dominionFromList);
 
                             for (Player online : Bukkit.getOnlinePlayers()) {
-                                online.sendMessage(ChatUtils.chatMessage(Lang.getFor(online, "dominion.now_neutral", "name", dominion.getName(), "other", dominionFromList.getName())));
+                                online.sendMessage(ChatUtils.chatMessage(
+                                        Lang.getFor(online, "dominion.now_neutral", "name", dominion.getName(), "other", dominionFromList.getName())));
                             }
-                            Bukkit.getConsoleSender().sendMessage(ChatUtils.chatMessage(Lang.getDefault("dominion.now_neutral", "name", dominion.getName(), "other", dominionFromList.getName())));
-                            DiscordUtils.dominionMessage(dominion, "The Dominions " + dominion.getName() + " and " + dominionFromList.getName() + " are now neutral", Color.WHITE);
+                            Bukkit.getConsoleSender().sendMessage(ChatUtils.chatMessage(
+                                    Lang.getDefault("dominion.now_neutral", "name", dominion.getName(), "other", dominionFromList.getName())));
+                            DiscordUtils.dominionMessage(dominion,
+                                    "The Dominions " + dominion.getName() + " and " + dominionFromList.getName() + " are now neutral", Color.WHITE);
                             if (NetworkManager.isActive()) {
-                                NetworkManager.getInstance().publishLangBroadcast("dominion.now_neutral", "name", dominion.getName(), "other", dominionFromList.getName());
+                                NetworkManager.getInstance().publishLangBroadcast("dominion.now_neutral", "name", dominion.getName(), "other",
+                                        dominionFromList.getName());
                                 NetworkManager.getInstance().publishDominionRelationUpdate(dominion.getId(), dominionFromList.getId(), "neutral");
                             }
-                        }
-                        // If sending a new request for neutrality
-                        else {
+                        } else {
+                            // If sending a new request for neutrality
                             if (wasEnemied) {
                                 List<UUID> neutralRequests = dominionFromList.getNeutralRequests();
                                 neutralRequests.add(dominion.getLeader());
@@ -1361,12 +1439,14 @@ public class CommandDominion implements CommandExecutor {
                                         if (domVol > 0) {
                                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, domVol / 100f, 0.9F);
                                         }
-                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.neutral_request_sent_notify", "name", dominionFromList.getName())));
+                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                                                Lang.getFor(onlinePlayer, "dominion.neutral_request_sent_notify", "name", dominionFromList.getName())));
                                     } else if (dominionFromList.getMembers().contains(onlinePlayer.getUniqueId())) {
                                         if (domVol > 0) {
                                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, domVol / 100f, 0.9F);
                                         }
-                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.neutral_request_received_notify", "name", dominion.getName())));
+                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                                                Lang.getFor(onlinePlayer, "dominion.neutral_request_received_notify", "name", dominion.getName())));
                                     }
                                 }
                                 if (NetworkManager.isActive()) {
@@ -1381,12 +1461,14 @@ public class CommandDominion implements CommandExecutor {
                                         if (domVol > 0) {
                                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, domVol / 100f, 0.9F);
                                         }
-                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.now_neutral_with", "name", dominionFromList.getName())));
+                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                                                Lang.getFor(onlinePlayer, "dominion.now_neutral_with", "name", dominionFromList.getName())));
                                     } else if (dominionFromList.getMembers().contains(onlinePlayer.getUniqueId())) {
                                         if (domVol > 0) {
                                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, domVol / 100f, 0.9F);
                                         }
-                                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.now_neutral_with", "name", dominion.getName())));
+                                        onlinePlayer.sendMessage(
+                                                ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.now_neutral_with", "name", dominion.getName())));
                                     }
                                 }
                                 if (NetworkManager.isActive()) {
@@ -1426,10 +1508,10 @@ public class CommandDominion implements CommandExecutor {
         if (b.getConquered().contains(a.getLeader())) {
             return true;
         }
-        if (a.getConqueredRequest() != null && a.getConqueredRequest().equals(b.getLeader())) {
+        if (Objects.nonNull(a.getConqueredRequest()) && a.getConqueredRequest().equals(b.getLeader())) {
             return true;
         }
-        if (b.getConqueredRequest() != null && b.getConqueredRequest().equals(a.getLeader())) {
+        if (Objects.nonNull(b.getConqueredRequest()) && b.getConqueredRequest().equals(a.getLeader())) {
             return true;
         }
         return false;
@@ -1463,18 +1545,18 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Handles updating the leader of the Dominion.
      *
-     * @param args     The arguments of the command.
+     * @param args The arguments of the command.
      * @param dominion The dominion of the player executing the command.
-     * @param player   The player executing the command.
+     * @param player The player executing the command.
      */
     private static void setLeader(String[] args, Dominion dominion, Player player) {
         if (args.length >= 2) {
-            if (dominion != null) {
+            if (Objects.nonNull(dominion)) {
                 if (dominion.getLeader().equals(player.getUniqueId())) {
                     UUID uuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[1]);
-                    if (uuid != null) {
+                    if (Objects.nonNull(uuid)) {
                         Dominion offlinePlayerDominion = DominionUtils.getPlayerDominion(uuid);
-                        if (offlinePlayerDominion != null && dominion.isSameDominion(offlinePlayerDominion)) {
+                        if (Objects.nonNull(offlinePlayerDominion) && dominion.isSameDominion(offlinePlayerDominion)) {
                             if (!uuid.equals(dominion.getLeader())) {
                                 String key = "setleader:" + uuid;
                                 if (key.equals(pendingConfirmations.get(player.getUniqueId()))) {
@@ -1486,7 +1568,8 @@ public class CommandDominion implements CommandExecutor {
                                 } else {
                                     pendingConfirmations.put(player.getUniqueId(), key);
                                     AranarthPlayer newLeader = AranarthUtils.getPlayer(uuid);
-                                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.setleader_confirm", "player", newLeader.getNickname())));
+                                    player.sendMessage(
+                                            ChatUtils.chatMessage(Lang.getFor(player, "dominion.setleader_confirm", "player", newLeader.getNickname())));
                                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.setleader_confirm_hint", "name", args[1])));
                                 }
                             } else {
@@ -1513,7 +1596,7 @@ public class CommandDominion implements CommandExecutor {
      * Handles all /dominion outpost subcommands.
      */
     private static void handleOutpost(String[] args, Dominion dominion, Player player) {
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -1530,8 +1613,8 @@ public class CommandDominion implements CommandExecutor {
             case "home" -> outpostHome(args, dominion, player);
             case "buychunks" -> outpostBuyChunks(args, dominion, player);
             case "disband" -> outpostDisband(args, dominion, player);
-            default ->
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "dominion outpost <create|disband|rename|sethome|home|buychunks>")));
+            default -> player.sendMessage(ChatUtils.chatMessage(
+                    Lang.getFor(player, "general.invalid_syntax", "usage", "dominion outpost <create|disband|rename|sethome|home|buychunks>")));
         }
     }
 
@@ -1539,7 +1622,7 @@ public class CommandDominion implements CommandExecutor {
      * Opens the Defenders GUI.
      */
     private static void handleDefender(Dominion dominion, Player player) {
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -1553,7 +1636,7 @@ public class CommandDominion implements CommandExecutor {
         }
         String dominionServer = getServerForWorld(dominion.getDominionHomeWorldName());
         String playerServer = getServerForWorld(AranarthUtils.toStoredDominionWorldName(player.getWorld().getName()));
-        if (dominionServer == null || !dominionServer.equals(playerServer)) {
+        if (Objects.isNull(dominionServer) || !dominionServer.equals(playerServer)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_same_server")));
             return;
         }
@@ -1573,13 +1656,14 @@ public class CommandDominion implements CommandExecutor {
         // Build outpost name from remaining args
         String[] nameArgs = Arrays.copyOfRange(args, 2, args.length);
         String outpostName = verifyOutpostName(String.join(" ", nameArgs), player);
-        if (outpostName == null) {
+        if (Objects.isNull(outpostName)) {
             return;
         }
 
         int nextIndex = OutpostUtils.getNextOutpostIndex(dominion);
         if (nextIndex == -1) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_limit_reached", "level", String.valueOf(dominion.getDominionLevel()))));
+            player.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_limit_reached", "level", String.valueOf(dominion.getDominionLevel()))));
             return;
         }
 
@@ -1591,17 +1675,17 @@ public class CommandDominion implements CommandExecutor {
         }
 
         Chunk chunk = player.getLocation().getChunk();
-        if (DominionUtils.getDominionOfChunk(chunk) != null) {
+        if (Objects.nonNull(DominionUtils.getDominionOfChunk(chunk))) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_chunk_claimed_dominion")));
             return;
         }
-        if (OutpostUtils.getOutpostOfChunk(chunk) != null) {
+        if (Objects.nonNull(OutpostUtils.getOutpostOfChunk(chunk))) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_chunk_claimed_outpost")));
             return;
         }
 
         Location loc = AranarthUtils.getSafeTeleportLocation(player.getLocation());
-        if (loc == null) {
+        if (Objects.isNull(loc)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.home_unsafe")));
             return;
         }
@@ -1622,7 +1706,7 @@ public class CommandDominion implements CommandExecutor {
         Lang.broadcast("dominion.outpost_founded", "name", dominion.getName(), "outpost", outpostName);
         DiscordUtils.dominionMessage(dominion, dominion.getName() + " has founded the outpost, " + outpostName, new Color(245, 197, 66));
         NetworkManager nm = NetworkManager.getInstance();
-        if (nm != null) {
+        if (Objects.nonNull(nm)) {
             nm.publishOutpostCreate(outpost);
             nm.publishDominionBalanceAdjust(dominion.getId(), -cost);
         }
@@ -1641,14 +1725,14 @@ public class CommandDominion implements CommandExecutor {
         }
 
         Outpost outpost = OutpostUtils.getOutpostPlayerIsIn(player);
-        if (outpost == null || !outpost.getDominionId().equals(dominion.getId())) {
+        if (Objects.isNull(outpost) || !outpost.getDominionId().equals(dominion.getId())) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_not_standing_rename")));
             return;
         }
 
         String[] nameArgs = Arrays.copyOfRange(args, 2, args.length);
         String newName = verifyOutpostName(String.join(" ", nameArgs), player);
-        if (newName == null) {
+        if (Objects.isNull(newName)) {
             return;
         }
         String oldName = outpost.getName();
@@ -1659,7 +1743,7 @@ public class CommandDominion implements CommandExecutor {
         Lang.broadcast("dominion.outpost_renamed_broadcast", "dominionName", dominion.getName(), "old", oldName, "name", newName);
         DiscordUtils.dominionMessage(dominion, dominion.getName() + "'s outpost, " + oldName + ", has been renamed to " + newName, new Color(135, 245, 220));
         NetworkManager nm = NetworkManager.getInstance();
-        if (nm != null) {
+        if (Objects.nonNull(nm)) {
             nm.publishOutpostUpdate(outpost);
         }
     }
@@ -1672,13 +1756,13 @@ public class CommandDominion implements CommandExecutor {
         }
 
         Outpost outpost = OutpostUtils.getOutpostPlayerIsIn(player);
-        if (outpost == null || !outpost.getDominionId().equals(dominion.getId())) {
+        if (Objects.isNull(outpost) || !outpost.getDominionId().equals(dominion.getId())) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_not_standing_sethome")));
             return;
         }
 
         Location loc = AranarthUtils.getSafeTeleportLocation(player.getLocation());
-        if (loc == null) {
+        if (Objects.isNull(loc)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.home_unsafe")));
             return;
         }
@@ -1695,7 +1779,7 @@ public class CommandDominion implements CommandExecutor {
         }
 
         AranarthPlayer aranarthPlayerCheck = AranarthUtils.getPlayer(player.getUniqueId());
-        if (aranarthPlayerCheck != null && !aranarthPlayerCheck.isInAdminMode()
+        if (Objects.nonNull(aranarthPlayerCheck) && !aranarthPlayerCheck.isInAdminMode()
                 && !dominion.getLeader().equals(player.getUniqueId())
                 && !DominionUtils.hasPermission(player, dominion, DominionPermission.OUTPOST_HOME)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_no_permission_home")));
@@ -1708,7 +1792,7 @@ public class CommandDominion implements CommandExecutor {
                 .filter(o -> ChatUtils.stripColorFormatting(o.getName()).equalsIgnoreCase(targetName))
                 .findFirst().orElse(null);
 
-        if (outpost == null) {
+        if (Objects.isNull(outpost)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_not_found", "name", targetName)));
             return;
         }
@@ -1718,14 +1802,15 @@ public class CommandDominion implements CommandExecutor {
             String currentServer = AranarthCore.getInstance().getConfig().getString("network.this-server", "survival");
             // Use the dominion's world name rather than the outpost's homeWorldName
             String targetServer = getServerForWorld(dominion.getDominionHomeWorldName());
-            if (targetServer != null && !targetServer.equals(currentServer)) {
+            if (Objects.nonNull(targetServer) && !targetServer.equals(currentServer)) {
                 AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
                 String cmd = "dominion outpost home " + targetName;
                 AranarthUtils.teleportPlayer(player, player.getLocation(), player.getLocation(),
                         ap.isInAdminMode(), Lang.getFor(player, "teleport.title_dominion"), Lang.getFor(player, "teleport.transferring_outpost"), success -> {
                             if (success) {
                                 NetworkManager.getInstance().saveInventoryAndTransfer(player, targetServer,
-                                        PendingTeleport.forCommand(cmd, Lang.getFor(player, "teleport.title_dominion"), Lang.getFor(player, "teleport.to_outpost")));
+                                        PendingTeleport.forCommand(cmd, Lang.getFor(player, "teleport.title_dominion"),
+                                                Lang.getFor(player, "teleport.to_outpost")));
                             }
                         });
                 return;
@@ -1733,13 +1818,14 @@ public class CommandDominion implements CommandExecutor {
         }
 
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        AranarthUtils.teleportPlayer(player, player.getLocation(), outpost.getHome(), aranarthPlayer.isInAdminMode(), outpost.getName(), Lang.getFor(player, "outpost.teleported", "name", outpost.getName()), success -> {
-            if (success) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_teleported", "name", outpost.getName())));
-            } else {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_could_not_teleport", "name", outpost.getName())));
-            }
-        });
+        AranarthUtils.teleportPlayer(player, player.getLocation(), outpost.getHome(), aranarthPlayer.isInAdminMode(), outpost.getName(),
+                Lang.getFor(player, "outpost.teleported", "name", outpost.getName()), success -> {
+                    if (success) {
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_teleported", "name", outpost.getName())));
+                    } else {
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_could_not_teleport", "name", outpost.getName())));
+                    }
+                });
     }
 
     private static void outpostBuyChunks(String[] args, Dominion dominion, Player player) {
@@ -1753,7 +1839,7 @@ public class CommandDominion implements CommandExecutor {
         }
 
         Outpost outpost = OutpostUtils.getOutpostPlayerIsIn(player);
-        if (outpost == null || !outpost.getDominionId().equals(dominion.getId())) {
+        if (Objects.isNull(outpost) || !outpost.getDominionId().equals(dominion.getId())) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_must_stand_for_buychunks")));
             return;
         }
@@ -1774,7 +1860,7 @@ public class CommandDominion implements CommandExecutor {
         double totalCost = OutpostUtils.calculateBuyOutpostChunksCost(currentBought, amount, dominion);
 
         Map.Entry<UUID, Integer> pending = pendingOutpostChunkPurchases.get(player.getUniqueId());
-        if (pending != null && pending.getKey().equals(outpost.getId()) && pending.getValue() == amount) {
+        if (Objects.nonNull(pending) && pending.getKey().equals(outpost.getId()) && pending.getValue() == amount) {
             pendingOutpostChunkPurchases.remove(player.getUniqueId());
             if (dominion.getBalance() < totalCost) {
                 NumberFormat formatter = NumberFormat.getCurrencyInstance();
@@ -1818,7 +1904,7 @@ public class CommandDominion implements CommandExecutor {
                 .filter(o -> ChatUtils.stripColorFormatting(o.getName()).equalsIgnoreCase(targetName))
                 .findFirst().orElse(null);
 
-        if (outpost == null) {
+        if (Objects.isNull(outpost)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_not_found", "name", targetName)));
             return;
         }
@@ -1835,7 +1921,7 @@ public class CommandDominion implements CommandExecutor {
      * Returns null and sends an error message if invalid.
      */
     private static String verifyOutpostName(String rawName, Player player) {
-        if (rawName == null || rawName.isBlank()) {
+        if (Objects.isNull(rawName) || rawName.isBlank()) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_name_required")));
             return null;
         }
@@ -1857,7 +1943,7 @@ public class CommandDominion implements CommandExecutor {
 
     private static double calculateBuyChunksCost(int currentBought, int amount, Dominion dominion) {
         // April 2, 2026 00:00:00 UTC - 17th of Solarvor, Year 109 (founding date for ancient/legacy dominions)
-        final long ancientFoundedMs = 1775088000000L;
+        long ancientFoundedMs = 1775088000000L;
         long foundedTimestamp = dominion.getFoundedTimestamp() == 0L ? ancientFoundedMs : dominion.getFoundedTimestamp();
         long ageMs = System.currentTimeMillis() - foundedTimestamp;
         long msPerAranarthYear = 30L * 24 * 60 * 60 * 1000;
@@ -1883,12 +1969,12 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Allows the Dominion leader to purchase extra chunks beyond the member-based limit.
      *
-     * @param args     The command arguments.
+     * @param args The command arguments.
      * @param dominion The player's Dominion.
-     * @param player   The player executing the command.
+     * @param player The player executing the command.
      */
     private static void buyChunks(String[] args, Dominion dominion, Player player) {
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -1928,7 +2014,7 @@ public class CommandDominion implements CommandExecutor {
         double totalCost = calculateBuyChunksCost(currentBought, amount, dominion);
 
         Integer pending = pendingChunkPurchases.get(player.getUniqueId());
-        if (pending != null && pending == amount) {
+        if (Objects.nonNull(pending) && pending == amount) {
             // Confirmed entry, complete the purchase of the extra chunks
             pendingChunkPurchases.remove(player.getUniqueId());
             if (dominion.getBalance() < totalCost) {
@@ -1949,7 +2035,8 @@ public class CommandDominion implements CommandExecutor {
             pendingChunkPurchases.put(player.getUniqueId(), amount);
             String formattedCost = String.format("%,d", Math.round(totalCost));
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.chunks_confirm",
-                    "amount", String.valueOf(amount), "chunks", Lang.getFor(player, amount > 1 ? "dominion.chunk_count_many" : "dominion.chunk_count_one", "count", amount), "cost", formattedCost)));
+                    "amount", String.valueOf(amount), "chunks",
+                    Lang.getFor(player, amount > 1 ? "dominion.chunk_count_many" : "dominion.chunk_count_one", "count", amount), "cost", formattedCost)));
         }
     }
 
@@ -1957,7 +2044,7 @@ public class CommandDominion implements CommandExecutor {
      * Provides the player's nickname preceded by their Saint, Architect, and Council badges.
      *
      * @param aranarthPlayer The AranarthPlayer whose name is being formatted.
-     * @param viewer         The player viewing the name, whose prefix styles are used.
+     * @param viewer The player viewing the name, whose prefix styles are used.
      * @return The player's nickname with their badges.
      */
     private static String formatBadgedName(AranarthPlayer aranarthPlayer, Player viewer) {
@@ -1971,7 +2058,7 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Displays the info for the input dominion.
      *
-     * @param player   The player who executed the command.
+     * @param player The player who executed the command.
      * @param dominion The dominion to display the info for.
      */
     private static void displayInfoForDominion(Player player, Dominion dominion) {
@@ -1984,10 +2071,11 @@ public class CommandDominion implements CommandExecutor {
         dominionName = Lang.getFor(player, "dominion.info_header", "name", dominion.getName(), "leader", leaderDisplayedName);
         player.sendMessage(ChatUtils.translateToColor(dominionName));
 
-        if (DominionUtils.getConquerorOfDominion(dominion) != null) {
+        if (Objects.nonNull(DominionUtils.getConquerorOfDominion(dominion))) {
             Dominion conqueror = DominionUtils.getPlayerDominion(DominionUtils.getConquerorOfDominion(dominion));
             AranarthPlayer conquerorLeader = AranarthUtils.getPlayer(conqueror.getLeader());
-            player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "dominion.info_conqueror", "name", conqueror.getName(), "leader", conquerorLeader.getNickname())));
+            player.sendMessage(ChatUtils.translateToColor(
+                    Lang.getFor(player, "dominion.info_conqueror", "name", conqueror.getName(), "leader", conquerorLeader.getNickname())));
         } else if (!dominion.getConquered().isEmpty()) {
             String conquered = "";
 
@@ -1998,11 +2086,12 @@ public class CommandDominion implements CommandExecutor {
                     conquered += "&7, ";
                 }
             }
-            player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, dominion.getConquered().size() > 1 ? "dominion.info_ruling_many" : "dominion.info_ruling_one", "list", conquered)));
+            player.sendMessage(ChatUtils.translateToColor(
+                    Lang.getFor(player, dominion.getConquered().size() > 1 ? "dominion.info_ruling_many" : "dominion.info_ruling_one", "list", conquered)));
         }
 
         String foundedDate = DominionLevelUtils.formatFoundedDate(player, dominion.getFoundedTimestamp());
-        if (foundedDate != null) {
+        if (Objects.nonNull(foundedDate)) {
             player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "dominion.info_founded", "date", foundedDate)));
         } else {
             // Legacy dominions were founded before founding dates were recorded
@@ -2039,7 +2128,7 @@ public class CommandDominion implements CommandExecutor {
 
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(dominion.getMembers().get(i));
                 // Fixes issue where old players don't have entries and haven't joined since
-                if (aranarthPlayer == null) {
+                if (Objects.isNull(aranarthPlayer)) {
                     continue;
                 }
                 membersBuilder.append(formatBadgedName(aranarthPlayer, player));
@@ -2119,16 +2208,17 @@ public class CommandDominion implements CommandExecutor {
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "dominion.info_balance", "balance", valueWithTwoDecimals)));
         int outpostChunkTotal = OutpostUtils.getTotalOutpostChunkCount(dominion.getId());
         String outpostChunkSuffix = outpostChunkTotal > 0 ? Lang.getFor(player, "dominion.info_size_outposts", "count", outpostChunkTotal) : "";
-        player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "dominion.info_size", "count", dominion.getChunkCount(), "max", dominion.getMaxChunks(), "outposts", outpostChunkSuffix)));
+        player.sendMessage(ChatUtils.translateToColor(
+                Lang.getFor(player, "dominion.info_size", "count", dominion.getChunkCount(), "max", dominion.getMaxChunks(), "outposts", outpostChunkSuffix)));
         player.sendMessage(ChatUtils.translateToColor("&6&l---------------------------------"));
     }
 
     /**
      * Deposit money from the player's balance to the Dominion.
      *
-     * @param args     The command arguments.
+     * @param args The command arguments.
      * @param dominion The Dominion of the player executing the command.
-     * @param player   The player executing the command.
+     * @param player The player executing the command.
      */
     private static void depositToDominion(String[] args, Dominion dominion, Player player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
@@ -2163,7 +2253,9 @@ public class CommandDominion implements CommandExecutor {
                         if (!uuid.equals(player.getUniqueId())) {
                             if (Bukkit.getOfflinePlayer(uuid).isOnline()) {
                                 Player member = Bukkit.getPlayer(uuid);
-                                member.sendMessage(ChatUtils.chatMessage(Lang.getFor(member, "dominion.deposited_notify", "player", aranarthPlayer.getNickname(), "amount", formatter.format(trimmedAmount))));
+                                member.sendMessage(ChatUtils.chatMessage(
+                                        Lang.getFor(member, "dominion.deposited_notify", "player", aranarthPlayer.getNickname(), "amount",
+                                                formatter.format(trimmedAmount))));
                             }
                         }
                     }
@@ -2181,9 +2273,9 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Withdraw money from the dominion's balance.
      *
-     * @param args     The command arguments.
+     * @param args The command arguments.
      * @param dominion The Dominion of the player executing the command.
-     * @param player   The player executing the command.
+     * @param player The player executing the command.
      */
     private static void withdrawFromDominion(String[] args, Dominion dominion, Player player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
@@ -2218,12 +2310,15 @@ public class CommandDominion implements CommandExecutor {
                             if (!uuid.equals(player.getUniqueId())) {
                                 if (Bukkit.getOfflinePlayer(uuid).isOnline()) {
                                     Player member = Bukkit.getPlayer(uuid);
-                                    member.sendMessage(ChatUtils.chatMessage(Lang.getFor(member, "dominion.withdrawn_notify", "player", aranarthPlayer.getNickname(), "amount", formatter.format(trimmedAmount))));
+                                    member.sendMessage(ChatUtils.chatMessage(
+                                            Lang.getFor(member, "dominion.withdrawn_notify", "player", aranarthPlayer.getNickname(), "amount",
+                                                    formatter.format(trimmedAmount))));
                                 }
                             }
                         }
                     } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.withdraw_insufficient", "amount", formatter.format(trimmedAmount))));
+                        player.sendMessage(
+                                ChatUtils.chatMessage(Lang.getFor(player, "dominion.withdraw_insufficient", "amount", formatter.format(trimmedAmount))));
                     }
                 } catch (NumberFormatException e) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_number")));
@@ -2239,7 +2334,7 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Verifies that the input Dominion name is valid.
      *
-     * @param args   The arguments of the command.
+     * @param args The arguments of the command.
      * @param player The player executing the command.
      * @return The Dominion's name.
      */
@@ -2281,12 +2376,12 @@ public class CommandDominion implements CommandExecutor {
                 return null;
             }
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-            if (aranarthPlayer == null || aranarthPlayer.getGradientChatColors().isEmpty()) {
+            if (Objects.isNull(aranarthPlayer) || aranarthPlayer.getGradientChatColors().isEmpty()) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_gradient_colors")));
                 return null;
             }
             String gradientName = ChatUtils.translateToGradient(aranarthPlayer.getGradientChatColors(), dominionName, isBold);
-            if (gradientName == null) {
+            if (Objects.isNull(gradientName)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.gradient_no_color_codes")));
                 return null;
             }
@@ -2295,7 +2390,7 @@ public class CommandDominion implements CommandExecutor {
             dominionName = ChatUtils.translateToColor(dominionName);
         } else if (player.hasPermission("aranarth.chat.color")) {
             dominionName = ChatUtils.playerColorChat(dominionName);
-            if (dominionName == null) {
+            if (Objects.isNull(dominionName)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.invalid_formatting")));
                 return null;
             }
@@ -2307,7 +2402,7 @@ public class CommandDominion implements CommandExecutor {
         dominionName = ChatUtils.removeSpecialCharacters(dominionName);
 
         for (Dominion dominionInList : DominionUtils.getDominions()) {
-            if (dominionToSkip != null && dominionInList.getId().equals(dominionToSkip.getId())) {
+            if (Objects.nonNull(dominionToSkip) && dominionInList.getId().equals(dominionToSkip.getId())) {
                 continue;
             }
             if (ChatUtils.stripColorFormatting(dominionInList.getName()).equalsIgnoreCase(ChatUtils.stripColorFormatting(dominionName))) {
@@ -2352,12 +2447,12 @@ public class CommandDominion implements CommandExecutor {
                 // Verifies if the chunk is owned by a Dominion and colors it based on the relation with the Dominion
                 Chunk chunk = player.getWorld().getChunkAt(topX + x, topZ + z);
                 Dominion chunkDominion = DominionUtils.getDominionOfChunk(chunk);
-                if (chunkDominion != null) {
+                if (Objects.nonNull(chunkDominion)) {
                     if (!dominionsNearby.contains(chunkDominion)) {
                         dominionsNearby.add(chunkDominion);
                     }
 
-                    if (playerDominion != null) {
+                    if (Objects.nonNull(playerDominion)) {
                         if (playerDominion.isAllied(chunkDominion)) {
                             line[x] = "&5[] ";
                         } else if (playerDominion.isTruced(chunkDominion)) {
@@ -2374,13 +2469,13 @@ public class CommandDominion implements CommandExecutor {
                     }
                 } else {
                     Outpost chunkOutpost = OutpostUtils.getOutpostOfChunk(chunk);
-                    if (chunkOutpost != null) {
+                    if (Objects.nonNull(chunkOutpost)) {
                         Dominion outpostOwner = DominionUtils.getDominionById(chunkOutpost.getDominionId());
-                        if (outpostOwner != null) {
+                        if (Objects.nonNull(outpostOwner)) {
                             outpostsNearby.putIfAbsent(chunkOutpost, outpostOwner);
-                            if (playerDominion != null && playerDominion.isSameDominion(outpostOwner)) {
+                            if (Objects.nonNull(playerDominion) && playerDominion.isSameDominion(outpostOwner)) {
                                 line[x] = "&b[] ";
-                            } else if (playerDominion != null) {
+                            } else if (Objects.nonNull(playerDominion)) {
                                 if (playerDominion.isAllied(outpostOwner)) {
                                     line[x] = "&5[] ";
                                 } else if (playerDominion.isTruced(outpostOwner)) {
@@ -2422,13 +2517,13 @@ public class CommandDominion implements CommandExecutor {
             player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "dominion.map_spawn")));
         }
 
-        if (playerDominion != null && dominionsNearby.contains(playerDominion)) {
+        if (Objects.nonNull(playerDominion) && dominionsNearby.contains(playerDominion)) {
             player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "dominion.map_yours")));
             dominionsNearby.remove(playerDominion);
         }
 
         for (Dominion nearbyDominion : dominionsNearby) {
-            if (playerDominion != null) {
+            if (Objects.nonNull(playerDominion)) {
                 if (playerDominion.isAllied(nearbyDominion)) {
                     player.sendMessage(ChatUtils.translateToColor("&5[] &7- &e" + nearbyDominion.getName()));
                 } else if (playerDominion.isTruced(nearbyDominion)) {
@@ -2448,13 +2543,13 @@ public class CommandDominion implements CommandExecutor {
             Dominion outpostOwner = entry.getValue();
             String desc = Lang.getFor(player, "dominion.map_outpost", "outpost", outpost.getName(), "name", outpostOwner.getName());
             String color;
-            if (playerDominion != null && playerDominion.isSameDominion(outpostOwner)) {
+            if (Objects.nonNull(playerDominion) && playerDominion.isSameDominion(outpostOwner)) {
                 color = "&b";
-            } else if (playerDominion != null && playerDominion.isAllied(outpostOwner)) {
+            } else if (Objects.nonNull(playerDominion) && playerDominion.isAllied(outpostOwner)) {
                 color = "&5";
-            } else if (playerDominion != null && playerDominion.isTruced(outpostOwner)) {
+            } else if (Objects.nonNull(playerDominion) && playerDominion.isTruced(outpostOwner)) {
                 color = "&d";
-            } else if (playerDominion != null && playerDominion.isEnemied(outpostOwner)) {
+            } else if (Objects.nonNull(playerDominion) && playerDominion.isEnemied(outpostOwner)) {
                 color = "&c";
             } else {
                 color = "&f";
@@ -2469,12 +2564,12 @@ public class CommandDominion implements CommandExecutor {
      * Accepts named colors (e.g. "red", "blue") or, with gradient access, hex codes (e.g. "#FF5500").
      * Use "reset" or "none" to restore the default white color.
      *
-     * @param args     The command arguments (args[1] is the color).
+     * @param args The command arguments (args[1] is the color).
      * @param dominion The player's dominion.
-     * @param player   The player.
+     * @param player The player.
      */
     private static void setMapColor(String[] args, Dominion dominion, Player player) {
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -2491,7 +2586,7 @@ public class CommandDominion implements CommandExecutor {
         }
         String input = args[1].toLowerCase();
         String colorCode = parseMapColor(input);
-        if (colorCode == null) {
+        if (Objects.isNull(colorCode)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, canUseHex ? "dominion.mapcolor_invalid" : "dominion.mapcolor_invalid_no_hex")));
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.mapcolor_colors")));
             return;
@@ -2549,9 +2644,9 @@ public class CommandDominion implements CommandExecutor {
      * Toggles whether the player will automatically be claiming chunks as they enter them.
      * Usage: /d autoclaim [region &lt;name&gt;]
      *
-     * @param args     The command arguments.
+     * @param args The command arguments.
      * @param dominion The player's dominion.
-     * @param player   The player.
+     * @param player The player.
      */
     private static void claimToggle(String[] args, Dominion dominion, Player player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
@@ -2561,7 +2656,7 @@ public class CommandDominion implements CommandExecutor {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "d autoclaim [region <name>]")));
                 return;
             }
-            if (dominion == null) {
+            if (Objects.isNull(dominion)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
                 return;
             }
@@ -2571,7 +2666,7 @@ public class CommandDominion implements CommandExecutor {
             }
             String inputName = String.join(" ", Arrays.copyOfRange(args, 2, args.length)).trim().replaceAll("\\s+", " ");
             String regionName = DominionUtils.findRegionName(dominion, inputName);
-            if (regionName == null) {
+            if (Objects.isNull(regionName)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_not_found", "region", inputName)));
                 return;
             }
@@ -2588,7 +2683,7 @@ public class CommandDominion implements CommandExecutor {
             return;
         }
 
-        if (aranarthPlayer.getAutoClaimRegion() != null) {
+        if (Objects.nonNull(aranarthPlayer.getAutoClaimRegion())) {
             aranarthPlayer.setAutoClaimRegion(null);
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.autoclaim_disabled")));
         } else if (aranarthPlayer.isAutoClaimEnabled()) {
@@ -2612,7 +2707,7 @@ public class CommandDominion implements CommandExecutor {
             return;
         }
         Dominion playerDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (playerDominion == null) {
+        if (Objects.isNull(playerDominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -2622,7 +2717,8 @@ public class CommandDominion implements CommandExecutor {
         }
         // The food storage only exists on the server hosting the dominion's land
         if (!DominionUtils.isHostedHere(playerDominion)) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.home_server_only", "server", DominionUtils.getHostingServerDisplayName(playerDominion))));
+            player.sendMessage(ChatUtils.chatMessage(
+                    Lang.getFor(player, "dominion.home_server_only", "server", DominionUtils.getHostingServerDisplayName(playerDominion))));
             return;
         }
         if (DominionUtils.isFoodInventoryLockedByOther(playerDominion.getId(), player.getUniqueId())) {
@@ -2642,7 +2738,7 @@ public class CommandDominion implements CommandExecutor {
      * Opens the Dominion's resource claim options.
      *
      * @param dominion The player's Dominion.
-     * @param player   The player.
+     * @param player The player.
      */
     private static void resources(Dominion dominion, Player player) {
         String worldName = player.getWorld().getName();
@@ -2650,10 +2746,11 @@ public class CommandDominion implements CommandExecutor {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.resources_gameplay_world")));
             return;
         }
-        if (dominion != null) {
+        if (Objects.nonNull(dominion)) {
             // Resources are claimed only on the server hosting the dominion's land
             if (!DominionUtils.isHostedHere(dominion)) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.home_server_only", "server", DominionUtils.getHostingServerDisplayName(dominion))));
+                player.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(player, "dominion.home_server_only", "server", DominionUtils.getHostingServerDisplayName(dominion))));
                 return;
             }
             if (DominionUtils.hasPermission(player, dominion, DominionPermission.RESOURCES)) {
@@ -2675,12 +2772,12 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Attempts to send a conquer request to a target Dominion
      *
-     * @param args     The arguments of the parameter.
+     * @param args The arguments of the parameter.
      * @param dominion The player's Dominion.
-     * @param player   The player.
+     * @param player The player.
      */
     private static void conquer(String[] args, Dominion dominion, Player player) {
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -2691,7 +2788,7 @@ public class CommandDominion implements CommandExecutor {
             return;
         }
 
-        if (DominionUtils.getConquerorOfDominion(dominion) != null) {
+        if (Objects.nonNull(DominionUtils.getConquerorOfDominion(dominion))) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.conquered_cannot_conquer")));
             return;
         }
@@ -2703,7 +2800,7 @@ public class CommandDominion implements CommandExecutor {
 
         // Block if there is already an active conquest attempt from this dominion
         boolean alreadyConquering = DominionUtils.getDominions().stream()
-                .anyMatch(d -> d.getConqueredRequest() != null && d.getConqueredRequest().equals(dominion.getLeader()));
+                .anyMatch(d -> Objects.nonNull(d.getConqueredRequest()) && d.getConqueredRequest().equals(dominion.getLeader()));
         if (alreadyConquering) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.conquest_already_active")));
             return;
@@ -2751,11 +2848,12 @@ public class CommandDominion implements CommandExecutor {
                     return;
                 }
                 UUID conquerorUuid = DominionUtils.getConquerorOfDominion(dominionFromList);
-                if (conquerorUuid != null) {
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.target_already_conquered", "name", DominionUtils.getPlayerDominion(conquerorUuid).getName())));
+                if (Objects.nonNull(conquerorUuid)) {
+                    player.sendMessage(ChatUtils.chatMessage(
+                            Lang.getFor(player, "dominion.target_already_conquered", "name", DominionUtils.getPlayerDominion(conquerorUuid).getName())));
                     return;
                 }
-                if (dominionFromList.getConqueredRequest() != null) {
+                if (Objects.nonNull(dominionFromList.getConqueredRequest())) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.target_conquest_request_active")));
                     return;
                 }
@@ -2772,12 +2870,14 @@ public class CommandDominion implements CommandExecutor {
                         if (domVol > 0) {
                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_2, 2F * (domVol / 100f), 1F);
                         }
-                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.conquer_attempt_notify", "name", dominionFromList.getName())));
+                        onlinePlayer.sendMessage(
+                                ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.conquer_attempt_notify", "name", dominionFromList.getName())));
                     } else if (dominionFromList.getMembers().contains(onlinePlayer.getUniqueId())) {
                         if (domVol > 0) {
                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_4, 2F * (domVol / 100f), 1F);
                         }
-                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.being_conquered_notify", "name", dominion.getName())));
+                        onlinePlayer.sendMessage(
+                                ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.being_conquered_notify", "name", dominion.getName())));
                         onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.conquest_auto_warning")));
                     }
                 }
@@ -2797,12 +2897,12 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Attempts to surrender a Dominion to a target Dominion
      *
-     * @param args     The arguments of the parameter.
+     * @param args The arguments of the parameter.
      * @param dominion The player's Dominion.
-     * @param player   The player.
+     * @param player The player.
      */
     private static void surrender(String[] args, Dominion dominion, Player player) {
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -2831,7 +2931,7 @@ public class CommandDominion implements CommandExecutor {
                     return;
                 }
 
-                if (dominion.getConqueredRequest() != null && dominion.getConqueredRequest().equals(dominionFromList.getLeader())) {
+                if (Objects.nonNull(dominion.getConqueredRequest()) && dominion.getConqueredRequest().equals(dominionFromList.getLeader())) {
                     dominion.setConqueredRequest(null);
                     dominion.setConqueredRequestTimestamp(0L);
                     dominion.setConqueredRequestDefenderLastSeen(0L);
@@ -2853,11 +2953,14 @@ public class CommandDominion implements CommandExecutor {
                         if (domVol > 0) {
                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_7, domVol / 100f, 1F);
                         }
-                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.conquered_broadcast", "name", dominion.getName(), "conqueror", dominionFromList.getName())));
+                        onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                                Lang.getFor(onlinePlayer, "dominion.conquered_broadcast", "name", dominion.getName(), "conqueror",
+                                        dominionFromList.getName())));
                     }
                     DiscordUtils.dominionMessage(dominion, dominion.getName() + " has been conquered by " + dominionFromList.getName(), new Color(101, 0, 0));
                     if (NetworkManager.isActive()) {
-                        NetworkManager.getInstance().publishLangBroadcast("dominion.conquered_broadcast", "name", dominion.getName(), "conqueror", dominionFromList.getName());
+                        NetworkManager.getInstance().publishLangBroadcast("dominion.conquered_broadcast", "name", dominion.getName(), "conqueror",
+                                dominionFromList.getName());
                         // a=defender, b=conqueror
                         NetworkManager.getInstance().publishDominionConquestUpdate("surrender", dominion, dominionFromList);
                     }
@@ -2876,12 +2979,12 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Attempts to rebel against the conquering Dominion.
      *
-     * @param args     The arguments of the parameter.
+     * @param args The arguments of the parameter.
      * @param dominion The player's Dominion.
-     * @param player   The player.
+     * @param player The player.
      */
     private static void rebel(String[] args, Dominion dominion, Player player) {
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -2926,7 +3029,7 @@ public class CommandDominion implements CommandExecutor {
                     return;
                 }
 
-                if (dominionFromList.getRebelRequest() != null) {
+                if (Objects.nonNull(dominionFromList.getRebelRequest())) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.rebellion_already_active", "name", dominionFromList.getName())));
                     return;
                 }
@@ -2943,13 +3046,16 @@ public class CommandDominion implements CommandExecutor {
                         if (domVol > 0) {
                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_1, 2F * (domVol / 100f), 1F);
                         }
-                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.rebel_started_notify", "name", dominionFromList.getName())));
+                        onlinePlayer.sendMessage(
+                                ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.rebel_started_notify", "name", dominionFromList.getName())));
                     } else if (dominionFromList.getMembers().contains(onlinePlayer.getUniqueId())) {
                         if (domVol > 0) {
                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_1, 2F * (domVol / 100f), 1F);
                         }
-                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.rebellion_received_notify", "name", dominion.getName())));
-                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.rebellion_retreat_hint", "name", ChatUtils.stripColorFormatting(dominion.getName()))));
+                        onlinePlayer.sendMessage(
+                                ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.rebellion_received_notify", "name", dominion.getName())));
+                        onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                                Lang.getFor(onlinePlayer, "dominion.rebellion_retreat_hint", "name", ChatUtils.stripColorFormatting(dominion.getName()))));
                         onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.rebellion_freedom_warning")));
                     }
                 }
@@ -2969,12 +3075,12 @@ public class CommandDominion implements CommandExecutor {
     /**
      * Attempts to retreat from the conquered Dominion.
      *
-     * @param args     The arguments of the parameter.
+     * @param args The arguments of the parameter.
      * @param dominion The player's Dominion.
-     * @param player   The player.
+     * @param player The player.
      */
     private static void retreat(String[] args, Dominion dominion, Player player) {
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -3006,7 +3112,7 @@ public class CommandDominion implements CommandExecutor {
                 long now = System.currentTimeMillis();
 
                 // Case 1: Retreating from an active conquest attempt (before surrender)
-                if (dominionFromList.getConqueredRequest() != null
+                if (Objects.nonNull(dominionFromList.getConqueredRequest())
                         && dominionFromList.getConqueredRequest().equals(dominion.getLeader())) {
                     dominionFromList.setConqueredRequest(null);
                     dominionFromList.setConqueredRequestTimestamp(0L);
@@ -3020,11 +3126,15 @@ public class CommandDominion implements CommandExecutor {
                         if (domVol > 0) {
                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, domVol / 100f, 1F);
                         }
-                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.retreated_from_conquering", "name", dominion.getName(), "other", dominionFromList.getName())));
+                        onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                                Lang.getFor(onlinePlayer, "dominion.retreated_from_conquering", "name", dominion.getName(), "other",
+                                        dominionFromList.getName())));
                     }
-                    DiscordUtils.dominionMessage(dominionFromList, dominion.getName() + " has retreated from conquering " + dominionFromList.getName(), new Color(135, 245, 220));
+                    DiscordUtils.dominionMessage(dominionFromList, dominion.getName() + " has retreated from conquering " + dominionFromList.getName(),
+                            new Color(135, 245, 220));
                     if (NetworkManager.isActive()) {
-                        NetworkManager.getInstance().publishLangBroadcast("dominion.retreated_from_conquering", "name", dominion.getName(), "other", dominionFromList.getName());
+                        NetworkManager.getInstance().publishLangBroadcast("dominion.retreated_from_conquering", "name", dominion.getName(), "other",
+                                dominionFromList.getName());
                         // a=conqueror, b=defender
                         NetworkManager.getInstance().publishDominionConquestUpdate("retreat_conquest", dominion, dominionFromList);
                     }
@@ -3034,7 +3144,7 @@ public class CommandDominion implements CommandExecutor {
                 // Case 2: Voluntarily releasing an already-conquered dominion
                 if (dominion.getConquered().contains(dominionFromList.getLeader())) {
                     // Clear any active rebellion too
-                    if (dominion.getRebelRequest() != null && dominion.getRebelRequest().equals(dominionFromList.getLeader())) {
+                    if (Objects.nonNull(dominion.getRebelRequest()) && dominion.getRebelRequest().equals(dominionFromList.getLeader())) {
                         dominion.setRebelRequest(null);
                         dominion.setRebelRequestTimestamp(0L);
                         dominion.setRebelRequestConquerorLastSeen(0L);
@@ -3052,11 +3162,13 @@ public class CommandDominion implements CommandExecutor {
                         if (domVol > 0) {
                             onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, domVol / 100f, 1F);
                         }
-                        onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.retreated_release", "name", dominion.getName(), "other", dominionFromList.getName())));
+                        onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                                Lang.getFor(onlinePlayer, "dominion.retreated_release", "name", dominion.getName(), "other", dominionFromList.getName())));
                     }
                     DiscordUtils.dominionMessage(dominion, dominion.getName() + " has retreated from " + dominionFromList.getName(), new Color(135, 245, 220));
                     if (NetworkManager.isActive()) {
-                        NetworkManager.getInstance().publishLangBroadcast("dominion.retreated_release", "name", dominion.getName(), "other", dominionFromList.getName());
+                        NetworkManager.getInstance().publishLangBroadcast("dominion.retreated_release", "name", dominion.getName(), "other",
+                                dominionFromList.getName());
                         // a=conqueror, b=released
                         NetworkManager.getInstance().publishDominionConquestUpdate("retreat_release", dominion, dominionFromList);
                     }
@@ -3079,11 +3191,11 @@ public class CommandDominion implements CommandExecutor {
      * criteria, and the global leaderboard placement summary.
      * Usage: /dominion rank
      *
-     * @param player   The player running the command.
+     * @param player The player running the command.
      * @param dominion The player's dominion.
      */
     private static void showDominionLevel(Player player, Dominion dominion) {
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -3142,12 +3254,12 @@ public class CommandDominion implements CommandExecutor {
      * Sets the rank of a Dominion member. Only the leader can do this.
      * Usage: /dominion setrank <player> <rank>
      *
-     * @param args     The command arguments.
+     * @param args The command arguments.
      * @param dominion The player's dominion.
-     * @param player   The player.
+     * @param player The player.
      */
     private static void setMemberRank(String[] args, Dominion dominion, Player player) {
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -3161,7 +3273,7 @@ public class CommandDominion implements CommandExecutor {
         }
 
         UUID targetUuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[1]);
-        if (targetUuid == null) {
+        if (Objects.isNull(targetUuid)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
             return;
         }
@@ -3193,11 +3305,13 @@ public class CommandDominion implements CommandExecutor {
         DominionUtils.updateDominion(dominion);
 
         AranarthPlayer targetAranarthPlayer = AranarthUtils.getPlayer(targetUuid);
-        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.rank_set", "player", targetAranarthPlayer.getNickname(), "rank", DominionUtils.getFormattedRankName(player, newRank))));
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.rank_set", "player", targetAranarthPlayer.getNickname(), "rank",
+                DominionUtils.getFormattedRankName(player, newRank))));
 
         Player targetOnline = Bukkit.getPlayer(targetUuid);
-        if (targetOnline != null && targetOnline.isOnline()) {
-            targetOnline.sendMessage(ChatUtils.chatMessage(Lang.getFor(targetOnline, "dominion.your_rank_changed", "name", dominion.getName(), "rank", DominionUtils.getFormattedRankName(targetOnline, newRank))));
+        if (Objects.nonNull(targetOnline) && targetOnline.isOnline()) {
+            targetOnline.sendMessage(ChatUtils.chatMessage(Lang.getFor(targetOnline, "dominion.your_rank_changed", "name", dominion.getName(), "rank",
+                    DominionUtils.getFormattedRankName(targetOnline, newRank))));
         }
     }
 
@@ -3227,7 +3341,7 @@ public class CommandDominion implements CommandExecutor {
     }
 
     private static String getServerForWorld(String worldName) {
-        if (worldName == null) {
+        if (Objects.isNull(worldName)) {
             return null;
         }
         String survivalServer = AranarthCore.getInstance().getConfig().getString("network.servers.survival", "survival");
@@ -3246,22 +3360,22 @@ public class CommandDominion implements CommandExecutor {
 
     private static String getHomeTargetServer(String[] args, Dominion playerDominion) {
         if (args.length < 2) {
-            if (playerDominion == null) {
+            if (Objects.isNull(playerDominion)) {
                 return null;
             }
             return getServerForWorld(playerDominion.getDominionHomeWorldName());
         }
         HomeTarget homeTarget = resolveHomeTarget(Arrays.copyOfRange(args, 1, args.length));
-        if (homeTarget == null) {
+        if (Objects.isNull(homeTarget)) {
             return null;
         }
         Dominion targetDominion = homeTarget.dominion();
         String outpostPart = homeTarget.outpostPart();
-        if (outpostPart != null) {
+        if (Objects.nonNull(outpostPart)) {
             Outpost outpost = OutpostUtils.getDominionOutposts(targetDominion.getId()).stream()
                     .filter(o -> ChatUtils.stripColorFormatting(o.getName()).equalsIgnoreCase(outpostPart))
                     .findFirst().orElse(null);
-            if (outpost != null && outpost.getHomeWorldName() != null) {
+            if (Objects.nonNull(outpost) && Objects.nonNull(outpost.getHomeWorldName())) {
                 return getServerForWorld(outpost.getHomeWorldName());
             }
         }
@@ -3269,10 +3383,10 @@ public class CommandDominion implements CommandExecutor {
     }
 
     /**
-     * @param sender  The user that entered the command.
+     * @param sender The user that entered the command.
      * @param command The command itself.
-     * @param alias   The alias of the command.
-     * @param args    The arguments of the command.
+     * @param alias The alias of the command.
+     * @param args The arguments of the command.
      * @return Confirmation of whether the command was a success or not.
      */
     @Override
@@ -3281,7 +3395,7 @@ public class CommandDominion implements CommandExecutor {
         if (args.length == 0) {
             if (sender instanceof Player player) {
                 Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-                if (dominion != null) {
+                if (Objects.nonNull(dominion)) {
                     new GuiDominionPermissions(player).openGui();
                     player.playSound(player, Sound.BLOCK_CHEST_OPEN, 1F, 1F);
                 } else {
@@ -3317,23 +3431,24 @@ public class CommandDominion implements CommandExecutor {
                 } else if (args[0].equalsIgnoreCase("unclaim")) {
                     player.sendMessage(ChatUtils.chatMessage(DominionUtils.unclaimChunk(player)));
                 } else if (args[0].equalsIgnoreCase("balance")) {
-                    if (dominion != null) {
+                    if (Objects.nonNull(dominion)) {
                         NumberFormat formatter = NumberFormat.getCurrencyInstance();
                         String valueWithTwoDecimals = formatter.format(dominion.getBalance());
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.balance_display", "name", dominion.getName(), "amount", valueWithTwoDecimals)));
+                        player.sendMessage(ChatUtils.chatMessage(
+                                Lang.getFor(player, "dominion.balance_display", "name", dominion.getName(), "amount", valueWithTwoDecimals)));
                         return true;
                     } else {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
                         return false;
                     }
                 } else if (args[0].equalsIgnoreCase("deposit")) {
-                    if (dominion != null) {
+                    if (Objects.nonNull(dominion)) {
                         depositToDominion(args, dominion, player);
                     } else {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
                     }
                 } else if (args[0].equalsIgnoreCase("withdraw")) {
-                    if (dominion != null) {
+                    if (Objects.nonNull(dominion)) {
                         withdrawFromDominion(args, dominion, player);
                     } else {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
@@ -3342,7 +3457,7 @@ public class CommandDominion implements CommandExecutor {
                     HomeTarget homeTarget = args.length >= 2 ? resolveHomeTarget(Arrays.copyOfRange(args, 1, args.length)) : null;
                     // Check access to another dominion's home before any transfer, so the destination
                     // server is never asked to teleport a player who is not allowed there
-                    if (homeTarget != null && !canUseOtherDominionHome(player, homeTarget.dominion(), homeTarget.outpostPart() != null)) {
+                    if (Objects.nonNull(homeTarget) && !canUseOtherDominionHome(player, homeTarget.dominion(), Objects.nonNull(homeTarget.outpostPart()))) {
                         return true;
                     }
                     // Cross-server: transfer to whichever server the target dominion/outpost lives on.
@@ -3350,16 +3465,18 @@ public class CommandDominion implements CommandExecutor {
                         String currentServer = AranarthCore.getInstance().getConfig()
                                 .getString("network.this-server", "survival");
                         String targetServer = getHomeTargetServer(args, dominion);
-                        if (targetServer != null && !targetServer.equals(currentServer)) {
+                        if (Objects.nonNull(targetServer) && !targetServer.equals(currentServer)) {
                             AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
                             String cmd = args.length >= 2
                                     ? "dominion home " + String.join(" ", Arrays.copyOfRange(args, 1, args.length))
                                     : "dominion home";
                             AranarthUtils.teleportPlayer(player, player.getLocation(), player.getLocation(),
-                                    ap.isInAdminMode(), Lang.getFor(player, "teleport.title_dominion"), Lang.getFor(player, "teleport.transferring_dominion"), success -> {
+                                    ap.isInAdminMode(), Lang.getFor(player, "teleport.title_dominion"), Lang.getFor(player, "teleport.transferring_dominion"),
+                                    success -> {
                                         if (success) {
                                             NetworkManager.getInstance().saveInventoryAndTransfer(player, targetServer,
-                                                    PendingTeleport.forCommand(cmd, Lang.getFor(player, "teleport.title_dominion"), Lang.getFor(player, "teleport.to_dominion")));
+                                                    PendingTeleport.forCommand(cmd, Lang.getFor(player, "teleport.title_dominion"),
+                                                            Lang.getFor(player, "teleport.to_dominion")));
                                         }
                                     });
                             return true;
@@ -3367,7 +3484,7 @@ public class CommandDominion implements CommandExecutor {
                     }
                     if (args.length >= 2) {
                         String[] remaining = Arrays.copyOfRange(args, 1, args.length);
-                        if (homeTarget != null && homeTarget.outpostPart() != null) {
+                        if (Objects.nonNull(homeTarget) && Objects.nonNull(homeTarget.outpostPart())) {
                             teleportToAllyOutpostHome(player, homeTarget.dominion(), homeTarget.outpostPart());
                         } else {
                             teleportToAllyDominionHome(player, String.join(" ", remaining));
@@ -3397,7 +3514,7 @@ public class CommandDominion implements CommandExecutor {
                     }
                 } else if (args[0].equalsIgnoreCase("info")) {
                     if (args.length == 1) {
-                        if (dominion != null) {
+                        if (Objects.nonNull(dominion)) {
                             displayInfoForDominion(player, dominion);
                         } else {
                             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
@@ -3424,12 +3541,13 @@ public class CommandDominion implements CommandExecutor {
                         if (!wasDominionFound) {
                             // Fall back to a player search so /d info <player> shows that player's Dominion
                             UUID searchedUuid = args.length == 2 ? AranarthUtils.getUUIDFromUsernameOrNickname(args[1]) : null;
-                            if (searchedUuid != null) {
+                            if (Objects.nonNull(searchedUuid)) {
                                 Dominion searchedPlayerDominion = DominionUtils.getPlayerDominion(searchedUuid);
-                                if (searchedPlayerDominion != null) {
+                                if (Objects.nonNull(searchedPlayerDominion)) {
                                     displayInfoForDominion(player, searchedPlayerDominion);
                                 } else {
-                                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.player_not_in", "player", AranarthUtils.getPlayer(searchedUuid).getNickname())));
+                                    player.sendMessage(ChatUtils.chatMessage(
+                                            Lang.getFor(player, "dominion.player_not_in", "player", AranarthUtils.getPlayer(searchedUuid).getNickname())));
                                 }
                                 return true;
                             }
@@ -3437,10 +3555,10 @@ public class CommandDominion implements CommandExecutor {
                         }
                     }
                 } else if (args[0].equalsIgnoreCase("rename")) {
-                    if (dominion != null) {
+                    if (Objects.nonNull(dominion)) {
                         if (dominion.getLeader().equals(player.getUniqueId())) {
                             String dominionName = verifyDominionName(args, player, dominion);
-                            if (dominionName != null) {
+                            if (Objects.nonNull(dominionName)) {
                                 String oldName = dominion.getName();
                                 boolean colorOnly = ChatUtils.stripColorFormatting(oldName).equalsIgnoreCase(ChatUtils.stripColorFormatting(dominionName));
                                 dominion.setName(dominionName);

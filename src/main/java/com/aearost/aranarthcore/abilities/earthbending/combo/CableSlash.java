@@ -23,6 +23,7 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 public class CableSlash extends MetalAbility implements AddonAbility, ComboAbility {
@@ -50,8 +51,7 @@ public class CableSlash extends MetalAbility implements AddonAbility, ComboAbili
     private double prevYawDelta;
     private final Set<Entity> affectedEntities = new HashSet<>();
 
-
-    public CableSlash(final Player player) {
+    public CableSlash(Player player) {
         super(player);
 
         if (!this.bPlayer.canBendIgnoreBindsCooldowns(this)) {
@@ -64,22 +64,22 @@ public class CableSlash extends MetalAbility implements AddonAbility, ComboAbili
             return;
         }
 
-        this.damage    = AbilityConfig.getDouble("CableSlash.Damage");
-        this.range     = AbilityConfig.getDouble("CableSlash.Range");
+        this.damage = AbilityConfig.getDouble("CableSlash.Damage");
+        this.range = AbilityConfig.getDouble("CableSlash.Range");
         this.knockback = AbilityConfig.getDouble("CableSlash.Knockback");
-        this.cooldown  = AbilityConfig.getLong("CableSlash.Cooldown");
+        this.cooldown = AbilityConfig.getLong("CableSlash.Cooldown");
         this.hitRadius = AbilityConfig.getDouble("CableSlash.HitRadius");
 
-        this.direction     = player.getEyeLocation().getDirection().normalize();
+        this.direction = player.getEyeLocation().getDirection().normalize();
         this.prevDirection = this.direction.clone();
-        this.prevYawDelta  = 0.0;
-        this.slashTick     = 0;
+        this.prevYawDelta = 0.0;
+        this.slashTick = 0;
 
         this.bPlayer.addCooldown(this);
 
-        final Location loc = player.getLocation();
-        player.getWorld().playSound(loc, Sound.BLOCK_CHAIN_STEP,         0.8f,  1.4f);
-        player.getWorld().playSound(loc, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.9f,  1.8f);
+        Location loc = player.getLocation();
+        player.getWorld().playSound(loc, Sound.BLOCK_CHAIN_STEP, 0.8f, 1.4f);
+        player.getWorld().playSound(loc, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.9f, 1.8f);
 
         this.start();
 
@@ -96,11 +96,11 @@ public class CableSlash extends MetalAbility implements AddonAbility, ComboAbili
 
         slashTick++;
 
-        final Vector curDirection = player.getEyeLocation().getDirection().normalize();
+        Vector curDirection = player.getEyeLocation().getDirection().normalize();
 
         // Reversal detection
-        final double yawDelta = prevDirection.getX() * curDirection.getZ()
-                              - prevDirection.getZ() * curDirection.getX();
+        double yawDelta = prevDirection.getX() * curDirection.getZ()
+                - prevDirection.getZ() * curDirection.getX();
         if (prevYawDelta != 0.0 && Math.abs(yawDelta) > YAW_THRESHOLD
                 && Math.signum(yawDelta) != Math.signum(prevYawDelta)) {
             remove();
@@ -110,10 +110,10 @@ public class CableSlash extends MetalAbility implements AddonAbility, ComboAbili
             prevYawDelta = yawDelta;
         }
 
-        final Location hand = GeneralMethods.getMainHandLocation(player);
+        Location hand = GeneralMethods.getMainHandLocation(player);
 
         for (int s = 1; s <= SUB_STEPS; s++) {
-            final double t = (double) s / SUB_STEPS;
+            double t = (double) s / SUB_STEPS;
             direction = prevDirection.clone()
                     .add(curDirection.clone().subtract(prevDirection).multiply(t))
                     .normalize();
@@ -121,16 +121,16 @@ public class CableSlash extends MetalAbility implements AddonAbility, ComboAbili
         }
 
         // Hit-detection sub-steps (10)
-        final int HIT_STEPS = 10;
+        int HIT_STEPS = 10;
         for (int s = 1; s <= HIT_STEPS; s++) {
-            final double t = (double) s / HIT_STEPS;
+            double t = (double) s / HIT_STEPS;
             direction = prevDirection.clone()
                     .add(curDirection.clone().subtract(prevDirection).multiply(t))
                     .normalize();
             checkHits(hand);
         }
 
-        direction    = curDirection;
+        direction = curDirection;
         prevDirection = curDirection;
 
         if (slashTick >= SLASH_TICKS) {
@@ -141,19 +141,19 @@ public class CableSlash extends MetalAbility implements AddonAbility, ComboAbili
     /**
      * Draws a full-length straight line of cable particles.
      */
-    private void drawSlashLine(final Location hand) {
-        final int steps = Math.max(2, (int) (range / 0.25));
+    private void drawSlashLine(Location hand) {
+        int steps = Math.max(2, (int) (range / 0.25));
         for (int i = 0; i <= steps; i++) {
-            final double s   = (double) i / steps;
-            final Location loc = hand.clone().add(direction.clone().multiply(s * range));
+            double s = (double) i / steps;
+            Location loc = hand.clone().add(direction.clone().multiply(s * range));
             AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.DUST, loc, 1, 0, 0, 0, 0, CABLE_DUST);
         }
     }
 
-    private void checkHits(final Location hand) {
-        final Location end = hand.clone().add(direction.clone().multiply(range));
-        final double r = hitRadius;
-        final BoundingBox lineBounds = new BoundingBox(
+    private void checkHits(Location hand) {
+        Location end = hand.clone().add(direction.clone().multiply(range));
+        double r = hitRadius;
+        BoundingBox lineBounds = new BoundingBox(
                 Math.min(hand.getX(), end.getX()) - r,
                 Math.min(hand.getY(), end.getY()) - r,
                 Math.min(hand.getZ(), end.getZ()) - r,
@@ -161,14 +161,22 @@ public class CableSlash extends MetalAbility implements AddonAbility, ComboAbili
                 Math.max(hand.getY(), end.getY()) + r,
                 Math.max(hand.getZ(), end.getZ()) + r);
 
-        final Vector origin = hand.toVector();
+        Vector origin = hand.toVector();
 
-        for (final Entity entity : hand.getWorld().getNearbyEntities(lineBounds)) {
-            if (entity.equals(player)) continue;
-            if (!(entity instanceof LivingEntity)) continue;
-            if (affectedEntities.contains(entity)) continue;
+        for (Entity entity : hand.getWorld().getNearbyEntities(lineBounds)) {
+            if (entity.equals(player)) {
+                continue;
+            }
+            if (!(entity instanceof LivingEntity)) {
+                continue;
+            }
+            if (affectedEntities.contains(entity)) {
+                continue;
+            }
 
-            if (entity.getBoundingBox().expand(r).rayTrace(origin, direction, range) == null) continue;
+            if (Objects.isNull(entity.getBoundingBox().expand(r).rayTrace(origin, direction, range))) {
+                continue;
+            }
 
             affectedEntities.add(entity);
 
@@ -181,7 +189,7 @@ public class CableSlash extends MetalAbility implements AddonAbility, ComboAbili
             }
 
             entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1.0f, 1.9f);
-            entity.getWorld().playSound(entity.getLocation(), Sound.BLOCK_METAL_HIT,          0.6f, 2.0f);
+            entity.getWorld().playSound(entity.getLocation(), Sound.BLOCK_METAL_HIT, 0.6f, 2.0f);
         }
     }
 
@@ -211,10 +219,12 @@ public class CableSlash extends MetalAbility implements AddonAbility, ComboAbili
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
-    public void stop() {}
+    public void stop() {
+    }
 
     @Override
     public String getAuthor() {
@@ -227,22 +237,23 @@ public class CableSlash extends MetalAbility implements AddonAbility, ComboAbili
     }
 
     @Override
-    public Object createNewComboInstance(final Player player) {
+    public Object createNewComboInstance(Player player) {
         return new CableSlash(player);
     }
 
     @Override
     public ArrayList<AbilityInformation> getCombination() {
-        final ArrayList<AbilityInformation> combo = new ArrayList<>();
-        combo.add(new AbilityInformation("EarthSmash",  ClickType.SHIFT_DOWN));
-        combo.add(new AbilityInformation("MetalCable",  ClickType.SHIFT_UP));
-        combo.add(new AbilityInformation("MetalCable",  ClickType.SHIFT_DOWN));
-        combo.add(new AbilityInformation("MetalCable",  ClickType.LEFT_CLICK));
+        ArrayList<AbilityInformation> combo = new ArrayList<>();
+        combo.add(new AbilityInformation("EarthSmash", ClickType.SHIFT_DOWN));
+        combo.add(new AbilityInformation("MetalCable", ClickType.SHIFT_UP));
+        combo.add(new AbilityInformation("MetalCable", ClickType.SHIFT_DOWN));
+        combo.add(new AbilityInformation("MetalCable", ClickType.LEFT_CLICK));
         return combo;
     }
 
     @Override
-    public void handleCollision(final Collision collision) {}
+    public void handleCollision(Collision collision) {
+    }
 
     @Override
     public String getDescription() {

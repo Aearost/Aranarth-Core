@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -28,12 +29,14 @@ public class DefenderInteract {
         Player player = e.getPlayer();
         UUID dominionId = DefenderUtils.getDefenderDominionId(entityUUID);
         Dominion dominion = DominionUtils.getDominionById(dominionId);
-        if (dominion == null) return;
+        if (Objects.isNull(dominion)) {
+            return;
+        }
 
         boolean canManage = dominion.getLeader().equals(player.getUniqueId())
-                || (dominion.getMemberRank(player.getUniqueId()) != null
-                    && dominion.getDominionPermissions().hasPermission(
-                            dominion.getMemberRank(player.getUniqueId()), DominionPermission.MANAGE_DEFENDERS));
+                || (Objects.nonNull(dominion.getMemberRank(player.getUniqueId()))
+                && dominion.getDominionPermissions().hasPermission(
+                dominion.getMemberRank(player.getUniqueId()), DominionPermission.MANAGE_DEFENDERS));
         if (!canManage) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_defenders")));
             return;

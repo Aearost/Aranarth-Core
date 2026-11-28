@@ -15,6 +15,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.COUPON_DISCOUNT;
@@ -33,7 +34,7 @@ public class CouponRedeem {
         }
 
         ItemStack item = e.getItem();
-        if (item == null || !item.hasItemMeta() || e.getHand() == null) {
+        if (Objects.isNull(item) || !item.hasItemMeta() || Objects.isNull(e.getHand())) {
             return;
         }
 
@@ -67,7 +68,7 @@ public class CouponRedeem {
 
         UUID playerUUID = player.getUniqueId();
         CouponUtils.claimCoupon(discountPercentage, (coupon, remaining) -> {
-            if (coupon == null) {
+            if (Objects.isNull(coupon)) {
                 // Give the coupon item back since no code could be claimed
                 if (player.isOnline()) {
                     player.getInventory().addItem(refund).values()

@@ -20,5 +20,4 @@ public class CommandSounds implements CommandExecutor {
             return true;
         }
     }
-
 }

@@ -14,18 +14,24 @@ public enum CropType {
     BLACKBERRY(ProduceType.BLACKBERRY, Soil.DIRT, HarvestMode.REGROW, 4, 25, 1, 0, ProduceType.BLACKBERRY, 5, 10, null, 200, true, Material.SWEET_BERRIES),
     STRAWBERRY(ProduceType.STRAWBERRY, Soil.DIRT, HarvestMode.REGROW, 4, 20, 1, 0, ProduceType.STRAWBERRY, 5, 10, null, 25, false, Material.SWEET_BERRIES),
     // Vegetables that keep giving: tomatoes and peppers fruit a few times, then stay barren until broken
-    TOMATO(ProduceType.TOMATO_SEEDS, Soil.FARMLAND, HarvestMode.REGROW, 3, 30, 1, 2, ProduceType.TOMATO, 2, 4, ProduceType.TOMATO_SEEDS, 0, false, Material.WHEAT_SEEDS),
-    BELL_PEPPER(ProduceType.BELL_PEPPER_SEEDS, Soil.FARMLAND, HarvestMode.REGROW, 6, 35, 1, 3, ProduceType.GREEN_BELL_PEPPER, 2, 4, ProduceType.BELL_PEPPER_SEEDS, 0, false, Material.WHEAT_SEEDS),
+    TOMATO(ProduceType.TOMATO_SEEDS, Soil.FARMLAND, HarvestMode.REGROW, 3, 30, 1, 2, ProduceType.TOMATO, 2, 4, ProduceType.TOMATO_SEEDS, 0, false,
+            Material.WHEAT_SEEDS),
+    BELL_PEPPER(ProduceType.BELL_PEPPER_SEEDS, Soil.FARMLAND, HarvestMode.REGROW, 6, 35, 1, 3, ProduceType.GREEN_BELL_PEPPER, 2, 4,
+            ProduceType.BELL_PEPPER_SEEDS, 0, false, Material.WHEAT_SEEDS),
     // Field crops, harvested by breaking them and planted again
-    CORN(ProduceType.CORN_SEEDS, Soil.FARMLAND, HarvestMode.REPLANT, 7, 40, 0, 0, ProduceType.CORN, 2, 4, ProduceType.CORN_SEEDS, 0, false, Material.WHEAT_SEEDS),
+    CORN(ProduceType.CORN_SEEDS, Soil.FARMLAND, HarvestMode.REPLANT, 7, 40, 0, 0, ProduceType.CORN, 2, 4, ProduceType.CORN_SEEDS, 0, false,
+            Material.WHEAT_SEEDS),
     RICE(ProduceType.RICE, Soil.MUD_BANK, HarvestMode.REPLANT, 3, 35, 0, 0, ProduceType.RICE_STALK, 2, 4, null, 0, false, Material.WHEAT_SEEDS),
     ONION(ProduceType.ONION, Soil.FARMLAND, HarvestMode.REPLANT, 3, 30, 0, 0, ProduceType.ONION, 1, 3, null, 0, false, Material.BEETROOT_SEEDS),
     GARLIC(ProduceType.GARLIC, Soil.FARMLAND, HarvestMode.REPLANT, 3, 30, 0, 0, ProduceType.GARLIC, 1, 3, null, 0, false, Material.BEETROOT_SEEDS),
     SWEET_POTATO(ProduceType.SWEET_POTATO, Soil.FARMLAND, HarvestMode.REPLANT, 4, 30, 0, 0, ProduceType.SWEET_POTATO, 1, 4, null, 0, false, Material.POTATO),
-    CABBAGE(ProduceType.CABBAGE_SEEDS, Soil.FARMLAND, HarvestMode.REPLANT, 4, 30, 0, 0, ProduceType.CABBAGE, 1, 1, ProduceType.CABBAGE_SEEDS, 0, false, Material.BEETROOT_SEEDS),
-    LETTUCE(ProduceType.LETTUCE_SEEDS, Soil.FARMLAND, HarvestMode.REPLANT, 4, 20, 0, 0, ProduceType.LETTUCE, 1, 1, ProduceType.LETTUCE_SEEDS, 0, false, Material.BEETROOT_SEEDS),
+    CABBAGE(ProduceType.CABBAGE_SEEDS, Soil.FARMLAND, HarvestMode.REPLANT, 4, 30, 0, 0, ProduceType.CABBAGE, 1, 1, ProduceType.CABBAGE_SEEDS, 0, false,
+            Material.BEETROOT_SEEDS),
+    LETTUCE(ProduceType.LETTUCE_SEEDS, Soil.FARMLAND, HarvestMode.REPLANT, 4, 20, 0, 0, ProduceType.LETTUCE, 1, 1, ProduceType.LETTUCE_SEEDS, 0, false,
+            Material.BEETROOT_SEEDS),
     // A stem that grows its fruit beside it, again and again
-    CANTALOUPE(ProduceType.CANTALOUPE_SEEDS, Soil.FARMLAND, HarvestMode.REGROW, 5, 30, 3, 0, ProduceType.CANTALOUPE_SLICE, 3, 5, null, 0, false, Material.MELON_SEEDS),
+    CANTALOUPE(ProduceType.CANTALOUPE_SEEDS, Soil.FARMLAND, HarvestMode.REGROW, 5, 30, 3, 0, ProduceType.CANTALOUPE_SLICE, 3, 5, null, 0, false,
+            Material.MELON_SEEDS),
     // Vines planted beside a fence post, one on each side it should grow along, and shrubs
     GREEN_GRAPES(ProduceType.GREEN_GRAPES, Soil.DIRT, HarvestMode.REGROW, 3, 45, 1, 0, ProduceType.GREEN_GRAPES, 1, 24, null, 0, false, Material.SWEET_BERRIES),
     RED_GRAPES(ProduceType.RED_GRAPES, Soil.DIRT, HarvestMode.REGROW, 3, 45, 1, 0, ProduceType.RED_GRAPES, 1, 24, null, 0, false, Material.SWEET_BERRIES),
@@ -34,11 +40,17 @@ public enum CropType {
     PINEAPPLE(ProduceType.PINEAPPLE, Soil.DIRT, HarvestMode.REGROW, 6, 90, 2, 0, ProduceType.PINEAPPLE, 1, 1, null, 0, false, Material.SWEET_BERRIES);
 
     public enum Soil {
-        /** Grass, dirt, podzol and the like. */
+        /**
+         * Grass, dirt, podzol and the like.
+         */
         DIRT,
-        /** Farmland. */
+        /**
+         * Farmland.
+         */
         FARMLAND,
-        /** Mud or farmland right next to water, like a muddy river bank. */
+        /**
+         * Mud or farmland right next to water, like a muddy river bank.
+         */
         MUD_BANK
     }
 
@@ -46,9 +58,13 @@ public enum CropType {
      * How a crop is harvested.
      */
     public enum HarvestMode {
-        /** Broken to harvest, then planted again. */
+        /**
+         * Broken to harvest, then planted again.
+         */
         REPLANT,
-        /** Picked by right-clicking, or by breaking its fruit, then grows its fruit back. */
+        /**
+         * Picked by right-clicking, or by breaking its fruit, then grows its fruit back.
+         */
         REGROW
     }
 
@@ -78,8 +94,8 @@ public enum CropType {
      * @param season The vanilla crop whose seasons it follows.
      */
     CropType(ProduceType plant, Soil soil, HarvestMode mode, int stages, int growMinutes, int regrowStage, int maxHarvests,
-             ProduceType yield, int yieldMin, int yieldMax, ProduceType seeds, int herbalismLevel, boolean thorns,
-             Material season) {
+            ProduceType yield, int yieldMin, int yieldMax, ProduceType seeds, int herbalismLevel, boolean thorns,
+            Material season) {
         this.plant = plant;
         this.soil = soil;
         this.mode = mode;

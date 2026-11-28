@@ -86,8 +86,7 @@ public class CommandItemName implements CommandExecutor {
                             if (Objects.isNull(itemName)) {
                                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "item.gradient_failed")));
                                 return false;
-                            }
-                            else {
+                            } else {
                                 meta.setDisplayName(itemName);
                             }
                         } else {

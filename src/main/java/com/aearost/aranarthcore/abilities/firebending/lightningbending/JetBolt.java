@@ -27,6 +27,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
@@ -66,6 +67,7 @@ public class JetBolt extends LightningAbility implements AddonAbility, ComboAbil
     private final Random random = new Random();
 
     private static class TrailNode {
+
         final Location center;
         final long createdAt = System.currentTimeMillis();
 
@@ -110,7 +112,7 @@ public class JetBolt extends LightningAbility implements AddonAbility, ComboAbil
         ACTIVE_INSTANCES.put(player.getUniqueId(), this);
 
         FireJet activeFireJet = CoreAbility.getAbility(player, FireJet.class);
-        if (activeFireJet != null) {
+        if (Objects.nonNull(activeFireJet)) {
             activeFireJet.remove();
         }
 
@@ -145,7 +147,7 @@ public class JetBolt extends LightningAbility implements AddonAbility, ComboAbil
 
         // Suppress any FireJet that activates during flight
         FireJet activeFireJet = CoreAbility.getAbility(player, FireJet.class);
-        if (activeFireJet != null) {
+        if (Objects.nonNull(activeFireJet)) {
             activeFireJet.remove();
         }
 
@@ -222,7 +224,7 @@ public class JetBolt extends LightningAbility implements AddonAbility, ComboAbil
     }
 
     /**
-     * Spawns 1–2 random short lightning bolt strikes around a trail node location,
+     * Spawns 1-2 random short lightning bolt strikes around a trail node location,
      * creating the appearance of static electricity continuing to discharge in the
      * player's wake after they have moved on.
      */
@@ -249,9 +251,9 @@ public class JetBolt extends LightningAbility implements AddonAbility, ComboAbil
      * Draws a short jagged lightning bolt path toward the player from the given origin,
      * using the three lightning dust colors to match the standard lightning visual style.
      *
-     * @param world  The world to spawn particles in.
-     * @param start  The starting location of the bolt segment.
-     * @param index  The bolt index, used to cycle dust colors across concurrent bolts.
+     * @param world The world to spawn particles in.
+     * @param start The starting location of the bolt segment.
+     * @param index The bolt index, used to cycle dust colors across concurrent bolts.
      */
     private void spawnZigzagBoltTowardPlayer(World world, Location start, int index) {
         Vector towardPlayer = player.getLocation().add(0, 1, 0).toVector().subtract(start.toVector());
@@ -294,10 +296,10 @@ public class JetBolt extends LightningAbility implements AddonAbility, ComboAbil
     /**
      * Draws a short jagged lightning bolt segment from the given start in the given direction.
      *
-     * @param world     The world to spawn particles in.
-     * @param start     The starting location of the bolt.
+     * @param world The world to spawn particles in.
+     * @param start The starting location of the bolt.
      * @param direction The primary direction of the bolt (should be normalized).
-     * @param index     The bolt index, used to cycle dust colors.
+     * @param index The bolt index, used to cycle dust colors.
      */
     private void spawnZigzagBoltInDirection(World world, Location start, Vector direction, int index) {
         int segments = 3 + random.nextInt(3);
@@ -346,7 +348,7 @@ public class JetBolt extends LightningAbility implements AddonAbility, ComboAbil
             }
 
             Long lastStrike = entityLastStrikeTime.get(id);
-            if (lastStrike != null && now - lastStrike < strikeInterval) {
+            if (Objects.nonNull(lastStrike) && now - lastStrike < strikeInterval) {
                 continue;
             }
 

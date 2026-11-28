@@ -17,11 +17,13 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.io.IOException;
+import java.util.Objects;
 
 /**
  * Overrides spawning behaviour in Survival and SMP worlds.
  */
 public class RespawnSurvival {
+
     public void execute(PlayerRespawnEvent e) {
         Player player = e.getPlayer();
         player.setGameMode(GameMode.SURVIVAL);
@@ -44,7 +46,7 @@ public class RespawnSurvival {
 
         // Never respawn in a world with another inventory (i.e a bed in a Creative plot), as the inventory would not be switched
         World respawnWorld = e.getRespawnLocation().getWorld();
-        if (respawnWorld != null && !AranarthUtils.getInventoryGroup(respawnWorld.getName()).equals("world")) {
+        if (Objects.nonNull(respawnWorld) && !AranarthUtils.getInventoryGroup(respawnWorld.getName()).equals("world")) {
             if (AranarthCore.isSmpServer()) {
                 e.setRespawnLocation(new Location(Bukkit.getWorld(AranarthCore.getSmpMainWorldName()), 0.5, 120, 3.5, 180, 0));
             } else {

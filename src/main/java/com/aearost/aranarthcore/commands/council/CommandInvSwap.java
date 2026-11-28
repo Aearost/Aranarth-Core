@@ -11,6 +11,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.io.IOException;
+import java.util.Objects;
 
 /**
  * Allows admins to forcefully swap a player's active inventory with one of their stored inventory types.
@@ -30,7 +31,8 @@ public class CommandInvSwap {
             }
 
             if (args.length < 2) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "ac invswap <SURVIVAL|ARENA|CREATIVE> [player]")));
+                player.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "ac invswap <SURVIVAL|ARENA|CREATIVE> [player]")));
                 return true;
             }
 
@@ -44,7 +46,7 @@ public class CommandInvSwap {
             AranarthPlayer targetAranarthPlayer;
             if (args.length >= 3) {
                 target = Bukkit.getPlayer(args[2]);
-                if (target == null) {
+                if (Objects.isNull(target)) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[2])));
                     return true;
                 }

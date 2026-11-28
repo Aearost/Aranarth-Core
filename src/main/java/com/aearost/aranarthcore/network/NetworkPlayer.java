@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.network;
 
 import com.aearost.aranarthcore.enums.TabGroup;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -27,10 +28,10 @@ public class NetworkPlayer {
     private TabGroup tabGroup = TabGroup.SURVIVAL;
 
     public NetworkPlayer(UUID uuid, String username, String nickname, String server,
-                         int rank, int councilRank, int saintRank, int architectRank, boolean vanished,
-                         String textureValue, String textureSignature, String pronouns) {
+            int rank, int councilRank, int saintRank, int architectRank, boolean vanished,
+            String textureValue, String textureSignature, String pronouns) {
         this.uuid = uuid;
-        this.username = username != null ? username : "";
+        this.username = Objects.nonNull(username) ? username : "";
         this.nickname = nickname;
         this.server = server;
         this.rank = rank;
@@ -38,9 +39,9 @@ public class NetworkPlayer {
         this.saintRank = saintRank;
         this.architectRank = architectRank;
         this.vanished = vanished;
-        this.textureValue = textureValue != null ? textureValue : "";
-        this.textureSignature = textureSignature != null ? textureSignature : "";
-        this.pronouns = pronouns != null ? pronouns : "MALE";
+        this.textureValue = Objects.nonNull(textureValue) ? textureValue : "";
+        this.textureSignature = Objects.nonNull(textureSignature) ? textureSignature : "";
+        this.pronouns = Objects.nonNull(pronouns) ? pronouns : "MALE";
     }
 
     public UUID getUuid() {
@@ -132,7 +133,7 @@ public class NetworkPlayer {
     }
 
     public void setPronouns(String pronouns) {
-        this.pronouns = pronouns != null ? pronouns : "MALE";
+        this.pronouns = Objects.nonNull(pronouns) ? pronouns : "MALE";
     }
 
     public int getPing() {

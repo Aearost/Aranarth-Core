@@ -27,7 +27,9 @@ public class SnifferTunnel extends BukkitRunnable {
     private static final double RANGE = 25.0;
     private static final long REVERT_TIME_MS = 200_000L; // 3m 20s
 
-    /** Blocks that must never be dug regardless of earthbendability. */
+    /**
+     * Blocks that must never be dug regardless of earthbendability.
+     */
     private static final Set<Material> NON_DIGGABLE = Set.of(
             Material.BEDROCK,
             Material.END_PORTAL_FRAME,
@@ -54,7 +56,7 @@ public class SnifferTunnel extends BukkitRunnable {
     private int blocksDiggedThisTunnel;
 
     public SnifferTunnel(Player rider, Sniffer sniffer,
-                         Map<UUID, SnifferTunnel> activeTunnels, int blocksPerTick) {
+            Map<UUID, SnifferTunnel> activeTunnels, int blocksPerTick) {
         this.activeTunnels = activeTunnels;
         this.snifferUUID = sniffer.getUniqueId();
         this.startLocation = sniffer.getLocation().clone().add(0, 1.0, 0);

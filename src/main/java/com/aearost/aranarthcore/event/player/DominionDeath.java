@@ -12,6 +12,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDeathEvent;
 
+import java.util.Objects;
 import java.util.Random;
 
 /**
@@ -36,9 +37,9 @@ public class DominionDeath {
         if (player.getWorld().getName().startsWith("world") || AranarthUtils.isSmpWorld(player.getWorld().getName())
                 || player.getWorld().getName().startsWith("resource")) {
             Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-            if (dominion != null) {
+            if (Objects.nonNull(dominion)) {
                 Player killer = AranarthUtils.getKillingPlayer(e);
-                boolean wasKilledByPlayer = killer != null;
+                boolean wasKilledByPlayer = Objects.nonNull(killer);
 
                 double roleMultiplier = getRoleMultiplier(dominion, player);
                 int scaledAmount = (int) Math.min(dominion.getBalance() * BALANCE_LOSS_PERCENT * roleMultiplier, BALANCE_LOSS_MAX);
@@ -62,23 +63,20 @@ public class DominionDeath {
                             // Selling a chunk
                             if (result == 0) {
                                 displayChunkLoss(dominion);
-                            }
-                            // The Dominion is disbanded
-                            else {
+                            } else {
+                                // The Dominion is disbanded
                                 DominionUtils.updateDominionLeader(dominion, null, true);
                             }
                         }
                     }
-                }
-                // Prioritize balance decrease
-                else {
+                } else {
+                    // Prioritize balance decrease
                     // Do not apply chunk selling logic if there is not enough money
                     if (dominion.getBalance() >= moneyToConsume) {
                         DominionUtils.consumeMoneyOrLand(dominion, moneyToConsume);
                         displayMoneyLoss(dominion, wasKilledByPlayer, warMultiplier);
-                    }
-                    // Prioritizing food decrease before chunk selling
-                    else {
+                    } else {
+                        // Prioritizing food decrease before chunk selling
                         boolean wasFoodDecreased = attemptFoodDecrease(dominion, wasKilledByPlayer, warMultiplier);
                         if (!wasFoodDecreased) {
                             // Will only do a chunk decrease due to balance being exceeded
@@ -101,7 +99,9 @@ public class DominionDeath {
      */
     private double getRoleMultiplier(Dominion dominion, Player player) {
         DominionRank rank = dominion.getMemberRank(player.getUniqueId());
-        if (rank == null) return 1.0;
+        if (Objects.isNull(rank)) {
+            return 1.0;
+        }
         return switch (rank) {
             case NEWCOMER -> 0.25;
             case CITIZEN -> 0.75;
@@ -113,6 +113,7 @@ public class DominionDeath {
 
     /**
      * Handles logic when attempting to decrease a Dominion's food reserves.
+     *
      * @param dominion The Dominion.
      * @param wasKilledByPlayer Whether the death was caused by another player.
      * @param warMultiplier The war penalty multiplier (1 = normal, 3 = at war).
@@ -140,6 +141,7 @@ public class DominionDeath {
 
     /**
      * Informs members of the input Dominion that food was lost by a player's death.
+     *
      * @param dominion The Dominion.
      * @param wasKilledByPlayer Whether the death was caused by another player.
      * @param warMultiplier The war penalty multiplier (1 = normal, 3 = at war).
@@ -148,8 +150,9 @@ public class DominionDeath {
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
             for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                 if (dominion.getMembers().contains(onlinePlayer.getUniqueId())) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, wasKilledByPlayer ? "dominion.food_severely_depleted" : "dominion.food_depleted",
-                            "war", warMultiplier > 1 ? Lang.getFor(onlinePlayer, "dominion.war_penalty_suffix", "multiplier", warMultiplier) : "")));
+                    onlinePlayer.sendMessage(
+                            ChatUtils.chatMessage(Lang.getFor(onlinePlayer, wasKilledByPlayer ? "dominion.food_severely_depleted" : "dominion.food_depleted",
+                                    "war", warMultiplier > 1 ? Lang.getFor(onlinePlayer, "dominion.war_penalty_suffix", "multiplier", warMultiplier) : "")));
                 }
             }
         }, 1L);
@@ -157,6 +160,7 @@ public class DominionDeath {
 
     /**
      * Informs members of the input Dominion that money was lost by a player's death.
+     *
      * @param dominion The Dominion.
      * @param wasKilledByPlayer Whether the death was caused by another player.
      * @param warMultiplier The war penalty multiplier (1 = normal, 3 = at war).
@@ -165,8 +169,9 @@ public class DominionDeath {
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
             for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                 if (dominion.getMembers().contains(onlinePlayer.getUniqueId())) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, wasKilledByPlayer ? "dominion.balance_severely_depleted" : "dominion.balance_depleted",
-                            "war", warMultiplier > 1 ? Lang.getFor(onlinePlayer, "dominion.war_penalty_suffix", "multiplier", warMultiplier) : "")));
+                    onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                            Lang.getFor(onlinePlayer, wasKilledByPlayer ? "dominion.balance_severely_depleted" : "dominion.balance_depleted",
+                                    "war", warMultiplier > 1 ? Lang.getFor(onlinePlayer, "dominion.war_penalty_suffix", "multiplier", warMultiplier) : "")));
                 }
             }
         }, 1L);
@@ -174,6 +179,7 @@ public class DominionDeath {
 
     /**
      * Informs members of the input Dominion that land was lost by a player's death.
+     *
      * @param dominion The Dominion.
      */
     private void displayChunkLoss(Dominion dominion) {
@@ -185,5 +191,4 @@ public class DominionDeath {
             }
         }, 1L);
     }
-
 }

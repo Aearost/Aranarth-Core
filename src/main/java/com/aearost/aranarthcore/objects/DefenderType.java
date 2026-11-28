@@ -157,8 +157,8 @@ public enum DefenderType {
     private final List<PotionEffect> permanentEffects;
 
     DefenderType(String displayName, EntityType entityType, Material spawnEgg, String role,
-                 double purchasePrice, double maxHealth, double minDamage, double maxDamage,
-                 int perRankLimit, String specialAbility, List<PotionEffect> permanentEffects) {
+            double purchasePrice, double maxHealth, double minDamage, double maxDamage,
+            int perRankLimit, String specialAbility, List<PotionEffect> permanentEffects) {
         this.displayName = displayName;
         this.entityType = entityType;
         this.spawnEgg = spawnEgg;

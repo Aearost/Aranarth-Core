@@ -28,7 +28,7 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.List;
-
+import java.util.Objects;
 
 public class ArmorStandInteractListener implements Listener {
 
@@ -56,25 +56,25 @@ public class ArmorStandInteractListener implements Listener {
 
     private static final int TOTAL_POSES = 19;
     private static final String[] POSE_NAMES = {
-        "Arms Hidden",
-        "No Pose",
-        "Solemn",
-        "Athena",
-        "Athena Mirrored",
-        "Brandish",
-        "Brandish Mirrored",
-        "Honor",
-        "Entertainment",
-        "Salute",
-        "Heroic",
-        "Riposte",
-        "Riposte Mirrored",
-        "Zombie",
-        "Cancan",
-        "Cancan Mirrored",
-        "En Garde",
-        "En Garde Mirrored",
-        "Attention"
+            "Arms Hidden",
+            "No Pose",
+            "Solemn",
+            "Athena",
+            "Athena Mirrored",
+            "Brandish",
+            "Brandish Mirrored",
+            "Honor",
+            "Entertainment",
+            "Salute",
+            "Heroic",
+            "Riposte",
+            "Riposte Mirrored",
+            "Zombie",
+            "Cancan",
+            "Cancan Mirrored",
+            "En Garde",
+            "En Garde Mirrored",
+            "Attention"
     };
 
     private final NamespacedKey poseKey;
@@ -91,7 +91,7 @@ public class ArmorStandInteractListener implements Listener {
      * that has the locked PDC key when its chunk is loaded after a server restart.
      */
     @EventHandler
-    public void onEntitiesLoad(final EntitiesLoadEvent e) {
+    public void onEntitiesLoad(EntitiesLoadEvent e) {
         for (Entity entity : e.getEntities()) {
             if (!(entity instanceof ArmorStand armorStand)) {
                 continue;
@@ -108,7 +108,7 @@ public class ArmorStandInteractListener implements Listener {
      * Arms will only be hidden (pose 0) if the armor stand's hands are also empty.
      */
     @EventHandler
-    public void onArmorStandClick(final PlayerInteractAtEntityEvent e) {
+    public void onArmorStandClick(PlayerInteractAtEntityEvent e) {
         if (!(e.getRightClicked() instanceof ArmorStand armorStand)) {
             return;
         }
@@ -127,7 +127,7 @@ public class ArmorStandInteractListener implements Listener {
                 return;
             }
             Dominion dominion = DominionUtils.getDominionOfChunk(armorStand.getLocation().getChunk());
-            if (dominion != null && !DominionUtils.hasPermission(player, dominion, DominionPermission.ARMOR_STAND)) {
+            if (Objects.nonNull(dominion) && !DominionUtils.hasPermission(player, dominion, DominionPermission.ARMOR_STAND)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_in", "name", dominion.getName())));
                 e.setCancelled(true);
                 return;
@@ -223,7 +223,7 @@ public class ArmorStandInteractListener implements Listener {
             slotItem = eq.getBoots();
         }
 
-        if (slotItem != null && slotItem.getType() != Material.AIR) {
+        if (Objects.nonNull(slotItem) && slotItem.getType() != Material.AIR) {
             return true;
         }
 
@@ -255,6 +255,7 @@ public class ArmorStandInteractListener implements Listener {
 
     /**
      * Applies the pose to the armor stand.
+     *
      * @param stand The armor stand.
      * @param pose The pose to be applied.
      */

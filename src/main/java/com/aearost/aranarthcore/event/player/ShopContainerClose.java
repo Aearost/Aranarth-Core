@@ -13,6 +13,7 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.InventoryHolder;
 
 import java.util.LinkedHashSet;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -39,7 +40,7 @@ public class ShopContainerClose {
         Set<Shop> shops = new LinkedHashSet<>();
         for (Block block : blocks) {
             Shop shop = ShopUtils.getShopForContainer(block);
-            if (shop != null && shop.getUuid() != null) {
+            if (Objects.nonNull(shop) && Objects.nonNull(shop.getUuid())) {
                 shops.add(shop);
             }
         }

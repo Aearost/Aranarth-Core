@@ -2,7 +2,12 @@ package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.ChunkSnapshot;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
@@ -11,10 +16,17 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockFromToEvent;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Handles the geyser particles at the base of waterfalls.
@@ -25,11 +37,17 @@ public class WaterfallUtils {
     private static final int RADIUS_SQUARED = RADIUS * RADIUS;
     private static final int CHUNK_RADIUS = 2;
     private static final long RESCAN_MILLIS = 15_000;
-    /** How long a chunk can go without a nearby player before its cached spots are discarded. */
+    /**
+     * How long a chunk can go without a nearby player before its cached spots are discarded.
+     */
     private static final long EVICT_MILLIS = 60_000;
-    /** Maximum chunk snapshots taken per refresh, to cap the main thread cost when many players move at once. */
+    /**
+     * Maximum chunk snapshots taken per refresh, to cap the main thread cost when many players move at once.
+     */
     private static final int SNAPSHOT_BUDGET = 12;
-    /** Maximum waterfall spots shown to a single player per particle frame. */
+    /**
+     * Maximum waterfall spots shown to a single player per particle frame.
+     */
     private static final int MAX_SPOTS_PER_PLAYER = 48;
     private static final int SPOT_SIZE = 4;
     // Sides of the falling water that are exposed to air, where the particles are placed
@@ -43,61 +61,29 @@ public class WaterfallUtils {
     private static long[] rangeKeys = new long[256];
     private static int[] rangeCoords = new int[256 * SPOT_SIZE];
 
-    // Timings logged to console so the performance cost can be confirmed on the live servers
-    private static final TaskTimings particleTimings = new TaskTimings();
-    private static final TaskTimings refreshTimings = new TaskTimings();
-    private static final AtomicLong asyncScans = new AtomicLong();
-    private static final AtomicLong asyncScanNanos = new AtomicLong();
-    private static long packetsSent = 0;
-    private static long snapshotsTaken = 0;
-    private static long lastTimingsLog = 0;
-
     // The geyser particle settings, resolved from config.yml
     private static Particle.GeyserBase particleData = null;
     private static double particleSpread = 0;
     private static long particleFrame = 0;
 
     /**
-     * Main thread time used by one of the repeating waterfall tasks.
-     */
-    private static class TaskTimings {
-        long runs = 0;
-        long totalNanos = 0;
-        long maxNanos = 0;
-
-        void record(long nanos) {
-            runs++;
-            totalNanos += nanos;
-            maxNanos = Math.max(maxNanos, nanos);
-        }
-
-        String average() {
-            return runs == 0 ? "-" : formatMillis(totalNanos / runs);
-        }
-
-        String max() {
-            return formatMillis(maxNanos);
-        }
-
-        void reset() {
-            runs = 0;
-            totalNanos = 0;
-            maxNanos = 0;
-        }
-    }
-
-    /**
      * Cached waterfall landing spots of a single chunk.
      */
     private static class CachedChunk {
         // Only accessed on the main thread, as async scan results are applied back on the main thread
-        /** Flattened x, y, z block coordinates and exposed side mask (see SIDE_*) of each landing spot. */
+        /**
+         * Flattened x, y, z block coordinates and exposed side mask (see SIDE_*) of each landing spot.
+         */
         int[] spots = new int[0];
         long scannedAt = 0;
         long lastNeeded = 0;
-        /** Whether water has started falling in the chunk since it was last snapshotted. */
+        /**
+         * Whether water has started falling in the chunk since it was last snapshotted.
+         */
         boolean dirty = false;
-        /** Also cleared by the async scan if it fails, so it must be volatile. */
+        /**
+         * Also cleared by the async scan if it fails, so it must be volatile.
+         */
         volatile boolean scanning = false;
     }
 
@@ -112,11 +98,11 @@ public class WaterfallUtils {
         }
         Block to = e.getToBlock();
         Map<Long, CachedChunk> worldCache = cache.get(to.getWorld().getUID());
-        if (worldCache == null) {
+        if (Objects.isNull(worldCache)) {
             return;
         }
         CachedChunk entry = worldCache.get(getChunkKey(to.getX() >> 4, to.getZ() >> 4));
-        if (entry != null) {
+        if (Objects.nonNull(entry)) {
             entry.dirty = true;
         }
     }
@@ -129,7 +115,6 @@ public class WaterfallUtils {
             cache.clear();
             return;
         }
-        long start = System.nanoTime();
         long now = System.currentTimeMillis();
         List<CachedChunk> neverScanned = new ArrayList<>();
         List<CachedChunk> dirty = new ArrayList<>();
@@ -137,7 +122,6 @@ public class WaterfallUtils {
         Set<CachedChunk> visited = new HashSet<>();
         Map<CachedChunk, long[]> coords = new HashMap<>();
         Map<CachedChunk, World> worlds = new HashMap<>();
-        int players = 0;
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (!isEligible(player)) {
@@ -145,7 +129,6 @@ public class WaterfallUtils {
             }
             World world = player.getWorld();
             Map<Long, CachedChunk> worldCache = cache.computeIfAbsent(world.getUID(), k -> new ConcurrentHashMap<>());
-            players++;
             int pcx = player.getLocation().getBlockX() >> 4;
             int pcz = player.getLocation().getBlockZ() >> 4;
 
@@ -197,16 +180,12 @@ public class WaterfallUtils {
             int chunkX = (int) xz[0];
             int chunkZ = (int) xz[1];
             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
-                long scanStart = System.nanoTime();
                 int[] found;
                 try {
                     found = scanSnapshot(snapshot, minY, maxY);
                 } catch (RuntimeException ex) {
                     entry.scanning = false;
                     throw ex;
-                } finally {
-                    asyncScanNanos.addAndGet(System.nanoTime() - scanStart);
-                    asyncScans.incrementAndGet();
                 }
                 // Exposed sides can cross into neighbouring chunks, so they are resolved on the main thread
                 Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
@@ -224,10 +203,6 @@ public class WaterfallUtils {
         for (Map<Long, CachedChunk> worldCache : cache.values()) {
             worldCache.values().removeIf(entry -> now - entry.lastNeeded > EVICT_MILLIS);
         }
-
-        refreshTimings.record(System.nanoTime() - start);
-        snapshotsTaken += taken;
-        logTimingsIfDue(now, players);
     }
 
     /**
@@ -242,7 +217,6 @@ public class WaterfallUtils {
         if (++particleFrame % Math.max(1, intervalTicks / 2) != 0) {
             return;
         }
-        long start = System.nanoTime();
         resolveParticle();
         ThreadLocalRandom random = ThreadLocalRandom.current();
         for (Player player : Bukkit.getOnlinePlayers()) {
@@ -255,13 +229,12 @@ public class WaterfallUtils {
                 continue;
             }
             Map<Long, CachedChunk> worldCache = cache.get(player.getWorld().getUID());
-            if (worldCache == null) {
+            if (Objects.isNull(worldCache)) {
                 continue;
             }
             Location loc = player.getLocation();
-            packetsSent += spawnForPlayer(player, worldCache, loc.getX(), loc.getY(), loc.getZ());
+            spawnForPlayer(player, worldCache, loc.getX(), loc.getY(), loc.getZ());
         }
-        particleTimings.record(System.nanoTime() - start);
     }
 
     /**
@@ -272,9 +245,8 @@ public class WaterfallUtils {
      * @param px The x coordinate of the player.
      * @param py The y coordinate of the player.
      * @param pz The z coordinate of the player.
-     * @return The number of particle packets sent.
      */
-    private static int spawnForPlayer(Player player, Map<Long, CachedChunk> worldCache, double px, double py, double pz) {
+    private static void spawnForPlayer(Player player, Map<Long, CachedChunk> worldCache, double px, double py, double pz) {
         int pcx = (int) Math.floor(px) >> 4;
         int pcz = (int) Math.floor(pz) >> 4;
         int inRange = 0;
@@ -283,7 +255,7 @@ public class WaterfallUtils {
         for (int cx = pcx - CHUNK_RADIUS; cx <= pcx + CHUNK_RADIUS; cx++) {
             for (int cz = pcz - CHUNK_RADIUS; cz <= pcz + CHUNK_RADIUS; cz++) {
                 CachedChunk entry = worldCache.get(getChunkKey(cx, cz));
-                if (entry == null) {
+                if (Objects.isNull(entry)) {
                     continue;
                 }
                 int[] spots = entry.spots;
@@ -341,7 +313,6 @@ public class WaterfallUtils {
                 packets++;
             }
         }
-        return packets;
     }
 
     /**
@@ -359,49 +330,6 @@ public class WaterfallUtils {
     }
 
     /**
-     * Logs how much main thread time the waterfall tasks used since the last log, if timings are enabled.
-     *
-     * @param now The current time in milliseconds.
-     * @param players The number of players near waterfalls that were processed this refresh.
-     */
-    private static void logTimingsIfDue(long now, int players) {
-        long intervalMillis = Math.max(10, AranarthCore.getInstance().getConfig().getInt("waterfalls.timings-interval-seconds", 300)) * 1000L;
-        if (lastTimingsLog == 0) {
-            lastTimingsLog = now;
-            return;
-        }
-        if (now - lastTimingsLog < intervalMillis) {
-            return;
-        }
-        if (AranarthCore.getInstance().getConfig().getBoolean("waterfalls.timings", true) && players > 0) {
-            int cachedChunks = 0;
-            int spots = 0;
-            for (Map<Long, CachedChunk> worldCache : cache.values()) {
-                cachedChunks += worldCache.size();
-                for (CachedChunk entry : worldCache.values()) {
-                    spots += entry.spots.length / SPOT_SIZE;
-                }
-            }
-            long scans = asyncScans.getAndSet(0);
-            long scanNanos = asyncScanNanos.getAndSet(0);
-            String asyncAvg = scans == 0 ? "-" : formatMillis(scanNanos / scans);
-            Bukkit.getLogger().info("[AC] Waterfall timings (last " + (now - lastTimingsLog) / 1000 + "s): "
-                    + "particles avg " + particleTimings.average() + " max " + particleTimings.max()
-                    + " (" + packetsSent + " packets) | refresh avg " + refreshTimings.average() + " max " + refreshTimings.max()
-                    + " (" + snapshotsTaken + " snapshots, async scan avg " + asyncAvg + ") | "
-                    + players + " players, " + cachedChunks + " cached chunks, " + spots + " waterfall spots");
-        } else {
-            asyncScans.set(0);
-            asyncScanNanos.set(0);
-        }
-        particleTimings.reset();
-        refreshTimings.reset();
-        packetsSent = 0;
-        snapshotsTaken = 0;
-        lastTimingsLog = now;
-    }
-
-    /**
      * Updates the geyser particle settings from config.yml, only rebuilding the particle data when they change.
      */
     private static void resolveParticle() {
@@ -409,7 +337,7 @@ public class WaterfallUtils {
         int waterBlocks = Math.max(1, config.getInt("waterfalls.geyser-water-blocks", 2));
         float burstImpulse = (float) config.getDouble("waterfalls.geyser-burst-impulse", 1.0);
         particleSpread = Math.max(0, config.getDouble("waterfalls.particle-spread", 0));
-        if (particleData == null || particleData.getWaterBlocks() != waterBlocks || particleData.getBurstImpulse() != burstImpulse) {
+        if (Objects.isNull(particleData) || particleData.getWaterBlocks() != waterBlocks || particleData.getBurstImpulse() != burstImpulse) {
             particleData = new Particle.GeyserBase(waterBlocks, burstImpulse);
         }
     }
@@ -424,17 +352,8 @@ public class WaterfallUtils {
     }
 
     /**
-     * Formats nanoseconds as milliseconds with 3 decimals.
-     *
-     * @param nanos The duration in nanoseconds.
-     * @return The formatted duration.
-     */
-    private static String formatMillis(long nanos) {
-        return String.format("%.3fms", nanos / 1_000_000.0);
-    }
-
-    /**
      * Finds every waterfall landing spot in the chunk snapshot.
+     *
      * @param snapshot The snapshot of the chunk.
      * @param minY The minimum height of the world.
      * @param maxY The maximum height of the world.
@@ -562,7 +481,7 @@ public class WaterfallUtils {
             return false;
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        return aranarthPlayer != null && aranarthPlayer.getParticleNum() > 0;
+        return Objects.nonNull(aranarthPlayer) && aranarthPlayer.getParticleNum() > 0;
     }
 
     /**

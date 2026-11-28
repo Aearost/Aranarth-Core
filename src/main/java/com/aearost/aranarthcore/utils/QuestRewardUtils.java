@@ -4,8 +4,24 @@ import com.aearost.aranarthcore.enums.JobType;
 import com.aearost.aranarthcore.enums.QuestType;
 import com.aearost.aranarthcore.items.AranarthItem;
 import com.aearost.aranarthcore.items.InvisibleItemFrame;
-import com.aearost.aranarthcore.items.aranarthium.clusters.*;
-import com.aearost.aranarthcore.items.arrow.*;
+import com.aearost.aranarthcore.items.aranarthium.clusters.CopperCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.DiamondCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.EmeraldCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.GoldCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.IronCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.LapisCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.QuartzCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.RedstoneCluster;
+import com.aearost.aranarthcore.items.arrow.ArrowAmethyst;
+import com.aearost.aranarthcore.items.arrow.ArrowDiamond;
+import com.aearost.aranarthcore.items.arrow.ArrowDragon;
+import com.aearost.aranarthcore.items.arrow.ArrowExplosive;
+import com.aearost.aranarthcore.items.arrow.ArrowGold;
+import com.aearost.aranarthcore.items.arrow.ArrowGust;
+import com.aearost.aranarthcore.items.arrow.ArrowIron;
+import com.aearost.aranarthcore.items.arrow.ArrowLightning;
+import com.aearost.aranarthcore.items.arrow.ArrowObsidian;
+import com.aearost.aranarthcore.items.arrow.ArrowRooting;
 import com.aearost.aranarthcore.items.brew.BrewRecipe;
 import com.aearost.aranarthcore.items.key.KeyEpic;
 import com.aearost.aranarthcore.items.key.KeyGodly;
@@ -15,7 +31,12 @@ import com.aearost.aranarthcore.objects.QuestDefinition;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.UUID;
 
 /**
  * Item rewards for quests.
@@ -72,7 +93,7 @@ public class QuestRewardUtils {
         List<JobType> jobs = definition.getJobs();
         if (jobs.contains(JobType.MINER) && definition.getTier().isHard() && minerLevel >= 7) {
             String ore = CLUSTER_FOR_QUEST.get(definition.getId());
-            if (ore != null) {
+            if (Objects.nonNull(ore)) {
                 return "cluster:" + ore + ":" + at(CLUSTER_AMOUNT, rank);
             }
         }
@@ -81,11 +102,11 @@ public class QuestRewardUtils {
         }
         if (jobs.contains(JobType.ALCHEMIST) && type == QuestType.WEEKLY) {
             BrewRecipe recipe = BrewRecipeUtils.getRandomLockedRare(player);
-            if (recipe == null) {
+            if (Objects.isNull(recipe)) {
                 List<BrewRecipe> common = BrewRecipeUtils.getLockedCommonRecipes(player);
                 recipe = common.isEmpty() ? null : common.get(random.nextInt(common.size()));
             }
-            return recipe == null ? null : "recipe:" + recipe.getId();
+            return Objects.isNull(recipe) ? null : "recipe:" + recipe.getId();
         }
         if (jobs.contains(JobType.HUNTER)) {
             List<String> specials = getSpecialArrows(rank);
@@ -120,7 +141,7 @@ public class QuestRewardUtils {
      */
     public static List<ItemStack> createItems(String descriptor) {
         List<ItemStack> items = new ArrayList<>();
-        if (descriptor == null) {
+        if (Objects.isNull(descriptor)) {
             return items;
         }
         String[] parts = descriptor.split(":");
@@ -132,7 +153,7 @@ public class QuestRewardUtils {
             });
             case "recipe" -> {
                 BrewRecipe recipe = BrewRecipe.fromId(parts[1]);
-                if (recipe != null) {
+                if (Objects.nonNull(recipe)) {
                     items.add(BrewRecipeUtils.createRecipeMapItem(recipe));
                 }
             }
@@ -163,11 +184,11 @@ public class QuestRewardUtils {
     }
 
     public static boolean isKey(String descriptor) {
-        return descriptor != null && descriptor.startsWith("key:");
+        return Objects.nonNull(descriptor) && descriptor.startsWith("key:");
     }
 
     public static boolean isRecipe(String descriptor) {
-        return descriptor != null && descriptor.startsWith("recipe:");
+        return Objects.nonNull(descriptor) && descriptor.startsWith("recipe:");
     }
 
     /**

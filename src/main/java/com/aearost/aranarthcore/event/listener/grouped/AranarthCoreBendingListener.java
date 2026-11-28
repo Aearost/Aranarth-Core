@@ -4,8 +4,18 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.abilities.airbending.combo.AirCrush;
 import com.aearost.aranarthcore.abilities.airbending.combo.AirSnipe;
 import com.aearost.aranarthcore.abilities.airbending.combo.JetStream;
-import com.aearost.aranarthcore.abilities.airbending.soundbending.*;
-import com.aearost.aranarthcore.abilities.airbending.spiritual.*;
+import com.aearost.aranarthcore.abilities.airbending.soundbending.Amplification;
+import com.aearost.aranarthcore.abilities.airbending.soundbending.DeafeningScream;
+import com.aearost.aranarthcore.abilities.airbending.soundbending.SonicBoom;
+import com.aearost.aranarthcore.abilities.airbending.soundbending.SonicClap;
+import com.aearost.aranarthcore.abilities.airbending.soundbending.SonicPulse;
+import com.aearost.aranarthcore.abilities.airbending.soundbending.SoundAbility;
+import com.aearost.aranarthcore.abilities.airbending.spiritual.AngeredSpirits;
+import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralProjection;
+import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralShot;
+import com.aearost.aranarthcore.abilities.airbending.spiritual.EnergyBurst;
+import com.aearost.aranarthcore.abilities.airbending.spiritual.LightOfRaava;
+import com.aearost.aranarthcore.abilities.airbending.spiritual.PastLives;
 import com.aearost.aranarthcore.abilities.chiblocking.DaggerThrow;
 import com.aearost.aranarthcore.abilities.chiblocking.DaggerVolley;
 import com.aearost.aranarthcore.abilities.chiblocking.HighJump;
@@ -16,7 +26,12 @@ import com.aearost.aranarthcore.abilities.earthbending.lavabending.Eruption;
 import com.aearost.aranarthcore.abilities.earthbending.lavabending.MagmaGlaives;
 import com.aearost.aranarthcore.abilities.earthbending.lavabending.MagmaWave;
 import com.aearost.aranarthcore.abilities.earthbending.lavabending.combo.MoltenBlast;
-import com.aearost.aranarthcore.abilities.earthbending.metalbending.*;
+import com.aearost.aranarthcore.abilities.earthbending.metalbending.CableThrash;
+import com.aearost.aranarthcore.abilities.earthbending.metalbending.CableWhip;
+import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalBlade;
+import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalShots;
+import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalShred;
+import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalStrips;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.Burial;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.SandWave;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.Sandstorm;
@@ -24,7 +39,13 @@ import com.aearost.aranarthcore.abilities.firebending.combustion.Barrage;
 import com.aearost.aranarthcore.abilities.firebending.combustion.CombustiveStrike;
 import com.aearost.aranarthcore.abilities.firebending.combustion.JetFumes;
 import com.aearost.aranarthcore.abilities.firebending.combustion.NoxiousFumes;
-import com.aearost.aranarthcore.abilities.firebending.lightningbending.*;
+import com.aearost.aranarthcore.abilities.firebending.lightningbending.Discharge;
+import com.aearost.aranarthcore.abilities.firebending.lightningbending.ElectricStrike;
+import com.aearost.aranarthcore.abilities.firebending.lightningbending.JetBolt;
+import com.aearost.aranarthcore.abilities.firebending.lightningbending.Jolt;
+import com.aearost.aranarthcore.abilities.firebending.lightningbending.Lightning;
+import com.aearost.aranarthcore.abilities.firebending.lightningbending.LightningBurst;
+import com.aearost.aranarthcore.abilities.firebending.lightningbending.Static;
 import com.aearost.aranarthcore.abilities.waterbending.bloodbending.BloodFreeze;
 import com.aearost.aranarthcore.abilities.waterbending.bloodbending.BloodGrip;
 import com.aearost.aranarthcore.abilities.waterbending.bloodbending.Disalignment;
@@ -34,7 +55,16 @@ import com.aearost.aranarthcore.abilities.waterbending.combo.IceShards;
 import com.aearost.aranarthcore.abilities.waterbending.healing.CorruptingHelix;
 import com.aearost.aranarthcore.abilities.waterbending.healing.HealingHelix;
 import com.aearost.aranarthcore.abilities.waterbending.healing.MendingWaters;
-import com.aearost.aranarthcore.abilities.waterbending.plantbending.*;
+import com.aearost.aranarthcore.abilities.waterbending.plantbending.LeafScythe;
+import com.aearost.aranarthcore.abilities.waterbending.plantbending.PetalRush;
+import com.aearost.aranarthcore.abilities.waterbending.plantbending.PetalShots;
+import com.aearost.aranarthcore.abilities.waterbending.plantbending.PetalStorm;
+import com.aearost.aranarthcore.abilities.waterbending.plantbending.RazorLeaves;
+import com.aearost.aranarthcore.abilities.waterbending.plantbending.Regrowth;
+import com.aearost.aranarthcore.abilities.waterbending.plantbending.RootSnare;
+import com.aearost.aranarthcore.abilities.waterbending.plantbending.SapStrike;
+import com.aearost.aranarthcore.abilities.waterbending.plantbending.Spores;
+import com.aearost.aranarthcore.abilities.waterbending.plantbending.VineWhip;
 import com.aearost.aranarthcore.enums.FireType;
 import com.aearost.aranarthcore.event.listener.misc.FireParticleListener;
 import com.aearost.aranarthcore.event.mob.MountListener;
@@ -55,19 +85,52 @@ import com.gmail.nossr50.datatypes.skills.PrimarySkillType;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.Element;
 import com.projectkorra.projectkorra.GeneralMethods;
-import com.projectkorra.projectkorra.ability.*;
+import com.projectkorra.projectkorra.ability.Ability;
+import com.projectkorra.projectkorra.ability.AirAbility;
+import com.projectkorra.projectkorra.ability.AvatarAbility;
+import com.projectkorra.projectkorra.ability.BloodAbility;
+import com.projectkorra.projectkorra.ability.ChiAbility;
+import com.projectkorra.projectkorra.ability.CoreAbility;
+import com.projectkorra.projectkorra.ability.EarthAbility;
+import com.projectkorra.projectkorra.ability.FireAbility;
+import com.projectkorra.projectkorra.ability.HealingAbility;
+import com.projectkorra.projectkorra.ability.LavaAbility;
+import com.projectkorra.projectkorra.ability.PassiveAbility;
+import com.projectkorra.projectkorra.ability.PlantAbility;
+import com.projectkorra.projectkorra.ability.SandAbility;
+import com.projectkorra.projectkorra.ability.SpiritualAbility;
+import com.projectkorra.projectkorra.ability.WaterAbility;
 import com.projectkorra.projectkorra.ability.util.ComboManager;
 import com.projectkorra.projectkorra.airbending.AirBlast;
 import com.projectkorra.projectkorra.airbending.Suffocate;
 import com.projectkorra.projectkorra.avatar.AvatarState;
 import com.projectkorra.projectkorra.configuration.ConfigManager;
-import com.projectkorra.projectkorra.event.*;
+import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
+import com.projectkorra.projectkorra.event.AbilityProgressEvent;
+import com.projectkorra.projectkorra.event.AbilityStartEvent;
+import com.projectkorra.projectkorra.event.AbilityVelocityAffectEntityEvent;
+import com.projectkorra.projectkorra.event.BendingReloadEvent;
+import com.projectkorra.projectkorra.event.PlayerCooldownChangeEvent;
+import com.projectkorra.projectkorra.event.PlayerSwingEvent;
 import com.projectkorra.projectkorra.util.TempBlock;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.entity.*;
+import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.Arrow;
+import org.bukkit.entity.ComplexEntityPart;
+import org.bukkit.entity.EnderDragon;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.SpectralArrow;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -75,9 +138,25 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockPhysicsEvent;
-import org.bukkit.event.entity.*;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.EntityToggleGlideEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.player.*;
+import org.bukkit.event.player.PlayerAnimationEvent;
+import org.bukkit.event.player.PlayerAnimationType;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.PotionMeta;
@@ -90,6 +169,7 @@ import org.bukkit.util.Vector;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -111,7 +191,7 @@ public class AranarthCoreBendingListener implements Listener {
 
     @SuppressWarnings("unchecked")
     private static Map<Player, Location> getAirBlastOrigins() {
-        if (airBlastOriginsField == null) {
+        if (Objects.isNull(airBlastOriginsField)) {
             return null;
         }
         try {
@@ -123,12 +203,12 @@ public class AranarthCoreBendingListener implements Listener {
 
     private static boolean airBlastHasOrigin(Player player) {
         Map<Player, Location> origins = getAirBlastOrigins();
-        return origins != null && origins.containsKey(player);
+        return Objects.nonNull(origins) && origins.containsKey(player);
     }
 
     private static void airBlastClearOrigin(Player player) {
         Map<Player, Location> origins = getAirBlastOrigins();
-        if (origins != null) {
+        if (Objects.nonNull(origins)) {
             origins.remove(player);
         }
     }
@@ -143,7 +223,7 @@ public class AranarthCoreBendingListener implements Listener {
      * @param event The event.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPKReload(final BendingReloadEvent event) {
+    public void onPKReload(BendingReloadEvent event) {
         // End all active projections before PK clears and re-registers abilities,
         // so players are safely returned to their body location.
         AstralProjection.endAllProjections();
@@ -185,7 +265,7 @@ public class AranarthCoreBendingListener implements Listener {
             public void run() {
                 CoreAbility.registerPluginAbilities(AranarthCore.getInstance(), "com.aearost.aranarthcore.abilities");
                 disableProjectKorraLowHealth();
-                Bukkit.getLogger().info("[AC] AranarthCore Bending Reloaded");
+                AranarthCore.getInstance().getLogger().info("AranarthCore Bending Reloaded");
             }
         }.runTaskLater(AranarthCore.getInstance(), 1L);
     }
@@ -201,7 +281,7 @@ public class AranarthCoreBendingListener implements Listener {
      * Auto activates the Avatar State when the Avatar drops to 3 hearts or below with it bound.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onAvatarStateLowHealth(final EntityDamageEvent e) {
+    public void onAvatarStateLowHealth(EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player player) || !AvatarUtils.isCurrentAvatar(player.getUniqueId())) {
             return;
         }
@@ -210,7 +290,7 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        if (bendingPlayer == null || !bendingPlayer.getAbilities().containsValue("AvatarState")
+        if (Objects.isNull(bendingPlayer) || !bendingPlayer.getAbilities().containsValue("AvatarState")
                 || bendingPlayer.isOnCooldown("AvatarState") || CoreAbility.hasAbility(player, AvatarState.class)) {
             return;
         }
@@ -238,7 +318,7 @@ public class AranarthCoreBendingListener implements Listener {
      * preventing external water from entering and creating infinite sources.
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onIceShardsBlockFromTo(final BlockFromToEvent e) {
+    public void onIceShardsBlockFromTo(BlockFromToEvent e) {
         if (e.getBlock().getType() != Material.WATER) {
             return;
         }
@@ -246,13 +326,13 @@ public class AranarthCoreBendingListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        final Location toLoc = e.getToBlock().getLocation();
-        for (final IceShards inst : IceShards.getActiveInstances()) {
+        Location toLoc = e.getToBlock().getLocation();
+        for (IceShards inst : IceShards.getActiveInstances()) {
             if (!inst.getPlayer().getWorld().equals(toLoc.getWorld())) {
                 continue;
             }
-            final Location centre = inst.getPlayer().getLocation().clone().add(0, 1, 0);
-            final double r = 12; // domeRadius + 2
+            Location centre = inst.getPlayer().getLocation().clone().add(0, 1, 0);
+            double r = 12; // domeRadius + 2
             if (toLoc.distanceSquared(centre) <= r * r) {
                 e.setCancelled(true);
                 return;
@@ -265,7 +345,7 @@ public class AranarthCoreBendingListener implements Listener {
      * the dome radius, preventing flow ticks that bypass BlockFromToEvent.
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onIceShardsBlockPhysics(final BlockPhysicsEvent e) {
+    public void onIceShardsBlockPhysics(BlockPhysicsEvent e) {
         if (e.getBlock().getType() != Material.WATER) {
             return;
         }
@@ -273,13 +353,13 @@ public class AranarthCoreBendingListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        final Location loc = e.getBlock().getLocation();
-        for (final IceShards inst : IceShards.getActiveInstances()) {
+        Location loc = e.getBlock().getLocation();
+        for (IceShards inst : IceShards.getActiveInstances()) {
             if (!inst.getPlayer().getWorld().equals(loc.getWorld())) {
                 continue;
             }
-            final Location centre = inst.getPlayer().getLocation().clone().add(0, 1, 0);
-            final double r = 12; // domeRadius + 2
+            Location centre = inst.getPlayer().getLocation().clone().add(0, 1, 0);
+            double r = 12; // domeRadius + 2
             if (loc.distanceSquared(centre) <= r * r) {
                 e.setCancelled(true);
                 return;
@@ -294,9 +374,9 @@ public class AranarthCoreBendingListener implements Listener {
         if (AranarthUtils.isProtectedSpawnLocation(loc)) {
             return true;
         }
-        if (loc.getWorld() != null && loc.getWorld().getName().equals(ShopIslandUtils.SHOPS_WORLD)) {
+        if (Objects.nonNull(loc.getWorld()) && loc.getWorld().getName().equals(ShopIslandUtils.SHOPS_WORLD)) {
             UUID owner = ShopIslandUtils.getIslandOwnerAtLocation(loc);
-            if (owner == null || (!player.getUniqueId().equals(owner) && !AranarthUtils.isShopCollaborator(owner, player.getUniqueId()))) {
+            if (Objects.isNull(owner) || (!player.getUniqueId().equals(owner) && !AranarthUtils.isShopCollaborator(owner, player.getUniqueId()))) {
                 return true;
             }
         }
@@ -308,12 +388,12 @@ public class AranarthCoreBendingListener implements Listener {
      * Passive abilities are always exempt.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onAbilityStartInRestrictedZone(final AbilityStartEvent e) {
+    public void onAbilityStartInRestrictedZone(AbilityStartEvent e) {
         if (e.getAbility() instanceof PassiveAbility) {
             return;
         }
         Player player = e.getAbility().getPlayer();
-        if (player == null) {
+        if (Objects.isNull(player)) {
             return;
         }
         if (isBendingRestricted(player, player.getLocation())) {
@@ -326,19 +406,19 @@ public class AranarthCoreBendingListener implements Listener {
      * PK only starts the combo a tick after the click, so the AirBlast would otherwise get to travel briefly.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onJetStreamAirBlastStart(final AbilityStartEvent e) {
+    public void onJetStreamAirBlastStart(AbilityStartEvent e) {
         if (!(e.getAbility() instanceof AirBlast airBlast)) {
             return;
         }
         Player player = airBlast.getPlayer();
         ComboManager.ComboAbilityInfo combo = ComboManager.checkForValidCombo(player);
-        if (combo == null || !combo.getName().equals("JetStream")) {
+        if (Objects.isNull(combo) || !combo.getName().equals("JetStream")) {
             return;
         }
         // Only suppress the AirBlast if JetStream will actually start
         BendingPlayer bendingPlayer = airBlast.getBendingPlayer();
         CoreAbility jetStream = CoreAbility.getAbility(JetStream.class);
-        if (jetStream == null || bendingPlayer.isOnCooldown(jetStream)
+        if (Objects.isNull(jetStream) || bendingPlayer.isOnCooldown(jetStream)
                 || !bendingPlayer.canBendIgnoreBindsCooldowns(jetStream)
                 || CoreAbility.hasAbility(player, JetStream.class)) {
             return;
@@ -352,21 +432,21 @@ public class AranarthCoreBendingListener implements Listener {
      * Prevents the Suffocate from the final sneak of the AirCrush combo from starting at all.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onAirCrushSuffocateStart(final AbilityStartEvent e) {
+    public void onAirCrushSuffocateStart(AbilityStartEvent e) {
         if (!(e.getAbility() instanceof Suffocate suffocate)) {
             return;
         }
         Player player = suffocate.getPlayer();
         ComboManager.ComboAbilityInfo combo = ComboManager.checkForValidCombo(player);
-        if (combo == null || !combo.getName().equals("AirCrush")) {
+        if (Objects.isNull(combo) || !combo.getName().equals("AirCrush")) {
             return;
         }
         // Only suppress the Suffocate if AirCrush will actually start
         BendingPlayer bendingPlayer = suffocate.getBendingPlayer();
         CoreAbility airCrush = CoreAbility.getAbility(AirCrush.class);
-        if (airCrush == null || bendingPlayer.isOnCooldown(airCrush)
+        if (Objects.isNull(airCrush) || bendingPlayer.isOnCooldown(airCrush)
                 || !bendingPlayer.canBendIgnoreBindsCooldowns(airCrush)
-                || AirCrush.getActiveInstance(player.getUniqueId()) != null) {
+                || Objects.nonNull(AirCrush.getActiveInstance(player.getUniqueId()))) {
             return;
         }
         e.setCancelled(true);
@@ -376,12 +456,12 @@ public class AranarthCoreBendingListener implements Listener {
      * Prevents AirBlast from being used while riding anything (horses, mounts, chairs, boats, etc).
      */
     @EventHandler(ignoreCancelled = true)
-    public void onAirBlastStartWhileRiding(final AbilityStartEvent e) {
-        if (!(e.getAbility() instanceof AirBlast airBlast) || airBlast.getSource() != null) {
+    public void onAirBlastStartWhileRiding(AbilityStartEvent e) {
+        if (!(e.getAbility() instanceof AirBlast airBlast) || Objects.nonNull(airBlast.getSource())) {
             return;
         }
         Player player = airBlast.getPlayer();
-        if (player == null || !player.isInsideVehicle()) {
+        if (Objects.isNull(player) || !player.isInsideVehicle()) {
             return;
         }
         e.setCancelled(true);
@@ -393,8 +473,8 @@ public class AranarthCoreBendingListener implements Listener {
      * Launches the held arrow into the AirBlast when an airbender with 100+ Archery fires it while sneaking and holding arrows.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onAirBlastArrowLaunch(final AbilityStartEvent e) {
-        if (!(e.getAbility() instanceof AirBlast airBlast) || airBlast.getSource() != null) {
+    public void onAirBlastArrowLaunch(AbilityStartEvent e) {
+        if (!(e.getAbility() instanceof AirBlast airBlast) || Objects.nonNull(airBlast.getSource())) {
             return;
         }
         Player player = airBlast.getPlayer();
@@ -420,10 +500,10 @@ public class AranarthCoreBendingListener implements Listener {
 
         // AstralShot removes this AirBlast on the next tick, so the arrow would have nothing to carry it
         ComboManager.ComboAbilityInfo combo = ComboManager.checkForValidCombo(player);
-        if (combo != null && combo.getName().equals("AstralShot")) {
+        if (Objects.nonNull(combo) && combo.getName().equals("AstralShot")) {
             CoreAbility astralShot = CoreAbility.getAbility(AstralShot.class);
             BendingPlayer bendingPlayer = airBlast.getBendingPlayer();
-            if (astralShot != null && !bendingPlayer.isOnCooldown(astralShot)
+            if (Objects.nonNull(astralShot) && !bendingPlayer.isOnCooldown(astralShot)
                     && bendingPlayer.canBendIgnoreBindsCooldowns(astralShot)) {
                 return;
             }
@@ -461,7 +541,7 @@ public class AranarthCoreBendingListener implements Listener {
                 normalArrow.setMetadata(AIR_BLAST_ARROW, new FixedMetadataValue(AranarthCore.getInstance(), true));
                 normalArrow.setItemStack(template.clone());
                 if (type == Material.TIPPED_ARROW && template.getItemMeta() instanceof PotionMeta meta) {
-                    if (meta.getBasePotionType() != null) {
+                    if (Objects.nonNull(meta.getBasePotionType())) {
                         normalArrow.setBasePotionType(meta.getBasePotionType());
                     }
                     for (PotionEffect effect : meta.getCustomEffects()) {
@@ -474,10 +554,10 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
 
-        String arrowType = template.getItemMeta() != null
+        String arrowType = Objects.nonNull(template.getItemMeta())
                 ? template.getItemMeta().getPersistentDataContainer().get(CustomKeys.ARROW, PersistentDataType.STRING)
                 : null;
-        if (arrowType != null) {
+        if (Objects.nonNull(arrowType)) {
             arrow.getPersistentDataContainer().set(CustomKeys.ARROW, PersistentDataType.STRING, arrowType);
         }
 
@@ -491,7 +571,7 @@ public class AranarthCoreBendingListener implements Listener {
         new ArrowConsume().replaceArrow(player, template.clone());
         // Re-read the slot as the refill replaces the held stack, so the earlier reference would no longer be in the inventory
         ItemStack heldAfterRefill = player.getInventory().getItem(heldSlot);
-        if (heldAfterRefill != null && heldAfterRefill.isSimilar(template)) {
+        if (Objects.nonNull(heldAfterRefill) && heldAfterRefill.isSimilar(template)) {
             heldAfterRefill.setAmount(heldAfterRefill.getAmount() - 1);
             player.getInventory().setItem(heldSlot, heldAfterRefill.getAmount() > 0 ? heldAfterRefill : null);
         } else {
@@ -503,7 +583,7 @@ public class AranarthCoreBendingListener implements Listener {
      * Prevents the player's own AirBlast from overriding the launch velocity of the arrow it fired.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onAirBlastArrowPush(final AbilityVelocityAffectEntityEvent e) {
+    public void onAirBlastArrowPush(AbilityVelocityAffectEntityEvent e) {
         if (!(e.getAbility() instanceof AirBlast airBlast) || !(e.getAffected() instanceof AbstractArrow arrow)) {
             return;
         }
@@ -518,21 +598,21 @@ public class AranarthCoreBendingListener implements Listener {
      * first frame of a new ability.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onFireAbilityStart(final AbilityStartEvent e) {
+    public void onFireAbilityStart(AbilityStartEvent e) {
         if (!(e.getAbility() instanceof FireAbility)) {
             return;
         }
         Player player = e.getAbility().getPlayer();
-        if (player == null) {
+        if (Objects.isNull(player)) {
             return;
         }
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null || ap.getFireType() == FireType.DEFAULT) {
+        if (Objects.isNull(ap) || ap.getFireType() == FireType.DEFAULT) {
             return;
         }
         FireType ft = ap.getFireType();
         for (Location loc : ((FireAbility) e.getAbility()).getLocations()) {
-            if (loc == null) {
+            if (Objects.isNull(loc)) {
                 continue;
             }
             FireParticleListener.registerFireSource(loc, ft);
@@ -545,12 +625,12 @@ public class AranarthCoreBendingListener implements Listener {
      * Passive abilities are always exempt.
      */
     @EventHandler
-    public void onAbilityProgressInRestrictedZone(final AbilityProgressEvent e) {
+    public void onAbilityProgressInRestrictedZone(AbilityProgressEvent e) {
         if (e.getAbility() instanceof PassiveAbility) {
             return;
         }
         Player player = e.getAbility().getPlayer();
-        if (player == null) {
+        if (Objects.isNull(player)) {
             return;
         }
         if (isBendingRestricted(player, player.getLocation())) {
@@ -559,7 +639,7 @@ public class AranarthCoreBendingListener implements Listener {
         }
         // Kill abilities whose effect has traveled into a bending-disabled dominion
         Location abilityLoc = e.getAbility().getLocation();
-        if (abilityLoc != null && AranarthBendingUtils.isBendingBlockedAtLocation(player, abilityLoc)) {
+        if (Objects.nonNull(abilityLoc) && AranarthBendingUtils.isBendingBlockedAtLocation(player, abilityLoc)) {
             e.getAbility().remove();
         }
     }
@@ -570,12 +650,12 @@ public class AranarthCoreBendingListener implements Listener {
      * restriction below.
      */
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onPlayerSneakTrack(final PlayerToggleSneakEvent e) {
+    public void onPlayerSneakTrack(PlayerToggleSneakEvent e) {
         AranarthUtils.setPhysicallySneaking(e.getPlayer().getUniqueId(), e.isSneaking());
     }
 
     @EventHandler
-    public void onPlayerQuitClearSneak(final org.bukkit.event.player.PlayerQuitEvent e) {
+    public void onPlayerQuitClearSneak(PlayerQuitEvent e) {
         AranarthUtils.setPhysicallySneaking(e.getPlayer().getUniqueId(), false);
     }
 
@@ -584,7 +664,7 @@ public class AranarthCoreBendingListener implements Listener {
      * Without this, particles persist if the player sourced outside and walked in.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onPlayerMoveClearAirBlastOrigin(final org.bukkit.event.player.PlayerMoveEvent e) {
+    public void onPlayerMoveClearAirBlastOrigin(PlayerMoveEvent e) {
         if (!airBlastHasOrigin(e.getPlayer())) {
             return;
         }
@@ -594,10 +674,10 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.LOW)
-    public void onPlayerSneak(final PlayerToggleSneakEvent e) {
+    public void onPlayerSneak(PlayerToggleSneakEvent e) {
         Player player = e.getPlayer();
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        if (bendingPlayer == null) {
+        if (Objects.isNull(bendingPlayer)) {
             return;
         }
 
@@ -606,7 +686,7 @@ public class AranarthCoreBendingListener implements Listener {
 
         // Sneaking while riding a JetStream - cancel so PK cannot activate the bound ability, and tapping sneak ends the stream
         JetStream jetStream = CoreAbility.getAbility(player, JetStream.class);
-        if (jetStream != null && jetStream.isCasterRiding()) {
+        if (Objects.nonNull(jetStream) && jetStream.isCasterRiding()) {
             e.setCancelled(true);
             if (e.isSneaking()) {
                 jetStream.onSneakPress();
@@ -617,7 +697,7 @@ public class AranarthCoreBendingListener implements Listener {
         // Sneak press during FIRING - cancel so PK cannot activate IceSpike via SHIFT_DOWN
         if (e.isSneaking()) {
             IceDiscs iceDiscs = IceDiscs.getActiveInstance(player.getUniqueId());
-            if (iceDiscs != null && iceDiscs.getPhase() == IceDiscs.Phase.FIRING) {
+            if (Objects.nonNull(iceDiscs) && iceDiscs.getPhase() == IceDiscs.Phase.FIRING) {
                 e.setCancelled(true);
                 return;
             }
@@ -626,12 +706,12 @@ public class AranarthCoreBendingListener implements Listener {
         // Sneak release
         if (!e.isSneaking()) {
             IceDiscs iceDiscs = IceDiscs.getActiveInstance(player.getUniqueId());
-            if (iceDiscs != null && iceDiscs.getPhase() == IceDiscs.Phase.CHARGING) {
+            if (Objects.nonNull(iceDiscs) && iceDiscs.getPhase() == IceDiscs.Phase.CHARGING) {
                 iceDiscs.cancelWithCooldown();
                 return;
             }
             MoltenBlast moltenBlastSneak = MoltenBlast.getActiveInstance(player.getUniqueId());
-            if (moltenBlastSneak != null) {
+            if (Objects.nonNull(moltenBlastSneak)) {
                 MoltenBlast.Phase p = moltenBlastSneak.getPhase();
                 if (p == MoltenBlast.Phase.CHARGING || p == MoltenBlast.Phase.GRABBED) {
                     moltenBlastSneak.onSneakRelease();
@@ -639,27 +719,27 @@ public class AranarthCoreBendingListener implements Listener {
                 }
             }
             RootSnare rootSnareRelease = RootSnare.getActiveInstance(player.getUniqueId());
-            if (rootSnareRelease != null) {
+            if (Objects.nonNull(rootSnareRelease)) {
                 rootSnareRelease.onSneakRelease();
                 return;
             }
             PetalStorm petalStormRelease = PetalStorm.getActiveInstance(player.getUniqueId());
-            if (petalStormRelease != null && petalStormRelease.getPhase() == PetalStorm.Phase.FIRING) {
+            if (Objects.nonNull(petalStormRelease) && petalStormRelease.getPhase() == PetalStorm.Phase.FIRING) {
                 petalStormRelease.onSneakRelease();
                 return;
             }
             PetalRush petalRushRelease = PetalRush.getActiveInstance(player.getUniqueId());
-            if (petalRushRelease != null && petalRushRelease.getPhase() == PetalRush.Phase.CHARGING) {
+            if (Objects.nonNull(petalRushRelease) && petalRushRelease.getPhase() == PetalRush.Phase.CHARGING) {
                 petalRushRelease.onSneakRelease();
                 return;
             }
             PetalShots petalShotsRelease = PetalShots.getActiveInstance(player.getUniqueId());
-            if (petalShotsRelease != null && petalShotsRelease.getPhase() == PetalShots.Phase.SOURCING) {
+            if (Objects.nonNull(petalShotsRelease) && petalShotsRelease.getPhase() == PetalShots.Phase.SOURCING) {
                 petalShotsRelease.onSneakRelease();
                 return;
             }
             ElectricStrike electricStrikeRelease = ElectricStrike.getActiveInstance(player.getUniqueId());
-            if (electricStrikeRelease != null && electricStrikeRelease.getPhase() == ElectricStrike.Phase.CHARGING) {
+            if (Objects.nonNull(electricStrikeRelease) && electricStrikeRelease.getPhase() == ElectricStrike.Phase.CHARGING) {
                 electricStrikeRelease.onSneakRelease();
                 return;
             }
@@ -672,7 +752,7 @@ public class AranarthCoreBendingListener implements Listener {
                 EarthRush.markRaiseEarthTransition(player.getUniqueId());
             }
             PastLives pastLivesRelease = PastLives.getActiveInstance(player.getUniqueId());
-            if (pastLivesRelease != null) {
+            if (Objects.nonNull(pastLivesRelease)) {
                 pastLivesRelease.onSneakRelease();
             }
         }
@@ -745,9 +825,8 @@ public class AranarthCoreBendingListener implements Listener {
                         }
                     }
                 }
-            }
-            // Waterbending
-            else if (ability instanceof WaterAbility && bendingPlayer.isElementToggled(Element.WATER)) {
+            } else if (ability instanceof WaterAbility && bendingPlayer.isElementToggled(Element.WATER)) {
+                // Waterbending
                 if (ability instanceof HealingAbility) {
                     if (abilityName.equalsIgnoreCase("healinghelix")) {
                         if (!HealingHelix.hasActiveInstance(player.getUniqueId())) {
@@ -792,7 +871,7 @@ public class AranarthCoreBendingListener implements Listener {
                         }
                     } else if (abilityName.equalsIgnoreCase("razorleaves")) {
                         RazorLeaves existing = RazorLeaves.getActiveInstance(player.getUniqueId());
-                        if (existing == null) {
+                        if (Objects.isNull(existing)) {
                             new RazorLeaves(player);
                         } else {
                             // Re-source in SOURCED phase; ignored in CASTING phase
@@ -820,9 +899,8 @@ public class AranarthCoreBendingListener implements Listener {
                         }
                     }
                 }
-            }
-            // Firebending
-            else if (ability instanceof FireAbility && bendingPlayer.isElementToggled(Element.FIRE)) {
+            } else if (ability instanceof FireAbility && bendingPlayer.isElementToggled(Element.FIRE)) {
+                // Firebending
                 if (abilityName.equalsIgnoreCase("barrage")) {
                     if (!Barrage.hasActiveInstance(player.getUniqueId())) {
                         new Barrage(player);
@@ -852,19 +930,18 @@ public class AranarthCoreBendingListener implements Listener {
                         new LightningBurst(player);
                     }
                 }
-            }
-            // Earthbending
-            else if (ability instanceof EarthAbility && bendingPlayer.isElementToggled(Element.EARTH)) {
+            } else if (ability instanceof EarthAbility && bendingPlayer.isElementToggled(Element.EARTH)) {
+                // Earthbending
                 if (ability instanceof SandAbility) {
                     if (abilityName.equalsIgnoreCase("sandstorm")) {
                         Sandstorm sandstorm = Sandstorm.getActiveInstance(player.getUniqueId());
-                        if (sandstorm != null) {
+                        if (Objects.nonNull(sandstorm)) {
                             sandstorm.startCasting();
                         }
                     } else if (abilityName.equalsIgnoreCase("sandwave")) {
                         if (!SandWave.hasActiveInstance(player.getUniqueId())) {
                             Block target = player.getTargetBlock(null, 5);
-                            if (target != null && EarthAbility.isSandbendable(player, target.getType())) {
+                            if (Objects.nonNull(target) && EarthAbility.isSandbendable(player, target.getType())) {
                                 SandWave.setPendingSource(player.getUniqueId(), target);
                             }
                         }
@@ -895,7 +972,7 @@ public class AranarthCoreBendingListener implements Listener {
                         }
                     } else if (abilityName.equalsIgnoreCase("lavathrow")) {
                         MoltenBlast moltenBlastGrab = MoltenBlast.getActiveInstance(player.getUniqueId());
-                        if (moltenBlastGrab != null && moltenBlastGrab.getPhase() == MoltenBlast.Phase.LIFTED) {
+                        if (Objects.nonNull(moltenBlastGrab) && moltenBlastGrab.getPhase() == MoltenBlast.Phase.LIFTED) {
                             moltenBlastGrab.grab();
                             return;
                         }
@@ -912,7 +989,7 @@ public class AranarthCoreBendingListener implements Listener {
                     MetalStrips.startRecall(player);
                 } else if (abilityName.equalsIgnoreCase("metalshots")) {
                     MetalShots existing = MetalShots.getActiveInstance(player.getUniqueId());
-                    if (existing != null) {
+                    if (Objects.nonNull(existing)) {
                         existing.onSneak();
                     } else {
                         new MetalShots(player);
@@ -942,9 +1019,8 @@ public class AranarthCoreBendingListener implements Listener {
                 } else if (abilityName.equalsIgnoreCase("earthtunnel") || abilityName.equalsIgnoreCase("collapse")) {
                     e.setCancelled(AranarthBendingUtils.preventAbilityNearDominion(player));
                 }
-            }
-            // Chiblocking
-            else if (ability instanceof ChiAbility) {
+            } else if (ability instanceof ChiAbility) {
+                // Chiblocking
                 if (abilityName.equalsIgnoreCase("highjump") && !HighJump.hasActiveInstance(player.getUniqueId())) {
                     boolean isOnGround = player.getLocation().getBlock()
                             .getRelative(BlockFace.DOWN).getType().isSolid();
@@ -954,12 +1030,11 @@ public class AranarthCoreBendingListener implements Listener {
                         new HighJump(player, HighJump.JumpType.DOUBLEJUMP);
                     }
                 }
-            }
-            // Avatar abilities
-            else if (ability instanceof AvatarAbility && bendingPlayer.isElementToggled(Element.AVATAR)) {
+            } else if (ability instanceof AvatarAbility && bendingPlayer.isElementToggled(Element.AVATAR)) {
+                // Avatar abilities
                 if (abilityName.equalsIgnoreCase("pastlives")) {
                     PastLives existingPastLives = PastLives.getActiveInstance(player.getUniqueId());
-                    if (existingPastLives == null) {
+                    if (Objects.isNull(existingPastLives)) {
                         new PastLives(player);
                     } else {
                         existingPastLives.onSneakPress();
@@ -1000,56 +1075,56 @@ public class AranarthCoreBendingListener implements Listener {
 
         // BloodGrip: left-click while controlling flings the target in the look direction
         BloodGrip bloodGrip = BloodGrip.getActiveInstance(player.getUniqueId());
-        if (bloodGrip != null) {
+        if (Objects.nonNull(bloodGrip)) {
             bloodGrip.onLeftClick();
             return;
         }
 
         // Disalignment: left-click while charged applies the disalignment to the target
         Disalignment disalignment = Disalignment.getActiveInstance(player.getUniqueId());
-        if (disalignment != null) {
+        if (Objects.nonNull(disalignment)) {
             disalignment.onLeftClick();
             return;
         }
 
         // CableWhip: left-click while ready cracks one whip in the current look direction
         CableWhip cableWhip = CableWhip.getActiveInstance(player.getUniqueId());
-        if (cableWhip != null) {
+        if (Objects.nonNull(cableWhip)) {
             cableWhip.onLeftClick();
             return;
         }
 
         // MetalShred: left-click while sourced fires the coil toward the look direction
         MetalShred metalShred = MetalShred.getActiveInstance(player.getUniqueId());
-        if (metalShred != null) {
+        if (Objects.nonNull(metalShred)) {
             metalShred.onLeftClick();
             return;
         }
 
         // VineWhip: left-click while selecting fires the vine
         VineWhip vineWhip = VineWhip.getActiveInstance(player.getUniqueId());
-        if (vineWhip != null) {
+        if (Objects.nonNull(vineWhip)) {
             vineWhip.onLeftClick();
             return;
         }
 
         // RazorLeaves: left-click fires a leaf in the player's current look direction
         RazorLeaves razorLeaves = RazorLeaves.getActiveInstance(player.getUniqueId());
-        if (razorLeaves != null) {
+        if (Objects.nonNull(razorLeaves)) {
             razorLeaves.onLeftClick();
             return;
         }
 
         // LeafScythe: left-click a plant source to confirm it or initiate the swing
         LeafScythe leafScythe = LeafScythe.getActiveInstance(player.getUniqueId());
-        if (leafScythe != null) {
+        if (Objects.nonNull(leafScythe)) {
             leafScythe.onLeftClick();
             return;
         }
         BendingPlayer bpLeaf = BendingPlayer.getBendingPlayer(player);
-        if (bpLeaf != null) {
+        if (Objects.nonNull(bpLeaf)) {
             CoreAbility boundLeaf = bpLeaf.getBoundAbility();
-            if (boundLeaf != null && boundLeaf.getName().equalsIgnoreCase("leafscythe")) {
+            if (Objects.nonNull(boundLeaf) && boundLeaf.getName().equalsIgnoreCase("leafscythe")) {
                 new LeafScythe(player);
                 return;
             }
@@ -1057,14 +1132,14 @@ public class AranarthCoreBendingListener implements Listener {
 
         // AirSnipe: left-click with AirPunch fires the charged snipe
         AirSnipe airSnipe = AirSnipe.getActiveInstance(player.getUniqueId());
-        if (airSnipe != null) {
+        if (Objects.nonNull(airSnipe)) {
             airSnipe.fire();
             return;
         }
 
         // AirCrush: left-click crushes the target, stronger the longer it was charged
         AirCrush airCrush = AirCrush.getActiveInstance(player.getUniqueId());
-        if (airCrush != null) {
+        if (Objects.nonNull(airCrush)) {
             airCrush.crush();
             return;
         }
@@ -1076,77 +1151,77 @@ public class AranarthCoreBendingListener implements Listener {
 
         // JetFumes: left-click cancels active flight
         JetFumes jetFumes = JetFumes.getActiveInstance(player.getUniqueId());
-        if (jetFumes != null) {
+        if (Objects.nonNull(jetFumes)) {
             jetFumes.onLeftClick();
             return;
         }
 
         // NoxiousFumes: left-click begins channeling from the READY state
         NoxiousFumes noxiousFumes = NoxiousFumes.getActiveInstance(player.getUniqueId());
-        if (noxiousFumes != null) {
+        if (Objects.nonNull(noxiousFumes)) {
             noxiousFumes.startChanneling();
             return;
         }
 
         // Spores: left-click begins channeling from the READY state
         Spores spores = Spores.getActiveInstance(player.getUniqueId());
-        if (spores != null) {
+        if (Objects.nonNull(spores)) {
             spores.startChanneling();
             return;
         }
 
         // PetalStorm: left-click fires a random petal while the storm is active
         PetalStorm petalStorm = PetalStorm.getActiveInstance(player.getUniqueId());
-        if (petalStorm != null && petalStorm.getPhase() == PetalStorm.Phase.FIRING) {
+        if (Objects.nonNull(petalStorm) && petalStorm.getPhase() == PetalStorm.Phase.FIRING) {
             petalStorm.onLeftClick();
             return;
         }
 
         // PetalRush: left-click sources the targeted flower while charging
         PetalRush petalRush = PetalRush.getActiveInstance(player.getUniqueId());
-        if (petalRush != null) {
+        if (Objects.nonNull(petalRush)) {
             petalRush.onLeftClick();
             return;
         }
 
         // PetalShots: left-click fires a petal once the line has reached the player
         PetalShots petalShots = PetalShots.getActiveInstance(player.getUniqueId());
-        if (petalShots != null) {
+        if (Objects.nonNull(petalShots)) {
             petalShots.onLeftClick();
             return;
         }
 
         // SapStrike: left-click extracts the sap, then fires the darts
         SapStrike sapStrike = SapStrike.getActiveInstance(player.getUniqueId());
-        if (sapStrike != null) {
+        if (Objects.nonNull(sapStrike)) {
             sapStrike.onLeftClick();
             return;
         }
 
         // IceShards: left-click fires the charged shards
         IceShards iceShards = IceShards.getActiveInstance(player.getUniqueId());
-        if (iceShards != null) {
+        if (Objects.nonNull(iceShards)) {
             iceShards.fire();
             return;
         }
 
         // IceDiscs: left-click fires the next disc from the pillar
         IceDiscs iceDiscs = IceDiscs.getActiveInstance(player.getUniqueId());
-        if (iceDiscs != null) {
+        if (Objects.nonNull(iceDiscs)) {
             iceDiscs.fireDisc();
             return;
         }
 
         // AngeredSpirits: left-click fires the next spirit during the firing window
         AngeredSpirits angeredSpirits = AngeredSpirits.getActiveInstance(player.getUniqueId());
-        if (angeredSpirits != null) {
+        if (Objects.nonNull(angeredSpirits)) {
             angeredSpirits.onLeftClick();
             return;
         }
 
         // Eruption: left-click during SOURCING confirms the target and begins the warm-up.
         Eruption eruption = Eruption.getActiveInstance(player.getUniqueId());
-        if (eruption != null) {
+        if (Objects.nonNull(eruption)) {
             eruption.onLeftClick();
             return;
         }
@@ -1155,7 +1230,7 @@ public class AranarthCoreBendingListener implements Listener {
         if (MagmaWave.hasPendingSource(player.getUniqueId())
                 && !MagmaWave.hasActiveInstance(player.getUniqueId())) {
             BendingPlayer bpMagmaWave = BendingPlayer.getBendingPlayer(player);
-            if (bpMagmaWave != null && bpMagmaWave.getBoundAbilityName().equalsIgnoreCase("magmawave")) {
+            if (Objects.nonNull(bpMagmaWave) && bpMagmaWave.getBoundAbilityName().equalsIgnoreCase("magmawave")) {
                 new MagmaWave(player);
                 return;
             }
@@ -1163,35 +1238,35 @@ public class AranarthCoreBendingListener implements Listener {
 
         // MagmaGlaives: left-click fires the next glaive (right first, then left)
         MagmaGlaives magmaGlaives = MagmaGlaives.getActiveInstance(player.getUniqueId());
-        if (magmaGlaives != null) {
+        if (Objects.nonNull(magmaGlaives)) {
             magmaGlaives.onLeftClick();
             return;
         }
 
         // EarthRush: left-click with RaiseEarth equipped fires the loaded boulder
         EarthRush earthRush = EarthRush.getActiveInstance(player.getUniqueId());
-        if (earthRush != null && earthRush.getPhase() == EarthRush.Phase.LOADED) {
+        if (Objects.nonNull(earthRush) && earthRush.getPhase() == EarthRush.Phase.LOADED) {
             earthRush.fire();
             return;
         }
 
         // MoltenBlast: left-click with LavaThrow equipped fires the heated ball
         MoltenBlast moltenBlast = MoltenBlast.getActiveInstance(player.getUniqueId());
-        if (moltenBlast != null) {
+        if (Objects.nonNull(moltenBlast)) {
             moltenBlast.fire();
             return;
         }
 
         // MetalShots: left-click fires a projectile from the first available floating source block
         MetalShots metalShots = MetalShots.getActiveInstance(player.getUniqueId());
-        if (metalShots != null) {
+        if (Objects.nonNull(metalShots)) {
             metalShots.onLeftClick();
             return;
         }
 
         // HighJump: left-click to jump straight up (or lunge forward while sprinting/in water)
         BendingPlayer bpChi = BendingPlayer.getBendingPlayer(player);
-        if (bpChi != null && bpChi.getBoundAbilityName().equalsIgnoreCase("highjump")
+        if (Objects.nonNull(bpChi) && bpChi.getBoundAbilityName().equalsIgnoreCase("highjump")
                 && !HighJump.hasActiveInstance(player.getUniqueId())) {
             if (player.isSprinting() || player.isInWater()) {
                 new HighJump(player, HighJump.JumpType.LUNGE);
@@ -1203,14 +1278,14 @@ public class AranarthCoreBendingListener implements Listener {
 
         // Jolt: left-click fires the charged lightning bolt
         Jolt jolt = Jolt.getActiveInstance(player.getUniqueId());
-        if (jolt != null) {
+        if (Objects.nonNull(jolt)) {
             jolt.onLeftClick();
             return;
         }
 
         // Discharge: left-click fires a branching lightning bolt in the player's look direction
         BendingPlayer bpDischarge = BendingPlayer.getBendingPlayer(player);
-        if (bpDischarge != null && bpDischarge.getBoundAbilityName().equalsIgnoreCase("discharge")
+        if (Objects.nonNull(bpDischarge) && bpDischarge.getBoundAbilityName().equalsIgnoreCase("discharge")
                 && bpDischarge.isElementToggled(Element.FIRE)
                 && !Discharge.hasActiveInstance(player.getUniqueId())) {
             new Discharge(player);
@@ -1219,7 +1294,7 @@ public class AranarthCoreBendingListener implements Listener {
 
         // Static: left-click fires a chaining bolt of static electricity
         BendingPlayer bpStatic = BendingPlayer.getBendingPlayer(player);
-        if (bpStatic != null && bpStatic.getBoundAbilityName().equalsIgnoreCase("static")
+        if (Objects.nonNull(bpStatic) && bpStatic.getBoundAbilityName().equalsIgnoreCase("static")
                 && bpStatic.isElementToggled(Element.FIRE)
                 && !Static.hasActiveInstance(player.getUniqueId())) {
             new Static(player);
@@ -1228,21 +1303,21 @@ public class AranarthCoreBendingListener implements Listener {
 
         // DaggerThrow: left-click fires one aimed dagger; rapid clicks throw up to 5 in succession
         BendingPlayer bpDaggerThrow = BendingPlayer.getBendingPlayer(player);
-        if (bpDaggerThrow != null && bpDaggerThrow.getBoundAbilityName().equalsIgnoreCase("daggerthrow")) {
+        if (Objects.nonNull(bpDaggerThrow) && bpDaggerThrow.getBoundAbilityName().equalsIgnoreCase("daggerthrow")) {
             new DaggerThrow(player);
             return;
         }
 
-        // DaggerVolley: instant left-click fire - advances the 3 → 6 → 9 arrow cycle
+        // DaggerVolley: instant left-click fire - advances the 3 - 6 - 9 arrow cycle
         BendingPlayer bpDaggerVolley = BendingPlayer.getBendingPlayer(player);
-        if (bpDaggerVolley != null && bpDaggerVolley.getBoundAbilityName().equalsIgnoreCase("daggervolley")) {
+        if (Objects.nonNull(bpDaggerVolley) && bpDaggerVolley.getBoundAbilityName().equalsIgnoreCase("daggervolley")) {
             new DaggerVolley(player);
             return;
         }
 
         // MetalStrips: instant left-click fire - one iron ingot per shot
         BendingPlayer bpMetal = BendingPlayer.getBendingPlayer(player);
-        if (bpMetal != null && bpMetal.getBoundAbilityName().equalsIgnoreCase("metalstrips")
+        if (Objects.nonNull(bpMetal) && bpMetal.getBoundAbilityName().equalsIgnoreCase("metalstrips")
                 && bpMetal.isElementToggled(Element.EARTH)) {
             MetalStrips.markLeftClick(player.getUniqueId());
             new MetalStrips(player);
@@ -1251,7 +1326,7 @@ public class AranarthCoreBendingListener implements Listener {
 
         // SonicClap: instant left-click fire
         BendingPlayer bpClap = BendingPlayer.getBendingPlayer(player);
-        if (bpClap != null && bpClap.getBoundAbilityName().equalsIgnoreCase("sonicclap")
+        if (Objects.nonNull(bpClap) && bpClap.getBoundAbilityName().equalsIgnoreCase("sonicclap")
                 && bpClap.isElementToggled(Element.AIR)) {
             new SonicClap(player);
             return;
@@ -1259,7 +1334,7 @@ public class AranarthCoreBendingListener implements Listener {
 
         // Tremorsense: left-click triggers the underground smoke reveal
         BendingPlayer bpTremorsense = BendingPlayer.getBendingPlayer(player);
-        if (bpTremorsense != null && bpTremorsense.getBoundAbilityName().equalsIgnoreCase("tremorsense")
+        if (Objects.nonNull(bpTremorsense) && bpTremorsense.getBoundAbilityName().equalsIgnoreCase("tremorsense")
                 && bpTremorsense.isElementToggled(Element.EARTH)) {
             Tremorsense.activateSmokeReveal(player);
             return;
@@ -1267,7 +1342,7 @@ public class AranarthCoreBendingListener implements Listener {
 
         // Burial: left-click while sneaking fires the crevice toward the target
         BendingPlayer bpBurial = BendingPlayer.getBendingPlayer(player);
-        if (bpBurial != null && bpBurial.getBoundAbilityName().equalsIgnoreCase("burial")
+        if (Objects.nonNull(bpBurial) && bpBurial.getBoundAbilityName().equalsIgnoreCase("burial")
                 && bpBurial.isElementToggled(Element.EARTH)
                 && player.isSneaking()
                 && !Burial.hasActiveInstance(player.getUniqueId())) {
@@ -1278,7 +1353,7 @@ public class AranarthCoreBendingListener implements Listener {
         // SandWave: left-click launches the wave from a previously sneaked source
         if (SandWave.hasPendingSource(player.getUniqueId())) {
             BendingPlayer bp = BendingPlayer.getBendingPlayer(player);
-            if (bp != null && bp.getBoundAbilityName().equalsIgnoreCase("sandwave")
+            if (Objects.nonNull(bp) && bp.getBoundAbilityName().equalsIgnoreCase("sandwave")
                     && !SandWave.hasActiveInstance(player.getUniqueId())) {
                 Block sourceBlock = SandWave.getPendingSource(player.getUniqueId());
                 SandWave.clearPendingSource(player.getUniqueId());
@@ -1288,7 +1363,7 @@ public class AranarthCoreBendingListener implements Listener {
 
         // MendingWaters: left-click fires a water projectile while the ability is active
         MendingWaters mendingWaters = MendingWaters.getActiveInstance(player.getUniqueId());
-        if (mendingWaters != null) {
+        if (Objects.nonNull(mendingWaters)) {
             mendingWaters.onLeftClick();
             return;
         }
@@ -1296,9 +1371,9 @@ public class AranarthCoreBendingListener implements Listener {
         // HealingHelix: left-click aims at a water/ice/snow block to register it as the source
         if (!HealingHelix.hasActiveInstance(player.getUniqueId())) {
             BendingPlayer bpHelix = BendingPlayer.getBendingPlayer(player);
-            if (bpHelix != null && bpHelix.getBoundAbilityName().equalsIgnoreCase("healinghelix")) {
+            if (Objects.nonNull(bpHelix) && bpHelix.getBoundAbilityName().equalsIgnoreCase("healinghelix")) {
                 Block sourceBlock = player.getTargetBlockExact(5, FluidCollisionMode.ALWAYS);
-                if (sourceBlock != null) {
+                if (Objects.nonNull(sourceBlock)) {
                     HealingHelix.trySelectSource(player, sourceBlock);
                 }
             }
@@ -1307,9 +1382,9 @@ public class AranarthCoreBendingListener implements Listener {
         // CorruptingHelix: left-click aims at a water/ice/snow block to register it as the source
         if (!CorruptingHelix.hasActiveInstance(player.getUniqueId())) {
             BendingPlayer bpCorrupting = BendingPlayer.getBendingPlayer(player);
-            if (bpCorrupting != null && bpCorrupting.getBoundAbilityName().equalsIgnoreCase("corruptinghelix")) {
+            if (Objects.nonNull(bpCorrupting) && bpCorrupting.getBoundAbilityName().equalsIgnoreCase("corruptinghelix")) {
                 Block sourceBlock = player.getTargetBlockExact(5, FluidCollisionMode.ALWAYS);
-                if (sourceBlock != null) {
+                if (Objects.nonNull(sourceBlock)) {
                     CorruptingHelix.trySelectSource(player, sourceBlock);
                 }
             }
@@ -1318,9 +1393,9 @@ public class AranarthCoreBendingListener implements Listener {
         // MendingWaters: left-click aims at a water/ice/snow block to register it as the source
         if (!MendingWaters.hasActiveInstance(player.getUniqueId())) {
             BendingPlayer bpMending = BendingPlayer.getBendingPlayer(player);
-            if (bpMending != null && bpMending.getBoundAbilityName().equalsIgnoreCase("mendingwaters")) {
+            if (Objects.nonNull(bpMending) && bpMending.getBoundAbilityName().equalsIgnoreCase("mendingwaters")) {
                 Block sourceBlock = player.getTargetBlockExact(5, FluidCollisionMode.ALWAYS);
-                if (sourceBlock != null) {
+                if (Objects.nonNull(sourceBlock)) {
                     MendingWaters.trySelectSource(player, sourceBlock);
                 }
             }
@@ -1329,9 +1404,9 @@ public class AranarthCoreBendingListener implements Listener {
         // Regrowth (crop growth)
         if (!Regrowth.hasActiveInstance(player.getUniqueId())) {
             BendingPlayer bpRegrowth = BendingPlayer.getBendingPlayer(player);
-            if (bpRegrowth != null && bpRegrowth.getBoundAbilityName().equalsIgnoreCase("regrowth")) {
+            if (Objects.nonNull(bpRegrowth) && bpRegrowth.getBoundAbilityName().equalsIgnoreCase("regrowth")) {
                 Block sourceBlock = player.getTargetBlockExact(6, FluidCollisionMode.ALWAYS);
-                if (sourceBlock != null) {
+                if (Objects.nonNull(sourceBlock)) {
                     Regrowth.trySelectSource(player, sourceBlock);
                 }
             }
@@ -1414,9 +1489,9 @@ public class AranarthCoreBendingListener implements Listener {
         }
         // Left-clicking on a plant to source it should never destroy the block
         BendingPlayer bpLeafBreak = BendingPlayer.getBendingPlayer(player);
-        if (bpLeafBreak != null) {
+        if (Objects.nonNull(bpLeafBreak)) {
             CoreAbility boundLeafBreak = bpLeafBreak.getBoundAbility();
-            if (boundLeafBreak != null && boundLeafBreak.getName().equalsIgnoreCase("leafscythe")) {
+            if (Objects.nonNull(boundLeafBreak) && boundLeafBreak.getName().equalsIgnoreCase("leafscythe")) {
                 e.setCancelled(true);
                 return;
             }
@@ -1486,7 +1561,7 @@ public class AranarthCoreBendingListener implements Listener {
             e.setCancelled(true);
         }
         Disalignment disalignment = Disalignment.getActiveInstance(player.getUniqueId());
-        if (disalignment != null && disalignment.getPhase() != Disalignment.Phase.DISALIGNING) {
+        if (Objects.nonNull(disalignment) && disalignment.getPhase() != Disalignment.Phase.DISALIGNING) {
             e.setCancelled(true);
         }
     }
@@ -1498,7 +1573,7 @@ public class AranarthCoreBendingListener implements Listener {
     public void onSlotChange(PlayerItemHeldEvent e) {
         // In ACTIVE state it returns false, letting normal slot-change logic proceed.
         PastLives pastLives = PastLives.getActiveInstance(e.getPlayer().getUniqueId());
-        if (pastLives != null && pastLives.onSlotChange(e.getNewSlot())) {
+        if (Objects.nonNull(pastLives) && pastLives.onSlotChange(e.getNewSlot())) {
             return;
         }
 
@@ -1508,90 +1583,90 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
         MendingWaters mendingWatersSlot = MendingWaters.getActiveInstance(e.getPlayer().getUniqueId());
-        if (mendingWatersSlot != null) {
+        if (Objects.nonNull(mendingWatersSlot)) {
             mendingWatersSlot.endWithCooldown();
         }
         Jolt joltSlot = Jolt.getActiveInstance(e.getPlayer().getUniqueId());
-        if (joltSlot != null) {
+        if (Objects.nonNull(joltSlot)) {
             joltSlot.endWithCooldown();
         }
         Jolt.clearPendingCharge(e.getPlayer().getUniqueId());
         ElectricStrike electricStrikeSlot = ElectricStrike.getActiveInstance(e.getPlayer().getUniqueId());
-        if (electricStrikeSlot != null && electricStrikeSlot.getPhase() == ElectricStrike.Phase.CHARGING) {
+        if (Objects.nonNull(electricStrikeSlot) && electricStrikeSlot.getPhase() == ElectricStrike.Phase.CHARGING) {
             electricStrikeSlot.remove();
         }
         ElectricStrike.clearPendingCharge(e.getPlayer().getUniqueId());
         Lightning lightningSlot = CoreAbility.getAbility(e.getPlayer(), Lightning.class);
-        if (lightningSlot != null && lightningSlot.getState() == Lightning.State.START) {
+        if (Objects.nonNull(lightningSlot) && lightningSlot.getState() == Lightning.State.START) {
             lightningSlot.removeWithTasks();
         }
         VineWhip vineWhip = VineWhip.getActiveInstance(e.getPlayer().getUniqueId());
-        if (vineWhip != null) {
+        if (Objects.nonNull(vineWhip)) {
             vineWhip.cancelInstantly();
         }
         RazorLeaves razorLeaves = RazorLeaves.getActiveInstance(e.getPlayer().getUniqueId());
-        if (razorLeaves != null) {
+        if (Objects.nonNull(razorLeaves)) {
             razorLeaves.endWithCooldown();
         }
         LeafScythe leafScytheSlot = LeafScythe.getActiveInstance(e.getPlayer().getUniqueId());
-        if (leafScytheSlot != null) {
+        if (Objects.nonNull(leafScytheSlot)) {
             leafScytheSlot.cancelInstantly();
         }
         Sandstorm sandstorm = Sandstorm.getActiveInstance(e.getPlayer().getUniqueId());
-        if (sandstorm != null) {
+        if (Objects.nonNull(sandstorm)) {
             sandstorm.cancelFromSlotChange();
         }
         IceShards iceShards = IceShards.getActiveInstance(e.getPlayer().getUniqueId());
-        if (iceShards != null) {
+        if (Objects.nonNull(iceShards)) {
             iceShards.remove();
         }
         IceDiscs iceDiscs = IceDiscs.getActiveInstance(e.getPlayer().getUniqueId());
-        if (iceDiscs != null) {
+        if (Objects.nonNull(iceDiscs)) {
             iceDiscs.cancelWithCooldown();
         }
         NoxiousFumes noxiousFumes = NoxiousFumes.getActiveInstance(e.getPlayer().getUniqueId());
-        if (noxiousFumes != null) {
+        if (Objects.nonNull(noxiousFumes)) {
             noxiousFumes.endChanneling();
         }
         Spores spores = Spores.getActiveInstance(e.getPlayer().getUniqueId());
-        if (spores != null) {
+        if (Objects.nonNull(spores)) {
             spores.endChanneling();
         }
         RootSnare rootSnareSlot = RootSnare.getActiveInstance(e.getPlayer().getUniqueId());
-        if (rootSnareSlot != null) {
+        if (Objects.nonNull(rootSnareSlot)) {
             rootSnareSlot.cancelFromSlotChange();
         }
         PetalRush petalRushSlot = PetalRush.getActiveInstance(e.getPlayer().getUniqueId());
-        if (petalRushSlot != null) {
+        if (Objects.nonNull(petalRushSlot)) {
             petalRushSlot.onSlotChange(e.getNewSlot());
         }
         PetalShots petalShotsSlot = PetalShots.getActiveInstance(e.getPlayer().getUniqueId());
-        if (petalShotsSlot != null) {
+        if (Objects.nonNull(petalShotsSlot)) {
             petalShotsSlot.cancelFromSlotChange();
         }
         SapStrike sapStrikeSlot = SapStrike.getActiveInstance(e.getPlayer().getUniqueId());
-        if (sapStrikeSlot != null) {
+        if (Objects.nonNull(sapStrikeSlot)) {
             sapStrikeSlot.cancelFromSlotChange();
         }
         Regrowth regrowth = Regrowth.getActiveInstance(e.getPlayer().getUniqueId());
-        if (regrowth != null) {
+        if (Objects.nonNull(regrowth)) {
             regrowth.remove();
         }
         Regrowth.clearPendingSource(e.getPlayer().getUniqueId());
         AngeredSpirits angeredSpirits = AngeredSpirits.getActiveInstance(e.getPlayer().getUniqueId());
-        if (angeredSpirits != null) {
+        if (Objects.nonNull(angeredSpirits)) {
             angeredSpirits.onSlotChange();
         }
         EnergyBurst energyBurst = EnergyBurst.getActiveInstance(e.getPlayer().getUniqueId());
-        if (energyBurst != null) {
+        if (Objects.nonNull(energyBurst)) {
             energyBurst.onSlotChange();
         }
         CombustiveStrike combustiveStrike = CombustiveStrike.getActiveInstance(e.getPlayer().getUniqueId());
-        if (combustiveStrike != null && combustiveStrike.getPhase() != CombustiveStrike.Phase.TRAVELING) {
+        if (Objects.nonNull(combustiveStrike) && combustiveStrike.getPhase() != CombustiveStrike.Phase.TRAVELING) {
             combustiveStrike.cancelInstantly();
         }
         MagmaGlaives magmaGlaives = MagmaGlaives.getActiveInstance(e.getPlayer().getUniqueId());
-        if (magmaGlaives != null) {
+        if (Objects.nonNull(magmaGlaives)) {
             if (magmaGlaives.getPhase() == MagmaGlaives.Phase.CHARGING) {
                 magmaGlaives.cancelInstantly();
             } else {
@@ -1600,11 +1675,11 @@ public class AranarthCoreBendingListener implements Listener {
         }
         // Slot changes during CHARGING cancel the ability
         MoltenBlast moltenBlastSlot = MoltenBlast.getActiveInstance(e.getPlayer().getUniqueId());
-        if (moltenBlastSlot != null && moltenBlastSlot.getPhase() == MoltenBlast.Phase.CHARGING) {
+        if (Objects.nonNull(moltenBlastSlot) && moltenBlastSlot.getPhase() == MoltenBlast.Phase.CHARGING) {
             moltenBlastSlot.cancelInstantly();
         }
         Eruption eruption = Eruption.getActiveInstance(e.getPlayer().getUniqueId());
-        if (eruption != null) {
+        if (Objects.nonNull(eruption)) {
             if (eruption.getPhase() == Eruption.Phase.SOURCING) {
                 eruption.cancelInstantly();
             } else {
@@ -1613,11 +1688,11 @@ public class AranarthCoreBendingListener implements Listener {
         }
         MagmaWave.clearPendingSource(e.getPlayer().getUniqueId());
         MagmaWave magmaWave = MagmaWave.getActiveInstance(e.getPlayer().getUniqueId());
-        if (magmaWave != null) {
+        if (Objects.nonNull(magmaWave)) {
             magmaWave.endWithCooldown();
         }
         CableWhip cableWhip = CableWhip.getActiveInstance(e.getPlayer().getUniqueId());
-        if (cableWhip != null) {
+        if (Objects.nonNull(cableWhip)) {
             if (cableWhip.getWhipsDone() > 0) {
                 cableWhip.endWithCooldown();
             } else {
@@ -1625,7 +1700,7 @@ public class AranarthCoreBendingListener implements Listener {
             }
         }
         MetalShred metalShred = MetalShred.getActiveInstance(e.getPlayer().getUniqueId());
-        if (metalShred != null) {
+        if (Objects.nonNull(metalShred)) {
             if (metalShred.getPhase() == MetalShred.Phase.FIRING
                     || metalShred.getPhase() == MetalShred.Phase.STAYING) {
                 metalShred.endWithCooldown();
@@ -1634,24 +1709,24 @@ public class AranarthCoreBendingListener implements Listener {
             }
         }
         MetalShots metalShots = MetalShots.getActiveInstance(e.getPlayer().getUniqueId());
-        if (metalShots != null) {
+        if (Objects.nonNull(metalShots)) {
             metalShots.endWithCooldown();
         }
         // Once fully charged, MetalBlade acts like a stim and persists across slot changes
         MetalBlade metalBlade = MetalBlade.getActiveInstance(e.getPlayer().getUniqueId());
-        if (metalBlade != null && metalBlade.getPhase() == MetalBlade.Phase.CHARGING) {
+        if (Objects.nonNull(metalBlade) && metalBlade.getPhase() == MetalBlade.Phase.CHARGING) {
             metalBlade.cancelInstantly();
         }
         CableThrash cableThrash = CableThrash.getActiveInstance(e.getPlayer().getUniqueId());
-        if (cableThrash != null) {
+        if (Objects.nonNull(cableThrash)) {
             cableThrash.endWithCooldown();
         }
         BloodGrip bloodGrip = BloodGrip.getActiveInstance(e.getPlayer().getUniqueId());
-        if (bloodGrip != null) {
+        if (Objects.nonNull(bloodGrip)) {
             bloodGrip.endWithCooldown();
         }
         BloodFreeze bloodFreeze = BloodFreeze.getActiveInstance(e.getPlayer().getUniqueId());
-        if (bloodFreeze != null) {
+        if (Objects.nonNull(bloodFreeze)) {
             if (bloodFreeze.getPhase() == BloodFreeze.Phase.CHARGING) {
                 bloodFreeze.remove();
             } else {
@@ -1659,11 +1734,11 @@ public class AranarthCoreBendingListener implements Listener {
             }
         }
         Disalignment disalignment = Disalignment.getActiveInstance(e.getPlayer().getUniqueId());
-        if (disalignment != null && disalignment.getPhase() != Disalignment.Phase.DISALIGNING) {
+        if (Objects.nonNull(disalignment) && disalignment.getPhase() != Disalignment.Phase.DISALIGNING) {
             disalignment.remove();
         }
         LifeRip lifeRip = LifeRip.getActiveInstance(e.getPlayer().getUniqueId());
-        if (lifeRip != null) {
+        if (Objects.nonNull(lifeRip)) {
             lifeRip.remove();
         }
         SandWave.clearPendingSource(e.getPlayer().getUniqueId());
@@ -1671,7 +1746,7 @@ public class AranarthCoreBendingListener implements Listener {
         CorruptingHelix.clearPendingSource(e.getPlayer().getUniqueId());
 
         Burial burial = Burial.getActiveInstance(e.getPlayer().getUniqueId());
-        if (burial != null && burial.getPhase() == Burial.Phase.CASTING) {
+        if (Objects.nonNull(burial) && burial.getPhase() == Burial.Phase.CASTING) {
             burial.cancelInstantly();
         }
     }
@@ -1686,8 +1761,8 @@ public class AranarthCoreBendingListener implements Listener {
 
         Sandstorm sandstorm = Sandstorm.getActiveInstance(uuid);
         IceShards iceShards = IceShards.getActiveInstance(uuid);
-        boolean rooted = (sandstorm != null && sandstorm.isCasting())
-                || (iceShards != null && iceShards.isCharging())
+        boolean rooted = (Objects.nonNull(sandstorm) && sandstorm.isCasting())
+                || (Objects.nonNull(iceShards) && iceShards.isCharging())
                 || RootSnare.isSnaredPlayer(uuid);
 
         if (!rooted) {
@@ -1701,7 +1776,7 @@ public class AranarthCoreBendingListener implements Listener {
      */
     private static void lockXYZ(PlayerMoveEvent e) {
         Location to = e.getTo();
-        if (to == null) {
+        if (Objects.isNull(to)) {
             return;
         }
         Location from = e.getFrom();
@@ -1713,7 +1788,6 @@ public class AranarthCoreBendingListener implements Listener {
         locked.setPitch(to.getPitch());
         e.setTo(locked);
     }
-
 
     /**
      * Prevents the projecting player from dealing any melee or projectile damage.
@@ -1730,7 +1804,7 @@ public class AranarthCoreBendingListener implements Listener {
             attacker = p;
         }
 
-        if (attacker != null && AstralProjection.isProjecting(attacker.getUniqueId())
+        if (Objects.nonNull(attacker) && AstralProjection.isProjecting(attacker.getUniqueId())
                 && !AstralProjection.isSubAbilityDamaging(attacker.getUniqueId())) {
             e.setCancelled(true);
         }
@@ -1758,12 +1832,12 @@ public class AranarthCoreBendingListener implements Listener {
         Player player = (Player) e.getPlayer();
         UUID uuid = player.getUniqueId();
         JetFumes jf = JetFumes.getActiveInstance(uuid);
-        if (jf != null && jf.getPhase() == JetFumes.Phase.FLYING) {
+        if (Objects.nonNull(jf) && jf.getPhase() == JetFumes.Phase.FLYING) {
             e.setCancelled(true);
             return;
         }
         JetBolt jb = JetBolt.getActiveInstance(uuid);
-        if (jb != null && !jb.isFlightEnded()) {
+        if (Objects.nonNull(jb) && !jb.isFlightEnded()) {
             e.setCancelled(true);
         }
     }
@@ -1773,12 +1847,12 @@ public class AranarthCoreBendingListener implements Listener {
      * or controlling, applying the cooldown and freeing the controlled target.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onBloodGripCasterDamaged(final EntityDamageEvent e) {
+    public void onBloodGripCasterDamaged(EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player player)) {
             return;
         }
         BloodGrip bloodGrip = BloodGrip.getActiveInstance(player.getUniqueId());
-        if (bloodGrip != null) {
+        if (Objects.nonNull(bloodGrip)) {
             bloodGrip.cancelFromDamage();
         }
     }
@@ -1788,12 +1862,12 @@ public class AranarthCoreBendingListener implements Listener {
      * applying the cooldown and releasing the frozen target.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onBloodFreezeCasterDamaged(final EntityDamageEvent e) {
+    public void onBloodFreezeCasterDamaged(EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player player)) {
             return;
         }
         BloodFreeze bloodFreeze = BloodFreeze.getActiveInstance(player.getUniqueId());
-        if (bloodFreeze != null) {
+        if (Objects.nonNull(bloodFreeze)) {
             bloodFreeze.cancelFromDamage();
         }
     }
@@ -1802,7 +1876,7 @@ public class AranarthCoreBendingListener implements Listener {
      * Keeps players caught in a JetStream gliding, even without an elytra equipped.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onJetStreamGlideToggle(final EntityToggleGlideEvent e) {
+    public void onJetStreamGlideToggle(EntityToggleGlideEvent e) {
         if (!e.isGliding() && JetStream.isGliding(e.getEntity().getUniqueId())) {
             e.setCancelled(true);
         }
@@ -1812,7 +1886,7 @@ public class AranarthCoreBendingListener implements Listener {
      * Prevents players gliding in a JetStream from taking wall impact damage when smashing into the arena's barriers.
      */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onJetStreamArenaWallImpact(final EntityDamageEvent e) {
+    public void onJetStreamArenaWallImpact(EntityDamageEvent e) {
         if (e.getCause() != EntityDamageEvent.DamageCause.FLY_INTO_WALL) {
             return;
         }
@@ -1829,9 +1903,9 @@ public class AranarthCoreBendingListener implements Listener {
      * Runs before PK's own swing handler, which then has its ability start suppressed below.
      */
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onJetStreamLeftClick(final PlayerSwingEvent e) {
+    public void onJetStreamLeftClick(PlayerSwingEvent e) {
         JetStream jetStream = CoreAbility.getAbility(e.getPlayer(), JetStream.class);
-        if (jetStream != null && jetStream.isCasterRiding() && jetStream.onLeftClick()) {
+        if (Objects.nonNull(jetStream) && jetStream.isCasterRiding() && jetStream.onLeftClick()) {
             e.setCancelled(true);
         }
     }
@@ -1840,16 +1914,16 @@ public class AranarthCoreBendingListener implements Listener {
      * Prevents the left click that ended a JetStream from also activating the caster's bound ability.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onJetStreamCancelClickAbilityStart(final AbilityStartEvent e) {
+    public void onJetStreamCancelClickAbilityStart(AbilityStartEvent e) {
         if (!(e.getAbility() instanceof CoreAbility ability) || ability instanceof JetStream || ability instanceof PassiveAbility) {
             return;
         }
         Player player = ability.getPlayer();
-        if (player == null) {
+        if (Objects.isNull(player)) {
             return;
         }
         JetStream jetStream = CoreAbility.getAbility(player, JetStream.class);
-        if (jetStream == null || !jetStream.wasClickReleasedThisTick()) {
+        if (Objects.isNull(jetStream) || !jetStream.wasClickReleasedThisTick()) {
             return;
         }
         e.setCancelled(true);
@@ -1862,7 +1936,7 @@ public class AranarthCoreBendingListener implements Listener {
      * Manual ticking damage is applied by the ability itself instead.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onBurialSuffocation(final EntityDamageEvent e) {
+    public void onBurialSuffocation(EntityDamageEvent e) {
         if (e.getCause() != EntityDamageEvent.DamageCause.SUFFOCATION) {
             return;
         }
@@ -1875,11 +1949,11 @@ public class AranarthCoreBendingListener implements Listener {
      * Triggers EnergyBurst as a fall proc when the player lands with EnergyBurst bound.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onEnergyBurstFallProc(final PlayerMoveEvent e) {
-        final Player player = e.getPlayer();
-        final UUID uuid = player.getUniqueId();
-        final BendingPlayer bPlayer = BendingPlayer.getBendingPlayer(player);
-        if (bPlayer == null || !bPlayer.getBoundAbilityName().equalsIgnoreCase("EnergyBurst")) {
+    public void onEnergyBurstFallProc(PlayerMoveEvent e) {
+        Player player = e.getPlayer();
+        UUID uuid = player.getUniqueId();
+        BendingPlayer bPlayer = BendingPlayer.getBendingPlayer(player);
+        if (Objects.isNull(bPlayer) || !bPlayer.getBoundAbilityName().equalsIgnoreCase("EnergyBurst")) {
             EnergyBurst.clearFallTracking(uuid);
             return;
         }
@@ -1892,12 +1966,12 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
 
-        final float trackedDistance = EnergyBurst.consumeFall(uuid, e.getFrom());
+        float trackedDistance = EnergyBurst.consumeFall(uuid, e.getFrom());
         if (trackedDistance < 0) {
             return;
         }
         // The landing move's own drop is not yet included in the tracked distance
-        final float fallDistance = Math.max(player.getFallDistance(),
+        float fallDistance = Math.max(player.getFallDistance(),
                 trackedDistance + (float) Math.max(0, e.getFrom().getY() - e.getTo().getY()));
         if (fallDistance < EnergyBurst.getFallBurstTriggerDistance()) {
             return;
@@ -1912,12 +1986,12 @@ public class AranarthCoreBendingListener implements Listener {
      * Cancels an active LifeRip immediately when the user takes damage.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onLifeRipCasterDamaged(final EntityDamageEvent e) {
+    public void onLifeRipCasterDamaged(EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player player)) {
             return;
         }
         LifeRip lifeRip = LifeRip.getActiveInstance(player.getUniqueId());
-        if (lifeRip != null) {
+        if (Objects.nonNull(lifeRip)) {
             lifeRip.cancelFromDamage();
         }
     }
@@ -1927,12 +2001,12 @@ public class AranarthCoreBendingListener implements Listener {
      * once the disalignment has been applied, as the effect persists independently of the caster.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onDisalignmentCasterDamaged(final EntityDamageEvent e) {
+    public void onDisalignmentCasterDamaged(EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player player)) {
             return;
         }
         Disalignment disalignment = Disalignment.getActiveInstance(player.getUniqueId());
-        if (disalignment != null) {
+        if (Objects.nonNull(disalignment)) {
             disalignment.cancelFromDamage();
         }
     }
@@ -1942,17 +2016,17 @@ public class AranarthCoreBendingListener implements Listener {
      * while casting, applying the cooldown.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onHelixCasterDamaged(final EntityDamageEvent e) {
+    public void onHelixCasterDamaged(EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player player)) {
             return;
         }
         HealingHelix healingHelix = HealingHelix.getActiveInstance(player.getUniqueId());
-        if (healingHelix != null) {
+        if (Objects.nonNull(healingHelix)) {
             healingHelix.cancelFromDamage();
             return;
         }
         CorruptingHelix corruptingHelix = CorruptingHelix.getActiveInstance(player.getUniqueId());
-        if (corruptingHelix != null) {
+        if (Objects.nonNull(corruptingHelix)) {
             corruptingHelix.cancelFromDamage();
         }
     }
@@ -1990,7 +2064,7 @@ public class AranarthCoreBendingListener implements Listener {
      * block behind that causes FIRE_TICK damage the moment the ability activates.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onJetComboFireDamage(final EntityDamageEvent e) {
+    public void onJetComboFireDamage(EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player p)) {
             return;
         }
@@ -2003,12 +2077,12 @@ public class AranarthCoreBendingListener implements Listener {
         }
         UUID uuid = p.getUniqueId();
         JetFumes jf = JetFumes.getActiveInstance(uuid);
-        if (jf != null && jf.getPhase() == JetFumes.Phase.FLYING) {
+        if (Objects.nonNull(jf) && jf.getPhase() == JetFumes.Phase.FLYING) {
             e.setCancelled(true);
             return;
         }
         JetBolt jb = JetBolt.getActiveInstance(uuid);
-        if (jb != null && !jb.isFlightEnded()) {
+        if (Objects.nonNull(jb) && !jb.isFlightEnded()) {
             e.setCancelled(true);
         }
     }
@@ -2028,7 +2102,7 @@ public class AranarthCoreBendingListener implements Listener {
      * to the projecting player and the projection ends.
      */
     @EventHandler
-    public void onMannequinDamage(final EntityDamageEvent e) {
+    public void onMannequinDamage(EntityDamageEvent e) {
         if (e.getEntityType() != EntityType.MANNEQUIN) {
             return;
         }
@@ -2039,13 +2113,13 @@ public class AranarthCoreBendingListener implements Listener {
         UUID projectorUuid = null;
         for (UUID uuid : AstralProjection.getActiveProjections().keySet()) {
             AstralProjection projection = AstralProjection.getActiveProjection(uuid);
-            if (projection.getMannequin() != null && projection.getMannequin().equals(e.getEntity())) {
+            if (Objects.nonNull(projection.getMannequin()) && projection.getMannequin().equals(e.getEntity())) {
                 projectorUuid = uuid;
                 break;
             }
         }
 
-        if (projectorUuid == null) {
+        if (Objects.isNull(projectorUuid)) {
             return;
         }
 
@@ -2053,7 +2127,7 @@ public class AranarthCoreBendingListener implements Listener {
         e.setDamage(0);
 
         AstralProjection projection = AstralProjection.getActiveProjection(projectorUuid);
-        if (projection != null) {
+        if (Objects.nonNull(projection)) {
             projection.endAbilityWithDamage(damage);
         }
     }
@@ -2179,7 +2253,7 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
         Disalignment disalignmentInteract = Disalignment.getActiveInstance(player.getUniqueId());
-        if (disalignmentInteract != null && disalignmentInteract.getPhase() != Disalignment.Phase.DISALIGNING) {
+        if (Objects.nonNull(disalignmentInteract) && disalignmentInteract.getPhase() != Disalignment.Phase.DISALIGNING) {
             e.setCancelled(true);
             return;
         }
@@ -2197,9 +2271,9 @@ public class AranarthCoreBendingListener implements Listener {
         }
 
         // Sandstorm: left-clicking a sandbendable block selects the source
-        if (e.getAction() == Action.LEFT_CLICK_BLOCK && e.getClickedBlock() != null) {
+        if (e.getAction() == Action.LEFT_CLICK_BLOCK && Objects.nonNull(e.getClickedBlock())) {
             BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-            if (bendingPlayer != null
+            if (Objects.nonNull(bendingPlayer)
                     && bendingPlayer.getBoundAbilityName().equalsIgnoreCase("sandstorm")
                     && EarthAbility.isSandbendable(player, e.getClickedBlock().getType())
                     && !Sandstorm.hasActiveInstance(player.getUniqueId())) {
@@ -2238,7 +2312,7 @@ public class AranarthCoreBendingListener implements Listener {
             AstralProjection.getActiveProjection(player.getUniqueId()).endAbility();
         }
         PastLives pastLivesDeath = PastLives.getActiveInstance(player.getUniqueId());
-        if (pastLivesDeath != null) {
+        if (Objects.nonNull(pastLivesDeath)) {
             pastLivesDeath.endAbility(true);
         }
         SandWave.clearPendingSource(player.getUniqueId());
@@ -2261,7 +2335,7 @@ public class AranarthCoreBendingListener implements Listener {
         if (e.getPlayer().getWorld().getName().equalsIgnoreCase("arena")) {
             LifeRip.resetCasterGain(e.getPlayer());
             PastLives pastLivesWorld = PastLives.getActiveInstance(e.getPlayer().getUniqueId());
-            if (pastLivesWorld != null) {
+            if (Objects.nonNull(pastLivesWorld)) {
                 pastLivesWorld.endAbility(true);
             }
         }
@@ -2277,7 +2351,7 @@ public class AranarthCoreBendingListener implements Listener {
             AstralProjection.getActiveProjection(player.getUniqueId()).endAbility();
         }
         PastLives pastLivesQuit = PastLives.getActiveInstance(player.getUniqueId());
-        if (pastLivesQuit != null) {
+        if (Objects.nonNull(pastLivesQuit)) {
             pastLivesQuit.endAbility(false);
         }
         SandWave.clearPendingSource(player.getUniqueId());
@@ -2296,14 +2370,14 @@ public class AranarthCoreBendingListener implements Listener {
      * own ingot, it is removed from the MetalStrips tracking map so it is no longer subject to recall.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onPickupMetalStrip(final EntityPickupItemEvent e) {
+    public void onPickupMetalStrip(EntityPickupItemEvent e) {
         if (!(e.getEntity() instanceof Player player)) {
             return;
         }
 
-        final String ownerUuid = e.getItem().getPersistentDataContainer().get(
+        String ownerUuid = e.getItem().getPersistentDataContainer().get(
                 MetalStrips.getStripOwnerKey(), PersistentDataType.STRING);
-        if (ownerUuid == null) {
+        if (Objects.isNull(ownerUuid)) {
             return;
         }
 
@@ -2331,12 +2405,12 @@ public class AranarthCoreBendingListener implements Listener {
         }
 
         Player p = e.getAbility().getPlayer();
-        if (p == null) {
+        if (Objects.isNull(p)) {
             return;
         }
 
         AranarthPlayer ap = AranarthUtils.getAranarthPlayers().get(p.getUniqueId());
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
 
@@ -2364,12 +2438,12 @@ public class AranarthCoreBendingListener implements Listener {
         }
 
         Player p = ability.getPlayer();
-        if (p == null) {
+        if (Objects.isNull(p)) {
             return;
         }
 
         Amplification amp = Amplification.getActiveAmplification(p);
-        if (amp == null) {
+        if (Objects.isNull(amp)) {
             return;
         }
 
@@ -2381,7 +2455,7 @@ public class AranarthCoreBendingListener implements Listener {
      * value through ProjectKorra's pipeline so that region protection is respected.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onDaggerThrowArrowHit(final EntityDamageByEntityEvent e) {
+    public void onDaggerThrowArrowHit(EntityDamageByEntityEvent e) {
         if (!(e.getDamager() instanceof AbstractArrow arrow)) {
             return;
         }
@@ -2397,8 +2471,8 @@ public class AranarthCoreBendingListener implements Listener {
 
         e.setCancelled(true);
 
-        final DaggerThrow dt = CoreAbility.getAbility(shooter, DaggerThrow.class);
-        if (dt == null) {
+        DaggerThrow dt = CoreAbility.getAbility(shooter, DaggerThrow.class);
+        if (Objects.isNull(dt)) {
             arrow.remove();
             return;
         }
@@ -2411,7 +2485,7 @@ public class AranarthCoreBendingListener implements Listener {
      * ProjectKorra's standard pipeline.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onDaggerVolleyArrowHit(final EntityDamageByEntityEvent e) {
+    public void onDaggerVolleyArrowHit(EntityDamageByEntityEvent e) {
         if (!(e.getDamager() instanceof AbstractArrow arrow)) {
             return;
         }
@@ -2427,8 +2501,8 @@ public class AranarthCoreBendingListener implements Listener {
 
         e.setCancelled(true);
 
-        final DaggerVolley dv = CoreAbility.getAbility(shooter, DaggerVolley.class);
-        if (dv == null) {
+        DaggerVolley dv = CoreAbility.getAbility(shooter, DaggerVolley.class);
+        if (Objects.isNull(dv)) {
             // Ability already ended (all other arrows resolved); discard without dealing damage.
             arrow.remove();
             return;
@@ -2464,7 +2538,7 @@ public class AranarthCoreBendingListener implements Listener {
      * Prevents wave lava blocks from flowing to adjacent blocks.
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onMagmaWaveBlockFromTo(final BlockFromToEvent e) {
+    public void onMagmaWaveBlockFromTo(BlockFromToEvent e) {
         if (e.getBlock().getType() != Material.LAVA) {
             return;
         }
@@ -2477,7 +2551,7 @@ public class AranarthCoreBendingListener implements Listener {
      * Suppresses physics updates on wave lava blocks so their placed levels remain stable.
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onMagmaWaveBlockPhysics(final BlockPhysicsEvent e) {
+    public void onMagmaWaveBlockPhysics(BlockPhysicsEvent e) {
         if (e.getBlock().getType() != Material.LAVA) {
             return;
         }
@@ -2490,7 +2564,7 @@ public class AranarthCoreBendingListener implements Listener {
      * Prevents MoltenBlast ball lava blocks from flowing to adjacent blocks.
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onMoltenBlastBlockFromTo(final BlockFromToEvent e) {
+    public void onMoltenBlastBlockFromTo(BlockFromToEvent e) {
         if (e.getBlock().getType() != Material.LAVA) {
             return;
         }
@@ -2503,7 +2577,7 @@ public class AranarthCoreBendingListener implements Listener {
      * Suppresses physics updates on MoltenBlast ball lava blocks so their level remains stable.
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onMoltenBlastBlockPhysics(final BlockPhysicsEvent e) {
+    public void onMoltenBlastBlockPhysics(BlockPhysicsEvent e) {
         if (e.getBlock().getType() != Material.LAVA) {
             return;
         }
@@ -2518,7 +2592,7 @@ public class AranarthCoreBendingListener implements Listener {
      * protection and rank scaling are applied through ProjectKorra's standard pipeline.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onMetalBladeMeleeHit(final EntityDamageByEntityEvent e) {
+    public void onMetalBladeMeleeHit(EntityDamageByEntityEvent e) {
         if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) {
             return;
         }
@@ -2529,8 +2603,8 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
 
-        final MetalBlade metalBlade = MetalBlade.getActiveInstance(player.getUniqueId());
-        if (metalBlade == null || metalBlade.getPhase() != MetalBlade.Phase.READY) {
+        MetalBlade metalBlade = MetalBlade.getActiveInstance(player.getUniqueId());
+        if (Objects.isNull(metalBlade) || metalBlade.getPhase() != MetalBlade.Phase.READY) {
             return;
         }
 
@@ -2542,11 +2616,11 @@ public class AranarthCoreBendingListener implements Listener {
      * The dragon has AI disabled, but Minecraft still fires collision damage events.
      */
     @EventHandler
-    public void onFangDamageEntity(final EntityDamageByEntityEvent e) {
+    public void onFangDamageEntity(EntityDamageByEntityEvent e) {
         if (!(e.getDamager() instanceof EnderDragon)) {
             return;
         }
-        if (PastLives.getFangInstance(e.getDamager().getUniqueId()) == null) {
+        if (Objects.isNull(PastLives.getFangInstance(e.getDamager().getUniqueId()))) {
             return;
         }
         e.setCancelled(true);
@@ -2558,7 +2632,7 @@ public class AranarthCoreBendingListener implements Listener {
      * player is still holding shift when the interaction fires.
      */
     @EventHandler
-    public void onFangInteract(final PlayerInteractEntityEvent e) {
+    public void onFangInteract(PlayerInteractEntityEvent e) {
         // Resolve the clicked entity to the main EnderDragon - the player often
         // clicks a body part (head, wing, tail) which is a ComplexEntityPart, not the dragon itself.
         EnderDragon dragon;
@@ -2574,7 +2648,7 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
         PastLives pastLives = PastLives.getFangInstance(dragon.getUniqueId());
-        if (pastLives == null) {
+        if (Objects.isNull(pastLives)) {
             return;
         }
         Player player = e.getPlayer();
@@ -2598,12 +2672,12 @@ public class AranarthCoreBendingListener implements Listener {
      * drops and applies a 15-minute cooldown penalty to the Avatar.
      */
     @EventHandler
-    public void onFangDeath(final EntityDeathEvent e) {
+    public void onFangDeath(EntityDeathEvent e) {
         if (!(e.getEntity() instanceof EnderDragon)) {
             return;
         }
         PastLives pastLives = PastLives.getFangInstance(e.getEntity().getUniqueId());
-        if (pastLives == null) {
+        if (Objects.isNull(pastLives)) {
             return;
         }
         e.getDrops().clear();
@@ -2615,13 +2689,13 @@ public class AranarthCoreBendingListener implements Listener {
      * Wan form: 1.5x multiplier on bending damage only (not melee).
      */
     @EventHandler(ignoreCancelled = true)
-    public void onWanBendingDamage(final AbilityDamageEntityEvent e) {
+    public void onWanBendingDamage(AbilityDamageEntityEvent e) {
         Player attacker = e.getSource();
-        if (attacker == null) {
+        if (Objects.isNull(attacker)) {
             return;
         }
         PastLives pastLives = PastLives.getActiveInstance(attacker.getUniqueId());
-        if (pastLives == null || pastLives.getActiveForm() != PastLives.AvatarForm.WAN) {
+        if (Objects.isNull(pastLives) || pastLives.getActiveForm() != PastLives.AvatarForm.WAN) {
             return;
         }
         e.setDamage(e.getDamage() * 1.5);
@@ -2631,7 +2705,7 @@ public class AranarthCoreBendingListener implements Listener {
      * Kuruk form: melee hit stacking.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onKurukMeleeHit(final EntityDamageByEntityEvent e) {
+    public void onKurukMeleeHit(EntityDamageByEntityEvent e) {
         if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) {
             return;
         }
@@ -2639,7 +2713,7 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
         PastLives pastLives = PastLives.getActiveInstance(attacker.getUniqueId());
-        if (pastLives == null || pastLives.getActiveForm() != PastLives.AvatarForm.KURUK) {
+        if (Objects.isNull(pastLives) || pastLives.getActiveForm() != PastLives.AvatarForm.KURUK) {
             return;
         }
         pastLives.onPlayerMeleeHit(e);
@@ -2649,9 +2723,9 @@ public class AranarthCoreBendingListener implements Listener {
      * Cancels ability damage that lands in a dominion where bending is disabled.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onAbilityDamageInBendingDisabledDominion(final AbilityDamageEntityEvent e) {
+    public void onAbilityDamageInBendingDisabledDominion(AbilityDamageEntityEvent e) {
         Player caster = e.getAbility().getPlayer();
-        if (caster == null) {
+        if (Objects.isNull(caster)) {
             return;
         }
         Location targetLocation = e.getEntity().getLocation();
@@ -2660,24 +2734,24 @@ public class AranarthCoreBendingListener implements Listener {
         }
     }
 
-    // Rank-based choose-element cooldowns (ms): Peasant -> Emperor
+    // Rank-based choose-element cooldowns (ms): Peasant - Emperor
     private static final long[] CHOOSE_COOLDOWNS_MS = {
-        24L * 3600_000, // Rank 0: Peasant  - 24h
-        22L * 3600_000, // Rank 1: Esquire  - 22h
-        20L * 3600_000, // Rank 2: Knight   - 20h
-        18L * 3600_000, // Rank 3: Baron    - 18h
-        16L * 3600_000, // Rank 4: Count    - 16h
-        14L * 3600_000, // Rank 5: Duke     - 14h
-        12L * 3600_000, // Rank 6: Prince   - 12h
-         8L * 3600_000, // Rank 7: King     - 8h
-         6L * 3600_000, // Rank 8: Emperor  - 6h
+            24L * 3600_000, // Rank 0: Peasant  - 24h
+            22L * 3600_000, // Rank 1: Esquire  - 22h
+            20L * 3600_000, // Rank 2: Knight   - 20h
+            18L * 3600_000, // Rank 3: Baron    - 18h
+            16L * 3600_000, // Rank 4: Count    - 16h
+            14L * 3600_000, // Rank 5: Duke     - 14h
+            12L * 3600_000, // Rank 6: Prince   - 12h
+            8L * 3600_000, // Rank 7: King     - 8h
+            6L * 3600_000, // Rank 8: Emperor  - 6h
     };
 
     /**
      * Scales the element-change cooldown down as the player's rank increases.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onChooseElementCooldown(final PlayerCooldownChangeEvent e) {
+    public void onChooseElementCooldown(PlayerCooldownChangeEvent e) {
         if (e.getResult() != PlayerCooldownChangeEvent.Result.ADDED) {
             return;
         }
@@ -2696,7 +2770,7 @@ public class AranarthCoreBendingListener implements Listener {
      * Aang form reduces all incoming ability cooldowns by 30%.
      */
     @EventHandler(ignoreCancelled = true)
-    public void onAangCooldownReduce(final PlayerCooldownChangeEvent e) {
+    public void onAangCooldownReduce(PlayerCooldownChangeEvent e) {
         if (e.getResult() != PlayerCooldownChangeEvent.Result.ADDED) {
             return;
         }
@@ -2704,7 +2778,7 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
         PastLives pastLives = PastLives.getActiveInstance(player.getUniqueId());
-        if (pastLives == null || pastLives.getActiveForm() != PastLives.AvatarForm.AANG) {
+        if (Objects.isNull(pastLives) || pastLives.getActiveForm() != PastLives.AvatarForm.AANG) {
             return;
         }
         // Ignore PastLives' own cooldown (applied on form end) to avoid interfering with it
@@ -2713,5 +2787,4 @@ public class AranarthCoreBendingListener implements Listener {
         }
         e.setCooldown(e.getCooldown() / 3); // 2/3 reduction - ability runs at 1/3 of normal cooldown
     }
-
 }

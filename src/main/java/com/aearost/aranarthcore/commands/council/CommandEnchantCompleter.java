@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -44,7 +45,7 @@ public class CommandEnchantCompleter implements TabCompleter {
 
         if (args.length == 3) {
             Enchantment enchantment = Enchantment.getByName(args[1].toUpperCase());
-            if (enchantment == null) {
+            if (Objects.isNull(enchantment)) {
                 return List.of();
             }
             int vanillaMax = enchantment.getMaxLevel();

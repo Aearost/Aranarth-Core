@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -56,13 +57,13 @@ public class CommandMcstats implements CommandExecutor {
             openGui(viewer, viewer.getUniqueId(), viewer.getName(), true);
         } else {
             UUID targetUuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[0]);
-            if (targetUuid == null) {
+            if (Objects.isNull(targetUuid)) {
                 viewer.sendMessage(ChatUtils.chatMessage(Lang.getFor(viewer, "player.not_found", "name", args[0])));
                 return true;
             }
             boolean isSelf = viewer.getUniqueId().equals(targetUuid);
             String targetName = Bukkit.getOfflinePlayer(targetUuid).getName();
-            if (targetName == null) {
+            if (Objects.isNull(targetName)) {
                 targetName = args[0];
             }
             openGui(viewer, targetUuid, targetName, isSelf);
@@ -101,14 +102,16 @@ public class CommandMcstats implements CommandExecutor {
             int targetPowerLevel = 0;
             try {
                 targetPowerLevel = ExperienceAPI.getPowerLevelOffline(targetUuid);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
             AranarthCore.getInstance().getLogger().info("[mcstats] getPowerLevelOffline took " + (System.currentTimeMillis() - tPower) + "ms");
 
             long tOverall = System.currentTimeMillis();
             int targetOverallRank = 0;
             try {
                 targetOverallRank = ExperienceAPI.getPlayerRankOverall(targetUuid);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
             AranarthCore.getInstance().getLogger().info("[mcstats] getPlayerRankOverall took " + (System.currentTimeMillis() - tOverall) + "ms");
 
             // A category is ranked by how many players have a strictly higher total in it
@@ -116,7 +119,7 @@ public class CommandMcstats implements CommandExecutor {
             int[] categoryRanks = new int[categoryTotals.length];
             List<int[]> allCategoryTotals = getAllCategoryTotals();
             for (int i = 0; i < categoryTotals.length; i++) {
-                if (categoryTotals[i] <= 0 || allCategoryTotals == null) {
+                if (categoryTotals[i] <= 0 || Objects.isNull(allCategoryTotals)) {
                     continue;
                 }
                 int rank = 1;
@@ -139,8 +142,8 @@ public class CommandMcstats implements CommandExecutor {
                 }
             }
 
-            final int finalTargetPowerLevel = targetPowerLevel;
-            final int finalTargetOverallRank = targetOverallRank;
+            int finalTargetPowerLevel = targetPowerLevel;
+            int finalTargetOverallRank = targetOverallRank;
 
             AranarthCore.getInstance().getLogger().info("[mcstats] total async time: " + (System.currentTimeMillis() - t0) + "ms");
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
@@ -155,10 +158,11 @@ public class CommandMcstats implements CommandExecutor {
 
     /**
      * Provides the Gathering, Combat and Miscellaneous totals of every player in the mcMMO database.
+     *
      * @return The category totals of every player, or null if the leaderboards could not be read.
      */
     private static synchronized List<int[]> getAllCategoryTotals() {
-        if (cachedCategoryTotals != null && System.currentTimeMillis() - cachedCategoryTotalsTime < CATEGORY_CACHE_MS) {
+        if (Objects.nonNull(cachedCategoryTotals) && System.currentTimeMillis() - cachedCategoryTotalsTime < CATEGORY_CACHE_MS) {
             return cachedCategoryTotals;
         }
 

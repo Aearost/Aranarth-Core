@@ -5,6 +5,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -13,9 +14,10 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class InteractiveChatManager {
 
-    public enum SnapshotType { ITEM, INV, EC }
+    public enum SnapshotType {ITEM, INV, EC}
 
     public static class Snapshot {
+
         private final UUID id;
         private final UUID ownerId;
         private final String ownerDisplayName;
@@ -32,12 +34,29 @@ public class InteractiveChatManager {
             this.createdAt = System.currentTimeMillis();
         }
 
-        public UUID getId() { return id; }
-        public UUID getOwnerId() { return ownerId; }
-        public String getOwnerDisplayName() { return ownerDisplayName; }
-        public SnapshotType getType() { return type; }
-        public ItemStack[] getItems() { return items; }
-        public long getCreatedAt() { return createdAt; }
+        public UUID getId() {
+            return id;
+        }
+
+        public UUID getOwnerId() {
+            return ownerId;
+        }
+
+        public String getOwnerDisplayName() {
+            return ownerDisplayName;
+        }
+
+        public SnapshotType getType() {
+            return type;
+        }
+
+        public ItemStack[] getItems() {
+            return items;
+        }
+
+        public long getCreatedAt() {
+            return createdAt;
+        }
     }
 
     private static final long EXPIRY_MS = 10 * 60 * 1000L;
@@ -87,7 +106,9 @@ public class InteractiveChatManager {
      */
     public static Snapshot getSnapshot(UUID id) {
         Snapshot snap = snapshots.get(id);
-        if (snap == null) return null;
+        if (Objects.isNull(snap)) {
+            return null;
+        }
         if (System.currentTimeMillis() - snap.getCreatedAt() > EXPIRY_MS) {
             snapshots.remove(id);
             return null;
@@ -102,5 +123,4 @@ public class InteractiveChatManager {
         long now = System.currentTimeMillis();
         snapshots.entrySet().removeIf(uuidSnapshotEntry -> now - uuidSnapshotEntry.getValue().getCreatedAt() > EXPIRY_MS);
     }
-
 }

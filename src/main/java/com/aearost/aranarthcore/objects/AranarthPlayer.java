@@ -1,9 +1,9 @@
 package com.aearost.aranarthcore.objects;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.FireType;
 import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.enums.Pronouns;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.MusicInstrument;
 import org.bukkit.entity.EntityType;
@@ -13,9 +13,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-
 
 /**
  * Handles all necessary functionality relating to a player on Aranarth.
@@ -243,12 +243,12 @@ public class AranarthPlayer {
     }
 
     public AranarthPlayer(String username, String nickname, String survivalInventory, String arenaInventory,
-                          String creativeInventory, HashMap<ItemStack, Integer> potions, List<ItemStack> arrows,
-                          List<ItemStack> blacklist, int blacklistingMethod, double balance, int rank,
-                          int saintRank, int councilRank, int architectRank, List<Home> homes, String muteEndDate,
-                          int particleNum, HashMap<Perk, Integer> perks, long saintExpireDate, boolean isCompressingItems,
-                          int votePointsSpent, boolean isUsingSpawnBoost, String firstJoinDate,
-                          Pronouns pronouns) {
+            String creativeInventory, HashMap<ItemStack, Integer> potions, List<ItemStack> arrows,
+            List<ItemStack> blacklist, int blacklistingMethod, double balance, int rank,
+            int saintRank, int councilRank, int architectRank, List<Home> homes, String muteEndDate,
+            int particleNum, HashMap<Perk, Integer> perks, long saintExpireDate, boolean isCompressingItems,
+            int votePointsSpent, boolean isUsingSpawnBoost, String firstJoinDate,
+            Pronouns pronouns) {
         this.username = username;
         this.isStandingOnHomePad = false;
         this.currentGuiPageNum = 0;
@@ -386,7 +386,7 @@ public class AranarthPlayer {
      * @return The current nickname.
      */
     public String getNickname() {
-        return (nickname == null || nickname.isEmpty()) ? getUsername() : nickname;
+        return (Objects.isNull(nickname) || nickname.isEmpty()) ? getUsername() : nickname;
     }
 
     /**
@@ -405,7 +405,7 @@ public class AranarthPlayer {
      * @return The player's current Survival inventory.
      */
     public String getSurvivalInventory() {
-        return survivalInventory == null ? "" : survivalInventory;
+        return Objects.isNull(survivalInventory) ? "" : survivalInventory;
     }
 
     /**
@@ -423,7 +423,7 @@ public class AranarthPlayer {
      * @return The Base64-serialized ender chest, or empty string if not yet saved.
      */
     public String getSurvivalEnderChest() {
-        return survivalEnderChest == null ? "" : survivalEnderChest;
+        return Objects.isNull(survivalEnderChest) ? "" : survivalEnderChest;
     }
 
     /**
@@ -514,7 +514,7 @@ public class AranarthPlayer {
      * @return The player's current Arena inventory.
      */
     public String getArenaInventory() {
-        return arenaInventory == null ? "" : arenaInventory;
+        return Objects.isNull(arenaInventory) ? "" : arenaInventory;
     }
 
     /**
@@ -532,7 +532,7 @@ public class AranarthPlayer {
      * @return The player's current Creative inventory.
      */
     public String getCreativeInventory() {
-        return creativeInventory == null ? "" : creativeInventory;
+        return Objects.isNull(creativeInventory) ? "" : creativeInventory;
     }
 
     /**
@@ -642,7 +642,7 @@ public class AranarthPlayer {
     }
 
     public void setBlacklistPresets(List<BlacklistPreset> blacklistPresets) {
-        this.blacklistPresets = blacklistPresets != null ? blacklistPresets : new ArrayList<>();
+        this.blacklistPresets = Objects.nonNull(blacklistPresets) ? blacklistPresets : new ArrayList<>();
     }
 
     public int getActivePresetIndex() {
@@ -657,14 +657,14 @@ public class AranarthPlayer {
      * Returns the items from the currently active preset, or null.
      */
     public List<ItemStack> getActivePresetItems() {
-        if (activePresetIndex < 0 || blacklistPresets == null || blacklistPresets.isEmpty()) {
+        if (activePresetIndex < 0 || Objects.isNull(blacklistPresets) || blacklistPresets.isEmpty()) {
             return null;
         }
         if (activePresetIndex >= blacklistPresets.size()) {
             return null;
         }
         BlacklistPreset preset = blacklistPresets.get(activePresetIndex);
-        if (preset == null || preset.getItems() == null || preset.getItems().isEmpty()) {
+        if (Objects.isNull(preset) || Objects.isNull(preset.getItems()) || preset.getItems().isEmpty()) {
             return null;
         }
         return preset.getItems();
@@ -775,7 +775,7 @@ public class AranarthPlayer {
      * @param randomizerPresets The player's saved randomizer presets.
      */
     public void setRandomizerPresets(List<RandomizerPreset> randomizerPresets) {
-        this.randomizerPresets = randomizerPresets != null ? randomizerPresets : new ArrayList<>();
+        this.randomizerPresets = Objects.nonNull(randomizerPresets) ? randomizerPresets : new ArrayList<>();
     }
 
     /**
@@ -831,7 +831,7 @@ public class AranarthPlayer {
     public void setBalance(double balance) {
         // A NaN or infinite balance would pass every "balance < price" check, so it is never stored
         if (!Double.isFinite(balance)) {
-            Bukkit.getLogger().warning("[AC] Refused to set a non-finite balance for " + username);
+            AranarthCore.getInstance().getLogger().warning("Refused to set a non-finite balance for " + username);
             return;
         }
         this.balance = balance;
@@ -1098,7 +1098,7 @@ public class AranarthPlayer {
      * @return The UUID of the player that sent the request to teleport to them.
      */
     public UUID getTeleportToUuid() {
-        if (teleportToUuid != null && System.currentTimeMillis() - teleportRequestTime > TELEPORT_REQUEST_TTL_MS) {
+        if (Objects.nonNull(teleportToUuid) && System.currentTimeMillis() - teleportRequestTime > TELEPORT_REQUEST_TTL_MS) {
             teleportToUuid = null;
         }
         return teleportToUuid;
@@ -1111,7 +1111,7 @@ public class AranarthPlayer {
      */
     public void setTeleportToUuid(UUID teleportToUuid) {
         this.teleportToUuid = teleportToUuid;
-        if (teleportToUuid != null) {
+        if (Objects.nonNull(teleportToUuid)) {
             teleportRequestTime = System.currentTimeMillis();
         }
     }
@@ -1122,7 +1122,7 @@ public class AranarthPlayer {
      * @return The UUID of the player that sent the request to teleport to this player.
      */
     public UUID getTeleportFromUuid() {
-        if (teleportFromUuid != null && System.currentTimeMillis() - teleportRequestTime > TELEPORT_REQUEST_TTL_MS) {
+        if (Objects.nonNull(teleportFromUuid) && System.currentTimeMillis() - teleportRequestTime > TELEPORT_REQUEST_TTL_MS) {
             teleportFromUuid = null;
         }
         return teleportFromUuid;
@@ -1135,7 +1135,7 @@ public class AranarthPlayer {
      */
     public void setTeleportFromUuid(UUID teleportFromUuid) {
         this.teleportFromUuid = teleportFromUuid;
-        if (teleportFromUuid != null) {
+        if (Objects.nonNull(teleportFromUuid)) {
             teleportRequestTime = System.currentTimeMillis();
         }
     }
@@ -1270,6 +1270,7 @@ public class AranarthPlayer {
 
     /**
      * Provides the player's permanent saint rank which is the fallback when a monthly saint rank expires.
+     *
      * @return The permanent saint rank.
      */
     public int getPermanentSaintRank() {
@@ -2261,6 +2262,7 @@ public class AranarthPlayer {
 
     /**
      * Provides whether the player has turned off a custom tree, so their saplings never grow into it.
+     *
      * @param variant The name of the tree's variant.
      */
     public boolean isTreeDisabled(String variant) {
@@ -2269,6 +2271,7 @@ public class AranarthPlayer {
 
     /**
      * Turns a custom tree off or back on for the saplings this player plants or bone meals.
+     *
      * @param variant The name of the tree's variant.
      */
     public void setTreeDisabled(String variant, boolean disabled) {
@@ -2291,7 +2294,7 @@ public class AranarthPlayer {
      */
     public void setEncodedDisabledTrees(String encoded) {
         disabledTrees.clear();
-        if (encoded == null || encoded.isBlank()) {
+        if (Objects.isNull(encoded) || encoded.isBlank()) {
             return;
         }
         for (String variant : encoded.split(",")) {

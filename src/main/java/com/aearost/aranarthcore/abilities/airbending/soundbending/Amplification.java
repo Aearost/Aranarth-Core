@@ -4,8 +4,8 @@ import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
-import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.Ability;
+import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.CoreAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
@@ -18,6 +18,7 @@ import org.bukkit.util.Vector;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 public class Amplification extends SoundAbility implements AddonAbility {
@@ -49,7 +50,7 @@ public class Amplification extends SoundAbility implements AddonAbility {
     /**
      * @param player The player.
      * @param echoCharged Whether it was fully charged by Echo Aranarthium hearing a sound, which skips the charge
-     *                    and does not need the ability to be on the selected slot.
+     * and does not need the ability to be on the selected slot.
      */
     private Amplification(Player player, boolean echoCharged) {
         super(player);
@@ -79,15 +80,16 @@ public class Amplification extends SoundAbility implements AddonAbility {
 
     /**
      * Fully charges and activates the player's Amplification when an Echo Aranarthium wearer hears a sound.
+     *
      * @param player The Echo Aranarthium wearer.
      */
     public static void echoCharge(Player player) {
         BendingPlayer bPlayer = BendingPlayer.getBendingPlayer(player);
-        if (bPlayer == null || !bPlayer.getAbilities().containsValue("Amplification") || bPlayer.isOnCooldown("Amplification")) {
+        if (Objects.isNull(bPlayer) || !bPlayer.getAbilities().containsValue("Amplification") || bPlayer.isOnCooldown("Amplification")) {
             return;
         }
         Amplification existing = CoreAbility.getAbility(player, Amplification.class);
-        if (existing == null) {
+        if (Objects.isNull(existing)) {
             new Amplification(player, true);
         } else if (!existing.isActive) {
             // Skips the rest of a charge that was started by sneaking
@@ -185,7 +187,7 @@ public class Amplification extends SoundAbility implements AddonAbility {
 
         // Consume immediately when the player starts any SoundAbility, even before it hits anything
         CoreAbility active = findActiveSoundAbility();
-        if (active != null) {
+        if (Objects.nonNull(active)) {
             consume(active);
             return;
         }
@@ -198,9 +200,9 @@ public class Amplification extends SoundAbility implements AddonAbility {
      * or null if none is currently running.
      */
     private CoreAbility findActiveSoundAbility() {
-        for (final Class<? extends SoundAbility> clazz : List.of(
+        for (Class<? extends SoundAbility> clazz : List.of(
                 DeafeningScream.class, SonicPulse.class, SonicClap.class, SonicBoom.class)) {
-            for (final CoreAbility ability : CoreAbility.getAbilities(clazz)) {
+            for (CoreAbility ability : CoreAbility.getAbilities(clazz)) {
                 if (ability.getPlayer().equals(player)) {
                     return ability;
                 }
@@ -290,7 +292,8 @@ public class Amplification extends SoundAbility implements AddonAbility {
             double angle = (2.0 * Math.PI / points) * i;
             double x = Math.cos(angle) * radius;
             double z = Math.sin(angle) * radius;
-            AranarthBendingUtils.spawnParticle(center.getWorld(), Particle.DUST, center.clone().add(x, 0, z), 1, 0, 0, 0, 0, AranarthBendingUtils.SOUND_RING_DUST);
+            AranarthBendingUtils.spawnParticle(center.getWorld(), Particle.DUST, center.clone().add(x, 0, z), 1, 0, 0, 0, 0,
+                    AranarthBendingUtils.SOUND_RING_DUST);
         }
     }
 
@@ -374,8 +377,8 @@ public class Amplification extends SoundAbility implements AddonAbility {
         return "Compress the air around you and release it in a burst of amplification, supercharging your next damaging Sound ability. " +
                 "Hold sneak to charge, then release to empower your next soundbending ability - " +
                 "up to 3x damage if used immediately, decaying over time. " +
-                "Echo Aranarthium detecting vibrations will also result in Amplification fully charging, applying its cooldown only  upon using a " + SoundAbility.SOUND.getColor() + "Sound &fability\n" +
+                "Echo Aranarthium detecting vibrations will also result in Amplification fully charging, applying its cooldown only  upon using a " +
+                SoundAbility.SOUND.getColor() + "Sound &fability\n" +
                 ChatUtils.translateToColor("&fUsage: Hold Sneak (to charge) > Release Sneak > Use a " + SoundAbility.SOUND.getColor() + "Sound &fability");
     }
-
 }

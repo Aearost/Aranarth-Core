@@ -15,6 +15,7 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.MAP_ORIGINAL;
 
@@ -27,19 +28,18 @@ public class CraftingOverridesMap {
     private static final String LORE_ORIGINAL = ChatUtils.translateToColor("&7Original");
     private static final String LORE_COPY = ChatUtils.translateToColor("&7Copy of original");
 
-
     /**
      * Returns true when the crafting matrix represents a map-copy recipe:
      * at least one FILLED_MAP source and at least one blank MAP.
      */
     public static boolean isMapCopyRecipe(ItemStack[] matrix, ItemStack result) {
-        if (result == null || result.getType() != Material.FILLED_MAP) {
+        if (Objects.isNull(result) || result.getType() != Material.FILLED_MAP) {
             return false;
         }
         boolean hasFilledMap = false;
         boolean hasBlankMap = false;
         for (ItemStack ingredient : matrix) {
-            if (ingredient == null) {
+            if (Objects.isNull(ingredient)) {
                 continue;
             }
             if (ingredient.getType() == Material.FILLED_MAP) {
@@ -60,7 +60,7 @@ public class CraftingOverridesMap {
             return;
         }
         for (ItemStack ingredient : e.getInventory().getMatrix()) {
-            if (ingredient == null || ingredient.getType() != Material.FILLED_MAP) {
+            if (Objects.isNull(ingredient) || ingredient.getType() != Material.FILLED_MAP) {
                 continue;
             }
             if (isCopy(ingredient)) {
@@ -70,7 +70,7 @@ public class CraftingOverridesMap {
         }
         // Source is valid, show only 1 result in the output slot
         ItemStack result = e.getInventory().getResult();
-        if (result != null) {
+        if (Objects.nonNull(result)) {
             ItemStack preview = result.clone();
             preview.setAmount(1);
             e.getInventory().setResult(preview);
@@ -85,7 +85,7 @@ public class CraftingOverridesMap {
             return;
         }
         for (ItemStack ingredient : e.getInventory().getMatrix()) {
-            if (ingredient == null || ingredient.getType() != Material.FILLED_MAP) {
+            if (Objects.isNull(ingredient) || ingredient.getType() != Material.FILLED_MAP) {
                 continue;
             }
             if (isCopy(ingredient)) {
@@ -96,7 +96,7 @@ public class CraftingOverridesMap {
         }
         // Source is an original, tag the result as a copy with amount 1
         ItemStack result = e.getInventory().getResult();
-        if (result != null) {
+        if (Objects.nonNull(result)) {
             ItemStack tagged = result.clone();
             tagged.setAmount(1);
             tagAsCopy(tagged);
@@ -111,9 +111,9 @@ public class CraftingOverridesMap {
         ItemStack slot0 = inv.getItem(0);
         ItemStack slot1 = inv.getItem(1);
         ItemStack result = inv.getResult();
-        return slot0 != null && slot0.getType() == Material.FILLED_MAP
-                && slot1 != null && slot1.getType() == Material.MAP
-                && result != null && result.getType() == Material.FILLED_MAP;
+        return Objects.nonNull(slot0) && slot0.getType() == Material.FILLED_MAP
+                && Objects.nonNull(slot1) && slot1.getType() == Material.MAP
+                && Objects.nonNull(result) && result.getType() == Material.FILLED_MAP;
     }
 
     /**
@@ -171,7 +171,7 @@ public class CraftingOverridesMap {
     }
 
     public boolean isCopy(ItemStack map) {
-        if (map == null || !map.hasItemMeta()) {
+        if (Objects.isNull(map) || !map.hasItemMeta()) {
             return false;
         }
         String status = map.getItemMeta().getPersistentDataContainer().get(MAP_ORIGINAL, PersistentDataType.STRING);

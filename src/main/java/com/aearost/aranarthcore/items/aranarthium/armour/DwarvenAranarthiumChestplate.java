@@ -20,34 +20,33 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARMOR_TYPE;
  */
 public class DwarvenAranarthiumChestplate implements AranarthItem {
 
-	/**
-	 * @return The Dwarven Aranarthium Chestplate.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.NETHERITE_CHESTPLATE, 1);
-		ArmorMeta meta = (ArmorMeta) item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_dwarven_chestplate");
-			meta.setItemModel(key);
-			AranarthiumAppearanceUtils.applyAppearance(meta, "dwarven", Material.NETHERITE_CHESTPLATE);
-			ArrayList<String> lore = new ArrayList<>();
-			meta.getPersistentDataContainer().set(ARMOR_TYPE, PersistentDataType.STRING, "dwarven");
+    /**
+     * @return The Dwarven Aranarthium Chestplate.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.NETHERITE_CHESTPLATE, 1);
+        ArmorMeta meta = (ArmorMeta) item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_dwarven_chestplate");
+            meta.setItemModel(key);
+            AranarthiumAppearanceUtils.applyAppearance(meta, "dwarven", Material.NETHERITE_CHESTPLATE);
+            ArrayList<String> lore = new ArrayList<>();
+            meta.getPersistentDataContainer().set(ARMOR_TYPE, PersistentDataType.STRING, "dwarven");
 
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			lore.add(ChatUtils.translateToColor(getLore()));
-			meta.setLore(lore);
-			meta.setFireResistant(true);
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
-	
-	public String getName() {
-		return "&#FFEE8C&lDwarven Aranarthium Chestplate";
-	}
-	
-	public String getLore() {
-		return "&7&oForged by the Dwarves...";
-	}
-	
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            lore.add(ChatUtils.translateToColor(getLore()));
+            meta.setLore(lore);
+            meta.setFireResistant(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getName() {
+        return "&#FFEE8C&lDwarven Aranarthium Chestplate";
+    }
+
+    public String getLore() {
+        return "&7&oForged by the Dwarves...";
+    }
 }

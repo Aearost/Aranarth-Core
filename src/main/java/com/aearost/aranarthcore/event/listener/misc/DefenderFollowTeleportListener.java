@@ -9,6 +9,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
+import java.util.Objects;
+
 /**
  * Handles the follow mode defender teleportation when a player changes worlds.
  */
@@ -22,10 +24,10 @@ public class DefenderFollowTeleportListener implements Listener {
     public void onPlayerTeleport(PlayerTeleportEvent e) {
         Player player = e.getPlayer();
 
-        if (e.getTo() == null) {
+        if (Objects.isNull(e.getTo())) {
             return;
         }
-        if (e.getFrom().getWorld() == null || e.getTo().getWorld() == null) {
+        if (Objects.isNull(e.getFrom().getWorld()) || Objects.isNull(e.getTo().getWorld())) {
             return;
         }
         if (e.getFrom().getWorld().equals(e.getTo().getWorld())) {

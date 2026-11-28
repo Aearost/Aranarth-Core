@@ -7,7 +7,15 @@ import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.enums.QuestType;
 import com.aearost.aranarthcore.items.brew.BrewRecipe;
 import com.aearost.aranarthcore.network.NetworkManager;
-import com.aearost.aranarthcore.objects.*;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.objects.DominionPermission;
+import com.aearost.aranarthcore.objects.JobData;
+import com.aearost.aranarthcore.objects.PlayerQuestBoard;
+import com.aearost.aranarthcore.objects.Quest;
+import com.aearost.aranarthcore.objects.QuestContract;
+import com.aearost.aranarthcore.objects.QuestDefinition;
+import com.aearost.aranarthcore.objects.Shop;
 import com.gmail.nossr50.datatypes.player.McMMOPlayer;
 import com.gmail.nossr50.util.player.UserManager;
 import org.bukkit.Bukkit;
@@ -19,6 +27,7 @@ import org.bukkit.advancement.Advancement;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
@@ -26,7 +35,19 @@ import java.text.NumberFormat;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.QUEST_NPC;
 
@@ -121,7 +142,7 @@ public class QuestUtils {
     private static void assignBoard(UUID uuid, PlayerQuestBoard board, QuestType type) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
         // Jobs load from the database just after joining, so wait for them rather than rolling a jobless board
-        if (aranarthPlayer == null || (!aranarthPlayer.isJobDataLoaded() && DatabaseManager.isActive())) {
+        if (Objects.isNull(aranarthPlayer) || (!aranarthPlayer.isJobDataLoaded() && DatabaseManager.isActive())) {
             return;
         }
         long period = getPeriod(type);
@@ -139,7 +160,7 @@ public class QuestUtils {
 
         for (int i = 0; i < 3; i++) {
             QuestDefinition pick = pickForSlot(ctx, board, held, i, usedActs, usedFamilies, usedJobs, random);
-            if (pick == null) {
+            if (Objects.isNull(pick)) {
                 continue;
             }
             usedActs.add(pick.getActs());
@@ -183,8 +204,8 @@ public class QuestUtils {
      * @param usedJobs The jobs of the quests already on the board, so players with no jobs get different jobs.
      */
     private static QuestDefinition pickForSlot(PlayerContext ctx, PlayerQuestBoard board, List<JobType> held, int slot,
-                                               List<Set<String>> usedActs, Set<String> usedFamilies, Set<JobType> usedJobs,
-                                               Random random) {
+            List<Set<String>> usedActs, Set<String> usedFamilies, Set<JobType> usedJobs,
+            Random random) {
         String excludeId = null;
         QuestDefinition pick;
         if (!held.isEmpty()) {
@@ -192,28 +213,28 @@ public class QuestUtils {
             Collections.rotate(order, -(slot % held.size()));
             for (JobType job : order) {
                 pick = pick(ctx, board, jobPool(ctx, job), usedActs, usedFamilies, excludeId, true, random);
-                if (pick != null) {
+                if (Objects.nonNull(pick)) {
                     return pick;
                 }
             }
             pick = pick(ctx, board, generalPool(ctx), usedActs, usedFamilies, excludeId, true, random);
-            if (pick != null) {
+            if (Objects.nonNull(pick)) {
                 return pick;
             }
             for (JobType job : order) {
                 pick = pick(ctx, board, jobPool(ctx, job), usedActs, usedFamilies, excludeId, false, random);
-                if (pick != null) {
+                if (Objects.nonNull(pick)) {
                     return pick;
                 }
             }
             pick = pick(ctx, board, openPool(ctx), usedActs, usedFamilies, excludeId, true, random);
-            return pick != null ? pick : pick(ctx, board, openPool(ctx), usedActs, usedFamilies, excludeId, false, random);
+            return Objects.nonNull(pick) ? pick : pick(ctx, board, openPool(ctx), usedActs, usedFamilies, excludeId, false, random);
         }
 
         // No jobs: at most one General quest per board (only ever in the first slot), picked only when it is off cooldown
         if (slot == 0) {
             pick = pick(ctx, board, generalPool(ctx), usedActs, usedFamilies, excludeId, true, random);
-            if (pick != null) {
+            if (Objects.nonNull(pick)) {
                 return pick;
             }
         }
@@ -223,7 +244,7 @@ public class QuestUtils {
         jobs.sort(Comparator.comparing(usedJobs::contains));
         for (JobType job : jobs) {
             pick = pick(ctx, board, levelOnePool(ctx, job), usedActs, usedFamilies, excludeId, true, random);
-            if (pick != null) {
+            if (Objects.nonNull(pick)) {
                 return pick;
             }
         }
@@ -296,10 +317,10 @@ public class QuestUtils {
     }
 
     private static QuestDefinition pick(PlayerContext ctx, PlayerQuestBoard board, List<QuestDefinition> pool,
-                                        List<Set<String>> usedActs, Set<String> usedFamilies, String excludeId,
-                                        boolean isStrict, Random random) {
+            List<Set<String>> usedActs, Set<String> usedFamilies, String excludeId,
+            boolean isStrict, Random random) {
         long now = System.currentTimeMillis();
-        String month = AranarthUtils.getMonth() == null ? "" : AranarthUtils.getMonth().name();
+        String month = Objects.isNull(AranarthUtils.getMonth()) ? "" : AranarthUtils.getMonth().name();
         List<QuestDefinition> candidates = new ArrayList<>();
         List<Integer> weights = new ArrayList<>();
         int totalWeight = 0;
@@ -309,11 +330,11 @@ public class QuestUtils {
             }
             if (isStrict) {
                 Long expiry = board.getHistory().get(historyKey(ctx.type, def.getId()));
-                if (expiry != null && expiry > now) {
+                if (Objects.nonNull(expiry) && expiry > now) {
                     continue;
                 }
             }
-            int boost = def.getBoostMonth() != null && def.getBoostMonth().equalsIgnoreCase(month) ? def.getBoostWeight() : 1;
+            int boost = Objects.nonNull(def.getBoostMonth()) && def.getBoostMonth().equalsIgnoreCase(month) ? def.getBoostWeight() : 1;
             int weight = def.getWeight() * boost;
             candidates.add(def);
             weights.add(weight);
@@ -349,7 +370,7 @@ public class QuestUtils {
      */
     private static List<QuestDefinition.Variant> availableVariants(PlayerContext ctx, QuestDefinition def) {
         List<QuestDefinition.Variant> available = new ArrayList<>();
-        String month = AranarthUtils.getMonth() == null ? "" : AranarthUtils.getMonth().name();
+        String month = Objects.isNull(AranarthUtils.getMonth()) ? "" : AranarthUtils.getMonth().name();
         int jobLevel = ctx.getBestLevel(def);
         for (QuestDefinition.Variant variant : def.getVariants().values()) {
             if (variant.getLevel() > jobLevel) {
@@ -358,7 +379,7 @@ public class QuestUtils {
             if (variant.getAlchemyTier() > 0 && variant.getAlchemyTier() > ctx.getAlchemyTier()) {
                 continue;
             }
-            if (variant.getMonth() != null && !variant.getMonth().equalsIgnoreCase(month)) {
+            if (Objects.nonNull(variant.getMonth()) && !variant.getMonth().equalsIgnoreCase(month)) {
                 continue;
             }
             if (def.getBaseAmount(ctx.type, ctx.rank, variant.getKey()) <= 0) {
@@ -393,7 +414,7 @@ public class QuestUtils {
 
     private static int weightOf(PlayerContext ctx, QuestDefinition.Variant variant) {
         // Seasonal variants (such as Order and Chaos in Florivor) are more likely on dailies during their month
-        return ctx.type == QuestType.DAILY && variant.getMonth() != null ? Math.max(1, variant.getDailyWeight()) : 1;
+        return ctx.type == QuestType.DAILY && Objects.nonNull(variant.getMonth()) ? Math.max(1, variant.getDailyWeight()) : 1;
     }
 
     private static double rollFactor(QuestType type, Random random) {
@@ -409,7 +430,7 @@ public class QuestUtils {
         double reward;
         if (def.isFixed(ctx.type)) {
             int[] range = def.getWeeklyRange(ctx.rank);
-            required = range != null ? range[0] + random.nextInt(range[1] - range[0] + 1) : base;
+            required = Objects.nonNull(range) ? range[0] + random.nextInt(range[1] - range[0] + 1) : base;
             reward = baseReward;
         } else {
             double factor = rollFactor(ctx.type, random);
@@ -459,10 +480,10 @@ public class QuestUtils {
         }
         for (QuestContract.Part part : contract.getParts()) {
             QuestDefinition def = QuestConfig.getDefinition(part.questId());
-            if (def == null || ctx.getBestLevel(def) < def.getLevel() || !isEligible(ctx, def.getEligibility())) {
+            if (Objects.isNull(def) || ctx.getBestLevel(def) < def.getLevel() || !isEligible(ctx, def.getEligibility())) {
                 return false;
             }
-            if (part.variant() == null && def.hasVariants() && availableVariantsForContract(ctx, def).isEmpty()) {
+            if (Objects.isNull(part.variant()) && def.hasVariants() && availableVariantsForContract(ctx, def).isEmpty()) {
                 return false;
             }
         }
@@ -473,9 +494,9 @@ public class QuestUtils {
         PlayerContext weekly = ctx.type == QuestType.WEEKLY ? ctx : ctx.withType(QuestType.WEEKLY);
         List<QuestDefinition.Variant> available = new ArrayList<>();
         int jobLevel = weekly.getBestLevel(def);
-        String month = AranarthUtils.getMonth() == null ? "" : AranarthUtils.getMonth().name();
+        String month = Objects.isNull(AranarthUtils.getMonth()) ? "" : AranarthUtils.getMonth().name();
         for (QuestDefinition.Variant variant : def.getVariants().values()) {
-            if (variant.getLevel() <= jobLevel && (variant.getMonth() == null || variant.getMonth().equalsIgnoreCase(month))
+            if (variant.getLevel() <= jobLevel && (Objects.isNull(variant.getMonth()) || variant.getMonth().equalsIgnoreCase(month))
                     && (variant.getAlchemyTier() <= 0 || variant.getAlchemyTier() <= weekly.getAlchemyTier())) {
                 available.add(variant);
             }
@@ -492,7 +513,7 @@ public class QuestUtils {
             QuestContract.Part part = parts.get(i);
             QuestDefinition def = QuestConfig.getDefinition(part.questId());
             String variant = part.variant();
-            if (variant == null && def.hasVariants()) {
+            if (Objects.isNull(variant) && def.hasVariants()) {
                 List<QuestDefinition.Variant> available = availableVariantsForContract(ctx, def);
                 variant = available.isEmpty() ? null : available.get(random.nextInt(available.size())).getKey();
             }
@@ -509,17 +530,17 @@ public class QuestUtils {
     private static Set<String> getActs(Quest quest) {
         if (quest.isContract()) {
             QuestContract contract = QuestConfig.getContract(quest.getId());
-            return contract == null ? Set.of() : getContractActs(contract);
+            return Objects.isNull(contract) ? Set.of() : getContractActs(contract);
         }
         QuestDefinition def = QuestConfig.getDefinition(quest.getId());
-        return def == null ? Set.of() : def.getActs();
+        return Objects.isNull(def) ? Set.of() : def.getActs();
     }
 
     private static Set<String> getContractActs(QuestContract contract) {
         Set<String> acts = new HashSet<>();
         for (QuestContract.Part part : contract.getParts()) {
             QuestDefinition def = QuestConfig.getDefinition(part.questId());
-            if (def != null) {
+            if (Objects.nonNull(def)) {
                 acts.addAll(def.getActs());
             }
         }
@@ -531,7 +552,7 @@ public class QuestUtils {
             return "contract";
         }
         QuestDefinition def = QuestConfig.getDefinition(quest.getId());
-        return def == null ? quest.getId() : def.getFamily();
+        return Objects.isNull(def) ? quest.getId() : def.getFamily();
     }
 
     /**
@@ -548,7 +569,7 @@ public class QuestUtils {
                 continue;
             }
             QuestDefinition def = QuestConfig.getDefinition(quest.getId());
-            if (def != null && def.getTier().isHard()) {
+            if (Objects.nonNull(def) && def.getTier().isHard()) {
                 hard.add(quest);
             }
         }
@@ -571,7 +592,7 @@ public class QuestUtils {
                 }
             }
             BrewRecipe recipe = BrewRecipeUtils.getRandomLockedLegendary(ctx.uuid);
-            if (!open.isEmpty() && recipe != null) {
+            if (!open.isEmpty() && Objects.nonNull(recipe)) {
                 open.get(random.nextInt(open.size())).setItemReward("recipe:" + recipe.getId());
             }
         }
@@ -586,7 +607,7 @@ public class QuestUtils {
                 }
                 QuestDefinition def = QuestConfig.getDefinition(quest.getId());
                 // Job items are a perk of the job, so they only go to players who hold it
-                boolean isHeldJob = def != null && def.getJobs().stream().anyMatch(ctx.heldJobs::contains);
+                boolean isHeldJob = Objects.nonNull(def) && def.getJobs().stream().anyMatch(ctx.heldJobs::contains);
                 if (isHeldJob && QuestRewardUtils.canGiveJobItem(def, ctx.type, minerLevel)) {
                     candidates.add(quest);
                 }
@@ -595,7 +616,7 @@ public class QuestUtils {
                 Quest quest = candidates.get(random.nextInt(candidates.size()));
                 String item = QuestRewardUtils.rollJobItem(ctx.uuid, minerLevel, QuestConfig.getDefinition(quest.getId()),
                         ctx.type, ctx.rank, random);
-                if (item != null) {
+                if (Objects.nonNull(item)) {
                     quest.setItemReward(item);
                 }
             }
@@ -606,17 +627,17 @@ public class QuestUtils {
      * Checks whether the player can do a quest that needs something specific, such as a Dominion or an Elytra.
      */
     private static boolean isEligible(PlayerContext ctx, String check) {
-        if (check == null) {
+        if (Objects.isNull(check)) {
             return true;
         }
         Player player = Bukkit.getPlayer(ctx.uuid);
         Dominion dominion = DominionUtils.getPlayerDominion(ctx.uuid);
         return switch (check) {
-            case "xp_elytra" -> player != null && player.getStatistic(Statistic.AVIATE_ONE_CM) > 0;
-            case "xp_mount", "ge_mount" -> player != null && MountUtils.getElementForPlayer(player) != null;
-            case "bu_dominion", "ge_homekill", "ge_food" -> dominion != null;
-            case "bu_outpost" -> dominion != null && !OutpostUtils.getDominionOutposts(dominion.getId()).isEmpty();
-            case "ge_resource" -> player != null && dominion != null
+            case "xp_elytra" -> Objects.nonNull(player) && player.getStatistic(Statistic.AVIATE_ONE_CM) > 0;
+            case "xp_mount", "ge_mount" -> Objects.nonNull(player) && Objects.nonNull(MountUtils.getElementForPlayer(player));
+            case "bu_dominion", "ge_homekill", "ge_food" -> Objects.nonNull(dominion);
+            case "bu_outpost" -> Objects.nonNull(dominion) && !OutpostUtils.getDominionOutposts(dominion.getId()).isEmpty();
+            case "ge_resource" -> Objects.nonNull(player) && Objects.nonNull(dominion)
                     && DominionUtils.hasPermission(player, dominion, DominionPermission.RESOURCES);
             case "al_legend" -> hasLegendaryRecipe(ctx.uuid);
             case "xp_nether" -> hasAdvancement(player, "story/enter_the_nether");
@@ -636,18 +657,18 @@ public class QuestUtils {
     }
 
     private static boolean hasAdvancement(Player player, String key) {
-        if (player == null) {
+        if (Objects.isNull(player)) {
             return false;
         }
         Advancement advancement = Bukkit.getAdvancement(NamespacedKey.minecraft(key));
-        return advancement != null && player.getAdvancementProgress(advancement).isDone();
+        return Objects.nonNull(advancement) && player.getAdvancementProgress(advancement).isDone();
     }
 
     private static int countOtherShopOwners(UUID uuid) {
         int count = 0;
         for (Map.Entry<UUID, List<Shop>> entry : ShopUtils.getShops().entrySet()) {
             // Server shops are stored under a null key and are not player owners
-            if (entry.getKey() != null && !entry.getKey().equals(uuid) && entry.getValue() != null && !entry.getValue().isEmpty()) {
+            if (Objects.nonNull(entry.getKey()) && !entry.getKey().equals(uuid) && Objects.nonNull(entry.getValue()) && !entry.getValue().isEmpty()) {
                 count++;
             }
         }
@@ -658,6 +679,7 @@ public class QuestUtils {
      * The player's rank, jobs and levels at the time a board is rolled.
      */
     private static class PlayerContext {
+
         final UUID uuid;
         final int rank;
         final QuestType type;
@@ -671,7 +693,7 @@ public class QuestUtils {
             this.type = type;
             this.heldJobs = new ArrayList<>();
             this.levels = new HashMap<>();
-            if (aranarthPlayer.getJobData() != null) {
+            if (Objects.nonNull(aranarthPlayer.getJobData())) {
                 JobData jobData = aranarthPlayer.getJobData();
                 heldJobs.addAll(jobData.getActiveJobs());
                 for (JobType job : JobType.values()) {
@@ -722,12 +744,12 @@ public class QuestUtils {
         }
 
         int getAlchemyTier() {
-            if (alchemyTier == null) {
+            if (Objects.isNull(alchemyTier)) {
                 alchemyTier = 1;
                 Player player = Bukkit.getPlayer(uuid);
                 try {
-                    McMMOPlayer mcMMOPlayer = player == null ? null : UserManager.getPlayer(player);
-                    if (mcMMOPlayer != null) {
+                    McMMOPlayer mcMMOPlayer = Objects.isNull(player) ? null : UserManager.getPlayer(player);
+                    if (Objects.nonNull(mcMMOPlayer)) {
                         alchemyTier = mcMMOPlayer.getAlchemyManager().getTier();
                     }
                 } catch (Exception ignored) {
@@ -759,7 +781,7 @@ public class QuestUtils {
         UUID uuid = player.getUniqueId();
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
         // Quests pause while the player is AFK
-        if (aranarthPlayer == null || AranarthUtils.isAfk(aranarthPlayer)) {
+        if (Objects.isNull(aranarthPlayer) || AranarthUtils.isAfk(aranarthPlayer)) {
             return;
         }
         // Quests only ever progress in the survival worlds, and never in creative or spectator mode
@@ -778,19 +800,19 @@ public class QuestUtils {
                 }
                 if (quest.isContract()) {
                     QuestContract contract = QuestConfig.getContract(quest.getId());
-                    if (contract == null) {
+                    if (Objects.isNull(contract)) {
                         continue;
                     }
                     for (int part = 0; part < contract.getParts().size(); part++) {
                         QuestDefinition def = QuestConfig.getDefinition(contract.getParts().get(part).questId());
-                        if (def != null && def.getTrigger() == trigger && !quest.isPartDone(part)
+                        if (Objects.nonNull(def) && def.getTrigger() == trigger && !quest.isPartDone(part)
                                 && def.matches(quest.getVariant(part), key, tags)) {
                             isChanged |= advance(player, board, quest, part, def, key, amount, distinctId);
                         }
                     }
                 } else {
                     QuestDefinition def = QuestConfig.getDefinition(quest.getId());
-                    if (def != null && def.getTrigger() == trigger && def.matches(quest.getVariant(), key, tags)) {
+                    if (Objects.nonNull(def) && def.getTrigger() == trigger && def.matches(quest.getVariant(), key, tags)) {
                         isChanged |= advance(player, board, quest, 0, def, key, amount, distinctId);
                     }
                 }
@@ -802,10 +824,10 @@ public class QuestUtils {
     }
 
     private static boolean advance(Player player, PlayerQuestBoard board, Quest quest, int part, QuestDefinition def,
-                                   String key, int amount, String distinctId) {
+            String key, int amount, String distinctId) {
         int add = amount;
         if (def.isDistinct()) {
-            String id = part + ":" + (distinctId != null ? distinctId : key).toLowerCase(Locale.ROOT);
+            String id = part + ":" + (Objects.nonNull(distinctId) ? distinctId : key).toLowerCase(Locale.ROOT);
             if (!quest.getSeen().add(id)) {
                 return false;
             }
@@ -837,7 +859,7 @@ public class QuestUtils {
     public static boolean canCountPlayerKill(Player killer, Player victim) {
         Dominion killerDominion = DominionUtils.getPlayerDominion(killer.getUniqueId());
         Dominion victimDominion = DominionUtils.getPlayerDominion(victim.getUniqueId());
-        if (killerDominion != null && victimDominion != null
+        if (Objects.nonNull(killerDominion) && Objects.nonNull(victimDominion)
                 && (killerDominion.getId().equals(victimDominion.getId())
                 || killerDominion.getAllied().contains(victimDominion.getId()))) {
             return false;
@@ -845,7 +867,7 @@ public class QuestUtils {
         String key = killer.getUniqueId() + ":" + victim.getUniqueId();
         long now = System.currentTimeMillis();
         Long until = pvpVictimCooldowns.get(key);
-        if (until != null && until > now) {
+        if (Objects.nonNull(until) && until > now) {
             return false;
         }
         pvpVictimCooldowns.values().removeIf(time -> time < now);
@@ -895,10 +917,10 @@ public class QuestUtils {
     public static List<JobType> getQuestJobs(Quest quest) {
         if (quest.isContract()) {
             QuestContract contract = QuestConfig.getContract(quest.getId());
-            return contract == null ? List.of() : contract.getJobs();
+            return Objects.isNull(contract) ? List.of() : contract.getJobs();
         }
         QuestDefinition def = QuestConfig.getDefinition(quest.getId());
-        return def == null ? List.of() : def.getJobs();
+        return Objects.isNull(def) ? List.of() : def.getJobs();
     }
 
     /**
@@ -906,7 +928,7 @@ public class QuestUtils {
      */
     private static void giveJobRewards(Player player, Quest quest) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (aranarthPlayer == null || aranarthPlayer.getJobData() == null) {
+        if (Objects.isNull(aranarthPlayer) || Objects.isNull(aranarthPlayer.getJobData())) {
             return;
         }
         JobData jobData = aranarthPlayer.getJobData();
@@ -988,10 +1010,10 @@ public class QuestUtils {
         BrewRecipe recipe = null;
         if (type == QuestType.WEEKLY && rank >= 5) {
             recipe = BrewRecipeUtils.getRandomLockedLegendary(uuid);
-            if (recipe == null) {
+            if (Objects.isNull(recipe)) {
                 recipe = BrewRecipeUtils.getRandomLockedRare(uuid);
             }
-            if (recipe != null) {
+            if (Objects.nonNull(recipe)) {
                 options.add("recipe");
             }
         }
@@ -1014,8 +1036,8 @@ public class QuestUtils {
     }
 
     private static void giveBonusItem(Player player, String descriptor) {
-        for (org.bukkit.inventory.ItemStack item : QuestRewardUtils.createItems(descriptor)) {
-            for (org.bukkit.inventory.ItemStack overflow : player.getInventory().addItem(item).values()) {
+        for (ItemStack item : QuestRewardUtils.createItems(descriptor)) {
+            for (ItemStack overflow : player.getInventory().addItem(item).values()) {
                 player.getWorld().dropItemNaturally(player.getLocation(), overflow);
             }
         }
@@ -1048,7 +1070,7 @@ public class QuestUtils {
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
         double cost = getRerollCost(old);
-        if (aranarthPlayer == null || aranarthPlayer.getBalance() < cost) {
+        if (Objects.isNull(aranarthPlayer) || aranarthPlayer.getBalance() < cost) {
             return RerollResult.NOT_ENOUGH_MONEY;
         }
 
@@ -1074,7 +1096,7 @@ public class QuestUtils {
             boolean hasGeneral = false;
             for (int i = 0; i < quests.size(); i++) {
                 QuestDefinition def = QuestConfig.getDefinition(quests.get(i).getId());
-                if (i != index && def != null && def.isGeneral()) {
+                if (i != index && Objects.nonNull(def) && def.isGeneral()) {
                     hasGeneral = true;
                 }
             }
@@ -1084,13 +1106,13 @@ public class QuestUtils {
             pool.addAll(openPool(boardCtx));
         }
         QuestDefinition pick = pick(boardCtx, board, pool, usedActs, usedFamilies, old.getId(), true, RANDOM);
-        if (pick == null) {
+        if (Objects.isNull(pick)) {
             pick = pick(boardCtx, board, pool, usedActs, usedFamilies, old.getId(), false, RANDOM);
         }
-        if (pick == null && !boardCtx.heldJobs.isEmpty()) {
+        if (Objects.isNull(pick) && !boardCtx.heldJobs.isEmpty()) {
             pick = pick(boardCtx, board, openPool(boardCtx), usedActs, usedFamilies, old.getId(), false, RANDOM);
         }
-        if (pick == null) {
+        if (Objects.isNull(pick)) {
             return RerollResult.NONE_AVAILABLE;
         }
 
@@ -1118,7 +1140,7 @@ public class QuestUtils {
      * Provides the name of one quest, or of one part of a contract, with its amount and variant filled in.
      */
     public static String getPartName(Player player, String questId, String variant, int required) {
-        String variantName = variant == null ? "" : Lang.getFor(player, "quest.var_" + questId + "_" + variant);
+        String variantName = Objects.isNull(variant) ? "" : Lang.getFor(player, "quest.var_" + questId + "_" + variant);
         return Lang.getFor(player, "quest.name_" + questId, "count", NUMBER_FORMAT.format(required), "variant", variantName);
     }
 
@@ -1159,9 +1181,9 @@ public class QuestUtils {
             if (lastDailyReset < todayReset3amMillis) {
                 lastDailyReset = nowMillis;
                 saveResetStamp("quest:lastDailyReset", lastDailyReset);
-                Bukkit.getLogger().info("[AC] [AranarthCore] Daily quests have been reset.");
+                AranarthCore.getInstance().getLogger().info("[AranarthCore] Daily quests have been reset.");
             } else {
-                Bukkit.getLogger().info("[AC] [AranarthCore] Daily quests synced from remote reset.");
+                AranarthCore.getInstance().getLogger().info("[AranarthCore] Daily quests synced from remote reset.");
             }
             for (Player online : Bukkit.getOnlinePlayers()) {
                 online.sendMessage(ChatUtils.chatMessage(Lang.getFor(online, "quest.daily_reset")));
@@ -1177,9 +1199,9 @@ public class QuestUtils {
             if (lastWeeklyReset < todayReset3amMillis) {
                 lastWeeklyReset = nowMillis;
                 saveResetStamp("quest:lastWeeklyReset", lastWeeklyReset);
-                Bukkit.getLogger().info("[AC] [AranarthCore] Weekly quests have been reset.");
+                AranarthCore.getInstance().getLogger().info("[AranarthCore] Weekly quests have been reset.");
             } else {
-                Bukkit.getLogger().info("[AC] [AranarthCore] Weekly quests synced from remote reset.");
+                AranarthCore.getInstance().getLogger().info("[AranarthCore] Weekly quests synced from remote reset.");
             }
             for (Player online : Bukkit.getOnlinePlayers()) {
                 online.sendMessage(ChatUtils.chatMessage(Lang.getFor(online, "quest.weekly_reset")));
@@ -1193,7 +1215,7 @@ public class QuestUtils {
         }
         try {
             String stamp = DatabaseManager.getInstance().loadTempData(key);
-            return stamp == null ? 0 : Long.parseLong(stamp);
+            return Objects.isNull(stamp) ? 0 : Long.parseLong(stamp);
         } catch (Exception e) {
             return 0;
         }
@@ -1235,7 +1257,7 @@ public class QuestUtils {
         board.getHistory().keySet().removeIf(key -> key.startsWith(prefix));
         board.clear(type);
         board.setSalt(type, salt);
-        if (Bukkit.getPlayer(uuid) != null) {
+        if (Objects.nonNull(Bukkit.getPlayer(uuid))) {
             markModified(uuid);
         }
     }
@@ -1247,7 +1269,7 @@ public class QuestUtils {
      */
     public static boolean regenerateWeeklyQuestIfBrewReward(UUID uuid, String recipeId) {
         PlayerQuestBoard board = boards.get(uuid);
-        if (board == null) {
+        if (Objects.isNull(board)) {
             return false;
         }
         for (Quest quest : board.getQuests(QuestType.WEEKLY)) {

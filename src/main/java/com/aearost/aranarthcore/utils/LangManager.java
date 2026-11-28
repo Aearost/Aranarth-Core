@@ -1,12 +1,22 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
-import org.bukkit.Bukkit;
 
-import java.io.*;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.*;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Properties;
+import java.util.Set;
 
 /**
  * Loads and provides access to all player-facing message strings from lang property files.
@@ -15,13 +25,16 @@ import java.util.*;
  * The data-folder copy is kept in sync with the bundled defaults on every load (see syncDataFile),
  * while admin customisations in the data folder still take precedence for keys they define.
  * Usage:
- *   chatMessage(Lang.getFor(player, "general.no_permission"))
- *   chatMessage(Lang.getFor(player, "player.not_found", "name", playerName))
+ * chatMessage(Lang.getFor(player, "general.no_permission"))
+ * chatMessage(Lang.getFor(player, "player.not_found", "name", playerName))
  */
 public class LangManager {
 
-    /** Maps locale code (e.g. "en_US") to its human-readable display name. */
+    /**
+     * Maps locale code (e.g. "en_US") to its human-readable display name.
+     */
     public static final Map<String, String> LOCALE_DISPLAY_NAMES;
+
     static {
         Map<String, String> m = new LinkedHashMap<>();
         m.put("en_US", "English");
@@ -38,21 +51,28 @@ public class LangManager {
      */
     public static final String NESTED_PREFIX = "\u001Elang:";
 
-    /** Separates a nested key from its placeholder pairs. */
+    /**
+     * Separates a nested key from its placeholder pairs.
+     */
     public static final String NESTED_SEPARATOR = "\u001F";
 
     private static LangManager instance;
 
-    /** Primary en_US messages - also used as the fallback for missing keys in other locales. */
+    /**
+     * Primary en_US messages - also used as the fallback for missing keys in other locales.
+     */
     private final Map<String, String> messages = new HashMap<>();
 
-    /** Non-English locales keyed by locale code. */
+    /**
+     * Non-English locales keyed by locale code.
+     */
     private final Map<String, Map<String, String>> localeMessages = new HashMap<>();
 
-    private LangManager() {}
+    private LangManager() {
+    }
 
     public static LangManager getInstance() {
-        if (instance == null) {
+        if (Objects.isNull(instance)) {
             instance = new LangManager();
         }
         return instance;
@@ -76,7 +96,7 @@ public class LangManager {
             }
         }
 
-        Bukkit.getLogger().info("[AC] Loaded " + messages.size() + " lang entries ("
+        AranarthCore.getInstance().getLogger().info("Loaded " + messages.size() + " lang entries ("
                 + localeMessages.size() + " locale(s)).");
     }
 
@@ -91,13 +111,13 @@ public class LangManager {
 
         // Step 1: load bundled jar resource first so new keys are always present
         try (InputStream in = plugin.getResource("lang/" + locale + ".properties")) {
-            if (in != null) {
+            if (Objects.nonNull(in)) {
                 props.load(new InputStreamReader(in, StandardCharsets.UTF_8));
             } else if (locale.equals("en_US")) {
-                Bukkit.getLogger().severe("[AC] Bundled lang/en_US.properties not found in jar!");
+                AranarthCore.getInstance().getLogger().severe("Bundled lang/en_US.properties not found in jar!");
             }
         } catch (IOException e) {
-            Bukkit.getLogger().warning("[AC] Failed to read bundled lang/" + locale
+            AranarthCore.getInstance().getLogger().warning("Failed to read bundled lang/" + locale
                     + ".properties: " + e.getMessage());
         }
 
@@ -115,7 +135,7 @@ public class LangManager {
                     props.setProperty(key, override.getProperty(key));
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().warning("[AC] Failed to load lang/" + locale
+                AranarthCore.getInstance().getLogger().warning("Failed to load lang/" + locale
                         + ".properties from data folder: " + e.getMessage());
             }
         }
@@ -136,12 +156,12 @@ public class LangManager {
     private void syncDataFile(AranarthCore plugin, File langDir, String locale) {
         String bundled;
         try (InputStream in = plugin.getResource("lang/" + locale + ".properties")) {
-            if (in == null) {
+            if (Objects.isNull(in)) {
                 return;
             }
             bundled = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            Bukkit.getLogger().warning("[AC] Failed to read bundled lang/" + locale + ".properties: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to read bundled lang/" + locale + ".properties: " + e.getMessage());
             return;
         }
 
@@ -153,10 +173,10 @@ public class LangManager {
 
             // A value is customised if it differs from the default that was shipped when it was last synced
             Map<String, String> customised = new LinkedHashMap<>();
-            if (previous != null) {
+            if (Objects.nonNull(previous)) {
                 for (Map.Entry<String, String> entry : current.entrySet()) {
                     String previousDefault = previous.get(entry.getKey());
-                    if (previousDefault == null || !previousDefault.strip().equals(entry.getValue().strip())) {
+                    if (Objects.isNull(previousDefault) || !previousDefault.strip().equals(entry.getValue().strip())) {
                         customised.put(entry.getKey(), entry.getValue());
                     }
                 }
@@ -167,7 +187,7 @@ public class LangManager {
             Set<String> bundledKeys = new HashSet<>();
             for (String line : bundled.split("\n", -1)) {
                 String key = getKey(line);
-                if (key != null) {
+                if (Objects.nonNull(key)) {
                     bundledKeys.add(key);
                     if (customised.containsKey(key)) {
                         line = line.substring(0, line.indexOf('=') + 1) + customised.get(key);
@@ -197,14 +217,14 @@ public class LangManager {
                     }
                 }
                 writeFile(langFile, updated);
-                Bukkit.getLogger().info("[AC] Updated " + changed + " entries in lang/" + locale + ".properties ("
+                AranarthCore.getInstance().getLogger().info("Updated " + changed + " entries in lang/" + locale + ".properties ("
                         + customised.size() + " customised entries kept).");
             }
             if (!snapshotFile.exists() || !bundled.equals(readFile(snapshotFile))) {
                 writeFile(snapshotFile, bundled);
             }
         } catch (IOException e) {
-            Bukkit.getLogger().warning("[AC] Failed to update lang/" + locale + ".properties: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to update lang/" + locale + ".properties: " + e.getMessage());
         }
     }
 
@@ -215,7 +235,7 @@ public class LangManager {
         Map<String, String> values = new LinkedHashMap<>();
         for (String line : content.split("\n")) {
             String key = getKey(line);
-            if (key != null) {
+            if (Objects.nonNull(key)) {
                 values.put(key, line.substring(line.indexOf('=') + 1).replace("\r", ""));
             }
         }
@@ -251,8 +271,8 @@ public class LangManager {
      */
     public String get(String key, Object... args) {
         String value = messages.get(key);
-        if (value == null) {
-            Bukkit.getLogger().warning("[AC] Missing lang key: " + key);
+        if (Objects.isNull(value)) {
+            AranarthCore.getInstance().getLogger().warning("Missing lang key: " + key);
             return key;
         }
         return replacePlaceholders("en_US", value, args);
@@ -263,30 +283,38 @@ public class LangManager {
      * Falls back to en_US if the locale is unknown or the key is missing in that locale.
      */
     public String get(String locale, String key, Object... args) {
-        if (locale == null || locale.equals("en_US")) {
+        if (Objects.isNull(locale) || locale.equals("en_US")) {
             return get(key, args);
         }
         // Migrate players who had old dialect codes stored before the rename
-        if (locale.equals("fr_CA")) locale = "fr_FR";
-        if (locale.equals("de_AT")) locale = "de_DE";
+        if (locale.equals("fr_CA")) {
+            locale = "fr_FR";
+        }
+        if (locale.equals("de_AT")) {
+            locale = "de_DE";
+        }
         Map<String, String> map = localeMessages.get(locale);
-        if (map == null) {
+        if (Objects.isNull(map)) {
             return get(key, args);
         }
         String value = map.getOrDefault(key, messages.get(key));
-        if (value == null) {
-            Bukkit.getLogger().warning("[AC] Missing lang key: " + key);
+        if (Objects.isNull(value)) {
+            AranarthCore.getInstance().getLogger().warning("Missing lang key: " + key);
             return key;
         }
         return replacePlaceholders(locale, value, args);
     }
 
-    /** Returns the display name for a locale code, or null if not recognised. */
+    /**
+     * Returns the display name for a locale code, or null if not recognised.
+     */
     public String getDisplayName(String locale) {
         return LOCALE_DISPLAY_NAMES.get(locale);
     }
 
-    /** Returns an unmodifiable view of all loaded locale codes. */
+    /**
+     * Returns an unmodifiable view of all loaded locale codes.
+     */
     public Set<String> getSupportedLocales() {
         return Collections.unmodifiableSet(localeMessages.keySet());
     }
@@ -295,7 +323,7 @@ public class LangManager {
      * Resolves a value built by Lang.key() in the given locale, or returns it unchanged if it is plain text.
      */
     public String resolveNested(String locale, String value) {
-        if (value == null || !value.startsWith(NESTED_PREFIX)) {
+        if (Objects.isNull(value) || !value.startsWith(NESTED_PREFIX)) {
             return value;
         }
         String[] parts = value.substring(NESTED_PREFIX.length()).split(NESTED_SEPARATOR, -1);

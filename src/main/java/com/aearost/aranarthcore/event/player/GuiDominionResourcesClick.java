@@ -2,10 +2,10 @@ package com.aearost.aranarthcore.event.player;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.gui.GuiDominionPermissions;
-import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.gui.GuiDominionResourceFilters;
 import com.aearost.aranarthcore.gui.GuiDominionResources;
 import com.aearost.aranarthcore.gui.GuiDominionResourcesPreview;
+import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.DominionResourceCategory;
@@ -23,6 +23,7 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,11 +40,11 @@ public class GuiDominionResourcesClick {
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null || e.getClickedInventory() != e.getView().getTopInventory()) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory() != e.getView().getTopInventory()) {
             return;
         }
         GuiHolder holder = GuiHolder.of(e.getView().getTopInventory());
-        if (holder == null || !(holder.getData() instanceof Map<?, ?> biomeBySlot)) {
+        if (Objects.isNull(holder) || !(holder.getData() instanceof Map<?, ?> biomeBySlot)) {
             return;
         }
 
@@ -55,7 +56,7 @@ public class GuiDominionResourcesClick {
         if (slot < 9) {
             if (slot == 4) {
                 Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-                if (dominion != null && DominionUtils.hasPermission(player, dominion, DominionPermission.RESOURCES)) {
+                if (Objects.nonNull(dominion) && DominionUtils.hasPermission(player, dominion, DominionPermission.RESOURCES)) {
                     new GuiDominionResourceFilters(player).openGui();
                     player.playSound(player, Sound.UI_BUTTON_CLICK, 0.5F, 1F);
                 } else {
@@ -74,7 +75,7 @@ public class GuiDominionResourcesClick {
                 return;
             }
             ItemStack navItem = e.getClickedInventory().getItem(slot);
-            if (navItem != null && navItem.hasItemMeta()) {
+            if (Objects.nonNull(navItem) && navItem.hasItemMeta()) {
                 String navName = ChatUtils.stripColorFormatting(navItem.getItemMeta().getDisplayName());
                 int currentPage = GuiDominionResources.playerPage.getOrDefault(player.getUniqueId(), 0);
                 if (navName.equals(ChatUtils.stripColorFormatting(Lang.getFor(player, "gui.dominionresources.prev")))) {
@@ -104,7 +105,7 @@ public class GuiDominionResourcesClick {
         // Left-click - begin claim flow
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
         // The biome must be one the Dominion owns, and only members allowed to claim resources may start a claim
-        if (dominion == null || !DominionUtils.isHostedHere(dominion)
+        if (Objects.isNull(dominion) || !DominionUtils.isHostedHere(dominion)
                 || !DominionUtils.hasPermission(player, dominion, DominionPermission.RESOURCES)
                 || !DominionUtils.getResourceClaimTypes(dominion).contains(biome)) {
             player.closeInventory();
@@ -123,7 +124,8 @@ public class GuiDominionResourcesClick {
         }
 
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.resources_enter_claims", "biome", biomeNameUnformatted)));
-        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.resources_available", "chunks", dominion.getClaimableResources() + "/" + DominionUtils.getMaxClaimableResourcesAmount(dominion), "biome", biomeNameUnformatted)));
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.resources_available", "chunks",
+                dominion.getClaimableResources() + "/" + DominionUtils.getMaxClaimableResourcesAmount(dominion), "biome", biomeNameUnformatted)));
 
         // Show average claim yield across all pending slots
         List<Double> yields = dominion.getClaimFoodYields();
@@ -146,10 +148,12 @@ public class GuiDominionResourcesClick {
         // Start 10-second auto-cancel timer
         UUID dominionId = dominion.getId();
         BukkitTask existing = claimTimerTasks.remove(dominionId);
-        if (existing != null) existing.cancel();
+        if (Objects.nonNull(existing)) {
+            existing.cancel();
+        }
         BukkitTask task = Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
             claimTimerTasks.remove(dominionId);
-            if (dominion.getBiomeResourcesBeingClaimed() != null) {
+            if (Objects.nonNull(dominion.getBiomeResourcesBeingClaimed())) {
                 dominion.setBiomeResourcesBeingClaimed(null);
                 DominionUtils.updateDominion(dominion);
                 // Notify the member who started the claim, who is not always the leader

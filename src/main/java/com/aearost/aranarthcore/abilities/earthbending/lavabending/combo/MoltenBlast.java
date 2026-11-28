@@ -36,6 +36,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -51,16 +52,16 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
     /**
      * Called by the listener when the player presses sneak while EarthSmash is bound.
      */
-    public static void markEarthSmashSneak(final UUID uuid) {
+    public static void markEarthSmashSneak(UUID uuid) {
         RECENT_EARTHSMASH_SNEAK.put(uuid, System.currentTimeMillis());
     }
 
     /**
      * Returns true if the player held sneak on EarthSmash within the last {@value #EARTHSMASH_SNEAK_WINDOW} ms.
      */
-    public static boolean hasRecentEarthSmashSneak(final UUID uuid) {
-        final Long ts = RECENT_EARTHSMASH_SNEAK.get(uuid);
-        if (ts == null) {
+    public static boolean hasRecentEarthSmashSneak(UUID uuid) {
+        Long ts = RECENT_EARTHSMASH_SNEAK.get(uuid);
+        if (Objects.isNull(ts)) {
             return false;
         }
         if (System.currentTimeMillis() - ts > EARTHSMASH_SNEAK_WINDOW) {
@@ -70,7 +71,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         return true;
     }
 
-    public static void clearEarthSmashSneak(final UUID uuid) {
+    public static void clearEarthSmashSneak(UUID uuid) {
         RECENT_EARTHSMASH_SNEAK.remove(uuid);
     }
 
@@ -79,7 +80,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
     private static final int[][] BALL_OFFSETS;
 
     static {
-        final List<int[]> offsets = new ArrayList<>();
+        List<int[]> offsets = new ArrayList<>();
         for (int x = -1; x <= 1; x++) {
             for (int y = -1; y <= 1; y++) {
                 for (int z = -1; z <= 1; z++) {
@@ -148,7 +149,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
     private double grabbedDistance;
     private Location destination;
 
-    public MoltenBlast(final Player player) {
+    public MoltenBlast(Player player) {
         super(player);
 
         if (!this.bPlayer.canBendIgnoreBindsCooldowns(this)) {
@@ -189,7 +190,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
             remove();
             return;
         }
-        if (ballCenter != null && GeneralMethods.isRegionProtectedFromBuild(this, ballCenter)) {
+        if (Objects.nonNull(ballCenter) && GeneralMethods.isRegionProtectedFromBuild(this, ballCenter)) {
             remove();
             return;
         }
@@ -212,15 +213,15 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         // Suppress LavaFlow so it doesn't activate while the player holds sneak
         bPlayer.addCooldown("LavaFlow", 500L);
         // Only show particles once the charge is complete
-        final long elapsed = System.currentTimeMillis() - chargeStartTime;
+        long elapsed = System.currentTimeMillis() - chargeStartTime;
         if (elapsed >= chargeDuration) {
             spawnChargingParticles();
         }
     }
 
     private void progressConverting() {
-        final long elapsed = System.currentTimeMillis() - convertStartTime;
-        final double progress = Math.min(1.0, (double) elapsed / CONVERT_DURATION);
+        long elapsed = System.currentTimeMillis() - convertStartTime;
+        double progress = Math.min(1.0, (double) elapsed / CONVERT_DURATION);
 
         updateConvertBlocks(progress * convertRadius);
         spawnConvertParticles(progress);
@@ -233,7 +234,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
     }
 
     private void progressLifting() {
-        final long now = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
         if (now - lastLiftTime < LIFT_INTERVAL) {
             return;
         }
@@ -272,12 +273,12 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
             return;
         }
 
-        final Location eye = player.getEyeLocation();
-        final Location desired = eye.clone().add(eye.getDirection().normalize().multiply(grabbedDistance));
+        Location eye = player.getEyeLocation();
+        Location desired = eye.clone().add(eye.getDirection().normalize().multiply(grabbedDistance));
 
         boolean blocked = false;
-        for (final int[] off : BALL_OFFSETS) {
-            final Block block = desired.clone().add(off[0], off[1], off[2]).getBlock();
+        for (int[] off : BALL_OFFSETS) {
+            Block block = desired.clone().add(off[0], off[1], off[2]).getBlock();
             if (!ElementalAbility.isAir(block.getType()) && !isTransparent(block)) {
                 blocked = true;
                 break;
@@ -293,7 +294,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
     }
 
     private void progressFlying() {
-        final long now = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
         if (now - lastMoveTime < MOVE_INTERVAL) {
             return;
         }
@@ -311,8 +312,8 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         }
 
         int blockedCount = 0;
-        for (final int[] off : BALL_OFFSETS) {
-            final Block block = ballCenter.clone().add(off[0], off[1], off[2]).getBlock();
+        for (int[] off : BALL_OFFSETS) {
+            Block block = ballCenter.clone().add(off[0], off[1], off[2]).getBlock();
             if (!ElementalAbility.isAir(block.getType()) && !isTransparent(block)) {
                 blockedCount++;
             }
@@ -342,8 +343,8 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
                 return;
             }
             AranarthBendingUtils.suppressComboTrigger(bPlayer, player, "LavaFlow");
-            final Block originBlock = getEarthSourceBlock(selectRange);
-            if (originBlock == null) {
+            Block originBlock = getEarthSourceBlock(selectRange);
+            if (Objects.isNull(originBlock)) {
                 remove();
                 return;
             }
@@ -351,7 +352,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
             convertStartTime = System.currentTimeMillis();
             phase = Phase.CONVERTING;
 
-            final Location loc = ballCenter.clone();
+            Location loc = ballCenter.clone();
             loc.getWorld().playSound(loc, Sound.BLOCK_LAVA_AMBIENT, 1.2f, 0.6f);
         } else if (phase == Phase.GRABBED) {
             isGrabbing = false;
@@ -374,13 +375,13 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
             return;
         }
 
-        final Location eyeLoc = player.getEyeLocation();
+        Location eyeLoc = player.getEyeLocation();
         destination = eyeLoc.clone().add(eyeLoc.getDirection().normalize().multiply(shootRange));
         lastMoveTime = System.currentTimeMillis();
         isGrabbing = false;
         phase = Phase.FLYING;
 
-        final Location loc = ballCenter.clone();
+        Location loc = ballCenter.clone();
         loc.getWorld().playSound(loc, Sound.ENTITY_GHAST_SHOOT, 1.0f, 0.5f);
         loc.getWorld().playSound(loc, Sound.BLOCK_LAVA_AMBIENT, 1.2f, 1.0f);
 
@@ -389,9 +390,9 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
 
     private void drawLavaBall() {
         clearBall();
-        final BlockData magmaData = Material.MAGMA_BLOCK.createBlockData();
-        for (final int[] off : BALL_OFFSETS) {
-            final Block block = ballCenter.clone().add(off[0], off[1], off[2]).getBlock();
+        BlockData magmaData = Material.MAGMA_BLOCK.createBlockData();
+        for (int[] off : BALL_OFFSETS) {
+            Block block = ballCenter.clone().add(off[0], off[1], off[2]).getBlock();
             if (isTransparent(block) || TempBlock.isTempBlock(block)) {
                 ballBlocks.add(new TempBlock(block, magmaData));
             }
@@ -399,24 +400,24 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
     }
 
     private void clearBall() {
-        for (final TempBlock tb : ballBlocks) {
+        for (TempBlock tb : ballBlocks) {
             tb.revertBlock();
         }
         ballBlocks.clear();
         lavaBlockSet.clear();
     }
 
-    private void updateConvertBlocks(final double currentRadius) {
-        final int r = (int) Math.ceil(currentRadius);
+    private void updateConvertBlocks(double currentRadius) {
+        int r = (int) Math.ceil(currentRadius);
         for (int x = -r; x <= r; x++) {
             for (int z = -r; z <= r; z++) {
-                final double dist = Math.sqrt(x * x + z * z);
+                double dist = Math.sqrt(x * x + z * z);
                 if (dist >= currentRadius) {
                     continue;
                 }
-                final Location candidate = ballCenter.clone().add(x, 0, z);
-                final Block ground = findGroundBlock(candidate);
-                if (ground == null || convertedSet.contains(ground)) {
+                Location candidate = ballCenter.clone().add(x, 0, z);
+                Block ground = findGroundBlock(candidate);
+                if (Objects.isNull(ground) || convertedSet.contains(ground)) {
                     continue;
                 }
                 if (GeneralMethods.isRegionProtectedFromBuild(this, ground.getLocation())) {
@@ -433,7 +434,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         }
     }
 
-    private Material convertMaterialForDistance(final double dist) {
+    private Material convertMaterialForDistance(double dist) {
         if (dist <= 2.0) {
             return AranarthBendingUtils.LAVA_WARMUP_SEQUENCE[3]; // MAGMA_BLOCK
         }
@@ -447,7 +448,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
     }
 
     private void clearConvertBlocks() {
-        for (final TempBlock tb : convertBlocks) {
+        for (TempBlock tb : convertBlocks) {
             tb.revertBlock();
         }
         convertBlocks.clear();
@@ -456,7 +457,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
     }
 
     private void collideWithEntities() {
-        for (final Entity entity : GeneralMethods.getEntitiesAroundPoint(ballCenter, hitRadius)) {
+        for (Entity entity : GeneralMethods.getEntitiesAroundPoint(ballCenter, hitRadius)) {
             if (!(entity instanceof final LivingEntity living)) {
                 continue;
             }
@@ -472,10 +473,10 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
 
             hitEntities.add(entity.getUniqueId());
 
-            final double damage = minDamage + random.nextDouble() * (maxDamage - minDamage);
+            double damage = minDamage + random.nextDouble() * (maxDamage - minDamage);
             DamageHandler.damageEntity(living, damage, this);
 
-            final Vector kb = GeneralMethods.getDirection(ballCenter, entity.getLocation()).setY(0.3).normalize().multiply(1.0);
+            Vector kb = GeneralMethods.getDirection(ballCenter, entity.getLocation()).setY(0.3).normalize().multiply(1.0);
             GeneralMethods.setVelocity(this, entity, kb);
 
             impact(ballCenter.clone());
@@ -483,9 +484,9 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         }
     }
 
-    private void impact(final Location loc) {
+    private void impact(Location loc) {
         clearBall();
-        final List<TempBlock> deferred = new ArrayList<>(convertBlocks);
+        List<TempBlock> deferred = new ArrayList<>(convertBlocks);
         convertBlocks.clear();
         convertedSet.clear();
         convertLavaSet.clear();
@@ -493,7 +494,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
             new BukkitRunnable() {
                 @Override
                 public void run() {
-                    for (final TempBlock tb : deferred) {
+                    for (TempBlock tb : deferred) {
                         tb.revertBlock();
                     }
                 }
@@ -505,8 +506,8 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         remove();
     }
 
-    private void playImpactSounds(final Location loc) {
-        final ThreadLocalRandom rand = ThreadLocalRandom.current();
+    private void playImpactSounds(Location loc) {
+        ThreadLocalRandom rand = ThreadLocalRandom.current();
         loc.getWorld().playSound(loc,
                 rand.nextBoolean() ? Sound.ENTITY_FIREWORK_ROCKET_BLAST : Sound.ENTITY_FIREWORK_ROCKET_BLAST_FAR,
                 1.5f, 0.8f);
@@ -516,8 +517,8 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         loc.getWorld().playSound(loc, Sound.BLOCK_LAVA_AMBIENT, 1.5f, 0.5f);
     }
 
-    private void spawnSplatter(final Location loc) {
-        final World world = loc.getWorld();
+    private void spawnSplatter(Location loc) {
+        World world = loc.getWorld();
 
         AranarthBendingUtils.spawnParticle(world, Particle.LAVA, loc, 25, 1.5, 1.0, 1.5, 0.4);
         AranarthBendingUtils.spawnParticle(world, Particle.FLAME, loc, 20, 1.5, 1.0, 1.5, 0.18);
@@ -525,15 +526,15 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         AranarthBendingUtils.spawnParticle(world, Particle.FIREWORK, loc, 30, 2.0, 1.5, 2.0, 0.25);
 
         // FallingBlock debris is purely visual
-        final List<FallingBlock> spawnedFbs = new ArrayList<>();
+        List<FallingBlock> spawnedFbs = new ArrayList<>();
         for (int i = 0; i < SPLATTER_FB_COUNT; i++) {
-            final Material mat = random.nextBoolean() ? Material.MAGMA_BLOCK : Material.NETHERRACK;
-            final Location fbLoc = loc.clone().add(
+            Material mat = random.nextBoolean() ? Material.MAGMA_BLOCK : Material.NETHERRACK;
+            Location fbLoc = loc.clone().add(
                     (random.nextDouble() - 0.5) * 0.6,
                     random.nextDouble() * 0.5,
                     (random.nextDouble() - 0.5) * 0.6
             );
-            final FallingBlock fb = world.spawnFallingBlock(fbLoc, mat.createBlockData());
+            FallingBlock fb = world.spawnFallingBlock(fbLoc, mat.createBlockData());
             fb.setDropItem(false);
             fb.setHurtEntities(false);
             fb.setVelocity(randomExplosiveVector(1.2 + random.nextDouble() * 0.5));
@@ -542,7 +543,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         new BukkitRunnable() {
             @Override
             public void run() {
-                for (final FallingBlock fb : spawnedFbs) {
+                for (FallingBlock fb : spawnedFbs) {
                     if (!fb.isDead()) {
                         fb.remove();
                     }
@@ -550,23 +551,23 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
             }
         }.runTaskLater(AranarthCore.getInstance(), 60L);
 
-        final List<TempBlock> splatterBlocks = new ArrayList<>();
-        final BlockData lavaData = createSourceLavaData();
+        List<TempBlock> splatterBlocks = new ArrayList<>();
+        BlockData lavaData = createSourceLavaData();
 
         for (int i = 0; i < SPLATTER_BLOCK_COUNT; i++) {
-            final double angle = random.nextDouble() * Math.PI * 2;
-            final double r = 1.0 + random.nextDouble() * (splatterRadius - 1.0);
-            final Location candidate = loc.clone().add(Math.cos(angle) * r, 0, Math.sin(angle) * r);
-            final Block surface = findSurface(candidate);
-            if (surface == null || !isTransparent(surface)) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double r = 1.0 + random.nextDouble() * (splatterRadius - 1.0);
+            Location candidate = loc.clone().add(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+            Block surface = findSurface(candidate);
+            if (Objects.isNull(surface) || !isTransparent(surface)) {
                 continue;
             }
             if (GeneralMethods.isRegionProtectedFromBuild(this, surface.getLocation())) {
                 continue;
             }
 
-            final Material mat = pickSplatterMaterial();
-            final BlockData data = (mat == Material.LAVA) ? lavaData : mat.createBlockData();
+            Material mat = pickSplatterMaterial();
+            BlockData data = (mat == Material.LAVA) ? lavaData : mat.createBlockData();
             splatterBlocks.add(new TempBlock(surface, data));
         }
 
@@ -574,7 +575,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
             new BukkitRunnable() {
                 @Override
                 public void run() {
-                    for (final TempBlock tb : splatterBlocks) {
+                    for (TempBlock tb : splatterBlocks) {
                         tb.revertBlock();
                     }
                 }
@@ -583,21 +584,21 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
     }
 
     private void spawnChargingParticles() {
-        final Location eye = player.getEyeLocation();
-        final Location loc = eye.clone().add(eye.getDirection().normalize().multiply(1.0));
-        final World world = loc.getWorld();
+        Location eye = player.getEyeLocation();
+        Location loc = eye.clone().add(eye.getDirection().normalize().multiply(1.0));
+        World world = loc.getWorld();
         AranarthBendingUtils.spawnParticle(world, Particle.LARGE_SMOKE, loc, 3, 0.15, 0.15, 0.15, 0.01);
         AranarthBendingUtils.spawnParticle(world, Particle.DUST, loc, 2, 0.1, 0.1, 0.1, 0,
                 LAVA_PALETTE[random.nextInt(LAVA_PALETTE.length)]);
     }
 
-    private void spawnConvertParticles(final double progress) {
-        final World world = ballCenter.getWorld();
-        final int count = 4 + (int) (progress * 6);
+    private void spawnConvertParticles(double progress) {
+        World world = ballCenter.getWorld();
+        int count = 4 + (int) (progress * 6);
         for (int i = 0; i < count; i++) {
-            final double angle = random.nextDouble() * Math.PI * 2;
-            final double r = progress * convertRadius;
-            final Location loc = ballCenter.clone().add(Math.cos(angle) * r, 0.1, Math.sin(angle) * r);
+            double angle = random.nextDouble() * Math.PI * 2;
+            double r = progress * convertRadius;
+            Location loc = ballCenter.clone().add(Math.cos(angle) * r, 0.1, Math.sin(angle) * r);
             AranarthBendingUtils.spawnParticle(world, Particle.LAVA, loc, 1, 0.1, 0.1, 0.1, 0);
             AranarthBendingUtils.spawnParticle(world, Particle.FLAME, loc, 1, 0.1, 0.1, 0.1, 0.01);
             AranarthBendingUtils.spawnParticle(world, Particle.DUST, loc, 1, 0, 0, 0, 0,
@@ -609,13 +610,13 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
      * Spawns lava, flame, and dust particles orbiting the ball in a sphere.
      */
     private void spawnBallParticles() {
-        final World world = ballCenter.getWorld();
+        World world = ballCenter.getWorld();
         for (int i = 0; i < 6; i++) {
             // Random point on a sphere of radius ~1.5 centered on the ball
-            final double theta = random.nextDouble() * Math.PI * 2;
-            final double phi = Math.acos(2 * random.nextDouble() - 1);
-            final double r = 1.3 + random.nextDouble() * 0.4;
-            final Location loc = ballCenter.clone().add(
+            double theta = random.nextDouble() * Math.PI * 2;
+            double phi = Math.acos(2 * random.nextDouble() - 1);
+            double r = 1.3 + random.nextDouble() * 0.4;
+            Location loc = ballCenter.clone().add(
                     r * Math.sin(phi) * Math.cos(theta),
                     r * Math.cos(phi),
                     r * Math.sin(phi) * Math.sin(theta)
@@ -628,17 +629,17 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
     }
 
     private BlockData createSourceLavaData() {
-        final BlockData data = Material.LAVA.createBlockData();
+        BlockData data = Material.LAVA.createBlockData();
         if (data instanceof final Levelled levelled) {
             levelled.setLevel(0);
         }
         return data;
     }
 
-    private Block findGroundBlock(final Location loc) {
+    private Block findGroundBlock(Location loc) {
         for (int dy = 5; dy >= -5; dy--) {
-            final Block here = loc.clone().add(0, dy, 0).getBlock();
-            final Block above = loc.clone().add(0, dy + 1, 0).getBlock();
+            Block here = loc.clone().add(0, dy, 0).getBlock();
+            Block above = loc.clone().add(0, dy + 1, 0).getBlock();
             if (!isTransparent(here) && !ElementalAbility.isAir(here.getType())
                     && isTransparent(above)) {
                 return here;
@@ -647,10 +648,10 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         return null;
     }
 
-    private Block findSurface(final Location loc) {
+    private Block findSurface(Location loc) {
         for (int dy = 5; dy >= -5; dy--) {
-            final Block here = loc.clone().add(0, dy, 0).getBlock();
-            final Block below = loc.clone().add(0, dy - 1, 0).getBlock();
+            Block here = loc.clone().add(0, dy, 0).getBlock();
+            Block below = loc.clone().add(0, dy - 1, 0).getBlock();
             if (isTransparent(here) && !ElementalAbility.isAir(below.getType()) && !isTransparent(below)) {
                 return here;
             }
@@ -666,9 +667,9 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         };
     }
 
-    private Vector randomExplosiveVector(final double speed) {
-        final double theta = random.nextDouble() * Math.PI * 2;
-        final double phi = random.nextDouble() * Math.PI / 2;
+    private Vector randomExplosiveVector(double speed) {
+        double theta = random.nextDouble() * Math.PI * 2;
+        double phi = random.nextDouble() * Math.PI / 2;
         return new Vector(
                 Math.cos(theta) * Math.cos(phi) * speed,
                 (Math.abs(Math.sin(phi)) + 0.3) * speed,
@@ -676,8 +677,8 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         );
     }
 
-    public static boolean isBallLavaBlock(final Block block) {
-        for (final MoltenBlast inst : ACTIVE_INSTANCES.values()) {
+    public static boolean isBallLavaBlock(Block block) {
+        for (MoltenBlast inst : ACTIVE_INSTANCES.values()) {
             if (inst.lavaBlockSet.contains(block)) {
                 return true;
             }
@@ -688,11 +689,11 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         return false;
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static MoltenBlast getActiveInstance(final UUID uuid) {
+    public static MoltenBlast getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 
@@ -738,7 +739,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
 
     @Override
     public Location getLocation() {
-        return ballCenter != null ? ballCenter : player.getLocation();
+        return Objects.nonNull(ballCenter) ? ballCenter : player.getLocation();
     }
 
     @Override
@@ -767,20 +768,20 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
     }
 
     @Override
-    public Object createNewComboInstance(final Player player) {
+    public Object createNewComboInstance(Player player) {
         return new MoltenBlast(player);
     }
 
     @Override
     public ArrayList<AbilityInformation> getCombination() {
-        final ArrayList<AbilityInformation> combo = new ArrayList<>();
+        ArrayList<AbilityInformation> combo = new ArrayList<>();
         combo.add(new AbilityInformation("EarthSmash", ClickType.SHIFT_DOWN));
         combo.add(new AbilityInformation("LavaFlow", ClickType.SHIFT_DOWN));
         return combo;
     }
 
     @Override
-    public void handleCollision(final Collision collision) {
+    public void handleCollision(Collision collision) {
     }
 
     @Override

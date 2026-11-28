@@ -14,28 +14,26 @@ import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
 
-
 public class ArrowTide implements AranarthItem {
 
-	/**
-	 * @return The Tide Arrow.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.ARROW, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrow_tide");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(ARROW, PersistentDataType.STRING, "tide");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			meta.setLore(List.of(ChatUtils.translateToColor("&7&oUnaffected by water resistance")));
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
+    /**
+     * @return The Tide Arrow.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.ARROW, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrow_tide");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(ARROW, PersistentDataType.STRING, "tide");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            meta.setLore(List.of(ChatUtils.translateToColor("&7&oUnaffected by water resistance")));
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
 
-	public String getName() {
-		return "&#3fa8c8Tide Arrow";
-	}
-	
+    public String getName() {
+        return "&#3fa8c8Tide Arrow";
+    }
 }

@@ -26,6 +26,7 @@ import org.bukkit.util.Vector;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -78,14 +79,14 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
     private boolean blindnessApplied;
     private boolean rootApplied;
 
-    public CorruptingHelix(final Player player) {
+    public CorruptingHelix(Player player) {
         super(player);
 
         if (!bPlayer.canBend(this)) {
             return;
         }
 
-        final boolean bottleSource = !PENDING_SOURCES.containsKey(player.getUniqueId());
+        boolean bottleSource = !PENDING_SOURCES.containsKey(player.getUniqueId());
         if (bottleSource && !WaterReturn.hasWaterBottle(player)) {
             return;
         }
@@ -102,7 +103,7 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
         this.purpleDuration = AbilityConfig.getLong("CorruptingHelix.CorruptedDuration");
 
         LivingEntity found = findTarget();
-        if (found == null) {
+        if (Objects.isNull(found)) {
             return;
         }
 
@@ -251,7 +252,7 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
      * decay begins from the maximum water-phase level (Slowness IV).
      */
     private void scheduleSlownessDecay() {
-        if (decayStarted || target == null || phase == null || !target.isValid()) {
+        if (decayStarted || Objects.isNull(target) || Objects.isNull(phase) || !target.isValid()) {
             return;
         }
 
@@ -276,7 +277,7 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
      * Spawns the dark-blue double helix from the target's feet up to their full height.
      *
      * @param bottomFraction Fraction of height at which the visible band starts (0 = feet).
-     * @param topFraction    Fraction of height at which the visible band ends (1 = full height).
+     * @param topFraction Fraction of height at which the visible band ends (1 = full height).
      */
     private void spawnWaterParticles(double bottomFraction, double topFraction) {
         if (topFraction <= bottomFraction) {
@@ -318,6 +319,7 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
 
     /**
      * Spawns the bold purple double helix from the target's feet up to their full height.
+     *
      * @param progress Fraction [0, 1] of the target's height transformed to purple.
      */
     private void spawnPurpleParticles(double progress) {
@@ -356,15 +358,15 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
     /**
      * Schedules a brief outward-dissipation burst after the ability ends.
      *
-     * @param endPhase    Phase the ability was in when it ended.
+     * @param endPhase Phase the ability was in when it ended.
      * @param endProgress Fraction [0, 1] of the phase that was completed.
-     * @param base        Cloned base location of the target's feet.
+     * @param base Cloned base location of the target's feet.
      * @param totalHeight Height of the target entity.
      */
-    private void scheduleDissipation(final Phase endPhase, final double endProgress,
-                                     final Location base, final double totalHeight) {
-        final int[] iteration = {0};
-        final int maxIterations = 5;
+    private void scheduleDissipation(Phase endPhase, double endProgress,
+            Location base, double totalHeight) {
+        int[] iteration = {0};
+        int maxIterations = 5;
 
         new BukkitRunnable() {
             @Override
@@ -429,8 +431,8 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
                 continue;
             }
 
-            if (entity.getBoundingBox().expand(hitRadius)
-                    .rayTrace(eye.toVector(), direction, range) == null) {
+            if (Objects.isNull(entity.getBoundingBox().expand(hitRadius)
+                    .rayTrace(eye.toVector(), direction, range))) {
                 continue;
             }
 
@@ -465,10 +467,10 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
      * Attempts to register the block as the pending water or plant source for the player.
      * Must be water, ice, snow, or a plant material (if the player can plantbend).
      */
-    public static void trySelectSource(final Player player, final Block block) {
+    public static void trySelectSource(Player player, Block block) {
         BendingPlayer bp = BendingPlayer.getBendingPlayer(player);
         boolean isWater = VALID_SOURCES.contains(block.getType());
-        boolean isPlant = !isWater && bp != null && bp.canPlantbend()
+        boolean isPlant = !isWater && Objects.nonNull(bp) && bp.canPlantbend()
                 && AranarthBendingUtils.isPlantSource(block.getType());
         if (!isWater && !isPlant) {
             return;
@@ -479,7 +481,7 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
         if (block.getLocation().distance(player.getLocation()) > AbilityConfig.getDouble("CorruptingHelix.SourceRange")) {
             return;
         }
-        if (bp != null && bp.isOnCooldown("CorruptingHelix")) {
+        if (Objects.nonNull(bp) && bp.isOnCooldown("CorruptingHelix")) {
             return;
         }
 
@@ -488,8 +490,8 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
 
         PENDING_SOURCES.put(player.getUniqueId(), block);
 
-        final Location smokeLoc = block.getLocation().clone().add(0.5, 0.5, 0.5);
-        final BukkitRunnable smokeTask = new BukkitRunnable() {
+        Location smokeLoc = block.getLocation().clone().add(0.5, 0.5, 0.5);
+        BukkitRunnable smokeTask = new BukkitRunnable() {
             @Override
             public void run() {
                 if (!PENDING_SOURCES.containsKey(player.getUniqueId())) {
@@ -503,14 +505,14 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
         PENDING_SOURCE_TASKS.put(player.getUniqueId(), smokeTask);
     }
 
-    public static boolean hasPendingSource(final UUID uuid) {
+    public static boolean hasPendingSource(UUID uuid) {
         return PENDING_SOURCES.containsKey(uuid);
     }
 
-    public static void clearPendingSource(final UUID uuid) {
+    public static void clearPendingSource(UUID uuid) {
         PENDING_SOURCES.remove(uuid);
-        final BukkitRunnable task = PENDING_SOURCE_TASKS.remove(uuid);
-        if (task != null) {
+        BukkitRunnable task = PENDING_SOURCE_TASKS.remove(uuid);
+        if (Objects.nonNull(task)) {
             task.cancel();
         }
     }
@@ -529,16 +531,16 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
 
     @Override
     public void stop() {
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             ACTIVE_INSTANCES.remove(player.getUniqueId());
         }
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static CorruptingHelix getActiveInstance(final UUID uuid) {
+    public static CorruptingHelix getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 
@@ -563,7 +565,7 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return target != null && target.isValid() ? target.getLocation() : player.getLocation();
+        return Objects.nonNull(target) && target.isValid() ? target.getLocation() : player.getLocation();
     }
 
     @Override
@@ -593,10 +595,11 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
     }
 
     private static final class SlownessDecayRunnable extends BukkitRunnable {
+
         private final LivingEntity target;
         private int level;
 
-        private SlownessDecayRunnable(final LivingEntity target, final int startLevel) {
+        private SlownessDecayRunnable(LivingEntity target, int startLevel) {
             this.target = target;
             this.level = startLevel;
         }
@@ -617,5 +620,4 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
                     false, true, true));
         }
     }
-
 }

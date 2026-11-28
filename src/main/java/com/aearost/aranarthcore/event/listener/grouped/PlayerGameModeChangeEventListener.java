@@ -21,6 +21,8 @@ import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.util.Objects;
+
 /**
  * Resets walk/fly speed and flight state to defaults when a player enters Survival mode.
  */
@@ -117,11 +119,11 @@ public class PlayerGameModeChangeEventListener implements Listener {
         Player player = e.getPlayer();
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         String worldName = player.getWorld().getName();
-        if (e.isCancelled() || aranarthPlayer == null || aranarthPlayer.getArchitectRank() == 0
+        if (e.isCancelled() || Objects.isNull(aranarthPlayer) || aranarthPlayer.getArchitectRank() == 0
                 || AranarthUtils.hasUnrestrictedGameMode(player) || AranarthUtils.getInventoryGroup(worldName).equals("creative")) {
             return;
         }
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Architect] " + player.getName() + " changed from "
+        AranarthCore.getInstance().getLogger().info("[Architect] " + player.getName() + " changed from "
                 + player.getGameMode().name().toLowerCase() + " to " + e.getNewGameMode().name().toLowerCase() + " mode in " + worldName);
     }
 

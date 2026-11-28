@@ -8,7 +8,9 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.projectkorra.projectkorra.Element;
 import com.projectkorra.projectkorra.GeneralMethods;
-import com.projectkorra.projectkorra.ability.*;
+import com.projectkorra.projectkorra.ability.AddonAbility;
+import com.projectkorra.projectkorra.ability.ComboAbility;
+import com.projectkorra.projectkorra.ability.IceAbility;
 import com.projectkorra.projectkorra.ability.util.ComboManager.AbilityInformation;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.command.Commands;
@@ -44,7 +46,7 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
 
     private static final Map<UUID, IceShards> ACTIVE_INSTANCES = new HashMap<>();
 
-    private enum Phase { CHARGING, FIRING }
+    private enum Phase {CHARGING, FIRING}
 
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
@@ -78,16 +80,17 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
     // -----------------------------------------------------------------------
 
     private static final class Shard {
+
         final BlockDisplay display;
         Vector velocity;
 
-        Shard(final BlockDisplay display, final Vector velocity) {
+        Shard(BlockDisplay display, Vector velocity) {
             this.display = display;
             this.velocity = velocity.clone();
         }
     }
 
-    public IceShards(final Player player) {
+    public IceShards(Player player) {
         super(player);
 
         if (!this.bPlayer.canBendIgnoreBindsCooldowns(this)) {
@@ -102,19 +105,20 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
 
         String worldName = player.getWorld().getName().toLowerCase();
         if (worldName.endsWith("_nether") || worldName.endsWith("_the_end")) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "ability.iceshards.overworld_only", "ability", Element.ICE.getColor() + this.getName())));
+            player.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(player, "ability.iceshards.overworld_only", "ability", Element.ICE.getColor() + this.getName())));
             return;
         }
 
-        final Weather weather = AranarthUtils.getWeather();
+        Weather weather = AranarthUtils.getWeather();
         if (weather == Weather.CLEAR && this.countNearbyWaterSources(player.getLocation(), 50, 50) < 50) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "ability.iceshards.needs_water", "ability", Element.ICE.getColor() + this.getName())));
             return;
         }
 
         // Must be standing on solid ground - not mid-air and not in water.
-        final Block feetBlock = player.getLocation().getBlock();
-        final Block blockBelow = player.getLocation().clone().subtract(0, 0.1, 0).getBlock();
+        Block feetBlock = player.getLocation().getBlock();
+        Block blockBelow = player.getLocation().clone().subtract(0, 0.1, 0).getBlock();
         if (feetBlock.getType() == Material.WATER || blockBelow.isPassable()) {
             return;
         }
@@ -147,14 +151,18 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
      * Counts water source blocks (level 0, not flowing) within {@code radius} blocks
      * of {@code centre}, stopping as soon as {@code limit} is reached for performance.
      */
-    private int countNearbyWaterSources(final Location centre, final int radius, final int limit) {
+    private int countNearbyWaterSources(Location centre, int radius, int limit) {
         int count = 0;
         for (int x = -radius; x <= radius && count < limit; x++) {
             for (int y = -radius; y <= radius && count < limit; y++) {
                 for (int z = -radius; z <= radius && count < limit; z++) {
-                    if (x * x + y * y + z * z > radius * radius) continue;
-                    final Block block = centre.clone().add(x, y, z).getBlock();
-                    if (block.getType() != Material.WATER) continue;
+                    if (x * x + y * y + z * z > radius * radius) {
+                        continue;
+                    }
+                    Block block = centre.clone().add(x, y, z).getBlock();
+                    if (block.getType() != Material.WATER) {
+                        continue;
+                    }
                     if (block.getBlockData() instanceof Levelled levelled && levelled.getLevel() == 0) {
                         count++;
                     }
@@ -173,15 +181,21 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
      * that is not a registered dome block, preventing external water from entering
      * via delayed fluid ticks that bypass event cancellation.
      */
-    private void cleanupInteriorWater(final Location centre) {
-        final int r = this.domeRadius;
+    private void cleanupInteriorWater(Location centre) {
+        int r = this.domeRadius;
         for (int x = -r; x <= r; x++) {
             for (int y = -r; y <= r; y++) {
                 for (int z = -r; z <= r; z++) {
-                    if (x * x + y * y + z * z > r * r) continue;
-                    final Block block = centre.clone().add(x, y, z).getBlock();
-                    if (block.getType() != Material.WATER) continue;
-                    if (TempBlock.isTempBlock(block)) continue;
+                    if (x * x + y * y + z * z > r * r) {
+                        continue;
+                    }
+                    Block block = centre.clone().add(x, y, z).getBlock();
+                    if (block.getType() != Material.WATER) {
+                        continue;
+                    }
+                    if (TempBlock.isTempBlock(block)) {
+                        continue;
+                    }
                     this.domeBlocks.add(new TempBlock(block, Material.AIR.createBlockData()));
                 }
             }
@@ -193,12 +207,12 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
     // -----------------------------------------------------------------------
 
     private void generateDomeTargets() {
-        final List<Vector> positions = new ArrayList<>();
-        final int r = this.domeRadius;
+        List<Vector> positions = new ArrayList<>();
+        int r = this.domeRadius;
         for (int x = -(r + 1); x <= r + 1; x++) {
             for (int y = -(r + 1); y <= r + 1; y++) {
                 for (int z = -(r + 1); z <= r + 1; z++) {
-                    final double dist = Math.sqrt(x * x + y * y + z * z);
+                    double dist = Math.sqrt(x * x + y * y + z * z);
                     if (dist >= r - 1.0 && dist <= r + 0.5) {
                         positions.add(new Vector(x, y, z));
                     }
@@ -210,7 +224,7 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
     }
 
     // -----------------------------------------------------------------------
-    // progress() – called every tick by PK
+    // progress() - called every tick by PK
     // -----------------------------------------------------------------------
 
     @Override
@@ -244,7 +258,7 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
             return;
         }
 
-        final long elapsed = System.currentTimeMillis() - this.chargeStartTime;
+        long elapsed = System.currentTimeMillis() - this.chargeStartTime;
 
         if (elapsed > this.chargeTime + this.chargeHoldGrace) {
             this.bPlayer.addCooldown(this);
@@ -253,12 +267,12 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
             return;
         }
 
-        final Location playerCentre = this.player.getLocation().clone().add(0, 1, 0);
-        final long waterFillEnd = this.chargeTime - 2000L;  // dome fully formed at 4 s
-        final long freezeStart  = this.chargeTime - 1000L;  // freeze begins at 5 s
+        Location playerCentre = this.player.getLocation().clone().add(0, 1, 0);
+        long waterFillEnd = this.chargeTime - 2000L;  // dome fully formed at 4 s
+        long freezeStart = this.chargeTime - 1000L;  // freeze begins at 5 s
 
         // Cancel movement only when standing on a solid block
-        final Block blockBelow = this.player.getLocation().clone().subtract(0, 0.1, 0).getBlock();
+        Block blockBelow = this.player.getLocation().clone().subtract(0, 0.1, 0).getBlock();
         if (!blockBelow.isPassable()) {
             this.player.setVelocity(new Vector(0, 0, 0));
         }
@@ -267,8 +281,8 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         this.cleanupInteriorWater(playerCentre);
 
         // Gradually place water blocks to create the dome for the first 5~ seconds
-        final double waterProgress = Math.min(1.0, (double) elapsed / waterFillEnd);
-        final int targetCount = (int) (waterProgress * this.domeTargets.size());
+        double waterProgress = Math.min(1.0, (double) elapsed / waterFillEnd);
+        int targetCount = (int) (waterProgress * this.domeTargets.size());
         while (this.domeTargetIndex < targetCount && this.domeTargetIndex < this.domeTargets.size()) {
             this.placeWaterBlock(playerCentre, this.domeTargets.get(this.domeTargetIndex));
             this.domeTargetIndex++;
@@ -276,10 +290,10 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
 
         // Progressively convert water to ice in last second
         if (elapsed >= freezeStart && !this.chargeComplete) {
-            final double freezeProgress = Math.min(1.0, (double) (elapsed - freezeStart) / 1000.0);
-            final int freezeTarget = (int) (freezeProgress * this.domeBlocks.size());
+            double freezeProgress = Math.min(1.0, (double) (elapsed - freezeStart) / 1000.0);
+            int freezeTarget = (int) (freezeProgress * this.domeBlocks.size());
             while (this.freezeIndex < freezeTarget && this.freezeIndex < this.domeBlocks.size()) {
-                final TempBlock tb = this.domeBlocks.get(this.freezeIndex);
+                TempBlock tb = this.domeBlocks.get(this.freezeIndex);
                 if (tb.getBlock().getType() == Material.WATER) {
                     tb.setType(Material.ICE);
                 }
@@ -310,11 +324,15 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
      * Places a water block at the target position as a TempBlock so PK tracks
      * and reverts it automatically, and so isTempBlock() can guard event handlers.
      */
-    private void placeWaterBlock(final Location playerCentre, final Vector targetOffset) {
-        final Location targetLoc = playerCentre.clone().add(targetOffset);
-        final Block block = targetLoc.getBlock();
-        if (!block.isPassable()) return;
-        if (TempBlock.isTempBlock(block)) return;
+    private void placeWaterBlock(Location playerCentre, Vector targetOffset) {
+        Location targetLoc = playerCentre.clone().add(targetOffset);
+        Block block = targetLoc.getBlock();
+        if (!block.isPassable()) {
+            return;
+        }
+        if (TempBlock.isTempBlock(block)) {
+            return;
+        }
         this.domeBlocks.add(new TempBlock(block, Material.WATER.createBlockData()));
     }
 
@@ -322,7 +340,7 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
      * Converts all remaining water dome blocks to ice.
      */
     private void freezeDome() {
-        for (final TempBlock tb : this.domeBlocks) {
+        for (TempBlock tb : this.domeBlocks) {
             if (tb.getBlock().getType() == Material.WATER) {
                 tb.setType(Material.ICE);
             }
@@ -333,7 +351,7 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
      * Removes all dome blocks (water or ice) and clears the tracking list.
      */
     private void removeDomeBlocks() {
-        for (final TempBlock tb : this.domeBlocks) {
+        for (TempBlock tb : this.domeBlocks) {
             tb.revertBlock();
         }
         this.domeBlocks.clear();
@@ -344,7 +362,9 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
     // -----------------------------------------------------------------------
 
     public void fire() {
-        if (this.phase != Phase.CHARGING) return;
+        if (this.phase != Phase.CHARGING) {
+            return;
+        }
 
         AranarthBendingUtils.suppressComboTrigger(this.bPlayer, this.player, "IceSpike");
         this.bPlayer.addCooldown(this);
@@ -360,17 +380,17 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
 
         this.removeDomeBlocks();
 
-        final Location centre = this.player.getLocation().clone().add(0, 1, 0);
-        final Vector direction = this.player.getEyeLocation().getDirection().normalize();
+        Location centre = this.player.getLocation().clone().add(0, 1, 0);
+        Vector direction = this.player.getEyeLocation().getDirection().normalize();
 
         this.player.getWorld().playSound(centre, Sound.BLOCK_GLASS_BREAK, 2.0f, 0.5f);
         this.player.getWorld().playSound(centre, Sound.BLOCK_GLASS_BREAK, 1.5f, 0.8f);
 
-        final Random rng = new Random();
-        final int count = 15 + rng.nextInt(6);
-        final Material[] iceMats = { Material.ICE, Material.PACKED_ICE };
+        Random rng = new Random();
+        int count = 15 + rng.nextInt(6);
+        Material[] iceMats = {Material.ICE, Material.PACKED_ICE};
 
-        final Transformation shardTransform = new Transformation(
+        Transformation shardTransform = new Transformation(
                 new Vector3f(-0.25f, -0.25f, -0.25f),
                 new Quaternionf(),
                 new Vector3f(0.5f, 0.5f, 0.5f),
@@ -382,7 +402,7 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
                 spawnLoc = centre.clone();
             }
 
-            final Vector vel = direction.clone()
+            Vector vel = direction.clone()
                     .add(new Vector(
                             (rng.nextDouble() - 0.5) * 0.20,
                             (rng.nextDouble() - 0.5) * 0.20,
@@ -390,9 +410,9 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
                     .normalize()
                     .multiply(this.projectileSpeed);
 
-            final Material mat = iceMats[rng.nextInt(iceMats.length)];
-            final Location finalSpawnLoc = spawnLoc;
-            final BlockDisplay bd = player.getWorld().spawn(finalSpawnLoc, BlockDisplay.class, e -> {
+            Material mat = iceMats[rng.nextInt(iceMats.length)];
+            Location finalSpawnLoc = spawnLoc;
+            BlockDisplay bd = player.getWorld().spawn(finalSpawnLoc, BlockDisplay.class, e -> {
                 e.setBlock(mat.createBlockData());
                 e.setTransformation(shardTransform);
                 e.setTeleportDuration(1); // 1-tick client interpolation for smooth motion
@@ -420,7 +440,7 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         }
 
         for (int i = this.shards.size() - 1; i >= 0; i--) {
-            final Shard shard = this.shards.get(i);
+            Shard shard = this.shards.get(i);
             if (shard.display.isDead()) {
                 this.shards.remove(i);
                 continue;
@@ -429,8 +449,8 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
             // Apply gravity each tick to match vanilla falling-block acceleration.
             shard.velocity.add(new Vector(0, -0.04, 0));
 
-            final Location currentLoc = shard.display.getLocation();
-            final Location nextLoc = currentLoc.clone().add(shard.velocity);
+            Location currentLoc = shard.display.getLocation();
+            Location nextLoc = currentLoc.clone().add(shard.velocity);
 
             if (GeneralMethods.isRegionProtectedFromBuild(this, nextLoc)) {
                 this.shatterShard(shard, currentLoc.clone().add(0, 0.25, 0));
@@ -450,11 +470,19 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
 
             // Each entity can only be hit once
             boolean hit = false;
-            for (final Entity ent : GeneralMethods.getEntitiesAroundPoint(nextLoc, 1.2)) {
-                if (!(ent instanceof LivingEntity entity)) continue;
-                if (entity.equals(this.player)) continue;
-                if (entity instanceof Player p && Commands.invincible.contains(p.getName())) continue;
-                if (this.hitEntities.contains(entity.getUniqueId())) continue;
+            for (Entity ent : GeneralMethods.getEntitiesAroundPoint(nextLoc, 1.2)) {
+                if (!(ent instanceof LivingEntity entity)) {
+                    continue;
+                }
+                if (entity.equals(this.player)) {
+                    continue;
+                }
+                if (entity instanceof Player p && Commands.invincible.contains(p.getName())) {
+                    continue;
+                }
+                if (this.hitEntities.contains(entity.getUniqueId())) {
+                    continue;
+                }
 
                 this.hitEntities.add(entity.getUniqueId());
                 DamageHandler.damageEntity(entity, this.damage, this);
@@ -463,7 +491,9 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
                 this.shards.remove(i);
                 break;
             }
-            if (hit) continue;
+            if (hit) {
+                continue;
+            }
         }
 
         if (this.shards.isEmpty()) {
@@ -475,8 +505,10 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
     // Shattering helpers
     // -----------------------------------------------------------------------
 
-    private void shatterShard(final Shard shard, final Location loc) {
-        if (!shard.display.isDead()) shard.display.remove();
+    private void shatterShard(Shard shard, Location loc) {
+        if (!shard.display.isDead()) {
+            shard.display.remove();
+        }
         loc.getWorld().playSound(loc, Sound.BLOCK_GLASS_BREAK, 1.0f, 1.2f);
         AranarthBendingUtils.spawnParticle(
                 loc.getWorld(),
@@ -493,7 +525,7 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
 
     private void shatterAll() {
         this.shatterDome();
-        for (final Shard shard : new ArrayList<>(this.shards)) {
+        for (Shard shard : new ArrayList<>(this.shards)) {
             if (!shard.display.isDead()) {
                 this.shatterShard(shard, shard.display.getLocation().clone().add(0, 0.25, 0));
             }
@@ -510,8 +542,10 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         super.remove();
         ACTIVE_INSTANCES.remove(this.player.getUniqueId());
         this.removeDomeBlocks();
-        for (final Shard shard : this.shards) {
-            if (!shard.display.isDead()) shard.display.remove();
+        for (Shard shard : this.shards) {
+            if (!shard.display.isDead()) {
+                shard.display.remove();
+            }
         }
         this.shards.clear();
     }
@@ -524,11 +558,11 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         return this.phase == Phase.CHARGING;
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static IceShards getActiveInstance(final UUID uuid) {
+    public static IceShards getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 
@@ -566,7 +600,8 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
     public void stop() {
@@ -588,13 +623,13 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
     // -----------------------------------------------------------------------
 
     @Override
-    public Object createNewComboInstance(final Player player) {
+    public Object createNewComboInstance(Player player) {
         return new IceShards(player);
     }
 
     @Override
     public ArrayList<AbilityInformation> getCombination() {
-        final ArrayList<AbilityInformation> combo = new ArrayList<>();
+        ArrayList<AbilityInformation> combo = new ArrayList<>();
         combo.add(new AbilityInformation("WaterBubble", ClickType.SHIFT_DOWN));
         combo.add(new AbilityInformation("PhaseChange", ClickType.SHIFT_UP));
         combo.add(new AbilityInformation("IceSpike", ClickType.SHIFT_DOWN));
@@ -606,6 +641,7 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         return "Prevent the rain from falling, and create a dome of rain water to shield you. " +
                 "Once the dome has fully formed, it will rapidly freeze into ice, allowing you to " +
                 "launch the deadly shards of ice at your targets.\n" +
-                ChatUtils.translateToColor("&fUsage: WaterBubble (Hold Sneak) > PhaseChange (Release Sneak) > IceSpike (Hold Sneak to charge) > IceSpike (Left Click)");
+                ChatUtils.translateToColor(
+                        "&fUsage: WaterBubble (Hold Sneak) > PhaseChange (Release Sneak) > IceSpike (Hold Sneak to charge) > IceSpike (Left Click)");
     }
 }

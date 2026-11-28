@@ -35,5 +35,4 @@ public class CommandSmpMap implements CommandExecutor {
         player.sendMessage(ChatUtils.buildMessageWithUrls(ChatUtils.chatMessage(Lang.getFor(player, "smpmap.link"))));
         return true;
     }
-
 }

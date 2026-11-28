@@ -75,7 +75,8 @@ public class GuiJobsStats {
         String xpStr = level >= 10 ? Lang.getFor(player, "jobs.max_level") : (int) currentXp + " &8/ &e" + required;
 
         if (isActive) {
-            meta.setDisplayName(ChatUtils.translateToColor(JobUtils.getJobColor(job) + Lang.getFor(player, job.getNameKey()) + " " + Lang.getFor(player, "gui.jobsstats.active")));
+            meta.setDisplayName(ChatUtils.translateToColor(
+                    JobUtils.getJobColor(job) + Lang.getFor(player, job.getNameKey()) + " " + Lang.getFor(player, "gui.jobsstats.active")));
         } else {
             meta.setDisplayName(ChatUtils.translateToColor(JobUtils.getJobColor(job) + Lang.getFor(player, job.getNameKey())));
         }

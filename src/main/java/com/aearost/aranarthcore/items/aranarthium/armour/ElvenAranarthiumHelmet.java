@@ -20,34 +20,33 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARMOR_TYPE;
  */
 public class ElvenAranarthiumHelmet implements AranarthItem {
 
-	/**
-	 * @return The Elven Aranarthium Helmet.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.NETHERITE_HELMET, 1);
-		ArmorMeta meta = (ArmorMeta) item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_elven_helmet");
-			meta.setItemModel(key);
-			AranarthiumAppearanceUtils.applyAppearance(meta, "elven", Material.NETHERITE_HELMET);
-			ArrayList<String> lore = new ArrayList<>();
-			meta.getPersistentDataContainer().set(ARMOR_TYPE, PersistentDataType.STRING, "elven");
+    /**
+     * @return The Elven Aranarthium Helmet.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.NETHERITE_HELMET, 1);
+        ArmorMeta meta = (ArmorMeta) item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_elven_helmet");
+            meta.setItemModel(key);
+            AranarthiumAppearanceUtils.applyAppearance(meta, "elven", Material.NETHERITE_HELMET);
+            ArrayList<String> lore = new ArrayList<>();
+            meta.getPersistentDataContainer().set(ARMOR_TYPE, PersistentDataType.STRING, "elven");
 
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			lore.add(ChatUtils.translateToColor(getLore()));
-			meta.setLore(lore);
-			meta.setFireResistant(true);
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
-	
-	public String getName() {
-		return "&#3F704D&lElven Aranarthium Helmet";
-	}
-	
-	public String getLore() {
-		return "&7&oIt is strangely light...";
-	}
-	
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            lore.add(ChatUtils.translateToColor(getLore()));
+            meta.setLore(lore);
+            meta.setFireResistant(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getName() {
+        return "&#3F704D&lElven Aranarthium Helmet";
+    }
+
+    public String getLore() {
+        return "&7&oIt is strangely light...";
+    }
 }

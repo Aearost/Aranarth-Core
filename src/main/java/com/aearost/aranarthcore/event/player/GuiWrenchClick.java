@@ -8,20 +8,35 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.*;
-import org.bukkit.block.data.type.*;
+import org.bukkit.block.data.Bisected;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Directional;
+import org.bukkit.block.data.MultipleFacing;
+import org.bukkit.block.data.Openable;
+import org.bukkit.block.data.Orientable;
+import org.bukkit.block.data.Rotatable;
+import org.bukkit.block.data.type.Door;
+import org.bukkit.block.data.type.Gate;
+import org.bukkit.block.data.type.Slab;
+import org.bukkit.block.data.type.Stairs;
+import org.bukkit.block.data.type.Switch;
+import org.bukkit.block.data.type.TrapDoor;
+import org.bukkit.block.data.type.Wall;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Handles clicks inside the Wrench GUI.
  */
 public class GuiWrenchClick {
 
-    /** Lang key suffixes (gui.wrench.prop_*) of every property button. */
+    /**
+     * Lang key suffixes (gui.wrench.prop_*) of every property button.
+     */
     private static final String[] PROPERTY_KEYS = {
             "facing", "axis", "shape", "half", "slab", "attachment", "wall_dir", "hinge", "open", "in_wall", "rotation",
             "north_conn", "south_conn", "east_conn", "west_conn", "up_conn", "down_conn",
@@ -38,7 +53,7 @@ public class GuiWrenchClick {
         if (!(e.getWhoClicked() instanceof Player player)) {
             return;
         }
-        if (e.getCurrentItem() == null || !e.getCurrentItem().hasItemMeta()) {
+        if (Objects.isNull(e.getCurrentItem()) || !e.getCurrentItem().hasItemMeta()) {
             return;
         }
         if (e.getCurrentItem().getType() == Material.GRAY_STAINED_GLASS_PANE) {
@@ -49,7 +64,7 @@ public class GuiWrenchClick {
         }
 
         Block block = GuiWrench.openBlocks.get(player.getUniqueId());
-        if (block == null) {
+        if (Objects.isNull(block)) {
             return;
         }
 
@@ -65,7 +80,7 @@ public class GuiWrenchClick {
                 break;
             }
         }
-        if (propertyKey == null) {
+        if (Objects.isNull(propertyKey)) {
             return;
         }
 
@@ -83,15 +98,15 @@ public class GuiWrenchClick {
             case "rotation" -> cycleRotation(player, block, data);
             case "north_conn" -> toggleFaceConnection(block, data, BlockFace.NORTH);
             case "south_conn" -> toggleFaceConnection(block, data, BlockFace.SOUTH);
-            case "east_conn"  -> toggleFaceConnection(block, data, BlockFace.EAST);
-            case "west_conn"  -> toggleFaceConnection(block, data, BlockFace.WEST);
-            case "up_conn"    -> toggleFaceConnection(block, data, BlockFace.UP);
-            case "down_conn"  -> toggleFaceConnection(block, data, BlockFace.DOWN);
+            case "east_conn" -> toggleFaceConnection(block, data, BlockFace.EAST);
+            case "west_conn" -> toggleFaceConnection(block, data, BlockFace.WEST);
+            case "up_conn" -> toggleFaceConnection(block, data, BlockFace.UP);
+            case "down_conn" -> toggleFaceConnection(block, data, BlockFace.DOWN);
             case "north_height" -> cycleWallHeight(block, data, BlockFace.NORTH);
             case "south_height" -> cycleWallHeight(block, data, BlockFace.SOUTH);
-            case "east_height"  -> cycleWallHeight(block, data, BlockFace.EAST);
-            case "west_height"  -> cycleWallHeight(block, data, BlockFace.WEST);
-            case "wall_up"    -> toggleWallUp(block, data);
+            case "east_height" -> cycleWallHeight(block, data, BlockFace.EAST);
+            case "west_height" -> cycleWallHeight(block, data, BlockFace.WEST);
+            case "wall_up" -> toggleWallUp(block, data);
         }
 
         GuiWrench.refresh(player);
@@ -110,7 +125,8 @@ public class GuiWrenchClick {
         // New facing must have a supporting block
         if (data instanceof TrapDoor) {
             if (!block.getRelative(next).getType().isSolid()) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "wrench.cannot_face", "direction", Lang.key("general.direction_" + next.name().toLowerCase()))));
+                player.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(player, "wrench.cannot_face", "direction", Lang.key("general.direction_" + next.name().toLowerCase()))));
                 return;
             }
         }
@@ -176,7 +192,8 @@ public class GuiWrenchClick {
 
         // Verify the target surface exists
         if (!attachmentSupported(block, switchData, next)) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "wrench.cannot_attach", "direction", Lang.key("general.direction_" + next.name().toLowerCase()))));
+            player.sendMessage(ChatUtils.chatMessage(
+                    Lang.getFor(player, "wrench.cannot_attach", "direction", Lang.key("general.direction_" + next.name().toLowerCase()))));
             return;
         }
 
@@ -197,7 +214,8 @@ public class GuiWrenchClick {
         if (switchData.getFace() == Switch.Face.WALL) {
             // When face is WALL, the support is on the opposite side of the facing direction
             if (!block.getRelative(next.getOppositeFace()).getType().isSolid()) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "wrench.cannot_face_wall", "direction", Lang.key("general.direction_" + next.name().toLowerCase()))));
+                player.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(player, "wrench.cannot_face_wall", "direction", Lang.key("general.direction_" + next.name().toLowerCase()))));
                 return;
             }
         }
@@ -245,7 +263,6 @@ public class GuiWrenchClick {
         rotatable.setRotation(rots.get((idx + 1) % rots.size()));
         block.setBlockData(rotatable, false);
     }
-
 
     private void cycleWallHeight(Block block, BlockData data, BlockFace face) {
         if (!(data instanceof Wall wall)) {

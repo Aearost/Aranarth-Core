@@ -38,6 +38,4 @@ public class EntitySpawnEventListener implements Listener {
             new VentivorBreezeSpawn().execute(e);
         }
     }
-
-
 }

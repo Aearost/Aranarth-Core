@@ -18,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -50,10 +51,10 @@ public class CommandKeyClaim implements CommandExecutor {
         Integer pendingEpic = AranarthUtils.getPendingEpicKeys().get(uuid);
         Integer pendingGodly = AranarthUtils.getPendingGodlyKeys().get(uuid);
 
-        boolean hasPending = (pendingVote != null && pendingVote > 0)
-                || (pendingRare != null && pendingRare > 0)
-                || (pendingEpic != null && pendingEpic > 0)
-                || (pendingGodly != null && pendingGodly > 0);
+        boolean hasPending = (Objects.nonNull(pendingVote) && pendingVote > 0)
+                || (Objects.nonNull(pendingRare) && pendingRare > 0)
+                || (Objects.nonNull(pendingEpic) && pendingEpic > 0)
+                || (Objects.nonNull(pendingGodly) && pendingGodly > 0);
 
         if (!hasPending) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.no_keys")));
@@ -63,7 +64,7 @@ public class CommandKeyClaim implements CommandExecutor {
         int totalClaimed = 0;
         int totalRemaining = 0;
 
-        if (pendingVote != null && pendingVote > 0) {
+        if (Objects.nonNull(pendingVote) && pendingVote > 0) {
             int[] r = claimKeys(player, pendingVote, new KeyVote().getItem());
             totalClaimed += r[0];
             totalRemaining += r[1];
@@ -74,7 +75,7 @@ public class CommandKeyClaim implements CommandExecutor {
             }
         }
 
-        if (pendingRare != null && pendingRare > 0) {
+        if (Objects.nonNull(pendingRare) && pendingRare > 0) {
             int[] r = claimKeys(player, pendingRare, new KeyRare().getItem());
             totalClaimed += r[0];
             totalRemaining += r[1];
@@ -85,7 +86,7 @@ public class CommandKeyClaim implements CommandExecutor {
             }
         }
 
-        if (pendingEpic != null && pendingEpic > 0) {
+        if (Objects.nonNull(pendingEpic) && pendingEpic > 0) {
             int[] r = claimKeys(player, pendingEpic, new KeyEpic().getItem());
             totalClaimed += r[0];
             totalRemaining += r[1];
@@ -96,7 +97,7 @@ public class CommandKeyClaim implements CommandExecutor {
             }
         }
 
-        if (pendingGodly != null && pendingGodly > 0) {
+        if (Objects.nonNull(pendingGodly) && pendingGodly > 0) {
             int[] r = claimKeys(player, pendingGodly, new KeyGodly().getItem());
             totalClaimed += r[0];
             totalRemaining += r[1];
@@ -112,8 +113,10 @@ public class CommandKeyClaim implements CommandExecutor {
         } else if (totalRemaining > 0) {
             String keyWordClaimed = totalClaimed > 1 ? "keys" : "key";
             String keyWordRemaining = totalRemaining > 1 ? "keys" : "key";
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.claimed_partial", "count", String.valueOf(totalClaimed), "word", keyWordClaimed)));
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.claim_partial_full", "count", String.valueOf(totalRemaining), "word", keyWordRemaining)));
+            player.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(player, "crate.claimed_partial", "count", String.valueOf(totalClaimed), "word", keyWordClaimed)));
+            player.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(player, "crate.claim_partial_full", "count", String.valueOf(totalRemaining), "word", keyWordRemaining)));
         } else {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.claimed_all")));
         }

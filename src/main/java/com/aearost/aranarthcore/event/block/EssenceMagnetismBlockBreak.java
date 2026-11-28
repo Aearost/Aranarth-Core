@@ -9,12 +9,14 @@ import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.MAGNETISM_TAG;
 import static com.aearost.aranarthcore.objects.CustomKeys.MAGNETISM_TOOL_ID;
@@ -53,7 +55,7 @@ public class EssenceMagnetismBlockBreak {
         }
 
         String toolId = heldItem.getItemMeta().getPersistentDataContainer().get(MAGNETISM_TOOL_ID, PersistentDataType.STRING);
-        if (toolId == null) {
+        if (Objects.isNull(toolId)) {
             return;
         }
 
@@ -70,7 +72,9 @@ public class EssenceMagnetismBlockBreak {
                 activeBreakLocations.remove(locationKey);
                 Location center = loc.clone().add(0.5, 0.5, 0.5);
                 for (Entity entity : loc.getWorld().getNearbyEntities(center, 1, 1, 1)) {
-                    if (!(entity instanceof Item item)) continue;
+                    if (!(entity instanceof Item item)) {
+                        continue;
+                    }
                     if (!item.getPersistentDataContainer().has(MAGNETISM_TAG)) {
                         item.getPersistentDataContainer().set(MAGNETISM_TAG, PersistentDataType.STRING, toolId);
                     }
@@ -100,13 +104,13 @@ public class EssenceMagnetismBlockBreak {
                 continue;
             }
 
-            var pdc = heldItem.getItemMeta().getPersistentDataContainer();
+            PersistentDataContainer pdc = heldItem.getItemMeta().getPersistentDataContainer();
             if (!pdc.has(MAGNETISM_TOOL_ID)) {
                 continue;
             }
 
             String toolId = pdc.get(MAGNETISM_TOOL_ID, PersistentDataType.STRING);
-            if (toolId == null) {
+            if (Objects.isNull(toolId)) {
                 continue;
             }
 

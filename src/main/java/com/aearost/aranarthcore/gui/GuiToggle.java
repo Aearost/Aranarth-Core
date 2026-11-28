@@ -14,6 +14,8 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.Objects;
+
 public class GuiToggle {
 
     private final Player player;
@@ -26,7 +28,7 @@ public class GuiToggle {
 
     public void openGui() {
         player.closeInventory();
-        if (initializedGui != null) {
+        if (Objects.nonNull(initializedGui)) {
             player.openInventory(initializedGui);
         }
     }
@@ -85,13 +87,15 @@ public class GuiToggle {
 
         // Bulk Sell Shulker
         if (player.hasPermission("aranarth.shulker")) {
-            gui.setItem(12, buildToggleItem(player, Material.PURPLE_SHULKER_BOX, Lang.getFor(player, "gui.toggle.bulk_sell"), aranarthPlayer.isBulkSellShulkerEnabled()));
+            gui.setItem(12, buildToggleItem(player, Material.PURPLE_SHULKER_BOX, Lang.getFor(player, "gui.toggle.bulk_sell"),
+                    aranarthPlayer.isBulkSellShulkerEnabled()));
         } else {
             gui.setItem(12, buildLockedItem(player, Material.PURPLE_SHULKER_BOX, "&f&lBulk Sell Shulker"));
         }
 
         // Dominion Claim Messages
-        gui.setItem(13, buildToggleItem(player, Material.WHITE_BANNER, Lang.getFor(player, "gui.toggle.claim_messages"), !aranarthPlayer.isTogglingChangeClaim()));
+        gui.setItem(13,
+                buildToggleItem(player, Material.WHITE_BANNER, Lang.getFor(player, "gui.toggle.claim_messages"), !aranarthPlayer.isTogglingChangeClaim()));
 
         // Chat
         if (player.hasPermission("aranarth.toggle.chat")) {
@@ -116,7 +120,8 @@ public class GuiToggle {
 
         // Gate Creation
         if (player.hasPermission("aranarth.gate")) {
-            gui.setItem(20, buildToggleItem(player, Material.IRON_BARS, Lang.getFor(player, "gui.toggle.gate"), GateUtils.isInGatePlacementMode(player.getUniqueId())));
+            gui.setItem(20,
+                    buildToggleItem(player, Material.IRON_BARS, Lang.getFor(player, "gui.toggle.gate"), GateUtils.isInGatePlacementMode(player.getUniqueId())));
         } else {
             gui.setItem(20, buildLockedItem(player, Material.IRON_BARS, "&f&lGate Creation"));
         }
@@ -124,14 +129,16 @@ public class GuiToggle {
         // Gradient Chat
         boolean hasGradientAccess = aranarthPlayer.getPerks().containsKey(Perk.CHAT) || aranarthPlayer.getSaintRank() >= 2;
         if (hasGradientAccess) {
-            gui.setItem(21, buildToggleItem(player, Material.ORANGE_GLAZED_TERRACOTTA, Lang.getFor(player, "gui.toggle.gradient_chat"), aranarthPlayer.isGradientChatEnabled()));
+            gui.setItem(21, buildToggleItem(player, Material.ORANGE_GLAZED_TERRACOTTA, Lang.getFor(player, "gui.toggle.gradient_chat"),
+                    aranarthPlayer.isGradientChatEnabled()));
         } else {
             gui.setItem(21, buildLockedItem(player, Material.ORANGE_GLAZED_TERRACOTTA, "&f&lGradient Chat"));
         }
 
         // Inventory Assist
         if (player.hasPermission("aranarth.inventory")) {
-            gui.setItem(22, buildToggleItem(player, Material.CHEST, Lang.getFor(player, "gui.toggle.inventory_assist"), !aranarthPlayer.isTogglingInventoryAssist()));
+            gui.setItem(22,
+                    buildToggleItem(player, Material.CHEST, Lang.getFor(player, "gui.toggle.inventory_assist"), !aranarthPlayer.isTogglingInventoryAssist()));
         } else {
             gui.setItem(22, buildLockedItem(player, Material.CHEST, "&f&lInventory Assist"));
         }
@@ -148,7 +155,8 @@ public class GuiToggle {
 
         // Shulker Assist
         if (player.hasPermission("aranarth.shulker")) {
-            gui.setItem(25, buildToggleItem(player, Material.SHULKER_BOX, Lang.getFor(player, "gui.toggle.shulker_assist"), aranarthPlayer.isAddingToShulker()));
+            gui.setItem(25,
+                    buildToggleItem(player, Material.SHULKER_BOX, Lang.getFor(player, "gui.toggle.shulker_assist"), aranarthPlayer.isAddingToShulker()));
         } else {
             gui.setItem(25, buildLockedItem(player, Material.SHULKER_BOX, "&f&lShulker Assist"));
         }
@@ -165,7 +173,8 @@ public class GuiToggle {
         }
 
         // Weather Messages
-        gui.setItem(30, buildToggleItem(player, Material.WIND_CHARGE, Lang.getFor(player, "gui.toggle.weather_messages"), !aranarthPlayer.isWeatherMessageDisabled()));
+        gui.setItem(30,
+                buildToggleItem(player, Material.WIND_CHARGE, Lang.getFor(player, "gui.toggle.weather_messages"), !aranarthPlayer.isWeatherMessageDisabled()));
 
         // Dominion Msg Compact
         gui.setItem(31, buildToggleItem(player, Material.COMPASS, Lang.getFor(player, "gui.toggle.dominion_compact"), aranarthPlayer.isDominionMsgCompact()));
@@ -173,7 +182,8 @@ public class GuiToggle {
         // Interactive Chat
         boolean hasInteractivePerm = player.hasPermission("aranarth.interactivechat");
         if (hasInteractivePerm) {
-            gui.setItem(32, buildToggleItem(player, Material.RECOVERY_COMPASS, Lang.getFor(player, "gui.toggle.interactive_chat"), aranarthPlayer.isInteractiveChatEnabled()));
+            gui.setItem(32, buildToggleItem(player, Material.RECOVERY_COMPASS, Lang.getFor(player, "gui.toggle.interactive_chat"),
+                    aranarthPlayer.isInteractiveChatEnabled()));
         } else {
             gui.setItem(32, buildLockedItem(player, Material.RECOVERY_COMPASS, "&f&lInteractive Chat"));
         }
@@ -182,17 +192,20 @@ public class GuiToggle {
         gui.setItem(33, buildToggleItem(player, Material.HEART_OF_THE_SEA, Lang.getFor(player, "gui.toggle.emoji"), aranarthPlayer.isEmojiEnabled()));
 
         // Size Scale
-        gui.setItem(34, buildToggleItem(player, Material.POPPED_CHORUS_FRUIT, Lang.getFor(player, "gui.toggle.size_scale"), aranarthPlayer.isSizeScaleEnabled()));
+        gui.setItem(34,
+                buildToggleItem(player, Material.POPPED_CHORUS_FRUIT, Lang.getFor(player, "gui.toggle.size_scale"), aranarthPlayer.isSizeScaleEnabled()));
 
         // Invisible Armor
         if (player.hasPermission("aranarth.invisiblearmor")) {
-            gui.setItem(37, buildToggleItem(player, Material.IRON_CHESTPLATE, Lang.getFor(player, "gui.toggle.invisible_armor"), InvisibleArmorManager.isArmorHidden(player.getUniqueId())));
+            gui.setItem(37, buildToggleItem(player, Material.IRON_CHESTPLATE, Lang.getFor(player, "gui.toggle.invisible_armor"),
+                    InvisibleArmorManager.isArmorHidden(player.getUniqueId())));
         } else {
             gui.setItem(37, buildLockedItem(player, Material.IRON_CHESTPLATE, "&f&lInvisible Armor"));
         }
 
         // Server Tips
-        gui.setItem(38, buildToggleItem(player, Material.KNOWLEDGE_BOOK, Lang.getFor(player, "gui.toggle.server_tips"), !aranarthPlayer.isServerTipsDisabled()));
+        gui.setItem(38,
+                buildToggleItem(player, Material.KNOWLEDGE_BOOK, Lang.getFor(player, "gui.toggle.server_tips"), !aranarthPlayer.isServerTipsDisabled()));
 
         // Sit
         if (player.hasPermission("aranarth.sit.toggle")) {
@@ -208,7 +221,8 @@ public class GuiToggle {
         gui.setItem(41, buildToggleItem(player, Material.OAK_SAPLING, Lang.getFor(player, "gui.toggle.big_trees"), !aranarthPlayer.isBigTreeDisabled()));
 
         // Aranarthium armour particles
-        gui.setItem(42, buildToggleItem(player, Material.BLAZE_POWDER, Lang.getFor(player, "gui.toggle.aranarthium_particles"), !aranarthPlayer.isAranarthiumParticlesDisabled()));
+        gui.setItem(42, buildToggleItem(player, Material.BLAZE_POWDER, Lang.getFor(player, "gui.toggle.aranarthium_particles"),
+                !aranarthPlayer.isAranarthiumParticlesDisabled()));
 
         // Randomizer
         if (player.hasPermission("aranarth.randomizer")) {
@@ -224,7 +238,7 @@ public class GuiToggle {
         return (aranarthPlayer.getPerks().getOrDefault(Perk.BLUEFIRE, 0) == 1)
                 || (aranarthPlayer.getPerks().getOrDefault(Perk.WHITEFIRE, 0) == 1)
                 || (aranarthPlayer.getPerks().getOrDefault(Perk.PRISMATICFIRE, 0) == 1)
-;
+                ;
     }
 
     public static ItemStack buildFireTypeItem(Player player, FireType type) {
@@ -258,5 +272,4 @@ public class GuiToggle {
         item.setItemMeta(meta);
         return item;
     }
-
 }

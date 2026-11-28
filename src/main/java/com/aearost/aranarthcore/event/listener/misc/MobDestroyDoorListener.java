@@ -9,18 +9,19 @@ import org.bukkit.event.entity.EntityBreakDoorEvent;
 
 public class MobDestroyDoorListener implements Listener {
 
-	public MobDestroyDoorListener(AranarthCore plugin) {
-		Bukkit.getPluginManager().registerEvents(this, plugin);
-	}
+    public MobDestroyDoorListener(AranarthCore plugin) {
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
 
-	/**
-	 * Deals with preventing non-player entities from destroying doors.
-	 * @param e The event.
-	 */
-	@EventHandler
-	public void onDoorDestroy(EntityBreakDoorEvent e) {
-		if (!(e.getEntity() instanceof Player)) {
-			e.setCancelled(true);
-		}
-	}
+    /**
+     * Deals with preventing non-player entities from destroying doors.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onDoorDestroy(EntityBreakDoorEvent e) {
+        if (!(e.getEntity() instanceof Player)) {
+            e.setCancelled(true);
+        }
+    }
 }

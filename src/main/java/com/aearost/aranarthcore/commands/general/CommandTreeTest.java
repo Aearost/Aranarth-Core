@@ -1,16 +1,14 @@
 package com.aearost.aranarthcore.commands.general;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.crops.CropType;
+import com.aearost.aranarthcore.crops.Crops;
 import com.aearost.aranarthcore.trees.CustomTrees;
 import com.aearost.aranarthcore.trees.CustomTrees.Variant;
 import com.aearost.aranarthcore.trees.TreeBuilder;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
-import com.aearost.aranarthcore.crops.CropType;
-import com.aearost.aranarthcore.crops.Crops;
-import org.bukkit.block.Block;
-import org.bukkit.block.BlockFace;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRules;
 import org.bukkit.Location;
@@ -19,6 +17,8 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.WorldType;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 
 /**
@@ -56,7 +57,9 @@ public class CommandTreeTest implements CommandExecutor {
             + "\"biome\":\"minecraft:plains\",\"lakes\":false,\"features\":false}";
     private static final int SAMPLES = 4;
     private static final int CELL = 48;
-    /** Every tree that bears fruit, grown with its fruit on it. */
+    /**
+     * Every tree that bears fruit, grown with its fruit on it.
+     */
     private static final List<Variant> REVIEW = List.of(Variant.APPLE_TREE, Variant.GREEN_APPLE_TREE, Variant.PEAR_TREE,
             Variant.BLOSSOM_CHERRY, Variant.DATE_PALM, Variant.COCONUT_PALM, Variant.BANANA_PLANT, Variant.LEMON_TREE,
             Variant.ORANGE_TREE, Variant.LIME_TREE, Variant.MANGO_TREE, Variant.OLIVE_TREE, Variant.PLUM_TREE,
@@ -80,7 +83,7 @@ public class CommandTreeTest implements CommandExecutor {
         Integer grid = world.getPersistentDataContainer().get(GRID_KEY, PersistentDataType.INTEGER);
         // "crops" grows every custom crop at each of its stages, one row per crop
         if (args.length > 0 && args[0].equalsIgnoreCase("crops")) {
-            grid = grid == null ? 0 : grid + 1;
+            grid = Objects.isNull(grid) ? 0 : grid + 1;
             world.getPersistentDataContainer().set(GRID_KEY, PersistentDataType.INTEGER, grid);
             int originX = grid * 1000;
             buildCrops(player, world, originX);
@@ -92,9 +95,9 @@ public class CommandTreeTest implements CommandExecutor {
         // "regen" grows the designs under review, "all" grows every custom tree
         boolean all = args.length > 0 && args[0].equalsIgnoreCase("all");
         boolean regenerate = all || args.length > 0 && args[0].equalsIgnoreCase("regen");
-        if (grid == null || regenerate) {
+        if (Objects.isNull(grid) || regenerate) {
             // Every new grid is grown further along so the old one never needs to be cleared
-            grid = grid == null ? 0 : grid + 1;
+            grid = Objects.isNull(grid) ? 0 : grid + 1;
             world.getPersistentDataContainer().set(GRID_KEY, PersistentDataType.INTEGER, grid);
             buildGrid(player, world, grid * 1000, all ? ALL : REVIEW);
         }
@@ -125,7 +128,7 @@ public class CommandTreeTest implements CommandExecutor {
 
     private World getOrCreateWorld() {
         World world = Bukkit.getWorld(WORLD_NAME);
-        if (world != null) {
+        if (Objects.nonNull(world)) {
             return world;
         }
         world = new WorldCreator(WORLD_NAME).type(WorldType.FLAT).generatorSettings(FLAT_SETTINGS)
@@ -154,7 +157,7 @@ public class CommandTreeTest implements CommandExecutor {
             rowZ[row] = nextZ + rowWidth[row] / 2;
             nextZ += rowWidth[row];
             for (int sample = 0; sample < SAMPLES; sample++) {
-                cells.add(new int[] {row, sample});
+                cells.add(new int[]{row, sample});
             }
         }
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "treetest.generating", "count", String.valueOf(cells.size()))));
@@ -187,10 +190,10 @@ public class CommandTreeTest implements CommandExecutor {
                 TreeBuilder tree = CustomTrees.design(variant, world, new Random(seed), x, y, z, cell[1], true);
                 StringBuilder line = new StringBuilder("#" + variant.getId() + (char) ('a' + cell[1])
                         + " " + variant.getDisplayName() + " seed=" + seed);
-                if (tree != null) {
+                if (Objects.nonNull(tree)) {
                     tree.getInfo().forEach((key, value) -> line.append(" ").append(key).append("=").append(value));
                     List<BlockState> states = tree.resolve(new Location(world, x, y, z), new HashSet<>());
-                    if (states == null) {
+                    if (Objects.isNull(states)) {
                         line.append(" blocked=true");
                     } else {
                         for (BlockState state : states) {
@@ -200,7 +203,7 @@ public class CommandTreeTest implements CommandExecutor {
                     }
                 }
                 manifest.add(line.toString());
-                String idea = tree == null ? null : tree.getInfo().get("idea");
+                String idea = Objects.isNull(tree) ? null : tree.getInfo().get("idea");
                 spawnLabel(player, world, x, y, z - width / 3, variant, cell[1], idea);
             }
         }.runTaskTimer(AranarthCore.getInstance(), 1L, 1L);
@@ -274,7 +277,7 @@ public class CommandTreeTest implements CommandExecutor {
         try {
             Files.write(file.toPath(), lines, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to save the tree test grid: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to save the tree test grid: " + e.getMessage());
         }
     }
 
@@ -283,9 +286,9 @@ public class CommandTreeTest implements CommandExecutor {
         String saplingKey = variant.getSapling().name().toLowerCase().replace("_sapling", "").replace("_fungus", "")
                 .replace("_propagule", "");
         int size = Math.max(1, variant.getSize());
-        String name = idea == null ? variant.getDisplayName() : idea.replace('_', ' ');
+        String name = Objects.isNull(idea) ? variant.getDisplayName() : idea.replace('_', ' ');
         String where = variant.isFruit() ? "Fruit sapling: " + Lang.getFor(player, "produce." + variant.getFruitId())
-                : variant.getCondition() == null ? "Anywhere" : variant.getCondition();
+                : Objects.isNull(variant.getCondition()) ? "Anywhere" : variant.getCondition();
         String text = "&e&l#" + variant.getId() + (char) ('a' + sample) + " &f&l" + name
                 + "\n&7" + where
                 + "\n" + Lang.getFor(player, "trees.sapling_" + saplingKey) + " &7" + size + "x" + size;

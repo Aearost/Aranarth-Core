@@ -22,8 +22,10 @@ import org.bukkit.entity.Monster;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -54,7 +56,7 @@ public class LightOfRaava extends AvatarAbility implements AddonAbility {
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
 
-    private enum State { CHARGING, READY, BURSTING }
+    private enum State {CHARGING, READY, BURSTING}
 
     private State state;
     private final int heldSlot;
@@ -63,7 +65,7 @@ public class LightOfRaava extends AvatarAbility implements AddonAbility {
     private long burstStart;
     private final Set<UUID> hitEntities = new HashSet<>();
 
-    public LightOfRaava(final Player player) {
+    public LightOfRaava(Player player) {
         super(player);
 
         this.chargeDuration = AbilityConfig.getLong("LightOfRaava.ChargeDuration");
@@ -150,24 +152,32 @@ public class LightOfRaava extends AvatarAbility implements AddonAbility {
     }
 
     private void handleBursting() {
-        final long elapsed = System.currentTimeMillis() - burstStart;
+        long elapsed = System.currentTimeMillis() - burstStart;
         if (elapsed >= burstDuration) {
             remove();
             return;
         }
 
-        final double progress = (double) elapsed / burstDuration;
-        final double currentRadius = burstRange * progress;
+        double progress = (double) elapsed / burstDuration;
+        double currentRadius = burstRange * progress;
 
         spawnBurstShell(burstCenter, currentRadius);
 
-        for (final LivingEntity entity : player.getWorld().getLivingEntities()) {
-            if (entity.equals(player)) continue;
-            if (hitEntities.contains(entity.getUniqueId())) continue;
-            if (GeneralMethods.isRegionProtectedFromBuild(this, entity.getLocation())) continue;
+        for (LivingEntity entity : player.getWorld().getLivingEntities()) {
+            if (entity.equals(player)) {
+                continue;
+            }
+            if (hitEntities.contains(entity.getUniqueId())) {
+                continue;
+            }
+            if (GeneralMethods.isRegionProtectedFromBuild(this, entity.getLocation())) {
+                continue;
+            }
 
-            final Location entityCenter = entity.getLocation().add(0, entity.getHeight() / 2.0, 0);
-            if (entityCenter.distance(burstCenter) > currentRadius) continue;
+            Location entityCenter = entity.getLocation().add(0, entity.getHeight() / 2.0, 0);
+            if (entityCenter.distance(burstCenter) > currentRadius) {
+                continue;
+            }
 
             hitEntities.add(entity.getUniqueId());
             if (isHostileTarget(entity)) {
@@ -185,7 +195,7 @@ public class LightOfRaava extends AvatarAbility implements AddonAbility {
         }
     }
 
-    private boolean isHostileTarget(final LivingEntity entity) {
+    private boolean isHostileTarget(LivingEntity entity) {
         if (entity instanceof Player target) {
             return canDamagePlayer(target);
         }
@@ -195,49 +205,49 @@ public class LightOfRaava extends AvatarAbility implements AddonAbility {
         return entity instanceof Monster;
     }
 
-    private boolean canDamagePlayer(final Player target) {
+    private boolean canDamagePlayer(Player target) {
         return DominionUtils.canAttackPlayer(player, target);
     }
 
-    private boolean canDamageDefender(final UUID defenderEntityId) {
-        final UUID defenderDominionId = DefenderUtils.getDefenderDominionId(defenderEntityId);
-        final Dominion defenderDominion = DominionUtils.getDominionById(defenderDominionId);
+    private boolean canDamageDefender(UUID defenderEntityId) {
+        UUID defenderDominionId = DefenderUtils.getDefenderDominionId(defenderEntityId);
+        Dominion defenderDominion = DominionUtils.getDominionById(defenderDominionId);
         return canDamageByDominion(defenderDominion, null);
     }
 
-    private boolean canDamageByDominion(final Dominion targetDominion, final Location targetLocation) {
-        final Dominion casterDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
+    private boolean canDamageByDominion(Dominion targetDominion, Location targetLocation) {
+        Dominion casterDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
 
         // Same dominion, check PvP flag
-        if (casterDominion != null && targetDominion != null && casterDominion.isSameDominion(targetDominion)) {
+        if (Objects.nonNull(casterDominion) && Objects.nonNull(targetDominion) && casterDominion.isSameDominion(targetDominion)) {
             return casterDominion.isMemberPvpEnabled();
         }
 
         // Both belong to different dominions
-        if (casterDominion != null && targetDominion != null) {
-            final DominionRank relation = DominionUtils.getRelationKey(casterDominion, targetDominion);
+        if (Objects.nonNull(casterDominion) && Objects.nonNull(targetDominion)) {
+            DominionRank relation = DominionUtils.getRelationKey(casterDominion, targetDominion);
             if (relation == DominionRank.ALLIED || relation == DominionRank.TRUCED) {
-                final boolean casterPvp = casterDominion.getDominionPermissions().hasPermission(relation, DominionPermission.PVP);
-                final boolean targetPvp = targetDominion.getDominionPermissions().hasPermission(relation, DominionPermission.PVP);
+                boolean casterPvp = casterDominion.getDominionPermissions().hasPermission(relation, DominionPermission.PVP);
+                boolean targetPvp = targetDominion.getDominionPermissions().hasPermission(relation, DominionPermission.PVP);
                 return casterPvp && targetPvp;
             }
-            if (relation == DominionRank.NEUTRAL && targetLocation != null) {
-                final Dominion chunkDominion = DominionUtils.getDominionOfChunk(targetLocation.getChunk());
-                return chunkDominion == null || !chunkDominion.isSameDominion(targetDominion);
+            if (relation == DominionRank.NEUTRAL && Objects.nonNull(targetLocation)) {
+                Dominion chunkDominion = DominionUtils.getDominionOfChunk(targetLocation.getChunk());
+                return Objects.isNull(chunkDominion) || !chunkDominion.isSameDominion(targetDominion);
             }
             // Enemied or neutral without a location, always allowed
             return true;
         }
 
         // Caster has a dominion, target is a wanderer, always allowed
-        if (casterDominion != null) {
+        if (Objects.nonNull(casterDominion)) {
             return true;
         }
 
         // Caster is a wanderer, target has a dominion, blocked if target is in their own land
-        if (targetDominion != null && targetLocation != null) {
-            final Dominion chunkDominion = DominionUtils.getDominionOfChunk(targetLocation.getChunk());
-            return chunkDominion == null || !chunkDominion.isSameDominion(targetDominion);
+        if (Objects.nonNull(targetDominion) && Objects.nonNull(targetLocation)) {
+            Dominion chunkDominion = DominionUtils.getDominionOfChunk(targetLocation.getChunk());
+            return Objects.isNull(chunkDominion) || !chunkDominion.isSameDominion(targetDominion);
         }
 
         // Both wanderers, always allowed
@@ -245,42 +255,44 @@ public class LightOfRaava extends AvatarAbility implements AddonAbility {
     }
 
     private void spawnReadyParticles() {
-        final Location center = player.getLocation().add(0, 1.5, 0);
-        final int ringPoints = 24;
-        final double ringRadius = 0.65;
+        Location center = player.getLocation().add(0, 1.5, 0);
+        int ringPoints = 24;
+        double ringRadius = 0.65;
         for (int i = 0; i < ringPoints; i++) {
-            final double angle = (2.0 * Math.PI / ringPoints) * i;
-            final double x = Math.cos(angle) * ringRadius;
-            final double z = Math.sin(angle) * ringRadius;
-            final Location loc = center.clone().add(x, 0, z);
-            final Particle.DustOptions dust = (i % 2 == 0) ? READY_WHITE_DUST : READY_BLUE_DUST;
+            double angle = (2.0 * Math.PI / ringPoints) * i;
+            double x = Math.cos(angle) * ringRadius;
+            double z = Math.sin(angle) * ringRadius;
+            Location loc = center.clone().add(x, 0, z);
+            Particle.DustOptions dust = (i % 2 == 0) ? READY_WHITE_DUST : READY_BLUE_DUST;
             AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.DUST, loc, 1, 0, 0, 0, 0, dust);
         }
     }
 
-    private void spawnBurstShell(final Location center, final double radius) {
-        if (radius <= 0) return;
+    private void spawnBurstShell(Location center, double radius) {
+        if (radius <= 0) {
+            return;
+        }
 
-        final int dustPoints = (int) Math.max(16, radius * 18);
+        int dustPoints = (int) Math.max(16, radius * 18);
         for (int i = 0; i < dustPoints; i++) {
-            final double theta = Math.random() * 2 * Math.PI;
-            final double cosPhi = 2 * Math.random() - 1;
-            final double sinPhi = Math.sqrt(1.0 - cosPhi * cosPhi);
-            final double x = radius * sinPhi * Math.cos(theta);
-            final double y = radius * cosPhi;
-            final double z = radius * sinPhi * Math.sin(theta);
-            final Particle.DustOptions dust = (Math.random() < 0.65) ? BURST_WHITE_DUST : BURST_BLUE_DUST;
+            double theta = Math.random() * 2 * Math.PI;
+            double cosPhi = 2 * Math.random() - 1;
+            double sinPhi = Math.sqrt(1.0 - cosPhi * cosPhi);
+            double x = radius * sinPhi * Math.cos(theta);
+            double y = radius * cosPhi;
+            double z = radius * sinPhi * Math.sin(theta);
+            Particle.DustOptions dust = (Math.random() < 0.65) ? BURST_WHITE_DUST : BURST_BLUE_DUST;
             AranarthBendingUtils.spawnParticle(center.getWorld(), Particle.DUST, center.clone().add(x, y, z), 1, 0, 0, 0, 0, dust);
         }
 
-        final int rodPoints = (int) Math.max(6, radius * 6);
+        int rodPoints = (int) Math.max(6, radius * 6);
         for (int i = 0; i < rodPoints; i++) {
-            final double theta = Math.random() * 2 * Math.PI;
-            final double cosPhi = 2 * Math.random() - 1;
-            final double sinPhi = Math.sqrt(1.0 - cosPhi * cosPhi);
-            final double x = radius * sinPhi * Math.cos(theta);
-            final double y = radius * cosPhi;
-            final double z = radius * sinPhi * Math.sin(theta);
+            double theta = Math.random() * 2 * Math.PI;
+            double cosPhi = 2 * Math.random() - 1;
+            double sinPhi = Math.sqrt(1.0 - cosPhi * cosPhi);
+            double x = radius * sinPhi * Math.cos(theta);
+            double y = radius * cosPhi;
+            double z = radius * sinPhi * Math.sin(theta);
             AranarthBendingUtils.spawnParticle(center.getWorld(), Particle.END_ROD, center.clone().add(x, y, z), 1, 0, 0, 0, 0);
         }
     }
@@ -311,10 +323,12 @@ public class LightOfRaava extends AvatarAbility implements AddonAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
-    public void stop() {}
+    public void stop() {
+    }
 
     @Override
     public String getAuthor() {

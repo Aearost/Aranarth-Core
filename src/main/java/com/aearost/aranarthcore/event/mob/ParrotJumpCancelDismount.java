@@ -9,16 +9,16 @@ import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
  * Prevents parrots from being removed when jumping unless the player is sneaking.
  */
 public class ParrotJumpCancelDismount {
-	public void execute(CreatureSpawnEvent e) {
-		if (e.getSpawnReason() == SpawnReason.SHOULDER_ENTITY) {
-			Parrot parrot = (Parrot) e.getEntity();
-			if (parrot.getOwner() instanceof Player player) {
-				// Only prevent removal if the player is sneaking
-				if (!player.isSneaking()) {
-					e.setCancelled(true);
-				}
-			}
-		}
-	}
 
+    public void execute(CreatureSpawnEvent e) {
+        if (e.getSpawnReason() == SpawnReason.SHOULDER_ENTITY) {
+            Parrot parrot = (Parrot) e.getEntity();
+            if (parrot.getOwner() instanceof Player player) {
+                // Only prevent removal if the player is sneaking
+                if (!player.isSneaking()) {
+                    e.setCancelled(true);
+                }
+            }
+        }
+    }
 }

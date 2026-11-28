@@ -29,11 +29,11 @@ public class CommandHomePad implements CommandExecutor {
      */
     @Override
     public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
-		if (sender instanceof Player player) {
+        if (sender instanceof Player player) {
             if (args.length == 0) {
-				player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "homepad <create|delete|reorder>")));
-				return true;
-			} else {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "homepad <create|delete|reorder>")));
+                return true;
+            } else {
                 switch (args[0]) {
                     case "create" -> {
                         // Must be on a valid homepad
@@ -71,7 +71,7 @@ public class CommandHomePad implements CommandExecutor {
                     case "delete" -> {
                         if (args.length >= 2) {
                             try {
-                                final int homeIndex = Integer.parseInt(args[1]);
+                                int homeIndex = Integer.parseInt(args[1]);
                                 List<Home> homes = AranarthUtils.getHomepads();
                                 if (Objects.isNull(homes) || homes.isEmpty()) {
                                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "home.no_homes")));
@@ -95,8 +95,8 @@ public class CommandHomePad implements CommandExecutor {
                     case "reorder" -> {
                         if (args.length >= 3) {
                             try {
-                                final int homeNumber = Integer.parseInt(args[1]);
-                                final int newNumber = Integer.parseInt(args[2]);
+                                int homeNumber = Integer.parseInt(args[1]);
+                                int newNumber = Integer.parseInt(args[2]);
                                 if (newNumber == homeNumber) {
                                     sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "homepad.reorder_same")));
                                     return false;
@@ -138,11 +138,10 @@ public class CommandHomePad implements CommandExecutor {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_toggle")));
                     }
                 }
-			}
-		} else {
-			sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
-		}
-		return false;
-	}
-
+            }
+        } else {
+            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
+        }
+        return false;
+    }
 }

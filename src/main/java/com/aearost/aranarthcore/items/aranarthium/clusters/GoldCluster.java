@@ -18,24 +18,24 @@ import static com.aearost.aranarthcore.objects.CustomKeys.CLUSTER;
  */
 public class GoldCluster implements AranarthItem {
 
-	/**
-	 * @return The Gold Cluster.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.GOLD_NUGGET, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "cluster_gold");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(CLUSTER, PersistentDataType.STRING, "gold");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			meta.setFireResistant(true);
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
-	
-	public String getName() {
-		return "&#fcd34d&lGold Cluster";
-	}
+    /**
+     * @return The Gold Cluster.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.GOLD_NUGGET, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "cluster_gold");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(CLUSTER, PersistentDataType.STRING, "gold");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            meta.setFireResistant(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getName() {
+        return "&#fcd34d&lGold Cluster";
+    }
 }

@@ -14,11 +14,12 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
  * Prevents damage from being taken from tipped arrows that apply a positive potion effect.
  */
 public class SpecialArrowDamageEffects {
-	public void execute(EntityDamageEvent e) {
-		if (e.getDamageSource().getDirectEntity() instanceof Arrow arrow) {
-			if (e.getDamageSource().getDamageType() == DamageType.ARROW) {
-				if (arrow.getPersistentDataContainer().has(ARROW)) {
-					String arrowType = arrow.getPersistentDataContainer().get(ARROW, PersistentDataType.STRING);
+
+    public void execute(EntityDamageEvent e) {
+        if (e.getDamageSource().getDirectEntity() instanceof Arrow arrow) {
+            if (e.getDamageSource().getDamageType() == DamageType.ARROW) {
+                if (arrow.getPersistentDataContainer().has(ARROW)) {
+                    String arrowType = arrow.getPersistentDataContainer().get(ARROW, PersistentDataType.STRING);
                     switch (arrowType) {
                         case "iron", "gold" -> {
                             Random random = new Random();
@@ -34,8 +35,8 @@ public class SpecialArrowDamageEffects {
                         }
                         case "grapple" -> e.setCancelled(true);
                     }
-				}
-			}
-		}
-	}
+                }
+            }
+        }
+    }
 }

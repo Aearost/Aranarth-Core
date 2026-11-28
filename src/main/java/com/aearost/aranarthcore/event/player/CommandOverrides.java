@@ -21,6 +21,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.plugin.Plugin;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -34,7 +35,7 @@ public class CommandOverrides {
         String[] parts = e.getMessage().split(" ");
 
         if (!parts[0].equals("/afk")) {
-            if (aranarthPlayer.getAfkLocation() != null) {
+            if (Objects.nonNull(aranarthPlayer.getAfkLocation())) {
                 if (AranarthUtils.isAfk(aranarthPlayer)) {
                     Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), new Runnable() {
                         @Override
@@ -67,11 +68,11 @@ public class CommandOverrides {
         // The vanilla /give runs on the other server when the target is online there
         if ((parts[0].equalsIgnoreCase("/give") || parts[0].equalsIgnoreCase("/minecraft:give"))
                 && parts.length >= 3 && player.hasPermission("minecraft.command.give")
-                && !parts[1].startsWith("@") && Bukkit.getPlayerExact(parts[1]) == null && NetworkManager.isActive()) {
+                && !parts[1].startsWith("@") && Objects.isNull(Bukkit.getPlayerExact(parts[1])) && NetworkManager.isActive()) {
             NetworkPlayer remote = NetworkManager.getInstance().getRemoteRoster().values().stream()
                     .filter(np -> np.getUsername().equalsIgnoreCase(parts[1]))
                     .findFirst().orElse(null);
-            if (remote != null) {
+            if (Objects.nonNull(remote)) {
                 e.setCancelled(true);
                 // Everything after the player's name, kept whole so item components are passed on unchanged
                 String arguments = e.getMessage().split(" ", 3)[2];
@@ -84,7 +85,7 @@ public class CommandOverrides {
                 }
                 String itemName = parts[2].split("[\\[{]")[0].replace("minecraft:", "");
                 AranarthPlayer targetAranarthPlayer = AranarthUtils.getPlayer(remote.getUuid());
-                String nickname = targetAranarthPlayer != null ? targetAranarthPlayer.getNickname() : remote.getUsername();
+                String nickname = Objects.nonNull(targetAranarthPlayer) ? targetAranarthPlayer.getNickname() : remote.getUsername();
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "give.remote_success",
                         "player", nickname, "quantity", quantity, "item", itemName)));
                 return;
@@ -132,7 +133,7 @@ public class CommandOverrides {
         // Prevent table commands (and their aliases) in the arena world unless in admin mode
         if (player.getWorld().getName().equalsIgnoreCase("arena") && !aranarthPlayer.isInAdminMode()) {
             PluginCommand pluginCommand = Bukkit.getPluginCommand(parts[0].substring(1).toLowerCase());
-            if (pluginCommand != null && "aranarth.tables".equals(pluginCommand.getPermission())) {
+            if (Objects.nonNull(pluginCommand) && "aranarth.tables".equals(pluginCommand.getPermission())) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arena.no_tables")));
                 e.setCancelled(true);
                 return;
@@ -151,7 +152,7 @@ public class CommandOverrides {
                         // Saints always get their element change cooldown reset
                         if (player.hasPermission("aranarth.element.cooldown")) {
                             BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-                            if (bendingPlayer != null) {
+                            if (Objects.nonNull(bendingPlayer)) {
                                 bendingPlayer.removeCooldown("ChooseElement");
                             }
                         }
@@ -167,7 +168,7 @@ public class CommandOverrides {
 
     private void dismissActiveMountIfPresent(Player player) {
         UUID mountId = MountUtils.getActiveMountEntityUUID(player.getUniqueId());
-        if (mountId == null) {
+        if (Objects.isNull(mountId)) {
             return;
         }
 
@@ -175,14 +176,14 @@ public class CommandOverrides {
         Entity entity = Bukkit.getEntity(mountId);
 
         if (entity instanceof LivingEntity mount) {
-            if (info != null) {
+            if (Objects.nonNull(info)) {
                 Mount mountData = MountUtils.get(player.getUniqueId(), info[1]);
-                if (mountData != null) {
+                if (Objects.nonNull(mountData)) {
                     mountData.setCurrentHealth(mount.getHealth());
                 }
             }
             MountListener ml = MountListener.getInstance();
-            if (ml != null) {
+            if (Objects.nonNull(ml)) {
                 ml.cleanupMountPublic(mountId);
             }
             mount.eject();
@@ -191,10 +192,9 @@ public class CommandOverrides {
             MountUtils.unregisterActive(mountId);
         }
 
-        if (info != null) {
+        if (Objects.nonNull(info)) {
             String displayName = MountUtils.getDisplayName(player.getUniqueId(), info[1]);
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "mount.returned", "mount", MountUtils.getElementColor(info[1]) + displayName)));
         }
     }
-
 }

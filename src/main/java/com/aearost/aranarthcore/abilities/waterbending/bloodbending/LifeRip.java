@@ -19,7 +19,6 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.attribute.AttributeInstance;
-import static org.bukkit.attribute.Attribute.MAX_HEALTH;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
@@ -27,10 +26,16 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.bukkit.attribute.Attribute.MAX_HEALTH;
 
 public class LifeRip extends BloodAbility implements AddonAbility {
-
 
     /**
      * PDC key tracking the total maximum health drained from a player by LifeRip.
@@ -57,7 +62,7 @@ public class LifeRip extends BloodAbility implements AddonAbility {
     private Player target;
     private final Set<Element> suppressedElements = new HashSet<>();
 
-    public LifeRip(final Player player) {
+    public LifeRip(Player player) {
         super(player);
 
         if (!bPlayer.canBend(this)) {
@@ -76,7 +81,7 @@ public class LifeRip extends BloodAbility implements AddonAbility {
         this.castDuration = AbilityConfig.getLong("LifeRip.Duration");
 
         Player found = findTarget();
-        if (found == null) {
+        if (Objects.isNull(found)) {
             return;
         }
 
@@ -84,7 +89,7 @@ public class LifeRip extends BloodAbility implements AddonAbility {
         this.castStartTime = System.currentTimeMillis();
 
         BendingPlayer targetBP = BendingPlayer.getBendingPlayer(found);
-        if (targetBP != null) {
+        if (Objects.nonNull(targetBP)) {
             for (Element element : targetBP.getElements()) {
                 if (element != Element.CHI && targetBP.isElementToggled(element)) {
                     targetBP.toggleElement(element);
@@ -149,7 +154,7 @@ public class LifeRip extends BloodAbility implements AddonAbility {
         }
         double missingHP = 0.0;
         AttributeInstance targetAttr = target.getAttribute(MAX_HEALTH);
-        if (targetAttr != null) {
+        if (Objects.nonNull(targetAttr)) {
             missingHP = targetAttr.getValue() - target.getHealth();
             // Real damage so protection, combat tagging and kill attribution all apply. The max health
             // drain only happens if the hit actually landed
@@ -175,7 +180,7 @@ public class LifeRip extends BloodAbility implements AddonAbility {
         }
 
         AttributeInstance casterAttr = player.getAttribute(MAX_HEALTH);
-        if (casterAttr != null) {
+        if (Objects.nonNull(casterAttr)) {
             casterAttr.setBaseValue(casterAttr.getBaseValue() + AbilityConfig.getDouble("LifeRip.CasterMaxHealthGain"));
             double existingGain = player.getPersistentDataContainer()
                     .getOrDefault(CASTER_GAIN_KEY, PersistentDataType.DOUBLE, 0.0);
@@ -191,26 +196,26 @@ public class LifeRip extends BloodAbility implements AddonAbility {
         spawnSuccessBurst();
     }
 
-    public static void resetTargetDrain(final Player target) {
+    public static void resetTargetDrain(Player target) {
         Double drain = target.getPersistentDataContainer().get(TARGET_DRAIN_KEY, PersistentDataType.DOUBLE);
         recordAmount(target, TARGET_DRAIN_KEY, 0.0);
-        if (drain == null) {
+        if (Objects.isNull(drain)) {
             return;
         }
         AttributeInstance attr = target.getAttribute(MAX_HEALTH);
-        if (attr != null) {
+        if (Objects.nonNull(attr)) {
             attr.setBaseValue(attr.getBaseValue() + drain);
         }
     }
 
-    public static void resetCasterGain(final Player caster) {
+    public static void resetCasterGain(Player caster) {
         Double gain = caster.getPersistentDataContainer().get(CASTER_GAIN_KEY, PersistentDataType.DOUBLE);
         recordAmount(caster, CASTER_GAIN_KEY, 0.0);
-        if (gain == null) {
+        if (Objects.isNull(gain)) {
             return;
         }
         AttributeInstance attr = caster.getAttribute(MAX_HEALTH);
-        if (attr != null) {
+        if (Objects.nonNull(attr)) {
             // Ensure base health never drops below 1 heart from floating-point imprecision
             attr.setBaseValue(Math.max(2.0, attr.getBaseValue() - gain));
         }
@@ -220,14 +225,14 @@ public class LifeRip extends BloodAbility implements AddonAbility {
      * Saves a LifeRip amount both on this server's player data, which tracks what is applied to the
      * player's maximum health here, and on the AranarthPlayer, which is shared by every server.
      */
-    private static void recordAmount(final Player player, final NamespacedKey key, final double amount) {
+    private static void recordAmount(Player player, NamespacedKey key, double amount) {
         if (amount > 0) {
             player.getPersistentDataContainer().set(key, PersistentDataType.DOUBLE, amount);
         } else {
             player.getPersistentDataContainer().remove(key);
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (aranarthPlayer != null) {
+        if (Objects.nonNull(aranarthPlayer)) {
             if (key.equals(TARGET_DRAIN_KEY)) {
                 aranarthPlayer.setLifeRipDrain(amount);
             } else {
@@ -243,10 +248,10 @@ public class LifeRip extends BloodAbility implements AddonAbility {
      *
      * @param player The player.
      */
-    public static void syncMaxHealth(final Player player) {
+    public static void syncMaxHealth(Player player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         AttributeInstance attr = player.getAttribute(MAX_HEALTH);
-        if (aranarthPlayer == null || attr == null) {
+        if (Objects.isNull(aranarthPlayer) || Objects.isNull(attr)) {
             return;
         }
         double appliedDrain = player.getPersistentDataContainer().getOrDefault(TARGET_DRAIN_KEY, PersistentDataType.DOUBLE, 0.0);
@@ -343,7 +348,7 @@ public class LifeRip extends BloodAbility implements AddonAbility {
 
             // Exclude same-dominion members and allied/truced dominion players
             Dominion targetDominion = DominionUtils.getPlayerDominion(targetPlayer.getUniqueId());
-            if (casterDominion != null && targetDominion != null) {
+            if (Objects.nonNull(casterDominion) && Objects.nonNull(targetDominion)) {
                 if (casterDominion.isSameDominion(targetDominion)) {
                     continue;
                 }
@@ -358,8 +363,8 @@ public class LifeRip extends BloodAbility implements AddonAbility {
                 continue;
             }
 
-            if (entity.getBoundingBox().expand(AbilityConfig.getDouble("LifeRip.HitRadius"))
-                    .rayTrace(eye.toVector(), direction, range) == null) {
+            if (Objects.isNull(entity.getBoundingBox().expand(AbilityConfig.getDouble("LifeRip.HitRadius"))
+                    .rayTrace(eye.toVector(), direction, range))) {
                 continue;
             }
 
@@ -385,11 +390,11 @@ public class LifeRip extends BloodAbility implements AddonAbility {
     }
 
     private void releaseTarget() {
-        if (suppressedElements == null || suppressedElements.isEmpty() || target == null) {
+        if (Objects.isNull(suppressedElements) || suppressedElements.isEmpty() || Objects.isNull(target)) {
             return;
         }
         BendingPlayer targetBP = BendingPlayer.getBendingPlayer(target);
-        if (targetBP != null) {
+        if (Objects.nonNull(targetBP)) {
             for (Element element : suppressedElements) {
                 if (!targetBP.isElementToggled(element)) {
                     targetBP.toggleElement(element);
@@ -411,11 +416,11 @@ public class LifeRip extends BloodAbility implements AddonAbility {
         releaseTarget();
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static LifeRip getActiveInstance(final UUID uuid) {
+    public static LifeRip getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 
@@ -436,7 +441,7 @@ public class LifeRip extends BloodAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return target != null && target.isValid() ? target.getLocation() : player.getLocation();
+        return Objects.nonNull(target) && target.isValid() ? target.getLocation() : player.getLocation();
     }
 
     @Override
@@ -464,5 +469,4 @@ public class LifeRip extends BloodAbility implements AddonAbility {
                 "permanently claiming a portion of your target's health as your own.\n" +
                 ChatUtils.translateToColor("&fUsage: Hold Sneak");
     }
-
 }

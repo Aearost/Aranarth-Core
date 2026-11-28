@@ -14,23 +14,22 @@ import org.bukkit.inventory.MenuType;
  */
 public class CommandSawmill implements CommandExecutor {
 
-	@Override
-	public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
-		if (sender instanceof Player player) {
-			if (!player.hasPermission("aranarth.tables")) {
-				player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
-				return true;
-			}
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
+        if (sender instanceof Player player) {
+            if (!player.hasPermission("aranarth.tables")) {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
+                return true;
+            }
 
-			MenuType.STONECUTTER.builder()
-					.title(Component.text(Lang.getFor(player, "gui.recipes.station_sawmill")))
-					.checkReachable(false)
-					.build(player)
-					.open();
-		} else {
-			sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
-		}
-		return true;
-	}
-
+            MenuType.STONECUTTER.builder()
+                    .title(Component.text(Lang.getFor(player, "gui.recipes.station_sawmill")))
+                    .checkReachable(false)
+                    .build(player)
+                    .open();
+        } else {
+            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
+        }
+        return true;
+    }
 }

@@ -11,14 +11,18 @@ import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.damage.DamageType;
 import org.bukkit.enchantments.Enchantment;
-import org.bukkit.entity.*;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Tameable;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
-
 
 /**
  * Increases damage for various weapons depending on the Aranarthium armor set that is worn.
@@ -41,7 +45,7 @@ public class WeaponsExtraDamage {
     public void execute(EntityDamageEvent e) {
         Entity entity = e.getEntity();
         if (isPlayerCausedDamage(e.getCause())) {
-            if (e.getDamageSource().getCausingEntity() != null) {
+            if (Objects.nonNull(e.getDamageSource().getCausingEntity())) {
                 if (e.getDamageSource().getCausingEntity() instanceof Player attacker) {
                     // Skip extra damage effects on tamed pets when the attacker is the owner and pethurt is disabled
                     if (entity instanceof Tameable tameable && tameable.isTamed()) {
@@ -63,9 +67,8 @@ public class WeaponsExtraDamage {
                             // 2 to 6 hearts of additional damage
                             e.setDamage(e.getDamage() + random.nextInt(6) + 4);
                             playAquaticTridentSound(attacker);
-                        }
-                        // Melee trident attack
-                        else if (e.getDamageSource().getDamageType() == DamageType.PLAYER_ATTACK) {
+                        } else if (e.getDamageSource().getDamageType() == DamageType.PLAYER_ATTACK) {
+                            // Melee trident attack
                             if (weaponType == Material.TRIDENT) {
                                 e.setDamage(e.getDamage() + random.nextInt(6) + 4);
                                 playAquaticTridentSound(attacker);
@@ -97,9 +100,9 @@ public class WeaponsExtraDamage {
                             // Bypass fire ticks when in the same or allied/truced Dominion
                             if (entity instanceof Player target) {
                                 Dominion targetDominion = DominionUtils.getPlayerDominion(target.getUniqueId());
-                                if (targetDominion != null) {
+                                if (Objects.nonNull(targetDominion)) {
                                     Dominion attackerDominion = DominionUtils.getPlayerDominion(attacker.getUniqueId());
-                                    if (attackerDominion != null) {
+                                    if (Objects.nonNull(attackerDominion)) {
                                         if (targetDominion.isSameDominion(attackerDominion)
                                                 || targetDominion.isAllied(attackerDominion)
                                                 || targetDominion.isTruced(attackerDominion)) {
@@ -135,7 +138,7 @@ public class WeaponsExtraDamage {
 
                     // If there's an essence
                     String essenceType = AranarthUtils.getEssenceType(weapon);
-                    if (essenceType != null) {
+                    if (Objects.nonNull(essenceType)) {
                         int level = AranarthUtils.getEssenceLevel(weapon);
                         if (essenceType.equals("essence_lifesteal")) {
                             // Undead mobs have no life to steal

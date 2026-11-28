@@ -14,42 +14,41 @@ import org.bukkit.entity.Player;
  */
 public class CommandSit implements CommandExecutor {
 
-	/**
-	 * @param sender The user that entered the command.
-	 * @param command The command itself.
-	 * @param alias The alias of the command.
-	 * @param args The arguments of the command.
-	 * @return Confirmation of whether the command was a success or not.
-	 */
-	@Override
-	public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
-		if (!(sender instanceof Player player)) {
-			sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
-			return true;
-		}
+    /**
+     * @param sender The user that entered the command.
+     * @param command The command itself.
+     * @param alias The alias of the command.
+     * @param args The arguments of the command.
+     * @return Confirmation of whether the command was a success or not.
+     */
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
+            return true;
+        }
 
-		if (args.length >= 1) {
-			if (args[0].equalsIgnoreCase("color")) {
-				if (!player.hasPermission("aranarth.sit.color")) {
-					player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "sit.no_color_perk")));
-					return true;
-				}
-				new GuiSitColor(player).openGui();
-			} else {
-				player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "sit [color]")));
-			}
-			return true;
-		}
+        if (args.length >= 1) {
+            if (args[0].equalsIgnoreCase("color")) {
+                if (!player.hasPermission("aranarth.sit.color")) {
+                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "sit.no_color_perk")));
+                    return true;
+                }
+                new GuiSitColor(player).openGui();
+            } else {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "sit [color]")));
+            }
+            return true;
+        }
 
-		if (SitUtils.isSitting(player)) {
-			SitUtils.standUp(player);
-			return true;
-		}
+        if (SitUtils.isSitting(player)) {
+            SitUtils.standUp(player);
+            return true;
+        }
 
-		if (!player.isOnGround() || !SitUtils.sitOnGround(player)) {
-			player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "sit.cannot_sit")));
-		}
-		return true;
-	}
-
+        if (!player.isOnGround() || !SitUtils.sitOnGround(player)) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "sit.cannot_sit")));
+        }
+        return true;
+    }
 }

@@ -10,6 +10,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -18,23 +19,25 @@ import java.util.UUID;
 public class GuiPetFoodClick {
 
     public void execute(InventoryClickEvent e) {
-        if (e.getClickedInventory() == null) return;
+        if (Objects.isNull(e.getClickedInventory())) {
+            return;
+        }
 
         Player player = (Player) e.getWhoClicked();
         UUID petUUID = PetInventoryUtils.getOpenPet(player.getUniqueId());
-        Entity pet = petUUID != null ? Bukkit.getEntity(petUUID) : null;
+        Entity pet = Objects.nonNull(petUUID) ? Bukkit.getEntity(petUUID) : null;
 
         if (e.getClickedInventory().getType() == InventoryType.PLAYER) {
             // From player inventory: cancel shift-click for disallowed items.
             ItemStack current = e.getCurrentItem();
-            if (current != null && current.getType() != Material.AIR
+            if (Objects.nonNull(current) && current.getType() != Material.AIR
                     && !isAllowed(pet, current.getType())) {
                 e.setCancelled(true);
             }
         } else {
             // Inside the pet food GUI
             ItemStack cursor = e.getCursor();
-            if (cursor != null && cursor.getType() != Material.AIR
+            if (Objects.nonNull(cursor) && cursor.getType() != Material.AIR
                     && !isAllowed(pet, cursor.getType())) {
                 e.setCancelled(true);
                 return;
@@ -42,7 +45,7 @@ public class GuiPetFoodClick {
             // Prevent swapping a disallowed hotbar item into a GUI slot
             if (e.getAction() == InventoryAction.HOTBAR_SWAP) {
                 ItemStack hotbarItem = e.getView().getBottomInventory().getItem(e.getHotbarButton());
-                if (hotbarItem != null && hotbarItem.getType() != Material.AIR
+                if (Objects.nonNull(hotbarItem) && hotbarItem.getType() != Material.AIR
                         && !isAllowed(pet, hotbarItem.getType())) {
                     e.setCancelled(true);
                 }
@@ -51,7 +54,9 @@ public class GuiPetFoodClick {
     }
 
     private static boolean isAllowed(Entity pet, Material material) {
-        if (pet == null) return false;
+        if (Objects.isNull(pet)) {
+            return false;
+        }
         return PetInventoryUtils.isAllowedFood(pet, material);
     }
 }

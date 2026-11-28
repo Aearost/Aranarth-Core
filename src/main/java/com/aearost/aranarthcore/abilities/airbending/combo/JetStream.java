@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -66,7 +67,7 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
     private final Map<Entity, Double> lastGaps = new HashMap<>();
     private final Map<Entity, Integer> stalledTicks = new HashMap<>();
 
-    public JetStream(final Player player) {
+    public JetStream(Player player) {
         super(player);
 
         if (!this.bPlayer.canBendIgnoreBindsCooldowns(this)) {
@@ -134,11 +135,11 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
         }
 
         // The stream passes through blocks, catching anything along the segment it travels this tick
-        final Location previous = this.streamLocation.clone();
+        Location previous = this.streamLocation.clone();
         // A rider passes particles spawned at the stream before they appear, so they are drawn ahead for the rider to see
-        final Vector particleOffset = this.direction.clone().multiply(this.carriedEntities.contains(player) ? this.particleLead : 0);
+        Vector particleOffset = this.direction.clone().multiply(this.carriedEntities.contains(player) ? this.particleLead : 0);
         for (double d = STEP_SIZE; d <= this.speed; d += STEP_SIZE) {
-            final Location point = previous.clone().add(this.direction.clone().multiply(d));
+            Location point = previous.clone().add(this.direction.clone().multiply(d));
             if (GeneralMethods.isRegionProtectedFromBuild(this, point)) {
                 release();
                 return;
@@ -161,9 +162,9 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
      * Turns the stream slightly toward where the caster is looking, capped by the turn rate.
      */
     private void steer() {
-        final Vector look = player.getEyeLocation().getDirection().normalize();
-        final double angle = this.direction.angle(look);
-        final Vector axis = this.direction.getCrossProduct(look);
+        Vector look = player.getEyeLocation().getDirection().normalize();
+        double angle = this.direction.angle(look);
+        Vector axis = this.direction.getCrossProduct(look);
         if (angle <= this.turnRate || axis.lengthSquared() < 1.0E-8) {
             this.direction = look;
         } else {
@@ -174,8 +175,8 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
     /**
      * Catches any movable entity (mobs, players, items, experience orbs, armor stands, etc.) that comes into contact with the stream.
      */
-    private void pullEntities(final Location point) {
-        for (final Entity entity : GeneralMethods.getEntitiesAroundPoint(point, this.radius)) {
+    private void pullEntities(Location point) {
+        for (Entity entity : GeneralMethods.getEntitiesAroundPoint(point, this.radius)) {
             // The caster is only carried from the start, so they are not re-caught once freed
             if (entity.equals(player)) {
                 continue;
@@ -223,10 +224,10 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
     /**
      * Determines if a carried entity is stuck rather than briefly behind the stream.
      */
-    private boolean isStalled(final Entity entity) {
-        final double gap = getCenter(entity).distance(this.streamLocation);
-        final Double lastGap = this.lastGaps.put(entity, gap);
-        if (gap <= this.carryRange || (lastGap != null && gap < lastGap)) {
+    private boolean isStalled(Entity entity) {
+        double gap = getCenter(entity).distance(this.streamLocation);
+        Double lastGap = this.lastGaps.put(entity, gap);
+        if (gap <= this.carryRange || (Objects.nonNull(lastGap) && gap < lastGap)) {
             this.stalledTicks.remove(entity);
             return false;
         }
@@ -236,9 +237,9 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
     /**
      * Moves all carried entities along with the stream, drawing them in toward its current point.
      */
-    private void carryEntities(final Location point) {
-        for (final Entity entity : this.carriedEntities) {
-            final Vector pull = point.toVector().subtract(getCenter(entity).toVector()).multiply(this.pullStrength);
+    private void carryEntities(Location point) {
+        for (Entity entity : this.carriedEntities) {
+            Vector pull = point.toVector().subtract(getCenter(entity).toVector()).multiply(this.pullStrength);
             if (pull.length() > this.maxPull) {
                 pull.normalize().multiply(this.maxPull);
             }
@@ -254,7 +255,7 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
     /**
      * Gets the location at the middle of the entity's hitbox.
      */
-    private static Location getCenter(final Entity entity) {
+    private static Location getCenter(Entity entity) {
         return entity.getLocation().add(0, entity.getHeight() / 2, 0);
     }
 
@@ -300,7 +301,7 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
         this.phase = Phase.RELEASED;
         this.releaseTime = System.currentTimeMillis();
 
-        for (final Entity entity : this.carriedEntities) {
+        for (Entity entity : this.carriedEntities) {
             stopGliding(entity);
             if (!entity.isDead() && entity.isValid()) {
                 this.releasedEntities.add(entity);
@@ -314,7 +315,7 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
     /**
      * Places a player in elytra flight for as long as they ride the stream, with the elytra flight sound following them.
      */
-    private void startGliding(final Player target) {
+    private void startGliding(Player target) {
         GLIDING_PLAYERS.add(target.getUniqueId());
         target.setGliding(true);
         target.getWorld().playSound(target, Sound.ITEM_ELYTRA_FLYING, SoundCategory.PLAYERS, 1.0f, 1.0f);
@@ -323,10 +324,10 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
     /**
      * Returns a player to normal movement if they were placed in elytra flight by the stream.
      */
-    private void stopGliding(final Entity entity) {
+    private void stopGliding(Entity entity) {
         if (GLIDING_PLAYERS.remove(entity.getUniqueId()) && entity instanceof LivingEntity livingEntity) {
             livingEntity.setGliding(false);
-            for (final Player nearby : entity.getLocation().getNearbyPlayers(SOUND_STOP_RANGE)) {
+            for (Player nearby : entity.getLocation().getNearbyPlayers(SOUND_STOP_RANGE)) {
                 nearby.stopSound(Sound.ITEM_ELYTRA_FLYING, SoundCategory.PLAYERS);
             }
         }
@@ -349,7 +350,7 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
      */
     private void protectReleasedEntities() {
         this.releasedEntities.removeIf(entity -> entity.isDead() || !entity.isValid() || entity.isOnGround());
-        for (final Entity entity : this.releasedEntities) {
+        for (Entity entity : this.releasedEntities) {
             entity.setFallDistance(0f);
         }
     }
@@ -357,7 +358,7 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
     @Override
     public void remove() {
         super.remove();
-        for (final Entity entity : this.carriedEntities) {
+        for (Entity entity : this.carriedEntities) {
             stopGliding(entity);
         }
         this.carriedEntities.clear();
@@ -369,7 +370,7 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
      * @param uuid The UUID of the player.
      * @return Whether the player is gliding in a JetStream.
      */
-    public static boolean isGliding(final UUID uuid) {
+    public static boolean isGliding(UUID uuid) {
         return GLIDING_PLAYERS.contains(uuid);
     }
 
@@ -403,7 +404,7 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
 
     @Override
     public Location getLocation() {
-        return this.streamLocation != null ? this.streamLocation : player.getLocation();
+        return Objects.nonNull(this.streamLocation) ? this.streamLocation : player.getLocation();
     }
 
     @Override
@@ -430,13 +431,13 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
     }
 
     @Override
-    public Object createNewComboInstance(final Player player) {
+    public Object createNewComboInstance(Player player) {
         return new JetStream(player);
     }
 
     @Override
     public ArrayList<AbilityInformation> getCombination() {
-        final ArrayList<AbilityInformation> combo = new ArrayList<>();
+        ArrayList<AbilityInformation> combo = new ArrayList<>();
         combo.add(new AbilityInformation("AirBurst", ClickType.SHIFT_DOWN));
         combo.add(new AbilityInformation("AirShield", ClickType.SHIFT_UP));
         combo.add(new AbilityInformation("Tornado", ClickType.SHIFT_DOWN));

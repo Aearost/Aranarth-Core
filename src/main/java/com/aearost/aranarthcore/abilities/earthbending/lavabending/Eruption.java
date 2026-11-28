@@ -7,7 +7,12 @@ import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.LavaAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.DamageHandler;
-import org.bukkit.*;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
@@ -15,7 +20,17 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class Eruption extends LavaAbility implements AddonAbility {
 
@@ -62,6 +77,7 @@ public class Eruption extends LavaAbility implements AddonAbility {
     }
 
     private static class Geyser {
+
         final Location base;
         final int maxHeight;
         final long peakHoldMs;
@@ -149,7 +165,7 @@ public class Eruption extends LavaAbility implements AddonAbility {
         // While no click yet, keep the target up to date and show the AOE preview
         if (firstClickTime == 0) {
             Location updated = findTargetLocation();
-            if (updated != null) {
+            if (Objects.nonNull(updated)) {
                 targetLocation = updated;
             }
             spawnSourcingParticles();
@@ -159,7 +175,7 @@ public class Eruption extends LavaAbility implements AddonAbility {
         // Show preview for where the next geyser would land
         if (now - firstClickTime < clickWindow) {
             Location updated = findTargetLocation();
-            if (updated != null) {
+            if (Objects.nonNull(updated)) {
                 targetLocation = updated;
             }
             if (geysers.size() < maxGeysers) {
@@ -340,7 +356,7 @@ public class Eruption extends LavaAbility implements AddonAbility {
                     continue;
                 }
                 Block surface = findSurface(center.getRelative(x, 0, z));
-                if (surface == null) {
+                if (Objects.isNull(surface)) {
                     continue;
                 }
                 trueOriginals.putIfAbsent(surface, surface.getBlockData().clone());
@@ -370,7 +386,7 @@ public class Eruption extends LavaAbility implements AddonAbility {
      */
     private Location findTargetLocation() {
         Block target = player.getTargetBlock(null, sourceRange);
-        if (target == null || target.getType().isAir()) {
+        if (Objects.isNull(target) || target.getType().isAir()) {
             return null;
         }
         // getTargetBlock treats only air as transparent, so non-solid blocks like short grass
@@ -424,7 +440,7 @@ public class Eruption extends LavaAbility implements AddonAbility {
     }
 
     private void spawnSourcingParticles() {
-        if (targetLocation == null) {
+        if (Objects.isNull(targetLocation)) {
             return;
         }
         Location center = targetLocation.clone().add(0.5, 0.08, 0.5);
@@ -479,7 +495,7 @@ public class Eruption extends LavaAbility implements AddonAbility {
      */
     private void restoreBlock(Block block) {
         BlockData original = trueOriginals.remove(block);
-        if (original != null) {
+        if (Objects.nonNull(original)) {
             block.setBlockData(original, false);
         } else {
             block.setType(Material.AIR, false);
@@ -490,7 +506,9 @@ public class Eruption extends LavaAbility implements AddonAbility {
      * Restores every block touched by any geyser to its true pre-eruption state.
      */
     private void restoreAllBlocks() {
-        if (geysers == null) return;
+        if (Objects.isNull(geysers)) {
+            return;
+        }
         // First restore column layers (top-to-bottom) for all geysers
         for (Geyser geyser : geysers) {
             for (int i = geyser.columnLayers.size() - 1; i >= 0; i--) {
@@ -509,7 +527,7 @@ public class Eruption extends LavaAbility implements AddonAbility {
     }
 
     public void onLeftClick() {
-        if (phase != Phase.SOURCING || targetLocation == null) {
+        if (phase != Phase.SOURCING || Objects.isNull(targetLocation)) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -607,7 +625,7 @@ public class Eruption extends LavaAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return targetLocation != null ? targetLocation : player.getLocation();
+        return Objects.nonNull(targetLocation) ? targetLocation : player.getLocation();
     }
 
     @Override

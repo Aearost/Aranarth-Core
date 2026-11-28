@@ -38,7 +38,7 @@ public class LoginStreakUtils {
 
     // Per-rank money anchors for the 24 money days (index 0 = day 1, index 23 = day 27)
     private static final double[] START_AMOUNTS = {100, 175, 250, 375, 750, 1000, 1500, 2000, 2500};
-    private static final double[] END_AMOUNTS   = {1000, 1750, 2500, 5000, 7500, 12500, 20000, 35000, 50000};
+    private static final double[] END_AMOUNTS = {1000, 1750, 2500, 5000, 7500, 12500, 20000, 35000, 50000};
 
     static {
         MONEY_FORMAT.setGroupingUsed(true);
@@ -94,7 +94,9 @@ public class LoginStreakUtils {
      */
     public static boolean ensureStreakValid(UUID uuid) {
         long lastClaim = getLastClaimEpochDay(uuid);
-        if (lastClaim == 0) return false; // never claimed - already at day 1, no reset needed
+        if (lastClaim == 0) {
+            return false; // never claimed - already at day 1, no reset needed
+        }
 
         long today = getTodayEpochDay();
         int day = getStreakDay(uuid);
@@ -135,7 +137,9 @@ public class LoginStreakUtils {
 
         ensureStreakValid(uuid);
 
-        if (!canClaim(uuid)) return false;
+        if (!canClaim(uuid)) {
+            return false;
+        }
 
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
         int rank = aranarthPlayer.getRank();
@@ -180,27 +184,93 @@ public class LoginStreakUtils {
 
         if (rank <= 2) {
             switch (day) {
-                case 7  -> { key = new KeyVote().getItem(); keyColor = "&a"; keyName = "Vote Crate Key"; count = 3; }
-                case 14 -> { key = new KeyRare().getItem(); keyColor = "&6"; keyName = "Rare Crate Key"; count = 1; }
-                case 21 -> { key = new KeyRare().getItem(); keyColor = "&6"; keyName = "Rare Crate Key"; count = 2; }
-                case 28 -> { key = new KeyEpic().getItem(); keyColor = "&3"; keyName = "Epic Crate Key"; count = 1; }
-                default -> { return; }
+                case 7 -> {
+                    key = new KeyVote().getItem();
+                    keyColor = "&a";
+                    keyName = "Vote Crate Key";
+                    count = 3;
+                }
+                case 14 -> {
+                    key = new KeyRare().getItem();
+                    keyColor = "&6";
+                    keyName = "Rare Crate Key";
+                    count = 1;
+                }
+                case 21 -> {
+                    key = new KeyRare().getItem();
+                    keyColor = "&6";
+                    keyName = "Rare Crate Key";
+                    count = 2;
+                }
+                case 28 -> {
+                    key = new KeyEpic().getItem();
+                    keyColor = "&3";
+                    keyName = "Epic Crate Key";
+                    count = 1;
+                }
+                default -> {
+                    return;
+                }
             }
         } else if (rank <= 5) {
             switch (day) {
-                case 7  -> { key = new KeyRare().getItem(); keyColor = "&6"; keyName = "Rare Crate Key"; count = 1; }
-                case 14 -> { key = new KeyRare().getItem(); keyColor = "&6"; keyName = "Rare Crate Key"; count = 2; }
-                case 21 -> { key = new KeyRare().getItem(); keyColor = "&6"; keyName = "Rare Crate Key"; count = 3; }
-                case 28 -> { key = new KeyEpic().getItem(); keyColor = "&3"; keyName = "Epic Crate Key"; count = 1; }
-                default -> { return; }
+                case 7 -> {
+                    key = new KeyRare().getItem();
+                    keyColor = "&6";
+                    keyName = "Rare Crate Key";
+                    count = 1;
+                }
+                case 14 -> {
+                    key = new KeyRare().getItem();
+                    keyColor = "&6";
+                    keyName = "Rare Crate Key";
+                    count = 2;
+                }
+                case 21 -> {
+                    key = new KeyRare().getItem();
+                    keyColor = "&6";
+                    keyName = "Rare Crate Key";
+                    count = 3;
+                }
+                case 28 -> {
+                    key = new KeyEpic().getItem();
+                    keyColor = "&3";
+                    keyName = "Epic Crate Key";
+                    count = 1;
+                }
+                default -> {
+                    return;
+                }
             }
         } else {
             switch (day) {
-                case 7  -> { key = new KeyRare().getItem(); keyColor = "&6"; keyName = "Rare Crate Key"; count = 3; }
-                case 14 -> { key = new KeyEpic().getItem(); keyColor = "&3"; keyName = "Epic Crate Key"; count = 1; }
-                case 21 -> { key = new KeyEpic().getItem(); keyColor = "&3"; keyName = "Epic Crate Key"; count = 3; }
-                case 28 -> { key = new KeyGodly().getItem(); keyColor = "&5"; keyName = "Godly Crate Key"; count = 1; }
-                default -> { return; }
+                case 7 -> {
+                    key = new KeyRare().getItem();
+                    keyColor = "&6";
+                    keyName = "Rare Crate Key";
+                    count = 3;
+                }
+                case 14 -> {
+                    key = new KeyEpic().getItem();
+                    keyColor = "&3";
+                    keyName = "Epic Crate Key";
+                    count = 1;
+                }
+                case 21 -> {
+                    key = new KeyEpic().getItem();
+                    keyColor = "&3";
+                    keyName = "Epic Crate Key";
+                    count = 3;
+                }
+                case 28 -> {
+                    key = new KeyGodly().getItem();
+                    keyColor = "&5";
+                    keyName = "Godly Crate Key";
+                    count = 1;
+                }
+                default -> {
+                    return;
+                }
             }
         }
 
@@ -243,13 +313,19 @@ public class LoginStreakUtils {
 
     /**
      * Maps a money day (non-key day) to a 0-based index across the 24 money days.
-     * Week 1 days 1-6 → 0-5, Week 2 days 8-13 → 6-11,
-     * Week 3 days 15-20 → 12-17, Week 4 days 22-27 → 18-23.
+     * Week 1 days 1-6 - 0-5, Week 2 days 8-13 - 6-11,
+     * Week 3 days 15-20 - 12-17, Week 4 days 22-27 - 18-23.
      */
     private static int getMoneyIndex(int day) {
-        if (day <= 6)  return day - 1;
-        if (day <= 13) return day - 2;
-        if (day <= 20) return day - 3;
+        if (day <= 6) {
+            return day - 1;
+        }
+        if (day <= 13) {
+            return day - 2;
+        }
+        if (day <= 20) {
+            return day - 3;
+        }
         return day - 4;
     }
 
@@ -257,9 +333,15 @@ public class LoginStreakUtils {
      * Rounds the calculated money reward to a clean interval based on magnitude.
      */
     private static double roundMoney(int value) {
-        if (value < 100)    return Math.round(value / 5.0) * 5;
-        if (value < 500)    return Math.round(value / 10.0) * 10;
-        if (value < 10000)  return Math.round(value / 100.0) * 100;
+        if (value < 100) {
+            return Math.round(value / 5.0) * 5;
+        }
+        if (value < 500) {
+            return Math.round(value / 10.0) * 10;
+        }
+        if (value < 10000) {
+            return Math.round(value / 100.0) * 100;
+        }
         return Math.round(value / 1000.0) * 1000;
     }
 
@@ -276,7 +358,7 @@ public class LoginStreakUtils {
     private static String getKeyDisplayName(int day, int rank) {
         if (rank <= 2) {
             return switch (day) {
-                case 7  -> "&a3x Vote Crate Key";
+                case 7 -> "&a3x Vote Crate Key";
                 case 14 -> "&61x Rare Crate Key";
                 case 21 -> "&62x Rare Crate Key";
                 case 28 -> "&31x Epic Crate Key";
@@ -284,7 +366,7 @@ public class LoginStreakUtils {
             };
         } else if (rank <= 5) {
             return switch (day) {
-                case 7  -> "&61x Rare Crate Key";
+                case 7 -> "&61x Rare Crate Key";
                 case 14 -> "&62x Rare Crate Key";
                 case 21 -> "&63x Rare Crate Key";
                 case 28 -> "&31x Epic Crate Key";
@@ -292,7 +374,7 @@ public class LoginStreakUtils {
             };
         } else {
             return switch (day) {
-                case 7  -> "&63x Rare Crate Key";
+                case 7 -> "&63x Rare Crate Key";
                 case 14 -> "&31x Epic Crate Key";
                 case 21 -> "&33x Epic Crate Key";
                 case 28 -> "&51x Godly Crate Key";

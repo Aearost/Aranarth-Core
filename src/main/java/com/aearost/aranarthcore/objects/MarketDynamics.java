@@ -20,7 +20,9 @@ public class MarketDynamics {
         this.appliedPressure = sellPressure;
     }
 
-    /** Returns the unique key for this shop. */
+    /**
+     * Returns the unique key for this shop.
+     */
     public String getShopKey() {
         return shopKey;
     }
@@ -29,7 +31,9 @@ public class MarketDynamics {
         this.shopKey = shopKey;
     }
 
-    /** Returns the admin-configured default sell price for this shop. */
+    /**
+     * Returns the admin-configured default sell price for this shop.
+     */
     public double getDefaultSellPrice() {
         return defaultSellPrice;
     }
@@ -50,7 +54,9 @@ public class MarketDynamics {
         this.currentPriceModifier = currentPriceModifier;
     }
 
-    /** Returns the accumulated sell pressure (decays over time). */
+    /**
+     * Returns the accumulated sell pressure (decays over time).
+     */
     public double getSellPressure() {
         return sellPressure;
     }
@@ -59,7 +65,9 @@ public class MarketDynamics {
         this.sellPressure = sellPressure;
     }
 
-    /** Returns the sell pressure that was already priced in by the last price tick. */
+    /**
+     * Returns the sell pressure that was already priced in by the last price tick.
+     */
     public double getAppliedPressure() {
         return appliedPressure;
     }

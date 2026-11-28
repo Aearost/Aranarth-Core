@@ -1,10 +1,40 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.event.block.*;
-import com.aearost.aranarthcore.event.player.*;
+import com.aearost.aranarthcore.event.block.BoneMealSapling;
+import com.aearost.aranarthcore.event.block.BoneMealWood;
+import com.aearost.aranarthcore.event.block.CauldronFillBottle;
+import com.aearost.aranarthcore.event.block.CaveVineHarvest;
+import com.aearost.aranarthcore.event.block.ChestSort;
+import com.aearost.aranarthcore.event.block.ContainerInteract;
+import com.aearost.aranarthcore.event.block.CrateOpen;
+import com.aearost.aranarthcore.event.block.DoubleDoorOpen;
+import com.aearost.aranarthcore.event.block.DragonHeadClick;
+import com.aearost.aranarthcore.event.block.EnderChestOpenPrevent;
+import com.aearost.aranarthcore.event.block.FletchingTableClick;
+import com.aearost.aranarthcore.event.block.HoeTillArea;
+import com.aearost.aranarthcore.event.block.LightLevelCycle;
+import com.aearost.aranarthcore.event.block.LogWoodStripPrevent;
+import com.aearost.aranarthcore.event.block.MangroveRootShear;
+import com.aearost.aranarthcore.event.block.ShulkerBoxDye;
+import com.aearost.aranarthcore.event.block.SignDye;
+import com.aearost.aranarthcore.event.block.SingleDoorOpen;
+import com.aearost.aranarthcore.event.block.StructureWraith;
+import com.aearost.aranarthcore.event.block.SweetBerryHarvest;
+import com.aearost.aranarthcore.event.block.WrenchInteract;
+import com.aearost.aranarthcore.event.player.CouponRedeem;
+import com.aearost.aranarthcore.event.player.EssenceTransfer;
+import com.aearost.aranarthcore.event.player.ExpStore;
+import com.aearost.aranarthcore.event.player.FaeMushroomEat;
+import com.aearost.aranarthcore.event.player.GoatHornUse;
+import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
+import com.aearost.aranarthcore.event.player.QuiverClick;
+import com.aearost.aranarthcore.event.player.SawmillInteract;
+import com.aearost.aranarthcore.event.player.ShopBulkTransaction;
+import com.aearost.aranarthcore.event.player.ShopInteract;
+import com.aearost.aranarthcore.event.player.ShulkerClick;
+import com.aearost.aranarthcore.event.player.ShulkerDump;
 import com.aearost.aranarthcore.objects.CustomKeys;
-import org.bukkit.persistence.PersistentDataType;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
@@ -17,6 +47,9 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.meta.MusicInstrumentMeta;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.util.Objects;
 
 public class PlayerInteractEventListener implements Listener {
 
@@ -34,7 +67,6 @@ public class PlayerInteractEventListener implements Listener {
      */
     @EventHandler
     public void onPlayerInteract(PlayerInteractEvent e) {
-
         new FaeMushroomEat().execute(e);
 
         // Must run before any block interaction so the Essence never opens or uses the clicked block
@@ -43,7 +75,7 @@ public class PlayerInteractEventListener implements Listener {
             return;
         }
 
-        if (e.getItem() != null) {
+        if (Objects.nonNull(e.getItem())) {
             if (e.getItem().getType().name().equals("LEATHER")) {
                 new QuiverClick().execute(e);
             } else if (e.getItem().getType().name().contains("SHULKER_BOX")) {
@@ -60,9 +92,9 @@ public class PlayerInteractEventListener implements Listener {
 
         // Hoe used on till-able block - check 1 tick later
         if (e.getAction() == Action.RIGHT_CLICK_BLOCK
-                && e.getItem() != null
+                && Objects.nonNull(e.getItem())
                 && e.getItem().getType().name().endsWith("_HOE")
-                && e.getClickedBlock() != null) {
+                && Objects.nonNull(e.getClickedBlock())) {
             Block clickedBlock = e.getClickedBlock();
             Material type = clickedBlock.getType();
             if (type == Material.DIRT || type == Material.GRASS_BLOCK
@@ -70,7 +102,7 @@ public class PlayerInteractEventListener implements Listener {
                 Bukkit.getScheduler().runTaskLater(plugin, () -> {
                     if (clickedBlock.getType() == Material.FARMLAND) {
                         Dominion dominion = DominionUtils.getDominionOfChunkAnywhere(clickedBlock.getChunk());
-                        if (dominion != null) {
+                        if (Objects.nonNull(dominion)) {
                             dominion.setCachedFarmlandCount(dominion.getCachedFarmlandCount() + 1);
                             DominionLevelUtils.reevaluateDominion(dominion);
                         }
@@ -85,7 +117,7 @@ public class PlayerInteractEventListener implements Listener {
 
         // Wrench must run before any other RIGHT_CLICK_BLOCK logic
         if (e.getAction() == Action.RIGHT_CLICK_BLOCK
-                && e.getItem() != null
+                && Objects.nonNull(e.getItem())
                 && e.getItem().hasItemMeta()
                 && e.getItem().getItemMeta().getPersistentDataContainer()
                 .has(CustomKeys.WRENCH, PersistentDataType.STRING)) {
@@ -127,7 +159,7 @@ public class PlayerInteractEventListener implements Listener {
 
         // Ensures the event is only called once
         if (e.getHand() == EquipmentSlot.HAND) {
-            if (e.getClickedBlock() != null) {
+            if (Objects.nonNull(e.getClickedBlock())) {
                 new ShopInteract().execute(e);
                 new ShopBulkTransaction().execute(e);
             }

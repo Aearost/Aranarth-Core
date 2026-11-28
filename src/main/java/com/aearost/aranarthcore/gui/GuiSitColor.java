@@ -12,6 +12,8 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.Objects;
+
 /**
  * Allows the player to select the color of the cushion they sit on.
  */
@@ -36,7 +38,7 @@ public class GuiSitColor {
 
     public void openGui() {
         player.closeInventory();
-        if (initializedGui != null) {
+        if (Objects.nonNull(initializedGui)) {
             player.openInventory(initializedGui);
         }
     }
@@ -101,5 +103,4 @@ public class GuiSitColor {
         item.setItemMeta(meta);
         return item;
     }
-
 }

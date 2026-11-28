@@ -20,34 +20,33 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARMOR_TYPE;
  */
 public class ScorchedAranarthiumLeggings implements AranarthItem {
 
-	/**
-	 * @return The Scorched Aranarthium Leggings.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.NETHERITE_LEGGINGS, 1);
-		ArmorMeta meta = (ArmorMeta) item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_scorched_leggings");
-			meta.setItemModel(key);
-			AranarthiumAppearanceUtils.applyAppearance(meta, "scorched", Material.NETHERITE_LEGGINGS);
-			ArrayList<String> lore = new ArrayList<>();
-			meta.getPersistentDataContainer().set(ARMOR_TYPE, PersistentDataType.STRING, "scorched");
+    /**
+     * @return The Scorched Aranarthium Leggings.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.NETHERITE_LEGGINGS, 1);
+        ArmorMeta meta = (ArmorMeta) item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_scorched_leggings");
+            meta.setItemModel(key);
+            AranarthiumAppearanceUtils.applyAppearance(meta, "scorched", Material.NETHERITE_LEGGINGS);
+            ArrayList<String> lore = new ArrayList<>();
+            meta.getPersistentDataContainer().set(ARMOR_TYPE, PersistentDataType.STRING, "scorched");
 
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			lore.add(ChatUtils.translateToColor(getLore()));
-			meta.setLore(lore);
-			meta.setFireResistant(true);
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
-	
-	public String getName() {
-		return "&#ff4500&lScorched Aranarthium Leggings";
-	}
-	
-	public String getLore() {
-		return "&7&oKissed by fire...";
-	}
-	
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            lore.add(ChatUtils.translateToColor(getLore()));
+            meta.setLore(lore);
+            meta.setFireResistant(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getName() {
+        return "&#ff4500&lScorched Aranarthium Leggings";
+    }
+
+    public String getLore() {
+        return "&7&oKissed by fire...";
+    }
 }

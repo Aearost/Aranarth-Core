@@ -34,8 +34,9 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.Predicate;
 
@@ -147,12 +148,18 @@ public class CustomTrees {
 
         private final int id;
         private final Material sapling;
-        /** The width of the square of saplings it grows from, 1 for a single sapling, or 0 if it grows from any. */
+        /**
+         * The width of the square of saplings it grows from, 1 for a single sapling, or 0 if it grows from any.
+         */
         private final int size;
         private final String displayName;
-        /** Where a rare tree grows, or null for a tree that grows anywhere. */
+        /**
+         * Where a rare tree grows, or null for a tree that grows anywhere.
+         */
         private final String condition;
-        /** The produce id of the fruit a fruit tree grows from, or null for a tree that is not a fruit tree. */
+        /**
+         * The produce id of the fruit a fruit tree grows from, or null for a tree that is not a fruit tree.
+         */
         private final String fruitId;
 
         Variant(int id, Material sapling, String displayName) {
@@ -188,14 +195,14 @@ public class CustomTrees {
          * Determines if the variant is a rare tree, which only grows where its conditions are met.
          */
         public boolean isRare() {
-            return condition != null;
+            return Objects.nonNull(condition);
         }
 
         /**
          * Determines if the variant is a fruit tree, which only grows from a fruit sapling.
          */
         public boolean isFruit() {
-            return fruitId != null;
+            return Objects.nonNull(fruitId);
         }
 
         /**
@@ -314,6 +321,7 @@ public class CustomTrees {
 
     /**
      * How a limb splits into smaller limbs.
+     *
      * @param wobble How much the limb randomly bends along its length.
      * @param droop How much the limb bends downwards along its length.
      * @param targetPitch The upward angle that smaller limbs tend towards.
@@ -330,10 +338,13 @@ public class CustomTrees {
      * @param nodeCluster The chance of a smaller leaf cluster where a limb splits, adding volume.
      */
     private record LimbStyle(double wobble, double droop, double targetPitch, double spread, int minChildren, int maxChildren,
-                             double shrinkMin, double shrinkMax, double minLength, double clusterR, double clusterRy,
-                             double clusterLift, double roughness, double nodeCluster) {}
+            double shrinkMin, double shrinkMax, double minLength, double clusterR, double clusterRy,
+            double clusterLift, double roughness, double nodeCluster) {
+    }
 
-    /** Natural ground that plants, petals and moss can cover. */
+    /**
+     * Natural ground that plants, petals and moss can cover.
+     */
     private static final Set<Material> SOIL = EnumSet.of(Material.GRASS_BLOCK, Material.DIRT, Material.COARSE_DIRT,
             Material.PODZOL, Material.ROOTED_DIRT, Material.MOSS_BLOCK, Material.PALE_MOSS_BLOCK, Material.MYCELIUM,
             Material.MUD, Material.MUDDY_MANGROVE_ROOTS);
@@ -348,7 +359,9 @@ public class CustomTrees {
     private final World world;
     private final Random r;
     private TreeBuilder t;
-    /** Whether the tree grows with ripe fruit on it. */
+    /**
+     * Whether the tree grows with ripe fruit on it.
+     */
     private boolean fruit;
 
     private CustomTrees(World world, Random random) {
@@ -358,6 +371,7 @@ public class CustomTrees {
 
     /**
      * Designs a random custom tree that the sapling can grow into.
+     *
      * @param sapling The sapling type.
      * @param size The width of the square of saplings it grows from, or 1 if it was on its own.
      * @param world The world.
@@ -374,12 +388,13 @@ public class CustomTrees {
     /**
      * Designs a random custom tree that the sapling can grow into, out of the ones a player has left turned on.
      * A rare tree whose conditions are met always grows instead, whatever the player has turned on.
+     *
      * @param enabled Determines if each tree may be picked. If every tree for this size is turned off, there is no
-     *                custom tree, and the sapling grows its vanilla tree.
+     * custom tree, and the sapling grows its vanilla tree.
      * @return The designed tree, or null if the sapling has no custom tree it may grow into.
      */
     public static TreeBuilder design(Material sapling, int size, World world, Random random, int x, int y, int z,
-                                     Predicate<Variant> enabled) {
+            Predicate<Variant> enabled) {
         List<Variant> sized = candidates(sapling, size, enabled, world.getBlockAt(x, y, z));
         if (sized.isEmpty()) {
             return null;
@@ -390,6 +405,7 @@ public class CustomTrees {
 
     /**
      * Determines if the sapling has a custom tree it may grow into, out of the ones a player has left turned on.
+     *
      * @param corner The north-west sapling of the square, or the sapling itself.
      */
     public static boolean hasDesign(Material sapling, int size, Predicate<Variant> enabled, Block corner) {
@@ -399,6 +415,7 @@ public class CustomTrees {
     /**
      * Determines if a rare tree grows from the square of saplings, as its conditions are met and the player has left it
      * turned on.
+     *
      * @param corner The north-west sapling of the square, or the sapling itself.
      */
     public static boolean hasRare(Material sapling, int size, Predicate<Variant> enabled, Block corner) {
@@ -454,6 +471,7 @@ public class CustomTrees {
     /**
      * Designs a custom tree of a specific variant, picking which of its forms to grow for a variant that has several,
      * such as the four sizes of a Flame Tree.
+     *
      * @param idea The form to grow, or -1 for a random one.
      */
     public static TreeBuilder design(Variant variant, World world, Random random, int x, int y, int z, int idea) {
@@ -462,11 +480,12 @@ public class CustomTrees {
 
     /**
      * Designs a custom tree of a specific variant, optionally already bearing its fruit.
+     *
      * @param withFruit Whether the tree grows with ripe fruit on it. Only the test world grows fruit until picking fruit
-     *                  is in place, as fruit heads would otherwise be broken for free heads.
+     * is in place, as fruit heads would otherwise be broken for free heads.
      */
     public static TreeBuilder design(Variant variant, World world, Random random, int x, int y, int z, int idea,
-                                     boolean withFruit) {
+            boolean withFruit) {
         CustomTrees trees = new CustomTrees(world, random);
         trees.fruit = withFruit;
         // A fixed stage of autumn for each sample in the test world, otherwise taken from the calendar
@@ -568,14 +587,14 @@ public class CustomTrees {
             case LYCHEE_TREE -> trees.lycheeTree(x, y, z);
         }
         // Every cherry tree a player grows bears cherries
-        if (trees.t != null && (variant == Variant.BLOSSOM_CHERRY || variant == Variant.GRAND_CHERRY
+        if (Objects.nonNull(trees.t) && (variant == Variant.BLOSSOM_CHERRY || variant == Variant.GRAND_CHERRY
                 || variant == Variant.ELDER_CHERRY)) {
             trees.hangFruit("cherry", trees.between(14, 20), 0.7);
         }
-        if (trees.t != null && hasLeafLitter(variant)) {
+        if (Objects.nonNull(trees.t) && hasLeafLitter(variant)) {
             trees.leafLitter(x, y, z, Math.max(1, variant.getSize()));
         }
-        if (trees.t != null) {
+        if (Objects.nonNull(trees.t)) {
             trees.shelfMushrooms(variant, y);
         }
         return trees.t;
@@ -607,6 +626,7 @@ public class CustomTrees {
 
     /**
      * Grows a limb that keeps splitting into smaller limbs, each ending in a cluster of leaves.
+     *
      * @param yaw The horizontal direction of the limb.
      * @param pitch The upward angle of the limb.
      * @param length The length of the limb.
@@ -646,10 +666,11 @@ public class CustomTrees {
     /**
      * Grows a limb that keeps splitting like {@link #limb}, but starts thick and tapers each time it splits, so that only
      * the ends of its smallest branches are a single block wide.
+     *
      * @param radius The radius of the limb where it starts.
      */
     private void thickLimb(double x, double y, double z, double yaw, double pitch, double length, int depth, LimbStyle s,
-                           double radius) {
+            double radius) {
         if (radius < 0.5) {
             limb(x, y, z, yaw, pitch, length, depth, s);
             return;
@@ -689,6 +710,7 @@ public class CustomTrees {
 
     /**
      * Draws a branch that bends upwards, made of two segments.
+     *
      * @return The end of the branch followed by its middle.
      */
     private double[] curvedBranch(double sx, double sy, double sz, double angle, double length, double rise) {
@@ -700,16 +722,17 @@ public class CustomTrees {
         double ez = sz + Math.sin(angle) * length;
         t.branch(sx, sy, sz, mx, my, mz);
         t.branch(mx, my, mz, ex, ey, ez);
-        return new double[] {ex, ey, ez, mx, my, mz};
+        return new double[]{ex, ey, ez, mx, my, mz};
     }
 
     /**
      * Grows roots that spread out from the base and dig down into soft ground.
+     *
      * @param startRadius How far from the center of the trunk the roots start.
      * @param depth How deep below the surface the roots end.
      */
     private void surfaceRoots(double cx, int y, double cz, int count, double minLength, double maxLength, double startRadius,
-                              int depth, Material material) {
+            int depth, Material material) {
         double start = randomAngle();
         for (int i = 0; i < count; i++) {
             double angle = start + i * Math.PI * 2 / count + jitter(0.35);
@@ -740,6 +763,7 @@ public class CustomTrees {
     /**
      * Provides how much of a ground cover remains at a distance from the tree, fading out gradually towards the edge
      * instead of ending suddenly.
+     *
      * @return 1 in the middle, falling smoothly to 0 at the radius.
      */
     private static double fade(double distance, double radius) {
@@ -757,7 +781,7 @@ public class CustomTrees {
                     continue;
                 }
                 Block ground = findGround(x + dx, y, z + dz, 3);
-                if (ground == null || t.has(ground.getX(), ground.getY(), ground.getZ())) {
+                if (Objects.isNull(ground) || t.has(ground.getX(), ground.getY(), ground.getZ())) {
                     continue;
                 }
                 Material below = ground.getRelative(BlockFace.DOWN).getType();
@@ -795,6 +819,7 @@ public class CustomTrees {
 
     /**
      * Lays occasional patches of moss carpet along the tops of branches.
+     *
      * @param minY The lowest height that moss grows at, keeping it off roots and buttresses.
      * @param chance The chance of a patch starting on each exposed branch block.
      */
@@ -841,7 +866,7 @@ public class CustomTrees {
             int bx = (int) Math.floor(px + jitter(3.5));
             int bz = (int) Math.floor(pz + jitter(3.5));
             Block ground = findGround(bx, y, bz, 3);
-            if (ground == null || t.has(ground.getX(), ground.getY(), ground.getZ())
+            if (Objects.isNull(ground) || t.has(ground.getX(), ground.getY(), ground.getZ())
                     || !isSoil(ground.getRelative(BlockFace.DOWN).getType())) {
                 continue;
             }
@@ -853,6 +878,7 @@ public class CustomTrees {
 
     /**
      * Scatters patches of fallen leaves under the canopy, spreading as far as its leaves reach.
+     *
      * @param size The width of the square of saplings the tree grew from.
      */
     private void leafLitter(int x, int y, int z, int size) {
@@ -870,6 +896,7 @@ public class CustomTrees {
 
     /**
      * Grows the occasional cluster of shelf mushrooms on the trunks of the trees that they suit.
+     *
      * @param y The height of the ground.
      */
     private void shelfMushrooms(Variant variant, int y) {
@@ -897,6 +924,7 @@ public class CustomTrees {
 
     /**
      * Places shelf mushrooms on the sides of the tree's wood, often stacked in small clusters of up to 3 above each other.
+     *
      * @param count How many clusters to place.
      * @param minY The lowest height they grow at.
      * @param maxY The highest height they grow at.
@@ -921,7 +949,7 @@ public class CustomTrees {
             for (int i = 0; i < stack; i++) {
                 int py = pos.y() + i;
                 Material behind = t.typeAt(pos.x(), py, pos.z());
-                if (behind == null || !Tag.LOGS.isTagged(behind) || t.has(px, py, pz)) {
+                if (Objects.isNull(behind) || !Tag.LOGS.isTagged(behind) || t.has(px, py, pz)) {
                     break;
                 }
                 ShelfMushroom shelf = (ShelfMushroom) Material.SHELF_MUSHROOM.createBlockData();
@@ -1016,8 +1044,9 @@ public class CustomTrees {
 
     /**
      * How a {@link #naturalLimb} grows.
+     *
      * @param bend How much the limb's upward angle changes with every block it grows: positive curves it upwards,
-     *             negative arches it outwards and over.
+     * negative arches it outwards and over.
      * @param wobble How much the limb randomly wanders as it grows.
      * @param sideChance The chance of a side branch leaving each part of the limb.
      * @param minChildren The fewest limbs it forks into at its end.
@@ -1031,13 +1060,15 @@ public class CustomTrees {
      * @param nodeCluster The chance of a smaller leaf cluster where a limb forks, adding volume.
      */
     private record Crown(double bend, double wobble, double sideChance, int minChildren, int maxChildren, double shrink,
-                         double minLength, double clusterR, double clusterRy, double clusterLift, double roughness,
-                         double nodeCluster) {}
+            double minLength, double clusterR, double clusterRy, double clusterLift, double roughness,
+            double nodeCluster) {
+    }
 
     /**
      * Grows a limb the way a real one grows: thick where it leaves the trunk and tapering towards its tip, curving
      * gradually rather than running straight, with smaller side branches leaving it along the way, alternating sides,
      * and forking at its end. Every tip holds a cluster of leaves.
+     *
      * @param yaw The horizontal direction of the limb.
      * @param pitch The upward angle the limb starts at.
      * @param length The length of the limb.
@@ -1045,7 +1076,7 @@ public class CustomTrees {
      * @param depth How many more times the limb may branch.
      */
     private void naturalLimb(double x, double y, double z, double yaw, double pitch, double length, double radius,
-                             int depth, Crown c) {
+            int depth, Crown c) {
         int segments = Math.max(1, (int) Math.round(length / 2.0));
         double segment = length / segments;
         double endRadius = radius * 0.7;
@@ -1100,7 +1131,9 @@ public class CustomTrees {
         return n >= 1 && radius < next ? next + 0.01 : radius;
     }
 
-    /** The leaves of an autumn tree at each stage of the season, from summer green to red. */
+    /**
+     * The leaves of an autumn tree at each stage of the season, from summer green to red.
+     */
     private static final Material[] SEASON_LEAVES = {Material.AZALEA_LEAVES, Material.YELLOW_POPLAR_LEAVES,
             Material.ORANGE_POPLAR_LEAVES, Material.RED_POPLAR_LEAVES};
     private static final String[] SEASON_NAMES = {"green", "yellow", "orange", "red"};
@@ -1111,7 +1144,7 @@ public class CustomTrees {
      */
     public static double autumnStage() {
         Month month = AranarthUtils.getMonth();
-        if (month == null) {
+        if (Objects.isNull(month)) {
             return -0.6;
         }
         double through = Math.max(0, Math.min(1,
@@ -1129,6 +1162,7 @@ public class CustomTrees {
      * Picks the colour of an autumn tree's leaves from the calendar: green from Ignivor to Ardorvor, turning yellow
      * through Solarvor, orange through Follivor and red through Strigavor, and staying red until the year ends. Trees grown on
      * the same day are not all the same colour, as some turn sooner than others.
+     *
      * @param forced A stage from 0 to 3 to use instead of the calendar, or -1.
      * @return 0 green, 1 yellow, 2 orange or 3 red.
      */
@@ -1389,6 +1423,7 @@ public class CustomTrees {
     /**
      * Turns a share of the leaves into air, scattered one by one rather than in pockets, so the leaves look fluffy.
      * Leaves touching the wood are kept, so the wood stays hidden.
+     *
      * @param share The share of the leaves to remove.
      */
     private void fluff(double share) {
@@ -1400,10 +1435,10 @@ public class CustomTrees {
     }
 
     private boolean touchesWood(Pos pos) {
-        for (BlockFace face : new BlockFace[] {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST,
+        for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST,
                 BlockFace.UP, BlockFace.DOWN}) {
             Material type = t.typeAt(pos.x() + face.getModX(), pos.y() + face.getModY(), pos.z() + face.getModZ());
-            if (type != null && Tag.LOGS.isTagged(type)) {
+            if (Objects.nonNull(type) && Tag.LOGS.isTagged(type)) {
                 return true;
             }
         }
@@ -1435,17 +1470,19 @@ public class CustomTrees {
 
     /**
      * The point a 2x2 birch trunk passes through at a height above its base, bending away from straight up.
+     *
      * @param lean How far the top of the trunk is from above its base.
      * @param bend How the lean is spread up the trunk: 1 leans evenly, higher values stay upright longer and then curve.
      */
     private double[] birchPath(int x, int z, double h, int height, double lean, double angle, double bend) {
         double offset = lean * Math.pow(Math.max(0, h) / height, bend);
-        return new double[] {x + 1 + Math.cos(angle) * offset, z + 1 + Math.sin(angle) * offset};
+        return new double[]{x + 1 + Math.cos(angle) * offset, z + 1 + Math.sin(angle) * offset};
     }
 
     /**
      * Builds the trunk of a birch grown from a 2x2 of saplings. It is a 2x2 of wood up to a height, then narrows to a
      * single block up to its top, following {@link #birchPath}.
+     *
      * @param wide How many blocks of the trunk are 2x2.
      */
     private void birchTrunk(int x, int y, int z, int height, int wide, double lean, double angle, double bend) {
@@ -1467,11 +1504,12 @@ public class CustomTrees {
 
     /**
      * Grows tufts of birch leaves spiralling evenly up a 2x2 birch trunk, shorter towards the top, like the crown of #4.
+     *
      * @param from The share of the height that the tufts start at.
      * @param to The share of the height that the tufts stop at.
      */
     private void birchTufts(int x, int y, int z, int height, double lean, double angle, double bend, double from,
-                            double to, double minLength, double maxLength, LimbStyle tuft) {
+            double to, double minLength, double maxLength, LimbStyle tuft) {
         double yaw = randomAngle();
         double h = height * from;
         while (h < height * to) {
@@ -1586,6 +1624,7 @@ public class CustomTrees {
     /**
      * Starts a poplar, with dark poplar wood and leaves of a single colour picked from the season: green in spring and
      * summer, then yellow, orange and red as autumn goes on.
+     *
      * @param season A stage of autumn from 0 to 3 to use instead of the calendar, or -1.
      */
     private void startPoplar(int season) {
@@ -1751,6 +1790,7 @@ public class CustomTrees {
     /**
      * Grows a flat spray of needles out from the trunk that curves downwards towards its tip.
      * The wood inside it always stops short of the tip, so it is covered by needles.
+     *
      * @param droop How strongly the spray curves downwards.
      */
     private void spray(double cx, int y, double cz, double yaw, double length, double droop) {
@@ -2153,6 +2193,7 @@ public class CustomTrees {
 
     /**
      * Places vines clinging to the sides of the tree's wood.
+     *
      * @param minY The lowest height that vines grow at.
      * @param chance The chance of a vine on each block of wood.
      */
@@ -2252,6 +2293,7 @@ public class CustomTrees {
     /**
      * Idea A, Understory Tree. A short tree of the forest floor, 6 to 9 tall, on a slightly leaning trunk under a dense,
      * rounded crown that reaches low, like the smaller trees beneath the jungle canopy.
+     *
      * @return The height of the tree.
      */
     private int jungleUnderstory(double cx, int y, double cz) {
@@ -2274,6 +2316,7 @@ public class CustomTrees {
     /**
      * Idea B, Liana Tree. A crooked trunk 10 to 14 tall, wound about with vines, holding irregular clumps of leaves at
      * different heights, like a tree half swallowed by the jungle.
+     *
      * @return The height of the tree.
      */
     private int jungleLiana(double cx, int y, double cz) {
@@ -2298,6 +2341,7 @@ public class CustomTrees {
     /**
      * Idea C, Buttressed Jungle. A small version of the Jungle Emergent: a straight trunk 12 to 16 tall braced by small
      * buttress roots, bare up to an oval crown of arching limbs, with long vines hanging from it.
+     *
      * @return The height of the tree.
      */
     private int jungleButtressed(double cx, int y, double cz) {
@@ -2329,6 +2373,7 @@ public class CustomTrees {
     /**
      * Idea D, Layered Jungle. A straight trunk 12 to 16 tall carrying two or three flat layers of leaves on near-level
      * branches, each layer smaller than the one below, like the stacked crowns of tall jungle trees seen from below.
+     *
      * @return The height of the tree.
      */
     private int jungleLayered(double cx, int y, double cz) {
@@ -2459,6 +2504,7 @@ public class CustomTrees {
      * Grows a round, thick trunk whose radius changes along its height, rounded so that no single blocks stick out of its
      * sides. Where it steps in or out between two heights, a block is added in the middle of each side of the narrower
      * slice, so the step is rounded off instead of leaving a flat ledge.
+     *
      * @param radius Provides the radius of the trunk at a height, from 0 at the base to 1 at the top.
      */
     private void baobabTrunk(double cx, double cz, int y, int height, DoubleUnaryOperator radius) {
@@ -2488,7 +2534,7 @@ public class CustomTrees {
      * Grows the short, stubby branches of a baobab crown, each forking once and ending in a small tuft of leaves.
      */
     private void baobabCrown(double cx, int topY, double cz, double crownRadius, int branches, double minPitch, double maxPitch,
-                             double minLength, double maxLength) {
+            double minLength, double maxLength) {
         LimbStyle stub = new LimbStyle(0.25, 0.02, 0.5, 0.7, 2, 3, 0.45, 0.6, 1.2, 1.8, 1.0, 0.5, 0.35, 0.25);
         double start = randomAngle();
         for (int i = 0; i < branches; i++) {
@@ -2503,7 +2549,7 @@ public class CustomTrees {
      * Grows a short, thick stem rising from the top of a baobab trunk, leaning outwards, with its own crown.
      */
     private void baobabFork(double cx, int topY, double cz, double angle, double radius, int rise, double lean, int branches,
-                            double minLength, double maxLength) {
+            double minLength, double maxLength) {
         double ex = cx + Math.cos(angle) * lean;
         double ez = cz + Math.sin(angle) * lean;
         for (int h = 0; h <= rise; h++) {
@@ -2646,6 +2692,7 @@ public class CustomTrees {
     /**
      * Decorates a dark oak with vines and moss, or a pale oak with pale moss hanging from its leaves, lying on its
      * branches and covering the ground beneath it.
+     *
      * @param radius How far the moss on the ground spreads from the trunk.
      */
     private void decorateOak(boolean pale, double cx, int y, double cz, double radius) {
@@ -2654,6 +2701,7 @@ public class CustomTrees {
 
     /**
      * Decorates a dark oak or a pale oak.
+     *
      * @param dripChance The chance of pale moss hanging from beneath each leaf of a pale oak.
      */
     private void decorateOak(boolean pale, double cx, int y, double cz, double radius, double dripChance) {
@@ -2704,7 +2752,7 @@ public class CustomTrees {
                     continue;
                 }
                 Block ground = findGround(x, y, z, 3);
-                if (ground == null) {
+                if (Objects.isNull(ground)) {
                     continue;
                 }
                 Block soil = ground.getRelative(BlockFace.DOWN);
@@ -2751,7 +2799,7 @@ public class CustomTrees {
      */
     private boolean isWall(Block block) {
         Material type = t.typeAt(block.getX(), block.getY(), block.getZ());
-        if (type == null) {
+        if (Objects.isNull(type)) {
             type = block.getType();
         }
         return type == Material.PALE_OAK_WOOD || type == Material.PALE_OAK_LOG;
@@ -3139,6 +3187,7 @@ public class CustomTrees {
 
     /**
      * Grows a cherry limb that rises steeply before arching outwards, ending in a fluffy cluster of blossoms.
+     *
      * @param thickness The radius of the lower part of the limb, or 0 for a thin limb.
      */
     private void cherryLimb(double tx, double ty, double tz, double angle, double scale, double thickness) {
@@ -3161,6 +3210,7 @@ public class CustomTrees {
 
     /**
      * Lets blossoms droop over the edges of the canopy, and scatters petals beneath it.
+     *
      * @param radius How far the petals spread from the trunk.
      */
     private void cherryFinish(int x, int y, int z, double radius) {
@@ -3365,7 +3415,7 @@ public class CustomTrees {
         double roll = r.nextDouble();
         int mode = idea >= 0 ? idea % 3 : roll < 0.4 ? 0 : roll < 0.8 ? 2 : 1;
         t = new TreeBuilder(world, r, Material.MANGROVE_WOOD, Material.MANGROVE_LEAVES);
-        t.info("idea", new String[] {"Arching_Limbs", "Winding_Limbs", "Forking_Limbs"}[mode]);
+        t.info("idea", new String[]{"Arching_Limbs", "Winding_Limbs", "Forking_Limbs"}[mode]);
         t.setLeafMix(Material.MANGROVE_LEAVES, Material.JUNGLE_LEAVES, 0.12);
         t.setPorosity(0.24);
         double cx = x + 5.5;
@@ -3489,6 +3539,7 @@ public class CustomTrees {
     /**
      * Grows one tier of the massive limbs of a banyan grove, reaching out from the trunk and rising gently before
      * splitting into the canopy.
+     *
      * @param tierY The height that the limbs of this tier leave the trunk at.
      * @param radius The radius of the trunk at each height above its base.
      * @param minReach The shortest distance that a limb reaches out from the trunk.
@@ -3497,12 +3548,12 @@ public class CustomTrees {
      * @param depth How many times the end of each limb splits.
      * @param angle The direction of the previous limb, so that the limbs of each tier sit between those of the last.
      * @param mode How the limbs grow: 0 each rises in a high arch and comes back down far out from the trunk, 1 each
-     *             winds from side to side as it goes, 2 each is short and splits into thick forks that do the reaching.
+     * winds from side to side as it goes, 2 each is short and splits into thick forks that do the reaching.
      * @return The direction of the last limb of this tier.
      */
     private double banyanTier(double cx, double cz, int y, int tierY, DoubleUnaryOperator radius, int limbs, double minReach,
-                              double maxReach, double thickness, int depth, LimbStyle style, double angle, double s,
-                              int mode) {
+            double maxReach, double thickness, int depth, LimbStyle style, double angle, double s,
+            int mode) {
         double reachScale = switch (mode) {
             case 0 -> 0.85;
             case 2 -> 0.5;
@@ -3586,6 +3637,7 @@ public class CustomTrees {
     /**
      * Grows one huge root of a banyan grove out of the swollen base of the trunk, snaking out across the ground in arches
      * before diving into it, and sometimes forking into a smaller root along the way.
+     *
      * @param sx The X coordinate where the root leaves the trunk.
      * @param y The height of the ground.
      * @param sz The Z coordinate where the root leaves the trunk.
@@ -3595,7 +3647,7 @@ public class CustomTrees {
      * @param canFork Whether the root may fork into a smaller one.
      */
     private void banyanRoot(double sx, int y, double sz, double angle, double startHeight, double length, double thickness,
-                            int rootsBelow, boolean canFork) {
+            int rootsBelow, boolean canFork) {
         int humps = between(1, 2);
         double hump = between(1.5, 3.5);
         double phase = randomAngle();
@@ -3660,6 +3712,7 @@ public class CustomTrees {
 
     /**
      * #17 Azalea and #18 Flowering Azalea - a short, bent trunk rising from rooted dirt with a wide, rounded canopy.
+     *
      * @param flowerRatio How much of the canopy is flowering.
      */
     private void azalea(int x, int y, int z, double flowerRatio) {
@@ -3821,7 +3874,7 @@ public class CustomTrees {
                 List<int[]> spike = new ArrayList<>();
                 t.line(nx, y + h, nz, ex, ey, ez, (bx, by, bz, axis) -> {
                     t.solid(bx, by, bz, Material.NETHER_WART_BLOCK);
-                    spike.add(new int[] {bx, by, bz});
+                    spike.add(new int[]{bx, by, bz});
                 });
                 // The shroomlight hangs beneath the tip, with vines trailing from it
                 int[] tip = spike.get(spike.size() - 1);
@@ -3865,6 +3918,7 @@ public class CustomTrees {
      * #20 Warped Candelabra and #31 Little Warped Candelabra - a stem that splits into several arms curving out and up like
      * a candelabra or a branch of coral, each arm ending in a small rounded cap of warped wart with a shroomlight glowing
      * beneath it, and twisting vines growing up from the ground around its base.
+     *
      * @param size The width of the square of fungi it grew from, a 2x2 growing a larger one with more arms.
      */
     private void warped(int x, int y, int z, int size) {
@@ -3957,6 +4011,7 @@ public class CustomTrees {
     /**
      * Places a little half-round shelf of warped wart sticking out of the side of a stem, like an oyster mushroom, often
      * with a shroomlight glowing in it.
+     *
      * @param angle The direction the shelf faces away from the stem.
      */
     private void warpedShelf(double sx, int y, double sz, double angle, double radius) {
@@ -3974,7 +4029,7 @@ public class CustomTrees {
                 if (Math.hypot(rx, rz) > radius || rx * ox + rz * oz < -0.3 || t.has(bx, y, bz)) {
                     continue;
                 }
-                blocks.add(new int[] {bx, bz});
+                blocks.add(new int[]{bx, bz});
             }
         }
         int light = !blocks.isEmpty() && chance(0.7) ? r.nextInt(blocks.size()) : -1;
@@ -3985,6 +4040,7 @@ public class CustomTrees {
 
     /**
      * Grows twisting vines up from the ground around the base of a warped fungus, thinning out away from the stem.
+     *
      * @param inner How far from the middle of the stem the vines start.
      * @param outer How far from the middle of the stem the vines reach.
      */
@@ -3999,7 +4055,7 @@ public class CustomTrees {
                     continue;
                 }
                 Block ground = findGround(bx, y, bz, 3);
-                if (ground == null || t.has(ground.getX(), ground.getY() - 1, ground.getZ())) {
+                if (Objects.isNull(ground) || t.has(ground.getX(), ground.getY() - 1, ground.getZ())) {
                     continue;
                 }
                 // Taller near the stem
@@ -4017,6 +4073,7 @@ public class CustomTrees {
     /**
      * Builds a small rounded cap of warped wart at the end of an arm, with a shroomlight glowing beneath it and twisting
      * vines sprouting up from its top.
+     *
      * @param baseY The height of the bottom of the cap.
      */
     private void warpedCap(double cx, int baseY, double cz, double radius) {
@@ -4048,6 +4105,7 @@ public class CustomTrees {
 
     /**
      * Widens the base of a fungus stem, thinning out as it rises.
+     *
      * @param radius The radius of the stem.
      */
     private void flareStem(double cx, double cz, int y, double radius, int height) {
@@ -4072,6 +4130,7 @@ public class CustomTrees {
 
     /**
      * Starts a giant mushroom with a stem of mushroom stem blocks.
+     *
      * @param size The width of the square of mushrooms it grew from.
      * @return The scale of the mushroom, larger when grown from a 2x2.
      */
@@ -4084,6 +4143,7 @@ public class CustomTrees {
 
     /**
      * Grows the stem of a giant mushroom, 1 wide or 2x2, which may curve to one side.
+     *
      * @param lean How far the top of the stem is offset from its base.
      * @return The center of the top of the stem.
      */
@@ -4119,11 +4179,12 @@ public class CustomTrees {
             px = nx;
             pz = nz;
         }
-        return new double[] {topX, topZ};
+        return new double[]{topX, topZ};
     }
 
     /**
      * Carries the top of a mushroom stem on upwards until it meets the cap above it, so that there is never a gap.
+     *
      * @param fromY The first height above the top of the stem.
      */
     private void stemUpToCap(double cx, double cz, int fromY, int size) {
@@ -4131,11 +4192,11 @@ public class CustomTrees {
         if (size >= 2) {
             for (int dx = -1; dx <= 0; dx++) {
                 for (int dz = -1; dz <= 0; dz++) {
-                    columns.add(new int[] {(int) Math.round(cx) + dx, (int) Math.round(cz) + dz});
+                    columns.add(new int[]{(int) Math.round(cx) + dx, (int) Math.round(cz) + dz});
                 }
             }
         } else {
-            columns.add(new int[] {(int) Math.floor(cx), (int) Math.floor(cz)});
+            columns.add(new int[]{(int) Math.floor(cx), (int) Math.floor(cz)});
         }
         for (int[] column : columns) {
             for (int h = fromY; h < fromY + 5 && !t.has(column[0], h, column[1]); h++) {
@@ -4146,6 +4207,7 @@ public class CustomTrees {
 
     /**
      * Places a low mushroom cap, a single layer thick, that may be slightly rounded on top and dipped at its edges.
+     *
      * @param bump How far the middle of the cap rises above its base.
      * @param droop How far the edge of the cap dips below its base.
      */
@@ -4181,12 +4243,12 @@ public class CustomTrees {
             boolean[] lower = new boolean[4];
             for (int i = 0; i < 4; i++) {
                 Integer neighbour = bottoms.get(columnKey(bx + HORIZONTAL[i].getModX(), bz + HORIZONTAL[i].getModZ()));
-                lower[i] = neighbour != null && neighbour < bottom;
+                lower[i] = Objects.nonNull(neighbour) && neighbour < bottom;
             }
             // Two lower neighbours side by side make an inside corner
             for (int i = 0; i < 4; i++) {
                 if (lower[i] && lower[(i + 1) % 4]) {
-                    fills.add(new int[] {bx, bottom - 1, bz});
+                    fills.add(new int[]{bx, bottom - 1, bz});
                     break;
                 }
             }
@@ -4202,6 +4264,7 @@ public class CustomTrees {
 
     /**
      * Provides the height of the top of a low cap above its base at a distance from its middle.
+     *
      * @param graded Whether the edge dips down gradually over several rings, rather than suddenly at the outermost one.
      */
     private static int capSurface(double distance, double radius, int bump, int droop, boolean graded) {
@@ -4221,6 +4284,7 @@ public class CustomTrees {
 
     /**
      * Places a domed mushroom cap as a hollow shell, with a skirt hanging from its edge.
+     *
      * @param height The height of the dome above its base.
      * @param skirt How far the edge hangs down below the base.
      * @return The height of the inside of the top of the dome, just beneath its shell.
@@ -4258,6 +4322,7 @@ public class CustomTrees {
     /**
      * Carries the stem of a red mushroom on up through the hollow of its dome to the top, swelling out where it meets the
      * cap so that it blends into it.
+     *
      * @param fromY The height of the top of the curved part of the stem.
      * @param toY The height of the inside of the top of the dome.
      * @param capRadius The radius of the cap, as the stem never reaches its outermost ring so it can't be seen outside.
@@ -4316,7 +4381,7 @@ public class CustomTrees {
                     continue;
                 }
                 Block ground = findGround(bx, y, bz, 3);
-                if (ground == null) {
+                if (Objects.isNull(ground)) {
                     continue;
                 }
                 Block soil = ground.getRelative(BlockFace.DOWN);
@@ -4392,6 +4457,7 @@ public class CustomTrees {
     /**
      * Provides how far the stem of a red mushroom curves to one side. A single mushroom only curves by a block, and only
      * when its stem is tall enough for the curve to look natural.
+     *
      * @param greatLean How far the stem of a great mushroom grown from a 2x2 curves.
      */
     private double redLean(int size, int height, double greatLean) {
@@ -4405,11 +4471,14 @@ public class CustomTrees {
     // Rare trees - shared helpers
     // ------------------------------------------------------------
 
-    /** The direction the wind blows towards, so that every windswept tree leans the same way. East. */
+    /**
+     * The direction the wind blows towards, so that every windswept tree leans the same way. East.
+     */
     private static final double WIND_YAW = 0;
 
     /**
      * Picks one of several woods for a block of bark, in streaks that run along the trunk.
+     *
      * @param stretch How far each streak stretches vertically compared to sideways.
      */
     private Material streak(int x, int y, int z, Material[] palette, double stretch) {
@@ -4421,7 +4490,7 @@ public class CustomTrees {
      * Draws a branch whose bark mixes several woods in streaks.
      */
     private void streakLine(double x0, double y0, double z0, double x1, double y1, double z1, Material[] palette,
-                            double stretch) {
+            double stretch) {
         t.line(x0, y0, z0, x1, y1, z1, (bx, by, bz, axis) -> t.wood(bx, by, bz, streak(bx, by, bz, palette, stretch)));
     }
 
@@ -4452,6 +4521,7 @@ public class CustomTrees {
     /**
      * Grows a palm frond from the crown that arches up and then droops towards its tip, with leaflets along both sides.
      * The first part holds a hidden spine of wood so that the tip stays close enough to wood not to decay.
+     *
      * @param lift How steeply the frond rises at first.
      * @param droop How strongly the frond bends down towards its tip.
      */
@@ -4524,7 +4594,7 @@ public class CustomTrees {
         }
         boolean trunkOnly = maxDistance < 100;
         BlockFace[] faces = trunkOnly ? HORIZONTAL
-                : new BlockFace[] {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST, BlockFace.DOWN};
+                : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST, BlockFace.DOWN};
         int placed = 0;
         for (int attempt = 0; attempt < count * 8 && placed < count; attempt++) {
             Pos pos = wood.get(r.nextInt(wood.size()));
@@ -4538,7 +4608,7 @@ public class CustomTrees {
                 int py = pos.y() + face.getModY() - i;
                 int pz = pos.z() + face.getModZ();
                 Material behind = t.typeAt(px + towardsWood.getModX(), py + towardsWood.getModY(), pz + towardsWood.getModZ());
-                if (behind == null || !Tag.LOGS.isTagged(behind) || t.has(px, py, pz)) {
+                if (Objects.isNull(behind) || !Tag.LOGS.isTagged(behind) || t.has(px, py, pz)) {
                     break;
                 }
                 MultipleFacing resin = (MultipleFacing) Material.RESIN_CLUMP.createBlockData();
@@ -4556,6 +4626,7 @@ public class CustomTrees {
     /**
      * Lets the edges of the foliage sag, hanging a leaf or two beneath leaves that have nothing under them, so clusters
      * look soft and flowing rather than round.
+     *
      * @param minY Only leaves at or above this height sag.
      */
     private void sagLeaves(double chance, int minY) {
@@ -4573,6 +4644,7 @@ public class CustomTrees {
 
     /**
      * Hangs tassels of leaves beneath leaves that have nothing under them, for foliage that droops heavily.
+     *
      * @param maxLength The longest a tassel hangs.
      */
     private void droopLeaves(double chance, int minY, int maxLength) {
@@ -4594,7 +4666,7 @@ public class CustomTrees {
     private void removeLoneLeaves() {
         for (Pos leaf : new ArrayList<>(t.getPositions(Layer.LEAF))) {
             boolean touching = false;
-            for (BlockFace face : new BlockFace[] {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST,
+            for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST,
                     BlockFace.UP, BlockFace.DOWN}) {
                 if (t.has(leaf.x() + face.getModX(), leaf.y() + face.getModY(), leaf.z() + face.getModZ())) {
                     touching = true;
@@ -4646,7 +4718,7 @@ public class CustomTrees {
                     continue;
                 }
                 Block ground = findGround(bx, y, bz, 3);
-                if (ground == null) {
+                if (Objects.isNull(ground)) {
                     continue;
                 }
                 Block soil = ground.getRelative(BlockFace.DOWN);
@@ -4659,6 +4731,7 @@ public class CustomTrees {
 
     /**
      * Provides the point a trunk made of straight segments passes through at a height.
+     *
      * @param path The points of the trunk from bottom to top, as x, y and z.
      */
     private static double[] pathAt(List<double[]> path, double y) {
@@ -4667,7 +4740,7 @@ public class CustomTrees {
             double[] b = path.get(i);
             if (y <= b[1] || i == path.size() - 1) {
                 double p = b[1] == a[1] ? 0 : Math.max(0, Math.min(1, (y - a[1]) / (b[1] - a[1])));
-                return new double[] {a[0] + (b[0] - a[0]) * p, y, a[2] + (b[2] - a[2]) * p};
+                return new double[]{a[0] + (b[0] - a[0]) * p, y, a[2] + (b[2] - a[2]) * p};
             }
         }
         return path.get(0);
@@ -4675,22 +4748,23 @@ public class CustomTrees {
 
     /**
      * Builds a trunk that bends between a few points, returning its path from bottom to top.
+     *
      * @param bend How far each point may stray sideways.
      */
     private List<double[]> bentTrunk(double cx, int y, double cz, int height, int segments, double bend, Material[] palette) {
         List<double[]> path = new ArrayList<>();
-        path.add(new double[] {cx, y, cz});
+        path.add(new double[]{cx, y, cz});
         double px = cx;
         double pz = cz;
         for (int i = 1; i <= segments; i++) {
             px += jitter(bend);
             pz += jitter(bend);
-            path.add(new double[] {px, y + (double) height * i / segments, pz});
+            path.add(new double[]{px, y + (double) height * i / segments, pz});
         }
         for (int i = 1; i < path.size(); i++) {
             double[] a = path.get(i - 1);
             double[] b = path.get(i);
-            if (palette == null) {
+            if (Objects.isNull(palette)) {
                 t.branch(a[0], a[1], a[2], b[0], b[1], b[2]);
             } else {
                 streakLine(a[0], a[1], a[2], b[0], b[1], b[2], palette, 4);
@@ -4708,7 +4782,7 @@ public class CustomTrees {
             double distance = between(minDistance, maxDistance);
             Block ground = findGround((int) Math.floor(x + 0.5 + Math.cos(angle) * distance), y,
                     (int) Math.floor(z + 0.5 + Math.sin(angle) * distance), 3);
-            if (ground == null || t.has(ground.getX(), ground.getY(), ground.getZ())
+            if (Objects.isNull(ground) || t.has(ground.getX(), ground.getY(), ground.getZ())
                     || t.has(ground.getX(), ground.getY() + 1, ground.getZ())
                     || !isSoil(ground.getRelative(BlockFace.DOWN).getType())) {
                 continue;
@@ -4762,7 +4836,7 @@ public class CustomTrees {
             double ez = cz - Math.sin(yaw) * between(0.5, 1.5);
             t.branch(sx, y + trunkHeight, sz, ex, canopyY, ez);
             t.wood((int) Math.floor(ex), canopyY + 1, (int) Math.floor(ez));
-            tips.add(new double[] {ex, canopyY, ez});
+            tips.add(new double[]{ex, canopyY, ez});
         }
 
         // The canopy is a dense dome over the tips, thickest in the middle and a little ragged underneath its edge
@@ -4803,7 +4877,7 @@ public class CustomTrees {
             t.branch(x, y, z, ex, canopyY, ez);
             // The tip carries on into the canopy so that its leaves stay close to wood
             t.wood((int) Math.floor(ex), canopyY + 1, (int) Math.floor(ez));
-            tips.add(new double[] {ex, canopyY, ez});
+            tips.add(new double[]{ex, canopyY, ez});
             return;
         }
         double rise = (canopyY - y) / (depth + 1.0);
@@ -4902,6 +4976,7 @@ public class CustomTrees {
      * a young tree is a slim trunk under a small parasol, and as it ages its few thin limbs spread almost level, further
      * and further out, until an ancient tree is a short, flared trunk under a flat-topped umbrella of red blossom far
      * wider than it is tall. Its limbs stay thin at every size, only the trunk thickens.
+     *
      * @param size 0 Young, 1 Growing, 2 Mature, 3 Ancient, or -1 for a random size, mostly growing or mature.
      */
     private void flameTree(int x, int y, int z, int size) {
@@ -4915,14 +4990,14 @@ public class CustomTrees {
         t.info("idea", names[size] + "_Flame_Tree");
         double cx = x + 1;
         double cz = z + 1;
-        int trunkHeight = between(new int[] {4, 4, 3, 4}[size], new int[] {5, 5, 4, 5}[size]);
-        double baseRadius = new double[] {0.9, 1.0, 1.15, 1.35}[size];
+        int trunkHeight = between(new int[]{4, 4, 3, 4}[size], new int[]{5, 5, 4, 5}[size]);
+        double baseRadius = new double[]{0.9, 1.0, 1.15, 1.35}[size];
         // How far the limbs reach out, and how far they climb on the way, by size
-        double minReach = new double[] {2.5, 4.0, 5.5, 7.0}[size];
-        double maxReach = new double[] {3.5, 5.0, 7.0, 9.0}[size];
-        int limbs = between(new int[] {3, 3, 4, 5}[size], new int[] {3, 4, 5, 6}[size]);
-        double rise = new double[] {2.5, 2.5, 3.0, 3.0}[size] + between(0.0, 1.0);
-        double cluster = new double[] {1.8, 2.1, 2.4, 2.7}[size];
+        double minReach = new double[]{2.5, 4.0, 5.5, 7.0}[size];
+        double maxReach = new double[]{3.5, 5.0, 7.0, 9.0}[size];
+        int limbs = between(new int[]{3, 3, 4, 5}[size], new int[]{3, 4, 5, 6}[size]);
+        double rise = new double[]{2.5, 2.5, 3.0, 3.0}[size] + between(0.0, 1.0);
+        double cluster = new double[]{1.8, 2.1, 2.4, 2.7}[size];
         int crownY = y + trunkHeight + (int) Math.round(rise);
         t.info("trunk", trunkHeight);
         // Below the crown's middle its underside is green and orange, above it the red blossom
@@ -4939,7 +5014,7 @@ public class CustomTrees {
         List<double[]> path = new ArrayList<>();
         for (int h = 0; h <= trunkHeight; h++) {
             double p = (double) h / trunkHeight;
-            path.add(new double[] {cx + Math.cos(leanYaw) * lean * Math.sin(p * Math.PI / 2), y + h,
+            path.add(new double[]{cx + Math.cos(leanYaw) * lean * Math.sin(p * Math.PI / 2), y + h,
                     cz + Math.sin(leanYaw) * lean * Math.sin(p * Math.PI / 2)});
         }
         for (int i = 1; i < path.size(); i++) {
@@ -5267,7 +5342,7 @@ public class CustomTrees {
                 pz = nz;
             }
             if (end == height) {
-                tops.add(new double[] {px, pz, angle});
+                tops.add(new double[]{px, pz, angle});
             }
         }
         surfaceRoots(cx, y, cz, between(7, 9), 1.5, 3.5, radius, 2, Material.JUNGLE_WOOD);
@@ -5769,7 +5844,7 @@ public class CustomTrees {
     private void tail(double x0, double y0, double z0, double x1, double y1, double z1) {
         t.line(x0, y0, z0, x1, y1, z1, (bx, by, bz, axis) -> {
             t.log(bx, by, bz, axis);
-            for (BlockFace face : new BlockFace[] {BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.EAST,
+            for (BlockFace face : new BlockFace[]{BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.EAST,
                     BlockFace.SOUTH, BlockFace.WEST}) {
                 t.leaf(bx + face.getModX(), by + face.getModY(), bz + face.getModZ());
             }
@@ -5912,7 +5987,7 @@ public class CustomTrees {
             double ox = 0.8 * Math.sin(p * Math.PI * 1.3 + phase);
             double oz = 0.8 * Math.cos(p * Math.PI * 1.1 + phase);
             streakDisc(cx + ox, y + h, cz + oz, 1.05 - 0.55 * p, bark, 2);
-            top = new double[] {cx + ox, y + h, cz + oz};
+            top = new double[]{cx + ox, y + h, cz + oz};
         }
         surfaceRoots(cx, y, cz, between(3, 4), 1.0, 2.0, 0.8, 1, Material.OAK_WOOD);
 
@@ -6168,7 +6243,7 @@ public class CustomTrees {
             streakLine(from[0], from[1], from[2], ax, ay, az, bark, 4);
             streakLine(ax, ay, az, bx, by, bz, bark, 4);
             streakLine(bx, by, bz, ex, ey, ez, bark, 4);
-            forks.add(new double[] {ax, ay, az});
+            forks.add(new double[]{ax, ay, az});
             if (clumps > 0 && chance(0.6)) {
                 t.blob(bx, by + 0.5, bz, 1.3, 1.0, 1.3, 0.4);
                 clumps--;
@@ -6229,7 +6304,7 @@ public class CustomTrees {
                         continue;
                     }
                     boolean gap = h > 0 && h < height && t.noise(bx / 1.5, h / 1.5, bz / 1.5, 6) > 0.62;
-                    (gap ? gaps : ring).add(new int[] {bx, bz});
+                    (gap ? gaps : ring).add(new int[]{bx, bz});
                 }
             }
             // Gaps never take more than a third of a layer, so the trunk always holds together
@@ -6239,7 +6314,7 @@ public class CustomTrees {
             for (int[] block : ring) {
                 t.wood(block[0], y + h, block[1]);
             }
-            top = new double[] {tcx, y + h, tcz};
+            top = new double[]{tcx, y + h, tcz};
         }
         // Limbs climb steeply out of the trunk under a tall, rounded crown
         LimbStyle style = new LimbStyle(0.3, 0.03, 0.55, 0.6, 1, 2, 0.6, 0.7, 1.8, 2.4, 1.6, 0.4, 0.35, 0.4);
@@ -6293,7 +6368,7 @@ public class CustomTrees {
             double nx = cx + Math.cos(angle) * radius;
             double nz = cz + Math.sin(angle) * radius;
             t.branch(px, y + h - 1, pz, nx, y + h, nz);
-            last = new double[] {nx, y + h, nz};
+            last = new double[]{nx, y + h, nz};
             if (h >= 3 && h % 2 == 0 && chance(0.75)) {
                 double spikeAngle = angle + jitter(0.4);
                 double length = Math.min(2.6, between(1.5, 3.0) * (1.1 - 0.5 * h / height)) + 0.5;
@@ -6308,7 +6383,7 @@ public class CustomTrees {
                         t.leaf(bx + face.getModX(), by, bz + face.getModZ());
                     }
                     t.leaf(bx, by + 1, bz);
-                    spike.add(new int[] {bx, by, bz});
+                    spike.add(new int[]{bx, by, bz});
                 });
                 int[] tip = spike.get(spike.size() - 1);
                 t.leaf(tip[0], tip[1] + 2, tip[2]);
@@ -6397,7 +6472,7 @@ public class CustomTrees {
                 if (distance <= 1.8) {
                     // The base of the flower, a plate of wart under the stamens
                     t.solid(bx, capBase, bz, Material.WARPED_WART_BLOCK);
-                    columns.put(columnKey(bx, bz), new int[] {capBase, capBase});
+                    columns.put(columnKey(bx, bz), new int[]{capBase, capBase});
                     continue;
                 }
                 double angle = Math.atan2(bz + 0.5 - fz, bx + 0.5 - fx);
@@ -6441,7 +6516,7 @@ public class CustomTrees {
                 if (rib && bottom == top) {
                     t.wood(bx, bottom - 1, bz, Material.STRIPPED_WARPED_HYPHAE);
                 }
-                columns.put(columnKey(bx, bz), new int[] {bottom, top});
+                columns.put(columnKey(bx, bz), new int[]{bottom, top});
             }
         }
         // Any empty column surrounded by the flower on four sides is a gap, and so is one on three sides that is well
@@ -6458,7 +6533,7 @@ public class CustomTrees {
                     int high = Integer.MIN_VALUE;
                     for (BlockFace face : HORIZONTAL) {
                         int[] column = columns.get(columnKey(bx + face.getModX(), bz + face.getModZ()));
-                        if (column != null) {
+                        if (Objects.nonNull(column)) {
                             count++;
                             low = Math.min(low, column[1]);
                             high = Math.max(high, column[1]);
@@ -6481,7 +6556,7 @@ public class CustomTrees {
                         for (int h = low; h <= top; h++) {
                             t.solid(bx, h, bz, Material.WARPED_WART_BLOCK);
                         }
-                        filled.put(columnKey(bx, bz), new int[] {low, top});
+                        filled.put(columnKey(bx, bz), new int[]{low, top});
                     }
                 }
             }
@@ -6594,6 +6669,7 @@ public class CustomTrees {
      * Hangs a bell of a Lantern Lily beneath the tip of its stem: a rounded, solid top, then walls open at the bottom
      * that flare out a little at the mouth, with a pearlescent froglight hanging at its heart. A hidden core of stem runs
      * down into the top so every leaf of the bell stays close enough to wood.
+     *
      * @param y The height of the stem's tip, which the bell hangs beneath.
      */
     private void lilyBell(double x, double y, double z, double radius) {
@@ -6739,7 +6815,7 @@ public class CustomTrees {
         for (int h = 0; h <= height; h++) {
             double p = (double) h / height;
             double sway = lean * Math.sin(p * Math.PI);
-            path.add(new double[] {cx + Math.cos(leanYaw) * sway, y + h, cz + Math.sin(leanYaw) * sway});
+            path.add(new double[]{cx + Math.cos(leanYaw) * sway, y + h, cz + Math.sin(leanYaw) * sway});
         }
         for (int i = 1; i < path.size(); i++) {
             double[] a = path.get(i - 1);
@@ -6814,12 +6890,13 @@ public class CustomTrees {
 
     /**
      * Hangs fruit heads from the sides of the leaves in the lower part of the crown, spaced apart so each one shows.
+     *
      * @param id The produce id of the fruit.
      * @param reach How far up the crown fruit hangs, from 0 at its lowest leaf to 1 at its top.
      */
     private void hangFruit(String id, int count, double reach) {
         String texture = ProduceHeads.get(id);
-        if (!fruit || texture == null) {
+        if (!fruit || Objects.isNull(texture)) {
             return;
         }
         List<Pos> leaves = new ArrayList<>(t.getPositions(Layer.LEAF));
@@ -6855,7 +6932,7 @@ public class CustomTrees {
      */
     private void woodFruit(String id, int count, int minY, int maxY) {
         String texture = ProduceHeads.get(id);
-        if (!fruit || texture == null) {
+        if (!fruit || Objects.isNull(texture)) {
             return;
         }
         List<Pos> wood = new ArrayList<>(t.getPositions(Layer.LOG));
@@ -6889,6 +6966,7 @@ public class CustomTrees {
 
     /**
      * Hangs a single tip of pale moss beneath some of the lower leaves, showing that a tree's small fruit is ripe.
+     *
      * @param reach How far up the crown the tips hang, from 0 at its lowest leaf to 1 at its top.
      */
     private void fruitMoss(int count, double reach) {
@@ -6925,7 +7003,7 @@ public class CustomTrees {
             if (t.noise(bx * 5.7, by * 5.7, bz * 5.7, 3) < blossomRatio) {
                 return blossom;
             }
-            return other != null && t.noise(bx / 3.0, by / 3.0, bz / 3.0, 1) < otherRatio ? other : base;
+            return Objects.nonNull(other) && t.noise(bx / 3.0, by / 3.0, bz / 3.0, 1) < otherRatio ? other : base;
         });
     }
 
@@ -7278,6 +7356,7 @@ public class CustomTrees {
     /**
      * Persimmon Tree - grown from a persimmon crafted with a dark oak sapling. A twisting dark tree with a dark green
      * crown. Late in autumn it drops its leaves, and the fruit stays hanging on the bare branches.
+     *
      * @param bare Whether the tree has dropped its leaves.
      */
     private void persimmonTree(int x, int y, int z, boolean bare) {

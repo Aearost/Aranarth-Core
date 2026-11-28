@@ -21,6 +21,7 @@ import java.util.Objects;
  * Prevents players from hurting pets (tamed animals).
  */
 public class PetHurtPrevent {
+
     public void execute(EntityDamageEvent e) {
         Entity entity = e.getEntity();
         if (isPlayerCausedDamage(e.getCause())) {
@@ -29,25 +30,26 @@ public class PetHurtPrevent {
                 if (pet.getOwner() instanceof OfflinePlayer) {
                     if (Objects.nonNull(e.getDamageSource().getCausingEntity())
                             && e.getDamageSource().getCausingEntity() instanceof Player attacker) {
-
                         OfflinePlayer owner = (OfflinePlayer) pet.getOwner();
                         // Prevent the player from attacking their own pet anywhere
                         if (owner.getUniqueId().equals(attacker.getUniqueId())) {
                             AranarthPlayer aranarthAttacker = AranarthUtils.getPlayer(attacker.getUniqueId());
                             if (!aranarthAttacker.isHurtingOwnPets()) {
                                 e.setCancelled(true);
-                                attacker.sendMessage(ChatUtils.chatMessage(Lang.getFor(attacker, "pet.cannot_hurt_own", "pet", ChatUtils.getFormattedItemName(pet.getType().name()))));
+                                attacker.sendMessage(ChatUtils.chatMessage(
+                                        Lang.getFor(attacker, "pet.cannot_hurt_own", "pet", ChatUtils.getFormattedItemName(pet.getType().name()))));
                                 return;
                             }
-                        }
-                        // Prevent damage to pets that are sitting in the chunk of any Dominion
-                        else {
+                        } else {
+                            // Prevent damage to pets that are sitting in the chunk of any Dominion
                             Dominion chunkDominion = DominionUtils.getDominionOfChunk(e.getEntity().getLocation().getChunk());
-                            if (chunkDominion != null) {
+                            if (Objects.nonNull(chunkDominion)) {
                                 if (pet instanceof Sittable sittable) {
                                     if (sittable.isSitting()) {
                                         e.setCancelled(true);
-                                        attacker.sendMessage(ChatUtils.chatMessage(Lang.getFor(attacker, "pet.cannot_hurt_others", "owner", AranarthUtils.getNickname(owner), "pet", ChatUtils.getFormattedItemName(pet.getType().name()))));
+                                        attacker.sendMessage(ChatUtils.chatMessage(
+                                                Lang.getFor(attacker, "pet.cannot_hurt_others", "owner", AranarthUtils.getNickname(owner), "pet",
+                                                        ChatUtils.getFormattedItemName(pet.getType().name()))));
                                         return;
                                     }
                                 }
@@ -86,7 +88,7 @@ public class PetHurtPrevent {
             return !aranarthAttacker.isHurtingOwnPets();
         } else {
             Dominion chunkDominion = DominionUtils.getDominionOfChunk(target.getLocation().getChunk());
-            return chunkDominion != null
+            return Objects.nonNull(chunkDominion)
                     && target instanceof Sittable sittable
                     && sittable.isSitting();
         }

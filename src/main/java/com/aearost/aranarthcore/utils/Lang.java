@@ -6,18 +6,20 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
  * Static accessor for player-facing messages defined in lang property files.
  * Every message is resolved for an explicit recipient so it always matches that player's locale.
  * Examples:
- *   chatMessage(Lang.getFor(player, "general.no_permission"))
- *   Lang.broadcast("dominion.created_broadcast", "player", nickname, "name", dominionName)
+ * chatMessage(Lang.getFor(player, "general.no_permission"))
+ * Lang.broadcast("dominion.created_broadcast", "player", nickname, "name", dominionName)
  */
 public class Lang {
 
-    private Lang() {}
+    private Lang() {
+    }
 
     /**
      * Returns the translated message for the given key in the player's preferred locale.
@@ -25,7 +27,7 @@ public class Lang {
      */
     public static String getFor(Player player, String key, Object... args) {
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        String locale = (ap != null) ? ap.getLanguage() : "en_US";
+        String locale = (Objects.nonNull(ap)) ? ap.getLanguage() : "en_US";
         return LangManager.getInstance().get(locale, key, args);
     }
 
@@ -35,7 +37,7 @@ public class Lang {
      */
     public static String getFor(UUID uuid, String key, Object... args) {
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        String locale = (ap != null) ? ap.getLanguage() : "en_US";
+        String locale = (Objects.nonNull(ap)) ? ap.getLanguage() : "en_US";
         return LangManager.getInstance().get(locale, key, args);
     }
 
@@ -71,7 +73,7 @@ public class Lang {
         String locale = "en_US";
         if (recipient instanceof Player player) {
             AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-            if (ap != null) {
+            if (Objects.nonNull(ap)) {
                 locale = ap.getLanguage();
             }
         }
@@ -82,7 +84,7 @@ public class Lang {
      * Whether the value was built with key() and must be resolved per recipient.
      */
     public static boolean isNested(String value) {
-        return value != null && value.startsWith(LangManager.NESTED_PREFIX);
+        return Objects.nonNull(value) && value.startsWith(LangManager.NESTED_PREFIX);
     }
 
     /**

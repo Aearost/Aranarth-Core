@@ -9,25 +9,24 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeTuffA {
 
-	public RecipeTuffA(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeTuffA(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting Tuff.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_TUFF_A");
-		ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.TUFF, 4));
+    /**
+     * Creates the recipe for getting Tuff.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_TUFF_A");
+        ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.TUFF, 4));
 
-		recipe.shape("DG", "GD");
+        recipe.shape("DG", "GD");
 
-		recipe.setIngredient('D', Material.DEEPSLATE);
-		recipe.setIngredient('G', Material.GRAVEL);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+        recipe.setIngredient('D', Material.DEEPSLATE);
+        recipe.setIngredient('G', Material.GRAVEL);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

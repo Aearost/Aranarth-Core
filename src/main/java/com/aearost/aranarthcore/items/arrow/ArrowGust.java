@@ -14,28 +14,26 @@ import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
 
-
 public class ArrowGust implements AranarthItem {
 
-	/**
-	 * @return The Gust Arrow.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.ARROW, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrow_gust");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(ARROW, PersistentDataType.STRING, "gust");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			meta.setLore(List.of(ChatUtils.translateToColor("&7&oCreates a gust of wind")));
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
+    /**
+     * @return The Gust Arrow.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.ARROW, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrow_gust");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(ARROW, PersistentDataType.STRING, "gust");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            meta.setLore(List.of(ChatUtils.translateToColor("&7&oCreates a gust of wind")));
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
 
-	public String getName() {
-		return "&#d1e5f4Gust Arrow";
-	}
-	
+    public String getName() {
+        return "&#d1e5f4Gust Arrow";
+    }
 }

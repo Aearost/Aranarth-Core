@@ -14,30 +14,28 @@ import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
 
-
 public class ArrowHoming implements AranarthItem {
 
-	/**
-	 * @return The Homing Arrow.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.ARROW, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrow_homing");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(ARROW, PersistentDataType.STRING, "homing");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			meta.setLore(List.of(
-					ChatUtils.translateToColor("&7&oCurves towards nearby targets"),
-					ChatUtils.translateToColor("&7&oHalf damage against players")));
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
+    /**
+     * @return The Homing Arrow.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.ARROW, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrow_homing");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(ARROW, PersistentDataType.STRING, "homing");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            meta.setLore(List.of(
+                    ChatUtils.translateToColor("&7&oCurves towards nearby targets"),
+                    ChatUtils.translateToColor("&7&oHalf damage against players")));
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
 
-	public String getName() {
-		return "&#3fbf7aHoming Arrow";
-	}
-	
+    public String getName() {
+        return "&#3fbf7aHoming Arrow";
+    }
 }

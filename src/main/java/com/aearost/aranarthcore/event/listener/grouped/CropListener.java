@@ -55,6 +55,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Plants, picks and breaks the custom crops, and keeps the vanilla blocks they are made of from growing, spreading,
@@ -62,7 +63,9 @@ import java.util.List;
  */
 public class CropListener implements Listener {
 
-    /** How often crops are checked to grow: every 20 seconds. */
+    /**
+     * How often crops are checked to grow: every 20 seconds.
+     */
     private static final long GROW_TICKS = 400L;
 
     public CropListener(AranarthCore plugin) {
@@ -96,12 +99,12 @@ public class CropListener implements Listener {
             CropUtils.applyBerryEatSpeed(e.getPlayer().getInventory().getItemInOffHand());
         }
         Block clicked = e.getClickedBlock();
-        if (clicked == null) {
+        if (Objects.isNull(clicked)) {
             return;
         }
         // Crops are never trampled
         if (e.getAction() == Action.PHYSICAL) {
-            if (clicked.getType() == Material.FARMLAND && Crops.getBase(clicked.getRelative(BlockFace.UP)) != null) {
+            if (clicked.getType() == Material.FARMLAND && Objects.nonNull(Crops.getBase(clicked.getRelative(BlockFace.UP)))) {
                 e.setCancelled(true);
             }
             return;
@@ -111,13 +114,13 @@ public class CropListener implements Listener {
         }
         Player player = e.getPlayer();
         Block base = Crops.getBase(clicked);
-        if (base != null) {
+        if (Objects.nonNull(base)) {
             e.setCancelled(true);
             if (e.getHand() != EquipmentSlot.HAND || !canUse(player, clicked)) {
                 return;
             }
             Crops.Crop crop = Crops.get(base);
-            if (crop == null) {
+            if (Objects.isNull(crop)) {
                 return;
             }
             ItemStack hand = player.getInventory().getItemInMainHand();
@@ -144,8 +147,8 @@ public class CropListener implements Listener {
         }
         ItemStack hand = player.getInventory().getItemInMainHand();
         ProduceType produce = Produce.getType(hand);
-        CropType type = produce == null ? null : CropType.fromPlant(produce);
-        if (type == null) {
+        CropType type = Objects.isNull(produce) ? null : CropType.fromPlant(produce);
+        if (Objects.isNull(type)) {
             return;
         }
         Block above = clicked.getRelative(BlockFace.UP);
@@ -202,20 +205,20 @@ public class CropListener implements Listener {
         Block base = Crops.getBase(block);
         // Breaking a fence of a trellis takes off the leaves that no longer touch a fence, or the whole vine for its post.
         // It is checked once the fence is gone.
-        if (base == null && Tag.FENCES.isTagged(block.getType())) {
+        if (Objects.isNull(base) && Tag.FENCES.isTagged(block.getType())) {
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> Crops.checkTrellises(block, player));
             return;
         }
-        if (base == null) {
+        if (Objects.isNull(base)) {
             Block above = Crops.getBase(block.getRelative(BlockFace.UP));
-            if (above != null && above.equals(block.getRelative(BlockFace.UP))) {
+            if (Objects.nonNull(above) && above.equals(block.getRelative(BlockFace.UP))) {
                 Crops.uproot(above, player);
             }
             return;
         }
         e.setCancelled(true);
         Crops.Crop crop = Crops.get(base);
-        if (crop == null) {
+        if (Objects.isNull(crop)) {
             block.setType(Material.AIR);
             return;
         }
@@ -270,7 +273,7 @@ public class CropListener implements Listener {
     private static boolean isGroundCover(Block block) {
         Material material = block.getType();
         return (material == Material.SHORT_GRASS || material == Material.FERN || material == Material.SHORT_DRY_GRASS)
-                && Crops.getBase(block) == null;
+                && Objects.isNull(Crops.getBase(block));
     }
 
     private static boolean canBuild(Player player, Block block) {
@@ -278,7 +281,7 @@ public class CropListener implements Listener {
             return false;
         }
         Dominion dominion = DominionUtils.getDominionOfChunk(block.getChunk());
-        return dominion == null || DominionUtils.hasPermission(player, dominion, DominionPermission.BUILD);
+        return Objects.isNull(dominion) || DominionUtils.hasPermission(player, dominion, DominionPermission.BUILD);
     }
 
     private static boolean canUse(Player player, Block block) {
@@ -286,7 +289,7 @@ public class CropListener implements Listener {
             return false;
         }
         Dominion dominion = DominionUtils.getDominionOfChunk(block.getChunk());
-        return dominion == null || DominionUtils.hasPermission(player, dominion, DominionPermission.MISC_INTERACT);
+        return Objects.isNull(dominion) || DominionUtils.hasPermission(player, dominion, DominionPermission.MISC_INTERACT);
     }
 
     /**
@@ -306,7 +309,7 @@ public class CropListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
-        if (Produce.getType(e.getItemInHand()) != null) {
+        if (Objects.nonNull(Produce.getType(e.getItemInHand()))) {
             e.setCancelled(true);
         }
     }
@@ -424,7 +427,7 @@ public class CropListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBurn(BlockBurnEvent e) {
         Block base = Crops.getBase(e.getBlock());
-        if (base != null) {
+        if (Objects.nonNull(base)) {
             e.setCancelled(true);
             Crops.remove(base);
         }
@@ -446,7 +449,7 @@ public class CropListener implements Listener {
     private static void explode(List<Block> blocks) {
         blocks.removeIf(block -> {
             Block base = Crops.getBase(block);
-            if (base == null) {
+            if (Objects.isNull(base)) {
                 return false;
             }
             Crops.uproot(base, null);
@@ -460,7 +463,7 @@ public class CropListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onThorns(EntityDamageByBlockEvent e) {
         Block block = e.getDamager();
-        if (block == null || block.getType() != Material.SWEET_BERRY_BUSH) {
+        if (Objects.isNull(block) || block.getType() != Material.SWEET_BERRY_BUSH) {
             return;
         }
         if (e.getEntity() instanceof Player player && player.isSneaking()) {
@@ -468,11 +471,11 @@ public class CropListener implements Listener {
             return;
         }
         Block base = Crops.getBase(block);
-        if (base == null) {
+        if (Objects.isNull(base)) {
             return;
         }
         Crops.Crop crop = Crops.get(base);
-        if (crop != null && !crop.type().hasThorns()) {
+        if (Objects.nonNull(crop) && !crop.type().hasThorns()) {
             e.setCancelled(true);
         }
     }

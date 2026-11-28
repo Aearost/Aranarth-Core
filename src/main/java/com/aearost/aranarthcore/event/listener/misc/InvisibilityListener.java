@@ -35,6 +35,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -57,24 +58,28 @@ public class InvisibilityListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPotionEffect(EntityPotionEffectEvent e) {
-        if (!(e.getEntity() instanceof Player player)) return;
+        if (!(e.getEntity() instanceof Player player)) {
+            return;
+        }
 
         PotionEffect oldEffect = e.getOldEffect();
         PotionEffect newEffect = e.getNewEffect();
         Action action = e.getAction();
 
-        if (action == Action.ADDED && newEffect != null
+        if (action == Action.ADDED && Objects.nonNull(newEffect)
                 && newEffect.getType() == PotionEffectType.INVISIBILITY) {
             // Delay 1 tick so the effect is fully applied
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                if (!player.isOnline()) return;
+                if (!player.isOnline()) {
+                    return;
+                }
                 InvisibleArmorManager.refresh(player);
                 if (player.hasPotionEffect(PotionEffectType.INVISIBILITY)) {
                     InvisibilityMobTargetPrevent.clearTargets(player);
                 }
             }, 1L);
         } else if ((action == Action.REMOVED || action == Action.CLEARED)
-                && oldEffect != null
+                && Objects.nonNull(oldEffect)
                 && oldEffect.getType() == PotionEffectType.INVISIBILITY) {
             // Delay so hasPotionEffect would no longer return true at this point
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
@@ -90,9 +95,15 @@ public class InvisibilityListener implements Listener {
      */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onArmorClick(InventoryClickEvent e) {
-        if (!(e.getWhoClicked() instanceof Player player)) return;
-        if (!(e.getClickedInventory() instanceof PlayerInventory inv)) return;
-        if (!isArmorLocked(player)) return;
+        if (!(e.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+        if (!(e.getClickedInventory() instanceof PlayerInventory inv)) {
+            return;
+        }
+        if (!isArmorLocked(player)) {
+            return;
+        }
 
         boolean isChangingArmor = false;
         if (e.getSlotType() == InventoryType.SlotType.ARMOR) {
@@ -101,7 +112,7 @@ public class InvisibilityListener implements Listener {
         } else if (e.isShiftClick() && e.getView().getTopInventory().getType() == InventoryType.CRAFTING) {
             // Shift-clicking from the player's own inventory screen equips into an empty armor slot
             EquipmentSlot targetSlot = getArmorSlot(e.getCurrentItem());
-            isChangingArmor = targetSlot != null && isEmpty(inv.getItem(targetSlot));
+            isChangingArmor = Objects.nonNull(targetSlot) && isEmpty(inv.getItem(targetSlot));
         }
 
         if (isChangingArmor) {
@@ -115,8 +126,12 @@ public class InvisibilityListener implements Listener {
      */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onArmorDrag(InventoryDragEvent e) {
-        if (!(e.getWhoClicked() instanceof Player player)) return;
-        if (!isArmorLocked(player)) return;
+        if (!(e.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+        if (!isArmorLocked(player)) {
+            return;
+        }
         for (int rawSlot : e.getRawSlots()) {
             if (e.getView().getSlotType(rawSlot) == InventoryType.SlotType.ARMOR
                     && e.getView().getInventory(rawSlot) instanceof PlayerInventory) {
@@ -133,14 +148,24 @@ public class InvisibilityListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onArmorRightClick(PlayerInteractEvent e) {
         if (e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_AIR
-                && e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) return;
-        if (e.useItemInHand() == Event.Result.DENY) return;
+                && e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        if (e.useItemInHand() == Event.Result.DENY) {
+            return;
+        }
         ItemStack item = e.getItem();
-        if (isEmpty(item)) return;
+        if (isEmpty(item)) {
+            return;
+        }
         Equippable equippable = item.getData(DataComponentTypes.EQUIPPABLE);
-        if (equippable == null || !equippable.swappable() || getArmorSlot(item) == null) return;
+        if (Objects.isNull(equippable) || !equippable.swappable() || Objects.isNull(getArmorSlot(item))) {
+            return;
+        }
         Player player = e.getPlayer();
-        if (!isArmorLocked(player)) return;
+        if (!isArmorLocked(player)) {
+            return;
+        }
         e.setUseItemInHand(Event.Result.DENY);
         denyArmorChange(player);
     }
@@ -150,8 +175,12 @@ public class InvisibilityListener implements Listener {
      */
     @EventHandler(ignoreCancelled = true)
     public void onArmorDispense(BlockDispenseArmorEvent e) {
-        if (!(e.getTargetEntity() instanceof Player player)) return;
-        if (!isArmorLocked(player)) return;
+        if (!(e.getTargetEntity() instanceof Player player)) {
+            return;
+        }
+        if (!isArmorLocked(player)) {
+            return;
+        }
         e.setCancelled(true);
     }
 
@@ -182,7 +211,9 @@ public class InvisibilityListener implements Listener {
     public void onPlayerJoin(PlayerJoinEvent e) {
         Player player = e.getPlayer();
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            if (!player.isOnline()) return;
+            if (!player.isOnline()) {
+                return;
+            }
             restoreArmor(player, player.getWorld().getName(), true, true);
         }, 60L);
     }
@@ -191,7 +222,9 @@ public class InvisibilityListener implements Listener {
      * Whether the player's worn armor must not be changed.
      */
     private static boolean isArmorLocked(Player player) {
-        if (!player.hasPotionEffect(PotionEffectType.INVISIBILITY)) return false;
+        if (!player.hasPotionEffect(PotionEffectType.INVISIBILITY)) {
+            return false;
+        }
         // AstralProjection manages the armor itself
         return !AstralProjection.isProjecting(player.getUniqueId());
     }
@@ -209,16 +242,20 @@ public class InvisibilityListener implements Listener {
     }
 
     private static boolean isEmpty(ItemStack item) {
-        return item == null || item.getType().isAir();
+        return Objects.isNull(item) || item.getType().isAir();
     }
 
     /**
      * Provides the armor slot that the item is equipped into, or null if it is not worn in an armor slot.
      */
     private static EquipmentSlot getArmorSlot(ItemStack item) {
-        if (isEmpty(item)) return null;
+        if (isEmpty(item)) {
+            return null;
+        }
         Equippable equippable = item.getData(DataComponentTypes.EQUIPPABLE);
-        if (equippable == null) return null;
+        if (Objects.isNull(equippable)) {
+            return null;
+        }
         EquipmentSlot slot = equippable.slot();
         return switch (slot) {
             case HEAD, CHEST, LEGS, FEET -> slot;
@@ -255,7 +292,9 @@ public class InvisibilityListener implements Listener {
     private static List<ItemStack> restoreArmor(Player player, String world, boolean canDrop, boolean isRecovery) {
         List<ItemStack> restored = new ArrayList<>();
         Path file = armorFile(player.getUniqueId(), world);
-        if (!Files.exists(file)) return restored;
+        if (!Files.exists(file)) {
+            return restored;
+        }
 
         try {
             ItemStack[] armor = ItemStack.deserializeItemsFromBytes(Files.readAllBytes(file));
@@ -284,7 +323,7 @@ public class InvisibilityListener implements Listener {
             }
             Files.delete(file);
         } catch (IOException ex) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Inv] Failed to restore the armor of " + player.getName() + ": " + ex.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[Inv] Failed to restore the armor of " + player.getName() + ": " + ex.getMessage());
         }
         return restored;
     }

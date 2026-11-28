@@ -16,6 +16,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.BREW_BREWER;
@@ -26,7 +27,9 @@ import static com.aearost.aranarthcore.objects.CustomKeys.BREW_BREWER;
  */
 public class BrewRecipeAutoUnlockListener implements Listener {
 
-    /** BreweryX quality required to trigger a recipe unlock - 10 means every criterion was met exactly. */
+    /**
+     * BreweryX quality required to trigger a recipe unlock - 10 means every criterion was met exactly.
+     */
     private static final int PERFECT_QUALITY = 10;
 
     public BrewRecipeAutoUnlockListener(AranarthCore plugin) {
@@ -39,7 +42,7 @@ public class BrewRecipeAutoUnlockListener implements Listener {
             return;
         }
         ItemStack item = e.getCurrentItem();
-        if (item == null) {
+        if (Objects.isNull(item)) {
             return;
         }
         checkAndUnlock(player, item);
@@ -63,12 +66,12 @@ public class BrewRecipeAutoUnlockListener implements Listener {
             return;
         }
         String brewerStr = item.getItemMeta().getPersistentDataContainer().get(BREW_BREWER, PersistentDataType.STRING);
-        if (brewerStr == null || !brewerStr.equals(player.getUniqueId().toString())) {
+        if (Objects.isNull(brewerStr) || !brewerStr.equals(player.getUniqueId().toString())) {
             return;
         }
 
         Brew brew = Brew.get(item);
-        if (brew == null || !brew.hasRecipe()) {
+        if (Objects.isNull(brew) || !brew.hasRecipe()) {
             return;
         }
         if (brew.getQuality() != PERFECT_QUALITY) {
@@ -77,7 +80,7 @@ public class BrewRecipeAutoUnlockListener implements Listener {
 
         String recipeId = brew.getCurrentRecipe().getId();
         BrewRecipe recipe = BrewRecipe.fromId(recipeId);
-        if (recipe == null) {
+        if (Objects.isNull(recipe)) {
             return;
         }
 

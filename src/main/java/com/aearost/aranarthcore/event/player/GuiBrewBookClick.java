@@ -13,6 +13,8 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BookMeta;
 
+import java.util.Objects;
+
 /**
  * Handles clicks inside the Brew Book GUI.
  */
@@ -28,7 +30,7 @@ public class GuiBrewBookClick {
             return;
         }
         ItemStack clicked = e.getCurrentItem();
-        if (clicked == null || clicked.getType() == Material.AIR) {
+        if (Objects.isNull(clicked) || clicked.getType() == Material.AIR) {
             return;
         }
 

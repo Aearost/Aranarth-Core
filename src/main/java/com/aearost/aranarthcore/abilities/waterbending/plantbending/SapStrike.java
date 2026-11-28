@@ -29,7 +29,14 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 public class SapStrike extends PlantAbility implements AddonAbility {
 
@@ -82,6 +89,7 @@ public class SapStrike extends PlantAbility implements AddonAbility {
      * A single in-flight dart of sap, travelling in a straight line.
      */
     private static class Dart {
+
         final Location location;
         final Vector direction;
         double distanceTraveled;
@@ -115,7 +123,7 @@ public class SapStrike extends PlantAbility implements AddonAbility {
         slownessAmplifier = AbilityConfig.getInt("SapStrike.SlownessAmplifier");
 
         RayTraceResult hit = traceTarget();
-        if (hit == null || hit.getHitBlock() == null || hit.getHitBlockFace() == null) {
+        if (Objects.isNull(hit) || Objects.isNull(hit.getHitBlock()) || Objects.isNull(hit.getHitBlockFace())) {
             return;
         }
 
@@ -159,7 +167,7 @@ public class SapStrike extends PlantAbility implements AddonAbility {
 
         // The player must keep looking at the log for the whole extraction
         RayTraceResult hit = traceTarget();
-        if (hit == null || !sourceBlock.equals(hit.getHitBlock()) || hit.getHitBlockFace() == null) {
+        if (Objects.isNull(hit) || !sourceBlock.equals(hit.getHitBlock()) || Objects.isNull(hit.getHitBlockFace())) {
             remove();
             return;
         }
@@ -292,7 +300,7 @@ public class SapStrike extends PlantAbility implements AddonAbility {
     private void extractSap() {
         Block sapBlock = sapTempBlock.getBlock();
         RayTraceResult hit = traceTarget();
-        if (hit == null || (!sapBlock.equals(hit.getHitBlock()) && !sourceBlock.equals(hit.getHitBlock()))) {
+        if (Objects.isNull(hit) || (!sapBlock.equals(hit.getHitBlock()) && !sourceBlock.equals(hit.getHitBlock()))) {
             return;
         }
 
@@ -353,8 +361,8 @@ public class SapStrike extends PlantAbility implements AddonAbility {
      * Provides the offset of a dart on a ring perpendicular to the given direction.
      *
      * @param direction The normalized direction the ring faces.
-     * @param index     The index of the dart.
-     * @param radius    The radius of the ring.
+     * @param index The index of the dart.
+     * @param radius The radius of the ring.
      * @return The offset from the center of the ring.
      */
     private Vector getRingOffset(Vector direction, int index, double radius) {
@@ -387,7 +395,7 @@ public class SapStrike extends PlantAbility implements AddonAbility {
 
     private void revertSap() {
         // A block placed in the sap's spot removes the TempBlock, and must not be overwritten by the air it replaced
-        if (sapTempBlock != null && !sapTempBlock.isReverted() && TempBlock.isTempBlock(sapTempBlock.getBlock())) {
+        if (Objects.nonNull(sapTempBlock) && !sapTempBlock.isReverted() && TempBlock.isTempBlock(sapTempBlock.getBlock())) {
             sapTempBlock.revertBlock();
         }
     }

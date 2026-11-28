@@ -2,9 +2,25 @@ package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.Month;
-import com.aearost.aranarthcore.event.mob.*;
-import com.aearost.aranarthcore.event.player.*;
 import com.aearost.aranarthcore.event.listener.grouped.PlayerRespawnEventListener;
+import com.aearost.aranarthcore.event.mob.ArdentArmorMobDrops;
+import com.aearost.aranarthcore.event.mob.DefenderDeath;
+import com.aearost.aranarthcore.event.mob.FaunivorExtraDeathDrops;
+import com.aearost.aranarthcore.event.mob.GoatDeath;
+import com.aearost.aranarthcore.event.mob.MobHeadDrop;
+import com.aearost.aranarthcore.event.mob.PhantomSpawnNotify;
+import com.aearost.aranarthcore.event.mob.SentinelDeath;
+import com.aearost.aranarthcore.event.mob.WanderingTraderDeath;
+import com.aearost.aranarthcore.event.mob.WraithDeath;
+import com.aearost.aranarthcore.event.mob.ZombieHorseSpawn;
+import com.aearost.aranarthcore.event.player.ArenaPlayerKill;
+import com.aearost.aranarthcore.event.player.DefenderKillDeathMessage;
+import com.aearost.aranarthcore.event.player.DominionDeath;
+import com.aearost.aranarthcore.event.player.MountKillDeathMessage;
+import com.aearost.aranarthcore.event.player.PlayerHeadDrop;
+import com.aearost.aranarthcore.event.player.PlayerKillDeathStats;
+import com.aearost.aranarthcore.event.player.PlayerKillMoneySteal;
+import com.aearost.aranarthcore.event.player.PlayerReaperCapture;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
@@ -15,6 +31,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+
+import java.util.Objects;
 
 public class EntityDeathEventListener implements Listener {
 
@@ -49,7 +67,7 @@ public class EntityDeathEventListener implements Listener {
             }
             PlayerDeathEvent playerDeath = (PlayerDeathEvent) e;
             String deathMessage = playerDeath.getDeathMessage();
-            if (deathMessage != null && NetworkManager.isActive()) {
+            if (Objects.nonNull(deathMessage) && NetworkManager.isActive()) {
                 NetworkManager.getInstance().publishDeath(deathMessage);
             }
         }

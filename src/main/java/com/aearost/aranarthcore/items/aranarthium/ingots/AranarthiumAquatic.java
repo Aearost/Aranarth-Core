@@ -19,32 +19,31 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARANARTHIUM_INGOT;
  */
 public class AranarthiumAquatic implements AranarthItem {
 
-	/**
-	 * @return The Aquatic Aranarthium Ingot.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.ECHO_SHARD, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_aquatic");
-			meta.setItemModel(key);
-			ArrayList<String> lore = new ArrayList<>();
-			meta.getPersistentDataContainer().set(ARANARTHIUM_INGOT, PersistentDataType.STRING, "aquatic");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			lore.add(ChatUtils.translateToColor(getLore()));
-			meta.setLore(lore);
-			meta.setFireResistant(true);
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
-	
-	public String getName() {
-		return "&#AEEEEE&lAquatic Aranarthium";
-	}
-	
-	public String getLore() {
-		return "&7&oThe touch of water...";
-	}
-	
+    /**
+     * @return The Aquatic Aranarthium Ingot.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.ECHO_SHARD, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_aquatic");
+            meta.setItemModel(key);
+            ArrayList<String> lore = new ArrayList<>();
+            meta.getPersistentDataContainer().set(ARANARTHIUM_INGOT, PersistentDataType.STRING, "aquatic");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            lore.add(ChatUtils.translateToColor(getLore()));
+            meta.setLore(lore);
+            meta.setFireResistant(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getName() {
+        return "&#AEEEEE&lAquatic Aranarthium";
+    }
+
+    public String getLore() {
+        return "&7&oThe touch of water...";
+    }
 }

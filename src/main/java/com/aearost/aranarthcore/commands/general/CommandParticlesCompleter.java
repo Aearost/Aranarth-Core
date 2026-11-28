@@ -11,20 +11,20 @@ import java.util.List;
  */
 public class CommandParticlesCompleter implements TabCompleter {
 
-	private static final List<String> OPTIONS = List.of("0", "10", "100", "200");
+    private static final List<String> OPTIONS = List.of("0", "10", "100", "200");
 
-	/**
-	 * @param sender The user that entered the command.
-	 * @param command The command itself.
-	 * @param alias The alias of the command.
-	 * @param args The arguments of the command.
-	 * @return Confirmation of whether the command was a success or not.
-	 */
-	@Override
-	public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-		if (args.length == 1) {
-			return OPTIONS;
-		}
-		return List.of();
-	}
+    /**
+     * @param sender The user that entered the command.
+     * @param command The command itself.
+     * @param alias The alias of the command.
+     * @param args The arguments of the command.
+     * @return Confirmation of whether the command was a success or not.
+     */
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 1) {
+            return OPTIONS;
+        }
+        return List.of();
+    }
 }

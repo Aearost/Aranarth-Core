@@ -1,9 +1,8 @@
 package com.aearost.aranarthcore.event.mob;
 
-import com.aearost.aranarthcore.utils.QuestUtils;
-import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.database.DatabaseManager;
+import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.event.listener.grouped.JobEventListener;
 import com.aearost.aranarthcore.event.listener.grouped.QuestEventListener;
 import com.aearost.aranarthcore.network.NetworkManager;
@@ -14,11 +13,27 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MountUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
+import com.aearost.aranarthcore.utils.QuestUtils;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Input;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
-import org.bukkit.entity.*;
+import org.bukkit.entity.EnderDragon;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.HappyGhast;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.PolarBear;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.Ravager;
+import org.bukkit.entity.Sniffer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -36,7 +51,15 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.UUID;
 
 /**
  * Centralised listener for all Aranarth mount events.
@@ -47,6 +70,7 @@ public class MountListener implements Listener {
      * Encapsulates mount-type-specific behaviour triggered by the rider pressing space.
      */
     interface SpecialAction {
+
         /**
          * Called once when the rider starts holding space.
          */
@@ -77,7 +101,7 @@ public class MountListener implements Listener {
             if (activeTunnels.containsKey(id)) {
                 return;
             }
-            int tunnelSpeed = mountData.getThirdAttribute() != null
+            int tunnelSpeed = Objects.nonNull(mountData.getThirdAttribute())
                     ? (int) mountData.getThirdAttribute().doubleValue() : 100;
             SnifferTunnel tunnel = new SnifferTunnel(rider, (Sniffer) mount, activeTunnels, tunnelSpeed);
             activeTunnels.put(id, tunnel);
@@ -89,7 +113,7 @@ public class MountListener implements Listener {
         @Override
         public void stop(UUID mountId) {
             SnifferTunnel tunnel = activeTunnels.remove(mountId);
-            if (tunnel != null) {
+            if (Objects.nonNull(tunnel)) {
                 tunnel.cancel();
             }
         }
@@ -110,7 +134,7 @@ public class MountListener implements Listener {
             if (activeRams.containsKey(id)) {
                 return;
             }
-            double maxDamage = mountData.getThirdAttribute() != null
+            double maxDamage = Objects.nonNull(mountData.getThirdAttribute())
                     ? mountData.getThirdAttribute()
                     : 14.0;
             RavagerRam ram = new RavagerRam((Ravager) mount, rider, activeRams, maxDamage);
@@ -126,7 +150,7 @@ public class MountListener implements Listener {
         @Override
         public void cleanup(UUID mountId) {
             RavagerRam ram = activeRams.remove(mountId);
-            if (ram != null) {
+            if (Objects.nonNull(ram)) {
                 ram.cancel();
             }
         }
@@ -140,16 +164,16 @@ public class MountListener implements Listener {
     /**
      * Configuration for a single mount entity type.
      *
-     * @param entityClass          Bukkit entity class (used for spawning).
-     * @param minHealth            Minimum randomised max-health (half-hearts).
-     * @param maxHealth            Maximum randomised max-health (half-hearts).
-     * @param minSpeed             Minimum movement speed (blocks/tick).
-     * @param maxSpeed             Maximum movement speed (blocks/tick).
-     * @param minThirdAttr         Minimum third-attribute value, or {@code null}.
-     * @param maxThirdAttr         Maximum third-attribute value, or {@code null}.
-     * @param thirdAttrLabel       Display name for the third attribute, or {@code null}.
+     * @param entityClass Bukkit entity class (used for spawning).
+     * @param minHealth Minimum randomised max-health (half-hearts).
+     * @param maxHealth Maximum randomised max-health (half-hearts).
+     * @param minSpeed Minimum movement speed (blocks/tick).
+     * @param maxSpeed Maximum movement speed (blocks/tick).
+     * @param minThirdAttr Minimum third-attribute value, or {@code null}.
+     * @param maxThirdAttr Maximum third-attribute value, or {@code null}.
+     * @param thirdAttrLabel Display name for the third attribute, or {@code null}.
      * @param despawnOnOwnerLogout Whether the mount is removed when its rider logs out.
-     * @param specialAction        Optional space-bar ability, or {@code null}.
+     * @param specialAction Optional space-bar ability, or {@code null}.
      */
     record MountTypeConfig(
             Class<? extends LivingEntity> entityClass,
@@ -160,7 +184,7 @@ public class MountListener implements Listener {
             boolean despawnOnOwnerLogout,
             SpecialAction specialAction) {
         boolean hasThirdAttr() {
-            return thirdAttrLabel != null && minThirdAttr != null;
+            return Objects.nonNull(thirdAttrLabel) && Objects.nonNull(minThirdAttr);
         }
     }
 
@@ -181,7 +205,7 @@ public class MountListener implements Listener {
                         ChatUtils.translateToColor(Lang.getFor(rider, "mount.bellow_ready_in", "seconds", remaining))));
                 return;
             }
-            double maxDamage = mountData.getThirdAttribute() != null
+            double maxDamage = Objects.nonNull(mountData.getThirdAttribute())
                     ? mountData.getThirdAttribute() : 4.0;
             FlyingBisonBellow.trigger((HappyGhast) mount, rider, maxDamage, id);
             cooldownEnds.put(id, now + COOLDOWN_MS);
@@ -218,7 +242,7 @@ public class MountListener implements Listener {
             if (activeLunges.containsKey(id)) {
                 return; // Already mid-lunge
             }
-            double maxDamage = mountData.getThirdAttribute() != null
+            double maxDamage = Objects.nonNull(mountData.getThirdAttribute())
                     ? mountData.getThirdAttribute() : 10.0;
             PolarBearBite lunge = new PolarBearBite((PolarBear) mount, rider, activeLunges, maxDamage);
             activeLunges.put(id, lunge);
@@ -234,7 +258,7 @@ public class MountListener implements Listener {
         @Override
         public void cleanup(UUID mountId) {
             PolarBearBite lunge = activeLunges.remove(mountId);
-            if (lunge != null) {
+            if (Objects.nonNull(lunge)) {
                 lunge.cancel();
             }
             PolarBearBite.LUNGING_MOUNTS.remove(mountId);
@@ -304,7 +328,7 @@ public class MountListener implements Listener {
         MOUNT_CONFIGS.put(Sniffer.class, new MountTypeConfig(
                 Sniffer.class,
                 25, 65, // Health HIGH
-                0.25, 0.65, // Speed LOW (5–13 m/s)
+                0.25, 0.65, // Speed LOW (5-13 m/s)
                 50.0, 200.0, // Dig Speed (blocks/tick at Lv1/Lv10)
                 "Dig Speed",
                 true,
@@ -315,7 +339,7 @@ public class MountListener implements Listener {
         MOUNT_CONFIGS.put(Ravager.class, new MountTypeConfig(
                 Ravager.class,
                 15, 45, // Health MEDIUM
-                0.45, 1.10, // Speed MEDIUM (9–22 m/s)
+                0.45, 1.10, // Speed MEDIUM (9-22 m/s)
                 6.0, 18.0, // Ram Damage MEDIUM
                 "Ram Damage",
                 true,
@@ -326,7 +350,7 @@ public class MountListener implements Listener {
         MOUNT_CONFIGS.put(HappyGhast.class, new MountTypeConfig(
                 HappyGhast.class,
                 35, 90, // Health HIGH
-                0.75, 1.50, // Speed HIGH (15–30 m/s)
+                0.75, 1.50, // Speed HIGH (15-30 m/s)
                 4.0, 15.0, // Bellow Power
                 "Bellow Power",
                 true,
@@ -337,7 +361,7 @@ public class MountListener implements Listener {
         MOUNT_CONFIGS.put(PolarBear.class, new MountTypeConfig(
                 PolarBear.class,
                 16, 25,   // Health LOW
-                0.70, 1.40, // Speed HIGH (14–28 m/s)
+                0.70, 1.40, // Speed HIGH (14-28 m/s)
                 10.0, 22.0, // Bite Damage HIGH
                 "Bite Strength",
                 true,
@@ -353,7 +377,9 @@ public class MountListener implements Listener {
     private static final Map<UUID, Double> originalSpeeds = new HashMap<>();
     private static final Map<UUID, Double> originalFlyingSpeeds = new HashMap<>();
     private static final Map<UUID, Location> mountPrevLocations = new HashMap<>();
-    /** Tracks dismounted mounts that are alive in the world: mount UUID → owner UUID. */
+    /**
+     * Tracks dismounted mounts that are alive in the world: mount UUID - owner UUID.
+     */
     private static final Map<UUID, UUID> wanderingMounts = new HashMap<>();
     private final Random random = new Random();
     private static MountListener instance;
@@ -409,7 +435,7 @@ public class MountListener implements Listener {
                         continue;
                     }
                     Player owner = Bukkit.getPlayer(ownerUUID);
-                    if (owner == null || !owner.isOnline() || owner.getWorld() != mount.getWorld()) {
+                    if (Objects.isNull(owner) || !owner.isOnline() || owner.getWorld() != mount.getWorld()) {
                         continue;
                     }
                     if (mount.getLocation().distance(owner.getLocation()) > TETHER_DISTANCE) {
@@ -435,7 +461,7 @@ public class MountListener implements Listener {
             return;
         }
         MountTypeConfig config = getConfig(clickedEntity);
-        if (config == null) {
+        if (Objects.isNull(config)) {
             return;
         }
         if (event.getHand() != EquipmentSlot.HAND) {
@@ -449,7 +475,7 @@ public class MountListener implements Listener {
         if (mainHand.getType() == Material.LEAD) {
             if (clickedEntity instanceof HappyGhast
                     && clickedEntity.getPersistentDataContainer()
-                            .has(CustomKeys.MOUNT_ELEMENT, PersistentDataType.STRING)) {
+                    .has(CustomKeys.MOUNT_ELEMENT, PersistentDataType.STRING)) {
                 event.setCancelled(true);
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "pet.cannot_lead_bison")));
                 return;
@@ -473,7 +499,7 @@ public class MountListener implements Listener {
         String mountElement = clickedEntity.getPersistentDataContainer()
                 .get(CustomKeys.MOUNT_ELEMENT, PersistentDataType.STRING);
         UUID ownerUUID = readOwner(clickedEntity);
-        boolean isOwner = ownerUUID == null || ownerUUID.equals(player.getUniqueId());
+        boolean isOwner = Objects.isNull(ownerUUID) || ownerUUID.equals(player.getUniqueId());
 
         if (!isOwner) {
             if (!"AIR".equals(mountElement)) {
@@ -498,23 +524,23 @@ public class MountListener implements Listener {
         // Owner-only interactions: feeding, dyeing, mounting
 
         // You can only feed your own mount
-        if (ownerUUID != null) {
+        if (Objects.nonNull(ownerUUID)) {
             Double healAmount = getFoodHealAmount(mountElement, mainHand.getType());
-            if (healAmount != null) {
+            if (Objects.nonNull(healAmount)) {
                 feedMount(clickedEntity, player, mainHand, healAmount);
                 return;
             }
         }
 
         // Change harness color with dye
-        if (clickedEntity instanceof HappyGhast happyGhast && ownerUUID != null) {
+        if (clickedEntity instanceof HappyGhast happyGhast && Objects.nonNull(ownerUUID)) {
             Material harnessMaterial = getHarnessMaterialFromDye(mainHand.getType());
-            if (harnessMaterial != null) {
+            if (Objects.nonNull(harnessMaterial)) {
                 if (player.hasPermission("aranarth.mount.harness")) {
                     happyGhast.getEquipment().setItem(EquipmentSlot.BODY, new ItemStack(harnessMaterial));
                     String colorName = mainHand.getType().name().replace("_DYE", "");
                     Mount mountData = MountUtils.get(ownerUUID, "AIR");
-                    if (mountData != null) {
+                    if (Objects.nonNull(mountData)) {
                         mountData.setHarnessColor(colorName);
                         PersistenceUtils.saveMountsForPlayer(ownerUUID);
                     }
@@ -545,14 +571,14 @@ public class MountListener implements Listener {
             return;
         }
 
-        var input = event.getInput();
+        Input input = event.getInput();
         double forward = (input.isForward() ? 1 : 0) - (input.isBackward() ? 1 : 0);
         double strafe = (input.isLeft() ? 1 : 0) - (input.isRight() ? 1 : 0);
         playerInputs.put(player.getUniqueId(), new double[]{forward, strafe});
 
         UUID mountId = mount.getUniqueId();
         SpecialAction action = activeSpecialActions.get(mountId);
-        if (action != null) {
+        if (Objects.nonNull(action)) {
             if (input.isJump()) {
                 action.start(mount, player, activeMounts.get(mountId));
             } else {
@@ -569,7 +595,7 @@ public class MountListener implements Listener {
         if (!(event.getDismounted() instanceof LivingEntity mount)) {
             return;
         }
-        if (getConfig(mount) == null) {
+        if (Objects.isNull(getConfig(mount))) {
             return;
         }
         if (!activeMounts.containsKey(mount.getUniqueId())) {
@@ -582,10 +608,10 @@ public class MountListener implements Listener {
 
         // Owner dismounting from AIR mount - eject any remaining passengers
         AranarthMount aMount = activeMounts.get(mountId);
-        if (aMount != null && player.getUniqueId().equals(aMount.getOwnerUUID())) {
+        if (Objects.nonNull(aMount) && player.getUniqueId().equals(aMount.getOwnerUUID())) {
             Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
                 Entity e = Bukkit.getEntity(mountId);
-                if (e != null) {
+                if (Objects.nonNull(e)) {
                     for (Entity passenger : new ArrayList<>(e.getPassengers())) {
                         passenger.leaveVehicle();
                     }
@@ -625,7 +651,7 @@ public class MountListener implements Listener {
                 damager = shooter;
             }
             String[] info = MountUtils.getActiveMountInfo(mount.getUniqueId());
-            if (info != null && damager.getUniqueId().toString().equals(info[0])) {
+            if (Objects.nonNull(info) && damager.getUniqueId().toString().equals(info[0])) {
                 event.setCancelled(true);
                 return;
             }
@@ -640,7 +666,7 @@ public class MountListener implements Listener {
     public void onEntityDeath(EntityDeathEvent event) {
         LivingEntity mount = event.getEntity();
         MountTypeConfig config = getConfig(mount);
-        if (config == null) {
+        if (Objects.isNull(config)) {
             return;
         }
         UUID id = mount.getUniqueId();
@@ -650,19 +676,20 @@ public class MountListener implements Listener {
         // Start recharge instead of normal drop/auto-respawn behaviour
         String mountElement = mount.getPersistentDataContainer()
                 .get(CustomKeys.MOUNT_ELEMENT, PersistentDataType.STRING);
-        if (mountElement != null) {
+        if (Objects.nonNull(mountElement)) {
             String ownerStr = mount.getPersistentDataContainer()
                     .get(CustomKeys.MOUNT_OWNER, PersistentDataType.STRING);
-            if (ownerStr != null) {
+            if (Objects.nonNull(ownerStr)) {
                 try {
                     UUID ownerUUID = UUID.fromString(ownerStr);
                     Mount mountData = MountUtils.getOrCreate(ownerUUID, mountElement);
                     mountData.startRecharge();
                     PersistenceUtils.saveMountsForPlayer(ownerUUID);
                     Player owner = Bukkit.getPlayer(ownerUUID);
-                    if (owner != null) {
+                    if (Objects.nonNull(owner)) {
                         String mountDisplayName = MountUtils.getDisplayName(ownerUUID, mountElement);
-                        owner.sendMessage(ChatUtils.chatMessage(Lang.getFor(owner, "mount.needs_recovery", "mount", MountUtils.getElementColor(mountElement) + mountDisplayName)));
+                        owner.sendMessage(ChatUtils.chatMessage(
+                                Lang.getFor(owner, "mount.needs_recovery", "mount", MountUtils.getElementColor(mountElement) + mountDisplayName)));
                     }
                 } catch (IllegalArgumentException ignored) {
                 }
@@ -672,7 +699,7 @@ public class MountListener implements Listener {
             return;
         }
 
-       cleanupMount(id);
+        cleanupMount(id);
     }
 
     @EventHandler
@@ -686,7 +713,7 @@ public class MountListener implements Listener {
         if (DatabaseManager.isActive()) {
             PersistenceUtils.saveMountsForPlayerSync(player.getUniqueId());
             NetworkManager nm = NetworkManager.getInstance();
-            if (nm != null) {
+            if (Objects.nonNull(nm)) {
                 nm.publishMountUpdate(player.getUniqueId());
             }
         }
@@ -707,13 +734,13 @@ public class MountListener implements Listener {
     private void despawnMountOnQuit(Player player) {
         // If the mount is dismounted but alive in the world, save its HP and remove it
         UUID wanderingId = MountUtils.getActiveMountEntityUUID(player.getUniqueId());
-        if (wanderingId != null) {
+        if (Objects.nonNull(wanderingId)) {
             if (Bukkit.getEntity(wanderingId) instanceof LivingEntity wandering && wandering.getPassengers().isEmpty()) {
                 String mountElem = wandering.getPersistentDataContainer()
                         .get(CustomKeys.MOUNT_ELEMENT, PersistentDataType.STRING);
-                if (mountElem != null) {
+                if (Objects.nonNull(mountElem)) {
                     Mount mountData = MountUtils.get(player.getUniqueId(), mountElem);
-                    if (mountData != null) {
+                    if (Objects.nonNull(mountData)) {
                         mountData.setCurrentHealth(wandering.getHealth());
                     }
                     cleanupMount(wanderingId);
@@ -727,13 +754,13 @@ public class MountListener implements Listener {
             return;
         }
         MountTypeConfig config = getConfig(mount);
-        if (config == null || !config.despawnOnOwnerLogout()) {
+        if (Objects.isNull(config) || !config.despawnOnOwnerLogout()) {
             return;
         }
 
         String mountElement = mount.getPersistentDataContainer()
                 .get(CustomKeys.MOUNT_ELEMENT, PersistentDataType.STRING);
-        if (mountElement != null) {
+        if (Objects.nonNull(mountElement)) {
             Mount mountData = MountUtils.getOrCreate(player.getUniqueId(), mountElement);
             mountData.setCurrentHealth(mount.getHealth());
             cleanupMount(mount.getUniqueId());
@@ -773,7 +800,7 @@ public class MountListener implements Listener {
         Location currentLocation = mount.getLocation();
         Location prevLocation = mountPrevLocations.get(mountId);
         double distanceMoved = 0;
-        if (prevLocation != null && prevLocation.getWorld() == currentLocation.getWorld()) {
+        if (Objects.nonNull(prevLocation) && prevLocation.getWorld() == currentLocation.getWorld()) {
             distanceMoved = prevLocation.distance(currentLocation);
         }
         mountPrevLocations.put(mountId, currentLocation);
@@ -897,7 +924,7 @@ public class MountListener implements Listener {
 
     private void mountEntity(LivingEntity mount, Player player, MountTypeConfig config) {
         UUID ownerUUID = readOwner(mount);
-        if (ownerUUID == null) {
+        if (Objects.isNull(ownerUUID)) {
             ownerUUID = player.getUniqueId();
             mount.getPersistentDataContainer()
                     .set(CustomKeys.MOUNT_OWNER, PersistentDataType.STRING, ownerUUID.toString());
@@ -910,7 +937,7 @@ public class MountListener implements Listener {
         mount.addPassenger(player);
         activeMounts.put(mount.getUniqueId(), aMount);
 
-        if (config.specialAction() != null) {
+        if (Objects.nonNull(config.specialAction())) {
             activeSpecialActions.put(mount.getUniqueId(), config.specialAction());
             if (config.specialAction().isPassive()) {
                 config.specialAction().start(mount, player, aMount);
@@ -920,7 +947,7 @@ public class MountListener implements Listener {
         // Register mounts in MountUtils for XP tracking
         String mountElement = mount.getPersistentDataContainer()
                 .get(CustomKeys.MOUNT_ELEMENT, PersistentDataType.STRING);
-        if (mountElement != null) {
+        if (Objects.nonNull(mountElement)) {
             MountUtils.registerActive(mount.getUniqueId(), ownerUUID, mountElement);
         }
 
@@ -930,16 +957,16 @@ public class MountListener implements Listener {
         }
 
         // Zero the AI speed so the mob's goal selector cannot override our velocity control.
-        var speedAttr = mount.getAttribute(Attribute.MOVEMENT_SPEED);
-        if (speedAttr != null) {
+        AttributeInstance speedAttr = mount.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (Objects.nonNull(speedAttr)) {
             originalSpeeds.put(mount.getUniqueId(), speedAttr.getBaseValue());
             speedAttr.setBaseValue(0.0);
         }
 
         // Flying mounts also have a FLYING_SPEED attribute that must be suppressed.
         if (mount instanceof HappyGhast) {
-            var flyAttr = mount.getAttribute(Attribute.FLYING_SPEED);
-            if (flyAttr != null) {
+            AttributeInstance flyAttr = mount.getAttribute(Attribute.FLYING_SPEED);
+            if (Objects.nonNull(flyAttr)) {
                 originalFlyingSpeeds.put(mount.getUniqueId(), flyAttr.getBaseValue());
                 flyAttr.setBaseValue(0.0);
             }
@@ -953,7 +980,7 @@ public class MountListener implements Listener {
         activeMounts.remove(id);
         mountPrevLocations.remove(id);
         SpecialAction action = activeSpecialActions.remove(id);
-        if (action != null) {
+        if (Objects.nonNull(action)) {
             action.cleanup(id);
         }
 
@@ -961,8 +988,8 @@ public class MountListener implements Listener {
         if (e instanceof LivingEntity living && !living.isDead()) {
             // Only restore if we actually saved a value
             if (originalSpeeds.containsKey(id)) {
-                var speedAttr = living.getAttribute(Attribute.MOVEMENT_SPEED);
-                if (speedAttr != null) {
+                AttributeInstance speedAttr = living.getAttribute(Attribute.MOVEMENT_SPEED);
+                if (Objects.nonNull(speedAttr)) {
                     speedAttr.setBaseValue(originalSpeeds.remove(id));
                 } else {
                     originalSpeeds.remove(id);
@@ -971,8 +998,8 @@ public class MountListener implements Listener {
 
             // Restore flying speed for any flying mount (HappyGhast, Fang, etc.)
             if (originalFlyingSpeeds.containsKey(id)) {
-                var flyAttr = living.getAttribute(Attribute.FLYING_SPEED);
-                if (flyAttr != null) {
+                AttributeInstance flyAttr = living.getAttribute(Attribute.FLYING_SPEED);
+                if (Objects.nonNull(flyAttr)) {
                     flyAttr.setBaseValue(originalFlyingSpeeds.remove(id));
                 } else {
                     originalFlyingSpeeds.remove(id);
@@ -984,14 +1011,14 @@ public class MountListener implements Listener {
 
             String mountElement = living.getPersistentDataContainer()
                     .get(CustomKeys.MOUNT_ELEMENT, PersistentDataType.STRING);
-            if (mountElement != null) {
+            if (Objects.nonNull(mountElement)) {
                 String ownerStr = living.getPersistentDataContainer()
                         .get(CustomKeys.MOUNT_OWNER, PersistentDataType.STRING);
-                if (ownerStr != null) {
+                if (Objects.nonNull(ownerStr)) {
                     try {
                         UUID ownerUUID = UUID.fromString(ownerStr);
                         Mount mountData = MountUtils.get(ownerUUID, mountElement);
-                        if (mountData != null) {
+                        if (Objects.nonNull(mountData)) {
                             mountData.setCurrentHealth(living.getHealth());
                         }
                         wanderingMounts.put(id, ownerUUID);
@@ -1020,13 +1047,13 @@ public class MountListener implements Listener {
         activeMounts.put(id, new AranarthMount(rider.getUniqueId(), initialSpeed, null, null));
 
         // Zero movement attributes to limit how far the AI can drift Fang
-        var speedAttr = dragon.getAttribute(Attribute.MOVEMENT_SPEED);
-        if (speedAttr != null) {
+        AttributeInstance speedAttr = dragon.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (Objects.nonNull(speedAttr)) {
             originalSpeeds.put(id, speedAttr.getBaseValue());
             speedAttr.setBaseValue(0.0);
         }
-        var flyAttr = dragon.getAttribute(Attribute.FLYING_SPEED);
-        if (flyAttr != null) {
+        AttributeInstance flyAttr = dragon.getAttribute(Attribute.FLYING_SPEED);
+        if (Objects.nonNull(flyAttr)) {
             originalFlyingSpeeds.put(id, flyAttr.getBaseValue());
             flyAttr.setBaseValue(0.0);
         }
@@ -1041,7 +1068,7 @@ public class MountListener implements Listener {
      */
     public void updateFangSpeed(UUID dragonId, double speed) {
         AranarthMount aMount = activeMounts.get(dragonId);
-        if (aMount != null) {
+        if (Objects.nonNull(aMount)) {
             aMount.setSpeed(speed);
         }
     }
@@ -1051,7 +1078,7 @@ public class MountListener implements Listener {
      */
     private Double getFoodHealAmount(String element, Material item) {
         Double base = BASE_MOUNT_FOODS.get(item);
-        if (base != null) {
+        if (Objects.nonNull(base)) {
             return base;
         }
 
@@ -1068,8 +1095,8 @@ public class MountListener implements Listener {
      * Heals a mount and increases their Health skill XP.
      */
     private void feedMount(LivingEntity mount, Player player, ItemStack food, double baseHeal) {
-        var maxHpAttr = mount.getAttribute(Attribute.MAX_HEALTH);
-        double maxHp = maxHpAttr != null ? maxHpAttr.getValue() : mount.getHealth();
+        AttributeInstance maxHpAttr = mount.getAttribute(Attribute.MAX_HEALTH);
+        double maxHp = Objects.nonNull(maxHpAttr) ? maxHpAttr.getValue() : mount.getHealth();
         double currentHp = mount.getHealth();
 
         double actualHeal = Math.min(baseHeal, maxHp - currentHp);
@@ -1096,18 +1123,18 @@ public class MountListener implements Listener {
     /**
      * Spawns and mounts the player's elemental mount.
      *
-     * @param player    The player summoning their mount.
-     * @param element   The player/mount's element name as a string.
+     * @param player The player summoning their mount.
+     * @param element The player/mount's element name as a string.
      * @param mountData The mount's current level/XP data.
      */
     public void summonMount(Player player, String element, Mount mountData) {
         Class<? extends LivingEntity> entityClass = MountUtils.getEntityClassForElement(element);
-        if (entityClass == null) {
+        if (Objects.isNull(entityClass)) {
             return;
         }
 
         MountTypeConfig config = getConfig(entityClass);
-        if (config == null) {
+        if (Objects.isNull(config)) {
             return;
         }
 
@@ -1132,8 +1159,8 @@ public class MountListener implements Listener {
                     // If the server restarts while the pet is out, the entity simply disappears
                     entity.setPersistent(false);
 
-                    var maxHpAttr = entity.getAttribute(Attribute.MAX_HEALTH);
-                    if (maxHpAttr != null) {
+                    AttributeInstance maxHpAttr = entity.getAttribute(Attribute.MAX_HEALTH);
+                    if (Objects.nonNull(maxHpAttr)) {
                         maxHpAttr.setBaseValue(maxHealth);
                     }
                     entity.setHealth(spawnHealth);
@@ -1171,7 +1198,7 @@ public class MountListener implements Listener {
      */
     public void updateMountStats(UUID mountEntityUUID) {
         AranarthMount aMount = activeMounts.get(mountEntityUUID);
-        if (aMount == null) {
+        if (Objects.isNull(aMount)) {
             return;
         }
 
@@ -1181,7 +1208,7 @@ public class MountListener implements Listener {
         }
 
         String[] info = MountUtils.getActiveMountInfo(mountEntityUUID);
-        if (info == null) {
+        if (Objects.isNull(info)) {
             return;
         }
 
@@ -1193,12 +1220,12 @@ public class MountListener implements Listener {
         }
 
         Mount mountData = MountUtils.get(ownerUUID, info[1]);
-        if (mountData == null) {
+        if (Objects.isNull(mountData)) {
             return;
         }
 
         MountTypeConfig config = getConfig(mount.getClass());
-        if (config == null) {
+        if (Objects.isNull(config)) {
             return;
         }
 
@@ -1212,8 +1239,8 @@ public class MountListener implements Listener {
                 : 0;
 
         // Health ability
-        var maxHpAttr = mount.getAttribute(Attribute.MAX_HEALTH);
-        if (maxHpAttr != null) {
+        AttributeInstance maxHpAttr = mount.getAttribute(Attribute.MAX_HEALTH);
+        if (Objects.nonNull(maxHpAttr)) {
             maxHpAttr.setBaseValue(newMaxHealth);
             if (mount.getHealth() > newMaxHealth) {
                 mount.setHealth(newMaxHealth);
@@ -1246,8 +1273,8 @@ public class MountListener implements Listener {
     private void randomizeStats(LivingEntity mount, MountTypeConfig config) {
         double health = config.minHealth()
                 + random.nextInt((int) (config.maxHealth() - config.minHealth() + 1));
-        var maxHp = mount.getAttribute(Attribute.MAX_HEALTH);
-        if (maxHp != null) {
+        AttributeInstance maxHp = mount.getAttribute(Attribute.MAX_HEALTH);
+        if (Objects.nonNull(maxHp)) {
             maxHp.setBaseValue(health);
             mount.setHealth(health);
         }

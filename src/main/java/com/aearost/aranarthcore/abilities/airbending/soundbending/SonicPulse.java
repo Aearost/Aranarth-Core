@@ -268,6 +268,7 @@ public class SonicPulse extends SoundAbility implements AddonAbility {
     // -------------------------------------------------------------------------
 
     private static class Pulse {
+
         Location location;
         final Vector direction;
         double distanceTraveled;
@@ -280,9 +281,9 @@ public class SonicPulse extends SoundAbility implements AddonAbility {
         boolean consumed;
 
         Pulse(Location start, Vector dir,
-              double visualRadius, double hitRadius,
-              double playerDamage, double mobDamage,
-              double knockbackStrength, double t) {
+                double visualRadius, double hitRadius,
+                double playerDamage, double mobDamage,
+                double knockbackStrength, double t) {
             this.location = start.clone();
             this.direction = dir.clone();
             this.distanceTraveled = 0;
@@ -349,5 +350,4 @@ public class SonicPulse extends SoundAbility implements AddonAbility {
                 "Early rings strike hard dealing higher damage, while the later rings send targets flying with immense force.\n" +
                 ChatUtils.translateToColor("&fUsage: Sneak (Hold)");
     }
-
 }

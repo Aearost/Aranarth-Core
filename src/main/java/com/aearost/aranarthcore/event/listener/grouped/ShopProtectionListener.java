@@ -27,8 +27,13 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPlaceEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
-import org.bukkit.event.player.*;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerTakeLecternBookEvent;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -51,13 +56,13 @@ public class ShopProtectionListener implements Listener {
     /**
      * Teleports a player to the home of whichever island's grid cell contains.
      *
-     * @param player    The player to teleport.
+     * @param player The player to teleport.
      * @param reference A location whose X/Z is used to look up the island owner (Y is ignored).
      */
     private void teleportToIslandHome(Player player, Location reference) {
-        UUID islandOwner = (reference != null) ? ShopIslandUtils.getIslandOwnerAtLocation(reference) : null;
-        Location dest = (islandOwner != null) ? AranarthUtils.getShopLocations().get(islandOwner) : null;
-        if (dest == null) {
+        UUID islandOwner = (Objects.nonNull(reference)) ? ShopIslandUtils.getIslandOwnerAtLocation(reference) : null;
+        Location dest = (Objects.nonNull(islandOwner)) ? AranarthUtils.getShopLocations().get(islandOwner) : null;
+        if (Objects.isNull(dest)) {
             dest = AranarthUtils.getSafeTeleportLocation(
                     new Location(Bukkit.getWorld("spawn"), 0.5, 100, 0.5, 180, 0));
         }
@@ -79,9 +84,9 @@ public class ShopProtectionListener implements Listener {
         } else {
             // Owner may only build within the 50x50 boundary
             UUID owner = ShopIslandUtils.getIslandOwnerAtLocation(e.getBlock().getLocation());
-            if (owner != null) {
+            if (Objects.nonNull(owner)) {
                 int[] center = AranarthUtils.getShopIslandCenters().get(owner);
-                if (center != null && !ShopIslandUtils.isWithinBuildBoundary(e.getBlock().getLocation(), center[0], center[1])) {
+                if (Objects.nonNull(center) && !ShopIslandUtils.isWithinBuildBoundary(e.getBlock().getLocation(), center[0], center[1])) {
                     e.setCancelled(true);
                     e.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(e.getPlayer(), "shop.cannot_place_island")));
                 }
@@ -103,14 +108,14 @@ public class ShopProtectionListener implements Listener {
     @EventHandler
     public void onInteract(PlayerInteractEvent e) {
         Block block = e.getClickedBlock();
-        if (block == null) {
+        if (Objects.isNull(block)) {
             return;
         }
         if (!isShopsWorld(block.getLocation())) {
             return;
         }
         // Bone meal can only be used where the player may build, as it changes the blocks around it
-        if (e.getAction() == Action.RIGHT_CLICK_BLOCK && e.getItem() != null && e.getItem().getType() == Material.BONE_MEAL
+        if (e.getAction() == Action.RIGHT_CLICK_BLOCK && Objects.nonNull(e.getItem()) && e.getItem().getType() == Material.BONE_MEAL
                 && !ShopIslandUtils.canBuild(e.getPlayer(), block.getLocation())) {
             e.setCancelled(true);
             return;
@@ -133,7 +138,7 @@ public class ShopProtectionListener implements Listener {
         if (!isShopsWorld(origin)) {
             return;
         }
-        if (e.getPlayer() != null && !ShopIslandUtils.canBuild(e.getPlayer(), origin)) {
+        if (Objects.nonNull(e.getPlayer()) && !ShopIslandUtils.canBuild(e.getPlayer(), origin)) {
             e.setCancelled(true);
             return;
         }
@@ -162,7 +167,7 @@ public class ShopProtectionListener implements Listener {
 
     @EventHandler
     public void onPlaceEntity(EntityPlaceEvent e) {
-        if (e.getEntity() == null || e.getPlayer() == null) {
+        if (Objects.isNull(e.getEntity()) || Objects.isNull(e.getPlayer())) {
             return;
         }
         if (!isShopsWorld(e.getEntity().getLocation())) {
@@ -234,7 +239,6 @@ public class ShopProtectionListener implements Listener {
         }
     }
 
-
     /**
      * Prevents non-owners from taking books from lecterns on another player's shop island while still allowing them to view the contents.
      */
@@ -266,7 +270,7 @@ public class ShopProtectionListener implements Listener {
             return;
         }
         // Allow the island owner to ignite blocks (e.g. lighting candles)
-        if (e.getPlayer() != null && canModify(e.getPlayer(), e.getBlock().getLocation())) {
+        if (Objects.nonNull(e.getPlayer()) && canModify(e.getPlayer(), e.getBlock().getLocation())) {
             return;
         }
         e.setCancelled(true);
@@ -289,7 +293,7 @@ public class ShopProtectionListener implements Listener {
         if (!isShopsWorld(player.getLocation())) {
             return;
         }
-        if (e.getTo() == null) {
+        if (Objects.isNull(e.getTo())) {
             return;
         }
 
@@ -308,14 +312,14 @@ public class ShopProtectionListener implements Listener {
         }
 
         UUID owner = ShopIslandUtils.getIslandOwnerAtLocation(e.getTo());
-        if (owner == null) {
+        if (Objects.isNull(owner)) {
             // Crossed into a grid cell that has no island
             teleportToIslandHome(player, e.getFrom());
             return;
         }
 
         int[] center = AranarthUtils.getShopIslandCenters().get(owner);
-        if (center != null && !ShopIslandUtils.isWithinPlotBoundary(e.getTo(), center[0], center[1])) {
+        if (Objects.nonNull(center) && !ShopIslandUtils.isWithinPlotBoundary(e.getTo(), center[0], center[1])) {
             teleportToIslandHome(player, e.getTo());
         }
     }

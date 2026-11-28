@@ -4,8 +4,23 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.gui.GuiCrate;
 import com.aearost.aranarthcore.items.GodAppleFragment;
 import com.aearost.aranarthcore.items.HoneyGlazedHam;
-import com.aearost.aranarthcore.items.aranarthium.clusters.*;
-import com.aearost.aranarthcore.items.aranarthium.ingots.*;
+import com.aearost.aranarthcore.items.aranarthium.clusters.CopperCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.DiamondCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.EmeraldCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.GoldCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.IronCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.LapisCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.QuartzCluster;
+import com.aearost.aranarthcore.items.aranarthium.clusters.RedstoneCluster;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumAquatic;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumArdent;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumDwarven;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumEcho;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumElven;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumFae;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumIngot;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumScorched;
+import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumSoulbound;
 import com.aearost.aranarthcore.items.brew.BrewRecipe;
 import com.aearost.aranarthcore.items.essence.EssenceBeheading;
 import com.aearost.aranarthcore.items.essence.EssenceBlank;
@@ -24,9 +39,11 @@ import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.AranarthVote;
 import com.aearost.aranarthcore.objects.CrateType;
-import static com.aearost.aranarthcore.objects.CustomKeys.COUPON_DISCOUNT;
-import com.aearost.aranarthcore.utils.*;
-import org.bukkit.persistence.PersistentDataType;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BrewRecipeUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.gmail.nossr50.datatypes.player.McMMOPlayer;
 import com.gmail.nossr50.datatypes.player.PlayerProfile;
 import com.gmail.nossr50.datatypes.skills.PrimarySkillType;
@@ -48,13 +65,20 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Objects;
+import java.util.Random;
+
+import static com.aearost.aranarthcore.objects.CustomKeys.COUPON_DISCOUNT;
 
 /**
  * Handles logic of opening a crate.
@@ -68,7 +92,7 @@ public class CrateOpen {
         Player player = e.getPlayer();
 
         if (e.getHand() == EquipmentSlot.HAND) {
-            if (block != null) {
+            if (Objects.nonNull(block)) {
                 if (block.getWorld().getName().equals("spawn")) {
                     if (block.getType() == Material.CHEST) {
                         e.setCancelled(true);
@@ -95,7 +119,7 @@ public class CrateOpen {
                                 indexes.set(0, 1);
                                 indexes.set(1, 1);
                                 indexes.set(2, 1);
-                                final int fruitCount = Produce.getVoteCrateFruitItems().size();
+                                int fruitCount = Produce.getVoteCrateFruitItems().size();
 
                                 scheduledSkipTask = Bukkit.getScheduler().scheduleSyncRepeatingTask(AranarthCore.getInstance(), new Runnable() {
                                     @Override
@@ -120,17 +144,16 @@ public class CrateOpen {
                                         }
                                     }
                                 }, 20, 20);
-                            }
-                            // Attempts to open the crate
-                            else {
+                            } else {
+                                // Attempts to open the crate
                                 ItemStack voteKey = new KeyVote().getItem();
-                                if (heldItem == null || !heldItem.isSimilar(voteKey)) {
+                                if (Objects.isNull(heldItem) || !heldItem.isSimilar(voteKey)) {
                                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.must_hold_vote")));
                                     player.playSound(block.getLocation(), Sound.ENTITY_ENDER_EYE_DEATH, 1, 0.7F);
                                     return;
                                 }
 
-                                if (aranarthPlayer.getCrateTypeBeingOpened() == null) {
+                                if (Objects.isNull(aranarthPlayer.getCrateTypeBeingOpened())) {
                                     // Compressible items require up to 2 empty slots
                                     if (emptySlotNum < 2) {
                                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.need_2_slots")));
@@ -139,13 +162,13 @@ public class CrateOpen {
                                     }
                                     determineVoteCrateReward(player, block);
                                 } else {
-                                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.already_opening", "type", getCrateTypeBeingOpenedName(aranarthPlayer))));
+                                    player.sendMessage(ChatUtils.chatMessage(
+                                            Lang.getFor(player, "crate.already_opening", "type", getCrateTypeBeingOpenedName(aranarthPlayer))));
                                     return;
                                 }
                             }
-                        }
-                        // Rare Crate
-                        else if (x == -81 && y == 112 && z == -11) {
+                        } else if (x == -81 && y == 112 && z == -11) {
+                            // Rare Crate
                             // Previews the contents of the crate
                             if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
                                 player.playSound(block.getLocation(), Sound.BLOCK_CHEST_OPEN, 1, 0.6F);
@@ -194,17 +217,16 @@ public class CrateOpen {
                                         }
                                     }
                                 }, 20, 20);
-                            }
-                            // Attempts to open the crate
-                            else {
+                            } else {
+                                // Attempts to open the crate
                                 ItemStack rareKey = new KeyRare().getItem();
-                                if (heldItem == null || !heldItem.isSimilar(rareKey)) {
+                                if (Objects.isNull(heldItem) || !heldItem.isSimilar(rareKey)) {
                                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.must_hold_rare")));
                                     player.playSound(block.getLocation(), Sound.ENTITY_ENDER_EYE_DEATH, 1, 0.7F);
                                     return;
                                 }
 
-                                if (aranarthPlayer.getCrateTypeBeingOpened() == null) {
+                                if (Objects.isNull(aranarthPlayer.getCrateTypeBeingOpened())) {
                                     // Compressible items require up to 2 empty slots
                                     if (emptySlotNum < 2) {
                                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.need_2_slots")));
@@ -213,13 +235,13 @@ public class CrateOpen {
                                     }
                                     determineRareCrateReward(player, block);
                                 } else {
-                                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.already_opening", "type", getCrateTypeBeingOpenedName(aranarthPlayer))));
+                                    player.sendMessage(ChatUtils.chatMessage(
+                                            Lang.getFor(player, "crate.already_opening", "type", getCrateTypeBeingOpenedName(aranarthPlayer))));
                                     return;
                                 }
                             }
-                        }
-                        // Epic Crate
-                        else if (x == -69 && y == 112 && z == -18) {
+                        } else if (x == -69 && y == 112 && z == -18) {
+                            // Epic Crate
                             // Previews the contents of the crate
                             if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
                                 player.playSound(block.getLocation(), Sound.BLOCK_CHEST_OPEN, 1, 0.6F);
@@ -286,17 +308,16 @@ public class CrateOpen {
                                         }
                                     }
                                 }, 20, 20);
-                            }
-                            // Attempts to open the crate
-                            else {
+                            } else {
+                                // Attempts to open the crate
                                 ItemStack epicKey = new KeyEpic().getItem();
-                                if (heldItem == null || !heldItem.isSimilar(epicKey)) {
+                                if (Objects.isNull(heldItem) || !heldItem.isSimilar(epicKey)) {
                                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.must_hold_epic")));
                                     player.playSound(block.getLocation(), Sound.ENTITY_ENDER_EYE_DEATH, 1, 0.7F);
                                     return;
                                 }
 
-                                if (aranarthPlayer.getCrateTypeBeingOpened() == null) {
+                                if (Objects.isNull(aranarthPlayer.getCrateTypeBeingOpened())) {
                                     // Clusters require up to 4 empty slots
                                     if (emptySlotNum < 4) {
                                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.need_4_slots")));
@@ -305,13 +326,13 @@ public class CrateOpen {
                                     }
                                     determineEpicCrateReward(player, block);
                                 } else {
-                                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.already_opening", "type", getCrateTypeBeingOpenedName(aranarthPlayer))));
+                                    player.sendMessage(ChatUtils.chatMessage(
+                                            Lang.getFor(player, "crate.already_opening", "type", getCrateTypeBeingOpenedName(aranarthPlayer))));
                                     return;
                                 }
                             }
-                        }
-                        // Godly Crate
-                        else if (x == -81 && y == 115 && z == -26) {
+                        } else if (x == -81 && y == 115 && z == -26) {
+                            // Godly Crate
                             // Previews the contents of the crate
                             if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
                                 player.playSound(block.getLocation(), Sound.BLOCK_CHEST_OPEN, 1, 0.6F);
@@ -360,17 +381,16 @@ public class CrateOpen {
                                         }
                                     }
                                 }, 20, 20);
-                            }
-                            // Attempts to open the crate
-                            else {
+                            } else {
+                                // Attempts to open the crate
                                 ItemStack godlyKey = new KeyGodly().getItem();
-                                if (heldItem == null || !heldItem.isSimilar(godlyKey)) {
+                                if (Objects.isNull(heldItem) || !heldItem.isSimilar(godlyKey)) {
                                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.must_hold_godly")));
                                     player.playSound(block.getLocation(), Sound.ENTITY_ENDER_EYE_DEATH, 1, 0.7F);
                                     return;
                                 }
 
-                                if (aranarthPlayer.getCrateTypeBeingOpened() == null) {
+                                if (Objects.isNull(aranarthPlayer.getCrateTypeBeingOpened())) {
                                     // Compressible items require up to 2 empty slots
                                     if (emptySlotNum < 2) {
                                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.need_2_slots")));
@@ -379,7 +399,8 @@ public class CrateOpen {
                                     }
                                     determineGodlyCrateReward(player, block);
                                 } else {
-                                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.already_opening", "type", getCrateTypeBeingOpenedName(aranarthPlayer))));
+                                    player.sendMessage(ChatUtils.chatMessage(
+                                            Lang.getFor(player, "crate.already_opening", "type", getCrateTypeBeingOpenedName(aranarthPlayer))));
                                     return;
                                 }
                             }
@@ -399,7 +420,7 @@ public class CrateOpen {
     private int getEmptySlotNum(Player player) {
         int emptySlotNum = 0;
         for (ItemStack item : player.getInventory().getStorageContents()) {
-            if (item == null || item.getType() == Material.AIR) {
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
                 emptySlotNum++;
             }
         }
@@ -409,8 +430,8 @@ public class CrateOpen {
     /**
      * Plays a sound effect when a player opens the crate.
      *
-     * @param player   The player that is opening the crate.
-     * @param type     The type of crate that is being opened.
+     * @param player The player that is opening the crate.
+     * @param type The type of crate that is being opened.
      * @param onFinish The callback allowing the item to be provided with a delay.
      */
     private void playCrateOpenSound(Player player, CrateType type, Runnable onFinish) {
@@ -467,7 +488,7 @@ public class CrateOpen {
      * Pre-rolls all random values before the animation starts so the winner is
      * known at sequence-build time and the animation displays the correct item.
      *
-     * @param player     The player opening the Vote Crate.
+     * @param player The player opening the Vote Crate.
      * @param crateBlock The chest block of the crate.
      */
     private void determineVoteCrateReward(Player player, Block crateBlock) {
@@ -481,13 +502,13 @@ public class CrateOpen {
             player.getInventory().getItemInMainHand().setAmount(player.getInventory().getItemInMainHand().getAmount() - 1);
 
             // Pre-roll all random values before animation starts
-            final int chance = new Random().nextInt(100) + 1;
-            final boolean isBlazeRod = new Random().nextBoolean();
-            final BrewRecipe lockedRecipe = BrewRecipeUtils.getRandomLockedRare(player.getUniqueId());
-            final ItemStack fruit = Produce.randomVoteCrateFruit(8);
+            int chance = new Random().nextInt(100) + 1;
+            boolean isBlazeRod = new Random().nextBoolean();
+            BrewRecipe lockedRecipe = BrewRecipeUtils.getRandomLockedRare(player.getUniqueId());
+            ItemStack fruit = Produce.randomVoteCrateFruit(8);
 
             // Determine the display item shown in the animation as the winner
-            final ItemStack displayItem;
+            ItemStack displayItem;
             if (chance <= 12) {
                 displayItem = new ItemStack(Material.GOLD_INGOT);
             } else if (chance <= 24) {
@@ -511,7 +532,7 @@ public class CrateOpen {
             } else if (chance <= 90) {
                 displayItem = new ItemStack(isBlazeRod ? Material.BLAZE_ROD : Material.BREEZE_ROD, 8);
             } else if (chance <= 95) {
-                displayItem = lockedRecipe != null ? BrewRecipeUtils.createRecipeMapItem(lockedRecipe) : new ItemStack(Material.BREEZE_ROD, 8);
+                displayItem = Objects.nonNull(lockedRecipe) ? BrewRecipeUtils.createRecipeMapItem(lockedRecipe) : new ItemStack(Material.BREEZE_ROD, 8);
             } else {
                 displayItem = new KeyRare().getItem();
             }
@@ -541,7 +562,8 @@ public class CrateOpen {
                     PersistenceUtils.saveAranarthPlayerImmediately(player.getUniqueId());
                     broadcastRewardToNearbyPlayers(player, aranarthPlayer, Lang.key("gui.crate.money_vote"), Lang.key("crate.name_vote"));
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.earned_currency", "amount", "500")));
-                    Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled $500 of In-Game Currency in a Vote Crate"));
+                    AranarthCore.getInstance().getLogger().info(
+                            ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled $500 of In-Game Currency in a Vote Crate"));
                     return;
                 } else if (chance <= 24) {
                     reward = fruit.clone();
@@ -574,7 +596,8 @@ public class CrateOpen {
                     AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                     broadcastRewardToNearbyPlayers(player, aranarthPlayer, Lang.key("gui.crate.vote_points_10"), Lang.key("crate.name_vote"));
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.earned_vote_points", "amount", "10")));
-                    Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled Vote Points +10 in a Vote Crate"));
+                    AranarthCore.getInstance().getLogger().info(
+                            ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled Vote Points +10 in a Vote Crate"));
                     return;
                 } else if (chance <= 90) {
                     // 50/50 blaze rod or breeze rod - use pre-rolled value
@@ -587,7 +610,7 @@ public class CrateOpen {
                     }
                 } else if (chance <= 95) {
                     // Random locked rare-tier brew recipe map; fallback to breeze rod if all unlocked - use pre-rolled value
-                    if (lockedRecipe != null) {
+                    if (Objects.nonNull(lockedRecipe)) {
                         reward = BrewRecipeUtils.createRecipeMapItem(lockedRecipe);
                         name = "&6&l[Recipe] " + lockedRecipe.getDisplayName();
                     } else {
@@ -612,7 +635,8 @@ public class CrateOpen {
                 }
                 broadcastRewardToNearbyPlayers(player, aranarthPlayer, name, Lang.key("crate.name_vote"));
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.earned_item", "name", name)));
-                Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled " + Lang.plain(name) + " in a Vote Crate"));
+                AranarthCore.getInstance().getLogger().info(
+                        ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled " + Lang.plain(name) + " in a Vote Crate"));
             });
             playCrateOpenSound(player, CrateType.VOTE, () -> {});
         }
@@ -623,7 +647,7 @@ public class CrateOpen {
      * Pre-rolls all random values before the animation starts so the winner is
      * known at sequence-build time and the animation displays the correct item.
      *
-     * @param player     The player opening the Rare Crate.
+     * @param player The player opening the Rare Crate.
      * @param crateBlock The chest block of the crate.
      */
     private void determineRareCrateReward(Player player, Block crateBlock) {
@@ -637,13 +661,13 @@ public class CrateOpen {
             player.getInventory().getItemInMainHand().setAmount(player.getInventory().getItemInMainHand().getAmount() - 1);
 
             // Pre-roll all random values before animation starts
-            final int chance = new Random().nextInt(100) + 1;
-            final int trimRoll = new Random().nextInt(18);
-            final int clusterRoll = new Random().nextInt(8);
-            final boolean isBeheading = new Random().nextInt(2) == 0;
+            int chance = new Random().nextInt(100) + 1;
+            int trimRoll = new Random().nextInt(18);
+            int clusterRoll = new Random().nextInt(8);
+            boolean isBeheading = new Random().nextInt(2) == 0;
 
             // Determine the display item shown in the animation as the winner
-            final ItemStack displayItem;
+            ItemStack displayItem;
             if (chance <= 12) {
                 displayItem = new ItemStack(Material.GOLD_INGOT);
             } else if (chance <= 24) {
@@ -699,7 +723,8 @@ public class CrateOpen {
                     PersistenceUtils.saveAranarthPlayerImmediately(player.getUniqueId());
                     broadcastRewardToNearbyPlayers(player, aranarthPlayer, Lang.key("gui.crate.money_rare"), Lang.key("crate.name_rare"));
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.earned_currency", "amount", "10,000")));
-                    Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled $10,000 of In-Game Currency in a Rare Crate"));
+                    AranarthCore.getInstance().getLogger().info(
+                            ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled $10,000 of In-Game Currency in a Rare Crate"));
                     return;
                 } else if (chance <= 24) {
                     reward = new ItemStack(Material.ENCHANTED_BOOK, 1);
@@ -769,7 +794,8 @@ public class CrateOpen {
                 }
                 broadcastRewardToNearbyPlayers(player, aranarthPlayer, name, Lang.key("crate.name_rare"));
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.earned_item", "name", name)));
-                Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled " + Lang.plain(name) + " in a Rare Crate"));
+                AranarthCore.getInstance().getLogger().info(
+                        ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled " + Lang.plain(name) + " in a Rare Crate"));
             });
             playCrateOpenSound(player, CrateType.RARE, () -> {});
         }
@@ -780,7 +806,7 @@ public class CrateOpen {
      * Pre-rolls all random values before the animation starts so the winner is
      * known at sequence-build time and the animation displays the correct item.
      *
-     * @param player     The player opening the Epic Crate.
+     * @param player The player opening the Epic Crate.
      * @param crateBlock The chest block of the crate.
      */
     private void determineEpicCrateReward(Player player, Block crateBlock) {
@@ -795,20 +821,20 @@ public class CrateOpen {
             player.getInventory().getItemInMainHand().setAmount(player.getInventory().getItemInMainHand().getAmount() - 1);
 
             // Pre-roll all random values before animation starts
-            final int chance = new Random().nextInt(100) + 1;
-            final int hamRoll = new Random().nextInt(3);
-            final int weaponRoll = new Random().nextInt(4);
-            final int eggRoll = new Random().nextInt(4);
-            final int[] clusterRolls = {
-                new Random().nextInt(8),
-                new Random().nextInt(8),
-                new Random().nextInt(8),
-                new Random().nextInt(8)
+            int chance = new Random().nextInt(100) + 1;
+            int hamRoll = new Random().nextInt(3);
+            int weaponRoll = new Random().nextInt(4);
+            int eggRoll = new Random().nextInt(4);
+            int[] clusterRolls = {
+                    new Random().nextInt(8),
+                    new Random().nextInt(8),
+                    new Random().nextInt(8),
+                    new Random().nextInt(8)
             };
-            final boolean isMagnetism = new Random().nextInt(2) == 0;
+            boolean isMagnetism = new Random().nextInt(2) == 0;
 
             // Determine the display item shown in the animation as the winner
-            final ItemStack displayItem;
+            ItemStack displayItem;
             if (chance <= 12) {
                 displayItem = new ItemStack(Material.GOLD_INGOT);
             } else if (chance <= 24) {
@@ -875,7 +901,8 @@ public class CrateOpen {
                     PersistenceUtils.saveAranarthPlayerImmediately(player.getUniqueId());
                     broadcastRewardToNearbyPlayers(player, aranarthPlayer, Lang.key("gui.crate.money_epic"), Lang.key("crate.name_epic"));
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.earned_currency", "amount", "25,000")));
-                    Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled $25,000 of In-Game Currency in an Epic Crate"));
+                    AranarthCore.getInstance().getLogger().info(
+                            ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled $25,000 of In-Game Currency in an Epic Crate"));
                     return;
                 } else if (chance <= 24) {
                     // Use pre-rolled hamRoll
@@ -937,7 +964,7 @@ public class CrateOpen {
                     ItemStack[] combined = combineClusters(cluster1, cluster2, cluster3, cluster4);
 
                     for (int i = 0; i < combined.length; i++) {
-                        if (combined[i] != null) {
+                        if (Objects.nonNull(combined[i])) {
                             if (i == combined.length - 1) {
                                 name += "&7and ";
                             }
@@ -952,7 +979,7 @@ public class CrateOpen {
                         }
                     }
                     for (ItemStack cluster : combined) {
-                        if (cluster != null) {
+                        if (Objects.nonNull(cluster)) {
                             HashMap<Integer, ItemStack> remainder = player.getInventory().addItem(cluster);
                             if (!remainder.isEmpty()) {
                                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.reward_dropped")));
@@ -968,7 +995,8 @@ public class CrateOpen {
                     player.playSound(player, Sound.ENTITY_CHICKEN_EGG, 1, 0.6F);
                     broadcastRewardToNearbyPlayers(player, aranarthPlayer, name, Lang.key("crate.name_epic"));
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.earned_item", "name", name)));
-                    Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled " + Lang.plain(name) + " in an Epic Crate"));
+                    AranarthCore.getInstance().getLogger().info(
+                            ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled " + Lang.plain(name) + " in an Epic Crate"));
                     return;
                 } else if (chance <= 80) {
                     player.playSound(player, Sound.ENTITY_CHICKEN_EGG, 1, 0.6F);
@@ -991,7 +1019,8 @@ public class CrateOpen {
                     AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                     broadcastRewardToNearbyPlayers(player, aranarthPlayer, Lang.key("gui.crate.mcmmo_10"), Lang.key("crate.name_epic"));
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.mcmmo_levels", "levels", "10")));
-                    Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled All Skills +10 Levels in an Epic Crate"));
+                    AranarthCore.getInstance().getLogger().info(
+                            ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled All Skills +10 Levels in an Epic Crate"));
                     return;
                 } else if (chance <= 85) {
                     reward = new KeyRare().getItem();
@@ -1027,7 +1056,8 @@ public class CrateOpen {
                 }
                 broadcastRewardToNearbyPlayers(player, aranarthPlayer, name, Lang.key("crate.name_epic"));
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.earned_item", "name", name)));
-                Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled " + Lang.plain(name) + " in an Epic Crate"));
+                AranarthCore.getInstance().getLogger().info(
+                        ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled " + Lang.plain(name) + " in an Epic Crate"));
             });
             playCrateOpenSound(player, CrateType.EPIC, () -> {});
         }
@@ -1038,7 +1068,7 @@ public class CrateOpen {
      * Pre-rolls all random values before the animation starts so the winner is
      * known at sequence-build time and the animation displays the correct item.
      *
-     * @param player     The player opening the Godly Crate.
+     * @param player The player opening the Godly Crate.
      * @param crateBlock The chest block of the crate.
      */
     private void determineGodlyCrateReward(Player player, Block crateBlock) {
@@ -1053,13 +1083,13 @@ public class CrateOpen {
             player.getInventory().getItemInMainHand().setAmount(player.getInventory().getItemInMainHand().getAmount() - 1);
 
             // Pre-roll all random values before animation starts
-            final int chance = new Random().nextInt(100) + 1;
-            final int blockShulkerRoll = new Random().nextInt(3);
-            final int aranarthiumRoll = new Random().nextInt(8);
-            final int godlyEggRoll = new Random().nextInt(3);
+            int chance = new Random().nextInt(100) + 1;
+            int blockShulkerRoll = new Random().nextInt(3);
+            int aranarthiumRoll = new Random().nextInt(8);
+            int godlyEggRoll = new Random().nextInt(3);
 
             // Determine the display item shown in the animation as the winner
-            final ItemStack displayItem;
+            ItemStack displayItem;
             if (chance <= 12) {
                 displayItem = new AranarthiumIngot().getItem();
             } else if (chance <= 24) {
@@ -1160,7 +1190,8 @@ public class CrateOpen {
                     AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                     broadcastRewardToNearbyPlayers(player, aranarthPlayer, Lang.key("gui.crate.mcmmo_30"), Lang.key("crate.name_godly"));
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.mcmmo_levels", "levels", "30")));
-                    Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled All Skills +30 Levels in a Godly Crate"));
+                    AranarthCore.getInstance().getLogger().info(
+                            ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled All Skills +30 Levels in a Godly Crate"));
                     return;
                 } else if (chance <= 64) {
                     // Use pre-rolled godlyEggRoll
@@ -1215,7 +1246,8 @@ public class CrateOpen {
                 }
                 broadcastRewardToNearbyPlayers(player, aranarthPlayer, name, Lang.key("crate.name_godly"));
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.earned_item", "name", name)));
-                Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled " + Lang.plain(name) + " in a Godly Crate"));
+                AranarthCore.getInstance().getLogger().info(
+                        ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled " + Lang.plain(name) + " in a Godly Crate"));
             });
             playCrateOpenSound(player, CrateType.GODLY, () -> {});
         }
@@ -1224,15 +1256,16 @@ public class CrateOpen {
     /**
      * Sends a nearby broadcast message to all players within 10 blocks of the crate opener.
      *
-     * @param player         The player that opened the crate.
+     * @param player The player that opened the crate.
      * @param aranarthPlayer The AranarthPlayer object of the opener.
-     * @param reward         The reward string to display.
-     * @param crateName      The name of the crate type (with color codes).
+     * @param reward The reward string to display.
+     * @param crateName The name of the crate type (with color codes).
      */
     private void broadcastRewardToNearbyPlayers(Player player, AranarthPlayer aranarthPlayer, String reward, String crateName) {
         for (Player nearby : Bukkit.getOnlinePlayers()) {
             if (!nearby.equals(player) && nearby.getWorld().equals(player.getWorld()) && nearby.getLocation().distance(player.getLocation()) <= 10) {
-                nearby.sendMessage(ChatUtils.chatMessage(Lang.getFor(nearby, "crate.rolled", "player", aranarthPlayer.getNickname(), "reward", reward, "crate", crateName)));
+                nearby.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(nearby, "crate.rolled", "player", aranarthPlayer.getNickname(), "reward", reward, "crate", crateName)));
             }
         }
     }
@@ -1381,7 +1414,7 @@ public class CrateOpen {
     /**
      * Builds a fixed 24-item animation sequence for the given crate type and pre-determined winner.
      *
-     * @param type   The type of crate being opened.
+     * @param type The type of crate being opened.
      * @param winner The pre-determined winning item to place at index 22.
      * @return A fixed 24-item sequence.
      */
@@ -1408,7 +1441,7 @@ public class CrateOpen {
      * Spawns a scrolling ItemDisplay animation above a crate chest when it is opened.
      *
      * @param chestBlock The chest block being opened.
-     * @param sequence   The pre-built item sequence from buildAnimationSequence.
+     * @param sequence The pre-built item sequence from buildAnimationSequence.
      * @param onComplete Runnable fired (via scheduler) when the winner reaches center.
      */
     private void startCrateAnimation(Block chestBlock, List<ItemStack> sequence, Runnable onComplete) {
@@ -1466,7 +1499,10 @@ public class CrateOpen {
             @Override
             public void run() {
                 for (ItemDisplay d : displays) {
-                    if (!d.isValid()) { cancel(); return; }
+                    if (!d.isValid()) {
+                        cancel();
+                        return;
+                    }
                 }
 
                 if (finalPhase) {
@@ -1547,7 +1583,7 @@ public class CrateOpen {
      * Applies a Transformation to an ItemDisplay.
      */
     private void applyDisplayTransform(ItemDisplay display, float virtPos,
-                                       float sideOffset, float maxYOff, Quaternionf rotate180) {
+            float sideOffset, float maxYOff, Quaternionf rotate180) {
         float absVp = Math.abs(virtPos);
 
         float scale;

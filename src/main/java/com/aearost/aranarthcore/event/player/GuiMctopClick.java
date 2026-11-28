@@ -10,6 +10,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 
+import java.util.Objects;
+
 /**
  * Handles the logic for navigating the mcMMO top skill GUI.
  */
@@ -34,7 +36,7 @@ public class GuiMctopClick {
             }
         }
 
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -51,14 +53,12 @@ public class GuiMctopClick {
                         player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
                         CommandMctop.openGui(player, skill, currentPage - 1);
                     }
-                }
-                // Exit
-                else if (e.getSlot() == 49) {
+                } else if (e.getSlot() == 49) {
+                    // Exit
                     player.closeInventory();
                     player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
-                }
-                // Next
-                else if (e.getSlot() == 53) {
+                } else if (e.getSlot() == 53) {
+                    // Next
                     int currentPage = aranarthPlayer.getCurrentGuiPageNum();
                     player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
                     CommandMctop.openGui(player, skill, currentPage + 1);
@@ -66,5 +66,4 @@ public class GuiMctopClick {
             }
         }
     }
-
 }

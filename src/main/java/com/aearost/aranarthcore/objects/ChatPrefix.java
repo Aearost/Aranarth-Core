@@ -9,6 +9,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.OfflinePlayer;
 
+import java.util.Objects;
+
 /**
  * A snapshot of everything needed to render a player's chat prefix, so that each viewer can see it
  * in their own chosen prefix styles, including viewers on the other server.
@@ -25,15 +27,15 @@ public class ChatPrefix {
     private final String username;
 
     public ChatPrefix(int councilRank, boolean isArchitect, int saintRank, boolean isAvatar,
-                      int rank, Pronouns pronouns, String nickname, String username) {
+            int rank, Pronouns pronouns, String nickname, String username) {
         this.councilRank = councilRank;
         this.isArchitect = isArchitect;
         this.saintRank = saintRank;
         this.isAvatar = isAvatar;
         this.rank = rank;
         this.pronouns = pronouns;
-        this.nickname = nickname != null ? nickname : "";
-        this.username = username != null ? username : "";
+        this.nickname = Objects.nonNull(nickname) ? nickname : "";
+        this.username = Objects.nonNull(username) ? username : "";
     }
 
     /**
@@ -44,7 +46,7 @@ public class ChatPrefix {
      */
     public static ChatPrefix of(OfflinePlayer player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        String name = player.getName() != null ? player.getName() : aranarthPlayer.getUsername();
+        String name = Objects.nonNull(player.getName()) ? player.getName() : aranarthPlayer.getUsername();
         return new ChatPrefix(aranarthPlayer.getCouncilRank(), !AranarthUtils.getArchitectRank(aranarthPlayer).isEmpty(),
                 aranarthPlayer.getSaintRank(), !AranarthUtils.getAvatarRank(aranarthPlayer).isEmpty(),
                 aranarthPlayer.getRank(), aranarthPlayer.getPronouns(),

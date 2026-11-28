@@ -21,55 +21,55 @@ import java.util.Objects;
  */
 public class InvisibleItemFrame implements AranarthItem {
 
-	public static Plugin PLUGIN;
-	public static NamespacedKey IS_INVISIBLE;
-	public static ItemStack ITEM_FRAME;
+    public static Plugin PLUGIN;
+    public static NamespacedKey IS_INVISIBLE;
+    public static ItemStack ITEM_FRAME;
 
-	public InvisibleItemFrame() {
-		PLUGIN = AranarthCore.getInstance();
-		IS_INVISIBLE = new NamespacedKey(AranarthCore.getInstance(), "invisible");
-		ITEM_FRAME = getItem();
-	}
-	
-	/**
-	 * @return The Invisible Item Frame.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.GLOW_ITEM_FRAME, 1);
-		ItemMeta meta = item.getItemMeta();
-		ArrayList<String> lore = new ArrayList<>();
+    public InvisibleItemFrame() {
+        PLUGIN = AranarthCore.getInstance();
+        IS_INVISIBLE = new NamespacedKey(AranarthCore.getInstance(), "invisible");
+        ITEM_FRAME = getItem();
+    }
 
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "invisible_item_frame");
-			meta.setItemModel(key);
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			lore.add(ChatUtils.translateToColor(getLore()));
-			meta.setLore(lore);
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
+    /**
+     * @return The Invisible Item Frame.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.GLOW_ITEM_FRAME, 1);
+        ItemMeta meta = item.getItemMeta();
+        ArrayList<String> lore = new ArrayList<>();
 
-	/**
-	 * Determines whether the input entity is an Invisible Item Frame.
-	 * @param entity The entity to be verified.
-	 * @return Confirmation of whether the entity is an Invisible Item Frame.
-	 */
-	public static boolean isInvisibleItemFrame(Entity entity) {
-		if (entity != null) {
-			if (entity.getType() == EntityType.GLOW_ITEM_FRAME) {
-				return entity.getPersistentDataContainer().has(IS_INVISIBLE, PersistentDataType.BYTE);
-			}
-		}
-		return false;
-	}
-	
-	public String getName() {
-		return "&6&lInvisible Item Frame";
-	}
-	
-	public String getLore() {
-		return "&eYou can place it, but you won't see it!";
-	}
-	
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "invisible_item_frame");
+            meta.setItemModel(key);
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            lore.add(ChatUtils.translateToColor(getLore()));
+            meta.setLore(lore);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    /**
+     * Determines whether the input entity is an Invisible Item Frame.
+     *
+     * @param entity The entity to be verified.
+     * @return Confirmation of whether the entity is an Invisible Item Frame.
+     */
+    public static boolean isInvisibleItemFrame(Entity entity) {
+        if (Objects.nonNull(entity)) {
+            if (entity.getType() == EntityType.GLOW_ITEM_FRAME) {
+                return entity.getPersistentDataContainer().has(IS_INVISIBLE, PersistentDataType.BYTE);
+            }
+        }
+        return false;
+    }
+
+    public String getName() {
+        return "&6&lInvisible Item Frame";
+    }
+
+    public String getLore() {
+        return "&eYou can place it, but you won't see it!";
+    }
 }

@@ -21,35 +21,34 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARMOR_TYPE;
  */
 public class AquaticAranarthiumHelmet implements AranarthItem {
 
-	/**
-	 * @return The Aquatic Aranarthium Helmet.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.NETHERITE_HELMET, 1);
-		ArmorMeta meta = (ArmorMeta) item.getItemMeta();
-		AranarthiumAppearanceUtils.applyAppearance(meta, "aquatic", Material.NETHERITE_HELMET);
-		meta.addEnchant(Enchantment.AQUA_AFFINITY, 0, false);
-		ArrayList<String> lore = new ArrayList<>();
-		meta.getPersistentDataContainer().set(ARMOR_TYPE, PersistentDataType.STRING, "aquatic");
+    /**
+     * @return The Aquatic Aranarthium Helmet.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.NETHERITE_HELMET, 1);
+        ArmorMeta meta = (ArmorMeta) item.getItemMeta();
+        AranarthiumAppearanceUtils.applyAppearance(meta, "aquatic", Material.NETHERITE_HELMET);
+        meta.addEnchant(Enchantment.AQUA_AFFINITY, 0, false);
+        ArrayList<String> lore = new ArrayList<>();
+        meta.getPersistentDataContainer().set(ARMOR_TYPE, PersistentDataType.STRING, "aquatic");
 
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_aquatic_helmet");
-			meta.setItemModel(key);
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			lore.add(ChatUtils.translateToColor(getLore()));
-			meta.setLore(lore);
-			meta.setFireResistant(true);
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
-	
-	public String getName() {
-		return "&#AEEEEE&lAquatic Aranarthium Helmet";
-	}
-	
-	public String getLore() {
-		return "&7&oThe touch of water...";
-	}
-	
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_aquatic_helmet");
+            meta.setItemModel(key);
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            lore.add(ChatUtils.translateToColor(getLore()));
+            meta.setLore(lore);
+            meta.setFireResistant(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getName() {
+        return "&#AEEEEE&lAquatic Aranarthium Helmet";
+    }
+
+    public String getLore() {
+        return "&7&oThe touch of water...";
+    }
 }

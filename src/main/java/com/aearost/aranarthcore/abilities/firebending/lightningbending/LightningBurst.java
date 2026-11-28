@@ -46,7 +46,7 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
     private boolean charged;
     private double chargeParticleAngle = 0;
 
-    public LightningBurst(final Player player) {
+    public LightningBurst(Player player) {
         super(player);
         if (!bPlayer.canBend(this) || hasAbility(player, LightningBurst.class)) {
             return;
@@ -86,12 +86,12 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
 
         if (!player.isSneaking()) {
             if (this.charged) {
-                final Location fake = player.getLocation().add(0, -2, 0);
+                Location fake = player.getLocation().add(0, -2, 0);
                 fake.setPitch(0);
                 for (int i = -180; i < 180; i += 55) {
                     fake.setYaw(i);
                     for (double j = -180; j <= 180; j += 55) {
-                        final Location temp = fake.clone();
+                        Location temp = fake.clone();
                         Vector dir = fake.getDirection().clone().multiply(2 * Math.cos(Math.toRadians(j)));
                         temp.add(dir);
                         temp.setY(temp.getY() + 2 + (2 * Math.sin(Math.toRadians(j))));
@@ -107,11 +107,11 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
             displayCharging();
         } else {
             chargeParticleAngle += 0.3;
-            final Location center = player.getLocation().clone().add(0, 1, 0);
+            Location center = player.getLocation().clone().add(0, 1, 0);
             for (int offset = 0; offset < 2; offset++) {
-                final double angle = chargeParticleAngle + (Math.PI * offset);
-                final Location particleLoc = center.clone().add(0.6 * Math.cos(angle), 0, 0.6 * Math.sin(angle));
-                final Particle.DustOptions chargeDust = ThreadLocalRandom.current().nextBoolean()
+                double angle = chargeParticleAngle + (Math.PI * offset);
+                Location particleLoc = center.clone().add(0.6 * Math.cos(angle), 0, 0.6 * Math.sin(angle));
+                Particle.DustOptions chargeDust = ThreadLocalRandom.current().nextBoolean()
                         ? AranarthBendingUtils.LIGHTNING_DUST_BRIGHT
                         : AranarthBendingUtils.LIGHTNING_DUST_BLUE;
                 AranarthBendingUtils.spawnParticle(particleLoc.getWorld(), Particle.DUST, particleLoc, 1, 0, 0, 0, 0, chargeDust);
@@ -125,18 +125,18 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
         }
     }
 
-    private void spawnBolt(final Location location, final double max, final double gap, final int arc, final boolean doDamage) {
+    private void spawnBolt(Location location, double max, double gap, int arc, boolean doDamage) {
         new Bolt(location, max, gap, arc, doDamage).runTaskTimer(ProjectKorra.plugin, 0L, 1L);
     }
 
     private void displayCharging() {
-        final Location fake = player.getLocation().clone();
+        Location fake = player.getLocation().clone();
         fake.setPitch(0);
         for (int i = -180; i < 180; i += 55) {
             fake.setYaw(i);
             for (double j = -180; j <= 180; j += 55) {
                 if (rand.nextInt(100) == 0) {
-                    final Location temp = fake.clone();
+                    Location temp = fake.clone();
                     Vector dir = fake.getDirection().clone().multiply(1.2 * Math.cos(Math.toRadians(j)));
                     temp.add(dir);
                     temp.setY(temp.getY() + 1.2 + (1.2 * Math.sin(Math.toRadians(j))));
@@ -195,12 +195,14 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
-    public void stop() {}
+    public void stop() {
+    }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return activeInstances.containsKey(uuid);
     }
 
@@ -208,7 +210,7 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
         return charged;
     }
 
-    public void setCharged(final boolean charged) {
+    public void setCharged(boolean charged) {
         this.charged = charged;
     }
 
@@ -223,7 +225,7 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
         private final int arc;
         private final boolean doDamage;
 
-        public Bolt(final Location location, final double max, final double gap, final int arc, final boolean doDamage) {
+        public Bolt(Location location, double max, double gap, int arc, boolean doDamage) {
             this.location = location.clone();
             this.max = max;
             this.gap = gap;
@@ -244,11 +246,11 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
                 return;
             }
 
-            final double stepSize = 0.2;
+            double stepSize = 0.2;
             for (double i = 0; i < gap; i += stepSize) {
                 step += stepSize;
                 location = location.add(location.getDirection().clone().multiply(stepSize));
-                final Particle.DustOptions boltDust = ThreadLocalRandom.current().nextBoolean()
+                Particle.DustOptions boltDust = ThreadLocalRandom.current().nextBoolean()
                         ? AranarthBendingUtils.LIGHTNING_DUST_BRIGHT
                         : AranarthBendingUtils.LIGHTNING_DUST_BLUE;
                 AranarthBendingUtils.spawnParticle(location.getWorld(), Particle.DUST, location, 1, 0, 0, 0, 0, boltDust);
@@ -274,7 +276,7 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
             }
 
             if (doDamage) {
-                for (final Entity entity : GeneralMethods.getEntitiesAroundPoint(location, 2)) {
+                for (Entity entity : GeneralMethods.getEntitiesAroundPoint(location, 2)) {
                     if (entity instanceof LivingEntity lent && entity.getEntityId() != player.getEntityId()) {
                         DamageHandler.damageEntity(lent, damage, LightningBurst.this);
                         AranarthBendingUtils.applyElectrocution(lent, stunDuration, stunChance);

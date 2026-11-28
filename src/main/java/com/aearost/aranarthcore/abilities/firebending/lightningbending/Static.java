@@ -20,6 +20,7 @@ import org.bukkit.util.Vector;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -126,7 +127,7 @@ public class Static extends LightningAbility implements AddonAbility {
             }
 
             LivingEntity hit = findEntityAt(shotLocation);
-            if (hit != null) {
+            if (Objects.nonNull(hit)) {
                 Set<UUID> alreadyHit = new HashSet<>();
                 alreadyHit.add(player.getUniqueId());
                 alreadyHit.add(hit.getUniqueId());
@@ -141,8 +142,8 @@ public class Static extends LightningAbility implements AddonAbility {
     /**
      * Schedules the next chain bounce a short delay after the previous strike
      *
-     * @param from        The entity the bolt last struck.
-     * @param alreadyHit  UUIDs of all entities already struck this cast.
+     * @param from The entity the bolt last struck.
+     * @param alreadyHit UUIDs of all entities already struck this cast.
      * @param bouncesDone Number of successful strikes so far, including the initial hit.
      */
     private void chain(LivingEntity from, Set<UUID> alreadyHit, int bouncesDone) {
@@ -157,7 +158,7 @@ public class Static extends LightningAbility implements AddonAbility {
             @Override
             public void run() {
                 LivingEntity next = findClosestNearby(fromLoc, alreadyHit);
-                if (next == null) {
+                if (Objects.isNull(next)) {
                     return;
                 }
 
@@ -196,7 +197,7 @@ public class Static extends LightningAbility implements AddonAbility {
      * particles.
      *
      * @param from Start location (typically the struck entity's center).
-     * @param to   End location (typically the next target's center).
+     * @param to End location (typically the next target's center).
      */
     private void drawChainPath(Location from, Location to) {
         Vector path = to.toVector().subtract(from.toVector());
@@ -226,7 +227,7 @@ public class Static extends LightningAbility implements AddonAbility {
     /**
      * Spawns a lightning trail particle at the given position.
      *
-     * @param pos       World position of the particle.
+     * @param pos World position of the particle.
      * @param stepIndex Current step index, used to alternate dust colours.
      */
     private void spawnBoltParticle(Location pos, int stepIndex) {
@@ -257,7 +258,7 @@ public class Static extends LightningAbility implements AddonAbility {
      * Finds the closest living entity within bounceRadius of the given location,
      * excluding UUIDs in the provided set.
      *
-     * @param loc        Centre of the search area.
+     * @param loc Centre of the search area.
      * @param alreadyHit UUIDs of entities to skip.
      * @return The closest eligible entity, or null if none exist.
      */
@@ -297,7 +298,7 @@ public class Static extends LightningAbility implements AddonAbility {
 
     @Override
     public void stop() {
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             ACTIVE_INSTANCES.remove(player.getUniqueId());
         }
     }
@@ -309,7 +310,7 @@ public class Static extends LightningAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return shotLocation != null ? shotLocation : player.getLocation();
+        return Objects.nonNull(shotLocation) ? shotLocation : player.getLocation();
     }
 
     @Override

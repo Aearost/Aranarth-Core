@@ -10,6 +10,8 @@ import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Objects;
+
 import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
 
 /**
@@ -39,7 +41,7 @@ public class SpecialArrowShoot {
                     if (e.getBow().containsEnchantment(Enchantment.INFINITY)) {
                         for (int i = 0; i < player.getInventory().getContents().length; i++) {
                             ItemStack item = player.getInventory().getContents()[i];
-                            if (item == null) {
+                            if (Objects.isNull(item)) {
                                 continue;
                             }
 

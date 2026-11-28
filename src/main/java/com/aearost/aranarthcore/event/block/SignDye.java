@@ -13,6 +13,8 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Objects;
+
 /**
  * Prevents dyeing a shop sign or using an essence as a dye on any sign.
  */
@@ -20,12 +22,22 @@ public class SignDye {
 
     public void execute(PlayerInteractEvent e) {
         ItemStack item = e.getItem();
-        if (item == null) return;
-        if (!item.getType().name().toLowerCase().endsWith("dye")) return;
-        if (e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        if (Objects.isNull(item)) {
+            return;
+        }
+        if (!item.getType().name().toLowerCase().endsWith("dye")) {
+            return;
+        }
+        if (e.getAction() != Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
         Block block = e.getClickedBlock();
-        if (block == null) return;
-        if (!block.getType().name().toLowerCase().endsWith("sign")) return;
+        if (Objects.isNull(block)) {
+            return;
+        }
+        if (!block.getType().name().toLowerCase().endsWith("sign")) {
+            return;
+        }
 
         // Block essences from being used as dyes on any sign
         if (item.hasItemMeta() && item.getItemMeta().getPersistentDataContainer().has(CustomKeys.ESSENCE_TYPE, PersistentDataType.STRING)) {
@@ -38,7 +50,7 @@ public class SignDye {
         }
 
         Shop playerShop = ShopUtils.getShopFromLocation(block.getLocation());
-        if (playerShop != null) {
+        if (Objects.nonNull(playerShop)) {
             e.setCancelled(true);
             e.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(e.getPlayer(), "shop.cannot_dye_sign")));
             BlockState snapshot = block.getState();

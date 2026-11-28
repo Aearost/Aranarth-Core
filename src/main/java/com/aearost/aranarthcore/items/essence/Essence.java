@@ -5,8 +5,10 @@ import org.bukkit.inventory.ItemStack;
 public interface Essence {
 
     ItemStack getItem();
-    String getEssenceName();
-    int getLevelLimit();
-    String getColor();
 
+    String getEssenceName();
+
+    int getLevelLimit();
+
+    String getColor();
 }

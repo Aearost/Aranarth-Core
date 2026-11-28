@@ -17,6 +17,7 @@ import org.bukkit.scheduler.BukkitRunnable;
  * Additionally, forces the player to respawn in the same non-survival world when they die in it.
  */
 public class RespawnNonSurvival {
+
     public void execute(PlayerRespawnEvent e) {
         Player player = e.getPlayer();
         String world = e.getPlayer().getWorld().getName();

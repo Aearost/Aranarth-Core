@@ -13,6 +13,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
 
+import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -30,7 +31,7 @@ public class TrialChamberLuck {
         Location loc = e.getLocation();
 
         if (isTrialSpawnerFoodDrop(type)) {
-            if (findNearbyBlock(loc, Material.TRIAL_SPAWNER) != null) {
+            if (Objects.nonNull(findNearbyBlock(loc, Material.TRIAL_SPAWNER))) {
                 attemptUpgrade(e, loc, false);
             }
             return;
@@ -44,7 +45,7 @@ public class TrialChamberLuck {
         }
 
         Block vault = findNearbyBlock(loc, Material.VAULT);
-        if (vault == null) {
+        if (Objects.isNull(vault)) {
             return;
         }
 
@@ -117,7 +118,7 @@ public class TrialChamberLuck {
             return new ItemStack(Material.MUSIC_DISC_PRECIPICE, 1);
         }
         if (luckLevel == 2) {
-            // Luck II - tier 2–3 items
+            // Luck II - tier 2-3 items
             if (roll < 30) {
                 return new ItemStack(Material.DIAMOND, 1);
             }
@@ -195,7 +196,7 @@ public class TrialChamberLuck {
     }
 
     /**
-     * Ominous vault's only junk entry is Tipped Arrow of Slowness IV (4–12 qty).
+     * Ominous vault's only junk entry is Tipped Arrow of Slowness IV (4-12 qty).
      */
     private boolean isOminousVaultJunkDrop(ItemStack item) {
         if (item.getType() != Material.TIPPED_ARROW) {
@@ -245,7 +246,7 @@ public class TrialChamberLuck {
                 continue;
             }
             PotionEffect luck = player.getPotionEffect(PotionEffectType.LUCK);
-            if (luck != null) {
+            if (Objects.nonNull(luck)) {
                 int level = luck.getAmplifier() + 1;
                 if (level > highest) {
                     highest = level;

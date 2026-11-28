@@ -9,21 +9,21 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeBambooBlockUncraft {
 
-	public RecipeBambooBlockUncraft(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeBambooBlockUncraft(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting Bamboo.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_BAMBOO_FROM_BAMBOO_BLOCK");
-		ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.BAMBOO, 9));
-		
-		recipe.addIngredient(1, Material.BAMBOO_BLOCK);
-		
-		Bukkit.addRecipe(recipe);
-	}
-	
+    /**
+     * Creates the recipe for getting Bamboo.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_BAMBOO_FROM_BAMBOO_BLOCK");
+        ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.BAMBOO, 9));
+
+        recipe.addIngredient(1, Material.BAMBOO_BLOCK);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

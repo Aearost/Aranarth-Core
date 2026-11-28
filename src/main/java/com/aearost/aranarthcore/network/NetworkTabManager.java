@@ -1,11 +1,15 @@
 package com.aearost.aranarthcore.network;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.enums.Pronouns;
 import com.aearost.aranarthcore.objects.Avatar;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.destroystokyo.paper.profile.PlayerProfile;
+import com.destroystokyo.paper.profile.ProfileProperty;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -13,7 +17,16 @@ import org.bukkit.entity.Player;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.*;
+import java.lang.reflect.RecordComponent;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.logging.Level;
 
 /**
@@ -25,7 +38,7 @@ public class NetworkTabManager {
 
     // NMS class references resolved once on first use
     private static boolean initialised = false;
-    private static boolean available   = false;
+    private static boolean available = false;
 
     private static Class<?> gameProfileClass;
     private static Class<?> propertyClass;
@@ -40,16 +53,18 @@ public class NetworkTabManager {
     private static Object survivalGameType;
 
     private static synchronized void ensureInitialised() {
-        if (initialised) return;
+        if (initialised) {
+            return;
+        }
         initialised = true;
         try {
-            gameProfileClass     = Class.forName("com.mojang.authlib.GameProfile");
-            updatePacketClass    = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket");
-            removePacketClass    = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket");
-            actionClass          = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket$Action");
-            entryClass           = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket$Entry");
-            gameTypeClass        = Class.forName("net.minecraft.world.level.GameType");
-            nmsComponentClass    = Class.forName("net.minecraft.network.chat.Component");
+            gameProfileClass = Class.forName("com.mojang.authlib.GameProfile");
+            updatePacketClass = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket");
+            removePacketClass = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket");
+            actionClass = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket$Action");
+            entryClass = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket$Entry");
+            gameTypeClass = Class.forName("net.minecraft.world.level.GameType");
+            nmsComponentClass = Class.forName("net.minecraft.network.chat.Component");
             try {
                 chatSessionDataClass = Class.forName("net.minecraft.network.chat.RemoteChatSession$Data");
             } catch (ClassNotFoundException ignored) {
@@ -65,9 +80,9 @@ public class NetworkTabManager {
             survivalGameType = Enum.valueOf((Class<Enum>) gameTypeClass, "SURVIVAL");
 
             available = true;
-            Bukkit.getLogger().info("[AC] NetworkTabManager: NMS tab injection enabled");
+            AranarthCore.getInstance().getLogger().info("NetworkTabManager: NMS tab injection enabled");
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] NetworkTabManager: NMS classes not found, remote tab entries disabled (" + e.getMessage() + ")");
+            AranarthCore.getInstance().getLogger().warning("NetworkTabManager: NMS classes not found, remote tab entries disabled (" + e.getMessage() + ")");
         }
     }
 
@@ -75,17 +90,21 @@ public class NetworkTabManager {
     // Public API
     // -------------------------------------------------------------------------
 
-    /** Adds a remote player's tab entry to every currently online local player. */
+    /**
+     * Adds a remote player's tab entry to every currently online local player.
+     */
     public static void addToTab(NetworkPlayer np) {
         addToTab(np, Bukkit.getOnlinePlayers());
     }
 
     public static void addToTab(NetworkPlayer np, Collection<? extends Player> viewers) {
         ensureInitialised();
-        if (!available || viewers.isEmpty()) return;
+        if (!available || viewers.isEmpty()) {
+            return;
+        }
         try {
-            String profileName  = !np.getUsername().isEmpty() ? np.getUsername() : "Unknown";
-            Object gameProfile  = createGameProfile(np.getUuid(), profileName,
+            String profileName = !np.getUsername().isEmpty() ? np.getUsername() : "Unknown";
+            Object gameProfile = createGameProfile(np.getUuid(), profileName,
                     np.getTextureValue(), np.getTextureSignature());
             int latency = np.getPing() >= 0 ? np.getPing() : 0;
             EnumSet<?> actionsSet = createActionEnumSet();
@@ -93,9 +112,9 @@ public class NetworkTabManager {
             // One packet per set of prefix styles, as each viewer sees the prefix in their own styles
             for (Map.Entry<String, List<Player>> group : groupByPrefixStyles(viewers).entrySet()) {
                 PrefixStyle[] styles = PrefixStyle.decode(group.getKey());
-                Object displayName  = toNmsComponent(buildDisplayName(np, styles)); // null on failure → falls back to profile name
-                Object entry        = createEntry(np.getUuid(), gameProfile, displayName, 0, latency);
-                Object packet       = updatePacketClass
+                Object displayName = toNmsComponent(buildDisplayName(np, styles)); // null on failure - falls back to profile name
+                Object entry = createEntry(np.getUuid(), gameProfile, displayName, 0, latency);
+                Object packet = updatePacketClass
                         .getDeclaredConstructor(EnumSet.class, List.class)
                         .newInstance(actionsSet, List.of(entry));
                 for (Player viewer : group.getValue()) {
@@ -103,18 +122,22 @@ public class NetworkTabManager {
                 }
             }
         } catch (Exception ex) {
-            Bukkit.getLogger().log(Level.WARNING, "[AC] addToTab failed", ex);
+            AranarthCore.getInstance().getLogger().log(Level.WARNING, "addToTab failed", ex);
         }
     }
 
-    /** Removes a remote player's tab entry from every currently online local player. */
+    /**
+     * Removes a remote player's tab entry from every currently online local player.
+     */
     public static void removeFromTab(UUID uuid) {
         removeFromTab(uuid, Bukkit.getOnlinePlayers());
     }
 
     public static void removeFromTab(UUID uuid, Collection<? extends Player> viewers) {
         ensureInitialised();
-        if (!available || viewers.isEmpty()) return;
+        if (!available || viewers.isEmpty()) {
+            return;
+        }
         try {
             Object packet = removePacketClass
                     .getDeclaredConstructor(List.class)
@@ -123,7 +146,7 @@ public class NetworkTabManager {
                 sendPacket(viewer, packet);
             }
         } catch (Exception ex) {
-            Bukkit.getLogger().log(Level.WARNING, "[AC] removeFromTab failed", ex);
+            AranarthCore.getInstance().getLogger().log(Level.WARNING, "removeFromTab failed", ex);
         }
     }
 
@@ -140,7 +163,9 @@ public class NetworkTabManager {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void sendListOrder(UUID uuid, int listOrder, Collection<? extends Player> viewers) {
         ensureInitialised();
-        if (!available || viewers.isEmpty()) return;
+        if (!available || viewers.isEmpty()) {
+            return;
+        }
         try {
             Enum updateOrderAction;
             try {
@@ -160,7 +185,7 @@ public class NetworkTabManager {
                 sendPacket(viewer, packet);
             }
         } catch (Exception ex) {
-            Bukkit.getLogger().log(Level.FINE, "[AC] sendListOrder failed for " + uuid, ex);
+            AranarthCore.getInstance().getLogger().log(Level.FINE, "sendListOrder failed for " + uuid, ex);
         }
     }
 
@@ -171,7 +196,9 @@ public class NetworkTabManager {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void updatePingInTab(NetworkPlayer np) {
         ensureInitialised();
-        if (!available) return;
+        if (!available) {
+            return;
+        }
         try {
             EnumSet set = (EnumSet) EnumSet.class.getMethod("noneOf", Class.class).invoke(null, actionClass);
             set.add(Enum.valueOf((Class<Enum>) actionClass, "UPDATE_DISPLAY_NAME"));
@@ -192,7 +219,7 @@ public class NetworkTabManager {
                 }
             }
         } catch (Exception ex) {
-            Bukkit.getLogger().log(Level.WARNING, "[AC] updatePingInTab failed for " + np.getUuid(), ex);
+            AranarthCore.getInstance().getLogger().log(Level.WARNING, "updatePingInTab failed for " + np.getUuid(), ex);
         }
     }
 
@@ -200,13 +227,15 @@ public class NetworkTabManager {
      * Sends a single UPDATE_DISPLAY_NAME packet to one viewer, overriding the tab names of the given
      * players for that viewer only. Used so each viewer sees everyone's prefixes in their own styles.
      *
-     * @param viewer       The player whose tab list is being updated.
+     * @param viewer The player whose tab list is being updated.
      * @param displayNames The §-formatted display name of each player, keyed by their UUID.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void sendDisplayNames(Player viewer, Map<UUID, String> displayNames) {
         ensureInitialised();
-        if (!available || displayNames.isEmpty()) return;
+        if (!available || displayNames.isEmpty()) {
+            return;
+        }
         try {
             EnumSet set = (EnumSet) EnumSet.class.getMethod("of", Enum.class)
                     .invoke(null, Enum.valueOf((Class<Enum>) actionClass, "UPDATE_DISPLAY_NAME"));
@@ -220,7 +249,7 @@ public class NetworkTabManager {
                     .newInstance(set, entries);
             sendPacket(viewer, packet);
         } catch (Exception ex) {
-            Bukkit.getLogger().log(Level.WARNING, "[AC] sendDisplayNames failed for " + viewer.getName(), ex);
+            AranarthCore.getInstance().getLogger().log(Level.WARNING, "sendDisplayNames failed for " + viewer.getName(), ex);
         }
     }
 
@@ -233,7 +262,9 @@ public class NetworkTabManager {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void sendListOrders(Player viewer, Map<UUID, Integer> orders) {
         ensureInitialised();
-        if (!available || orders.isEmpty()) return;
+        if (!available || orders.isEmpty()) {
+            return;
+        }
         try {
             Enum updateOrderAction;
             try {
@@ -251,29 +282,32 @@ public class NetworkTabManager {
                     .newInstance(set, entries);
             sendPacket(viewer, packet);
         } catch (Exception ex) {
-            Bukkit.getLogger().log(Level.WARNING, "[AC] sendListOrders failed for " + viewer.getName(), ex);
+            AranarthCore.getInstance().getLogger().log(Level.WARNING, "sendListOrders failed for " + viewer.getName(), ex);
         }
     }
 
     /**
      * A tab entry that does not belong to any player.
      *
-     * @param profileName      The profile name used if an empty one is not accepted.
-     * @param textureValue     The skin texture shown as the head of the entry, or empty for the default skin.
+     * @param profileName The profile name used if an empty one is not accepted.
+     * @param textureValue The skin texture shown as the head of the entry, or empty for the default skin.
      * @param textureSignature The signature of the skin texture.
      */
     public record LayoutEntry(String profileName, String textureValue, String textureSignature) {
+
     }
 
     /**
      * Adds tab entries that do not belong to any player (group dividers and blank fillers) to one viewer's tab list.
      *
-     * @param viewer        The player whose tab list is being updated.
+     * @param viewer The player whose tab list is being updated.
      * @param layoutEntries The entries to add, keyed by their UUID.
      */
     public static void addLayoutEntries(Player viewer, Map<UUID, LayoutEntry> layoutEntries) {
         ensureInitialised();
-        if (!available || layoutEntries.isEmpty()) return;
+        if (!available || layoutEntries.isEmpty()) {
+            return;
+        }
         try {
             Object emptyName = toNmsComponent("");
             List<Object> entries = new ArrayList<>();
@@ -293,7 +327,7 @@ public class NetworkTabManager {
                     .newInstance(createActionEnumSet(), entries);
             sendPacket(viewer, packet);
         } catch (Exception ex) {
-            Bukkit.getLogger().log(Level.WARNING, "[AC] addLayoutEntries failed for " + viewer.getName(), ex);
+            AranarthCore.getInstance().getLogger().log(Level.WARNING, "addLayoutEntries failed for " + viewer.getName(), ex);
         }
     }
 
@@ -301,18 +335,20 @@ public class NetworkTabManager {
      * Removes the given tab entries from one viewer's tab list.
      *
      * @param viewer The player whose tab list is being updated.
-     * @param uuids  The UUIDs of the entries to remove.
+     * @param uuids The UUIDs of the entries to remove.
      */
     public static void removeEntries(Player viewer, List<UUID> uuids) {
         ensureInitialised();
-        if (!available || uuids.isEmpty()) return;
+        if (!available || uuids.isEmpty()) {
+            return;
+        }
         try {
             Object packet = removePacketClass
                     .getDeclaredConstructor(List.class)
                     .newInstance(uuids);
             sendPacket(viewer, packet);
         } catch (Exception ex) {
-            Bukkit.getLogger().log(Level.WARNING, "[AC] removeEntries failed for " + viewer.getName(), ex);
+            AranarthCore.getInstance().getLogger().log(Level.WARNING, "removeEntries failed for " + viewer.getName(), ex);
         }
     }
 
@@ -334,9 +370,13 @@ public class NetworkTabManager {
      */
     public static void syncAllToPlayer(Player joiner) {
         ensureInitialised();
-        if (!available) return;
+        if (!available) {
+            return;
+        }
         NetworkManager nm = NetworkManager.getInstance();
-        if (nm == null) return;
+        if (Objects.isNull(nm)) {
+            return;
+        }
         for (NetworkPlayer np : nm.getRemoteRoster().values()) {
             if (!np.isVanished()) {
                 addToTab(np, Collections.singletonList(joiner));
@@ -355,15 +395,15 @@ public class NetworkTabManager {
      * (shipped with Paper 1.20.2+) make PropertyMap immutable, causing direct put() calls to fail.
      */
     private static Object createGameProfile(UUID uuid, String name,
-                                            String textureValue, String textureSignature) throws Exception {
-        com.destroystokyo.paper.profile.PlayerProfile paperProfile = Bukkit.createProfile(uuid, name);
-        if (textureValue != null && !textureValue.isEmpty()) {
+            String textureValue, String textureSignature) throws Exception {
+        PlayerProfile paperProfile = Bukkit.createProfile(uuid, name);
+        if (Objects.nonNull(textureValue) && !textureValue.isEmpty()) {
             try {
-                String sig = (textureSignature != null && !textureSignature.isEmpty()) ? textureSignature : null;
-                paperProfile.setProperty(new com.destroystokyo.paper.profile.ProfileProperty("textures", textureValue, sig));
+                String sig = (Objects.nonNull(textureSignature) && !textureSignature.isEmpty()) ? textureSignature : null;
+                paperProfile.setProperty(new ProfileProperty("textures", textureValue, sig));
             } catch (Exception e) {
-                Throwable cause = (e.getCause() != null) ? e.getCause() : e;
-                Bukkit.getLogger().warning("[AC] NetworkTabManager: texture injection failed for UUID " + uuid + ": " + cause);
+                Throwable cause = (Objects.nonNull(e.getCause())) ? e.getCause() : e;
+                AranarthCore.getInstance().getLogger().warning("NetworkTabManager: texture injection failed for UUID " + uuid + ": " + cause);
             }
         }
         // Extract the underlying com.mojang.authlib.GameProfile from Paper's CraftPlayerProfile
@@ -376,24 +416,29 @@ public class NetworkTabManager {
         return gameProfileClass.getConstructor(UUID.class, String.class).newInstance(uuid, name);
     }
 
-    /** Creates a ClientboundPlayerInfoUpdatePacket.Entry record via reflection.
-     *  Uses record-component names (Java 16+) to distinguish int fields so that
-     *  {@code listOrder} and {@code latency} are set correctly, even as the
-     *  NMS record gains or loses fields across Paper versions. */
+    /**
+     * Creates a ClientboundPlayerInfoUpdatePacket.Entry record via reflection.
+     * Uses record-component names (Java 16+) to distinguish int fields so that
+     * {@code listOrder} and {@code latency} are set correctly, even as the
+     * NMS record gains or loses fields across Paper versions.
+     */
     private static Object createEntry(UUID uuid, Object gameProfile, Object nmsComponent,
-                                      int listOrder, int latency) throws Exception {
+            int listOrder, int latency) throws Exception {
         Constructor<?> ctor = entryClass.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Class<?>[] params = ctor.getParameterTypes();
         Object[] args = new Object[params.length];
 
         // Resolve record-component names once so we can identify int fields precisely.
-        java.lang.reflect.RecordComponent[] components = null;
-        try { components = entryClass.getRecordComponents(); } catch (Exception ignored) {}
+        RecordComponent[] components = null;
+        try {
+            components = entryClass.getRecordComponents();
+        } catch (Exception ignored) {
+        }
 
         for (int i = 0; i < params.length; i++) {
             Class<?> p = params[i];
-            String name = (components != null && i < components.length) ? components[i].getName() : "";
+            String name = (Objects.nonNull(components) && i < components.length) ? components[i].getName() : "";
             if (p == UUID.class) {
                 args[i] = uuid;
             } else if (p == gameProfileClass) {
@@ -405,9 +450,9 @@ public class NetworkTabManager {
                 args[i] = name.equals("listOrder") ? listOrder : latency;
             } else if (p == gameTypeClass) {
                 args[i] = survivalGameType;
-            } else if (nmsComponentClass != null && p == nmsComponentClass) {
+            } else if (Objects.nonNull(nmsComponentClass) && p == nmsComponentClass) {
                 args[i] = nmsComponent;
-            } else if (chatSessionDataClass != null && p == chatSessionDataClass) {
+            } else if (Objects.nonNull(chatSessionDataClass) && p == chatSessionDataClass) {
                 args[i] = null; // no chat session for fake player
             } else {
                 args[i] = null;
@@ -416,7 +461,9 @@ public class NetworkTabManager {
         return ctor.newInstance(args);
     }
 
-    /** Creates an EnumSet<Action> with ADD_PLAYER | UPDATE_LISTED | UPDATE_DISPLAY_NAME | UPDATE_LATENCY. */
+    /**
+     * Creates an EnumSet<Action> with ADD_PLAYER | UPDATE_LISTED | UPDATE_DISPLAY_NAME | UPDATE_LATENCY.
+     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static EnumSet<?> createActionEnumSet() throws Exception {
         EnumSet set = (EnumSet) EnumSet.class.getMethod("noneOf", Class.class).invoke(null, actionClass);
@@ -450,27 +497,33 @@ public class NetworkTabManager {
                     break;
                 }
             }
-            if (getGP == null) {
-                Bukkit.getLogger().warning("[AC] NetworkTabManager.extractPlayerTexture: getGameProfile not found on ServerPlayer for " + player.getName());
+            if (Objects.isNull(getGP)) {
+                AranarthCore.getInstance().getLogger().warning(
+                        "NetworkTabManager.extractPlayerTexture: getGameProfile not found on ServerPlayer for " + player.getName());
                 return new String[]{"", ""};
             }
             Object gp = getGP.invoke(serverPlayer);
             // Support both old authlib (getProperties) and new record-based authlib (properties)
             Method propMapGetter = null;
             for (String mName : new String[]{"getProperties", "properties"}) {
-                try { propMapGetter = gp.getClass().getMethod(mName); break; }
-                catch (NoSuchMethodException ignored) {}
+                try {
+                    propMapGetter = gp.getClass().getMethod(mName);
+                    break;
+                } catch (NoSuchMethodException ignored) {
+                }
             }
-            if (propMapGetter == null) {
-                Bukkit.getLogger().warning("[AC] NetworkTabManager.extractPlayerTexture: no property map accessor (getProperties/properties) on GameProfile for " + player.getName());
+            if (Objects.isNull(propMapGetter)) {
+                AranarthCore.getInstance().getLogger().warning(
+                        "NetworkTabManager.extractPlayerTexture: no property map accessor (getProperties/properties) on GameProfile for " + player.getName());
                 return new String[]{"", ""};
             }
             Object propMap = propMapGetter.invoke(gp);
-            // PropertyMap.get(Object) → Collection<Property>
+            // PropertyMap.get(Object) - Collection<Property>
             Collection<?> props = (Collection<?>) propMap.getClass()
                     .getMethod("get", Object.class).invoke(propMap, "textures");
-            if (props == null || props.isEmpty()) {
-                Bukkit.getLogger().warning("[AC] NetworkTabManager.extractPlayerTexture: no 'textures' property in GameProfile for " + player.getName());
+            if (Objects.isNull(props) || props.isEmpty()) {
+                AranarthCore.getInstance().getLogger().warning(
+                        "NetworkTabManager.extractPlayerTexture: no 'textures' property in GameProfile for " + player.getName());
                 return new String[]{"", ""};
             }
             Object prop = props.iterator().next();
@@ -486,10 +539,11 @@ public class NetworkTabManager {
                         value = s;
                         break;
                     }
-                } catch (NoSuchMethodException ignored) {}
+                } catch (NoSuchMethodException ignored) {
+                }
             }
-            if (value == null || value.isEmpty()) {
-                Bukkit.getLogger().warning("[AC] NetworkTabManager.extractPlayerTexture: texture value is null/empty for " + player.getName()
+            if (Objects.isNull(value) || value.isEmpty()) {
+                AranarthCore.getInstance().getLogger().warning("NetworkTabManager.extractPlayerTexture: texture value is null/empty for " + player.getName()
                         + " (tried getValue/value on " + prop.getClass().getName() + ")");
                 return new String[]{"", ""};
             }
@@ -502,12 +556,13 @@ public class NetworkTabManager {
                         signature = s;
                         break;
                     }
-                } catch (NoSuchMethodException ignored) {}
+                } catch (NoSuchMethodException ignored) {
+                }
             }
 
             return new String[]{value, signature};
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] NetworkTabManager.extractPlayerTexture failed for " + player.getName() + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("NetworkTabManager.extractPlayerTexture failed for " + player.getName() + ": " + e.getMessage());
             return new String[]{"", ""};
         }
     }
@@ -518,27 +573,31 @@ public class NetworkTabManager {
      */
     private static Object toNmsComponent(String legacyFormatted) {
         try {
-            net.kyori.adventure.text.Component adventure =
+            Component adventure =
                     LegacyComponentSerializer.legacySection().deserialize(legacyFormatted);
             Class<?> paperAdventure = Class.forName("io.papermc.paper.adventure.PaperAdventure");
-            Method asVanilla = paperAdventure.getMethod("asVanilla", net.kyori.adventure.text.Component.class);
+            Method asVanilla = paperAdventure.getMethod("asVanilla", Component.class);
             return asVanilla.invoke(null, adventure);
         } catch (Exception e) {
             return null;
         }
     }
 
-    /** Sends an NMS packet to a player via their connection, resolved entirely through reflection. */
+    /**
+     * Sends an NMS packet to a player via their connection, resolved entirely through reflection.
+     */
     private static void sendPacket(Player viewer, Object packet) {
         try {
-            // CraftPlayer.getHandle() → ServerPlayer
+            // CraftPlayer.getHandle() - ServerPlayer
             Method getHandle = viewer.getClass().getMethod("getHandle");
             Object serverPlayer = getHandle.invoke(viewer);
 
-            // ServerPlayer.connection → ServerGamePacketListenerImpl
+            // ServerPlayer.connection - ServerGamePacketListenerImpl
             Field connectionField = serverPlayer.getClass().getField("connection");
             Object connection = connectionField.get(serverPlayer);
-            if (connection == null) return;
+            if (Objects.isNull(connection)) {
+                return;
+            }
 
             // Find send(Packet) by name - avoids needing the Packet interface at compile time
             for (Method m : connection.getClass().getMethods()) {
@@ -548,7 +607,7 @@ public class NetworkTabManager {
                 }
             }
         } catch (Exception ex) {
-            Bukkit.getLogger().log(Level.WARNING, "[AC] sendPacket failed for " + viewer.getName(), ex);
+            AranarthCore.getInstance().getLogger().log(Level.WARNING, "sendPacket failed for " + viewer.getName(), ex);
         }
     }
 
@@ -560,13 +619,13 @@ public class NetworkTabManager {
      * Builds a §-formatted display name for a remote player, mirroring the local tab format:
      * rank badges + rank title + nickname + [SMP] tag (without the ⊰⊱ outer brackets).
      *
-     * @param np     The remote player.
+     * @param np The remote player.
      * @param styles The council, saint, and rank styles chosen by the viewer via /prefix.
      */
     public static String buildDisplayName(NetworkPlayer np, PrefixStyle[] styles) {
         // The Avatar list is synced across servers, so the current Avatar can be checked locally
         Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-        boolean isAvatar = currentAvatar != null && np.getUuid().equals(currentAvatar.getUuid());
+        boolean isAvatar = Objects.nonNull(currentAvatar) && np.getUuid().equals(currentAvatar.getUuid());
         String display = AranarthUtils.buildPrefixElements(
                 np.getCouncilRank(), styles[0], np.getArchitectRank() >= 1,
                 np.getSaintRank(), styles[1], isAvatar,
@@ -575,7 +634,9 @@ public class NetworkTabManager {
         String name = np.getNickname().isEmpty() ? "Unknown" : np.getNickname();
         display += name;
 
-        if (np.isAfk()) display += " &7[AFK]";
+        if (np.isAfk()) {
+            display += " &7[AFK]";
+        }
 
         // Ping tag - omitted until the first ping update arrives from the remote server
         int ping = np.getPing();

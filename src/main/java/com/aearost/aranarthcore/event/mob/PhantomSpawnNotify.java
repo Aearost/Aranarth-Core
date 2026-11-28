@@ -10,7 +10,12 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Notifies players when phantoms spawn and begin targeting them.
@@ -22,7 +27,7 @@ public class PhantomSpawnNotify {
     private static final Map<UUID, UUID> phantomWave = new HashMap<>();
     private static final Map<UUID, Integer> waveSize = new HashMap<>();
     private static final Map<UUID, Set<UUID>> notifiedWaves = new HashMap<>();
-    // Tracks a pending delayed notification per player (player UUID -> wave UUID)
+    // Tracks a pending delayed notification per player (player UUID - wave UUID)
     private static final Map<UUID, UUID> pendingNotification = new HashMap<>();
 
     private static UUID currentWaveId = null;
@@ -35,7 +40,7 @@ public class PhantomSpawnNotify {
 
         long now = System.currentTimeMillis();
 
-        if (currentWaveId == null || (now - currentWaveStartTime) > 5000L) {
+        if (Objects.isNull(currentWaveId) || (now - currentWaveStartTime) > 5000L) {
             currentWaveId = UUID.randomUUID();
             currentWaveStartTime = now;
             waveSize.put(currentWaveId, 0);
@@ -51,7 +56,7 @@ public class PhantomSpawnNotify {
         }
 
         UUID waveId = phantomWave.get(e.getEntity().getUniqueId());
-        if (waveId == null) {
+        if (Objects.isNull(waveId)) {
             return;
         }
 
@@ -86,7 +91,7 @@ public class PhantomSpawnNotify {
         }
 
         UUID waveId = phantomWave.remove(e.getEntity().getUniqueId());
-        if (waveId == null) {
+        if (Objects.isNull(waveId)) {
             return;
         }
 

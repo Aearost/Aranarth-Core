@@ -7,19 +7,25 @@ import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.Gate;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
-import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.GateUtils;
+import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.*;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+
+import java.util.Objects;
 
 /**
  * Centralizes all event functionality involving the custom gate functionality on Aranarth.
@@ -42,7 +48,7 @@ public class GateListener implements Listener {
 
         // Interior positions are air in the world but still tracked in the block set
         Gate occupant = GateUtils.getGateAt(placedLoc);
-        if (occupant != null && occupant.isOpen()) {
+        if (Objects.nonNull(occupant) && occupant.isOpen()) {
             e.setCancelled(true);
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "gate.cannot_place_inside")));
             return;
@@ -51,7 +57,7 @@ public class GateListener implements Listener {
         // Route through GateUtils - it decides whether to register the block as a gate
         // block based on placement mode / sneaking state, and validates axis alignment.
         String error = GateUtils.handleBlockPlaced(e.getBlockPlaced(), player);
-        if (error != null) {
+        if (Objects.nonNull(error)) {
             e.setCancelled(true);
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "gate.error", "message", error)));
         }
@@ -69,7 +75,7 @@ public class GateListener implements Listener {
     public void onEntityExplode(EntityExplodeEvent e) {
         // Gate blocks are indestructible - remove them from the explosion block list.
         e.blockList().removeIf(block ->
-                GateUtils.isGateMaterial(block.getType()) && GateUtils.getGateAt(block.getLocation()) != null
+                GateUtils.isGateMaterial(block.getType()) && Objects.nonNull(GateUtils.getGateAt(block.getLocation()))
         );
     }
 
@@ -77,7 +83,7 @@ public class GateListener implements Listener {
     public void onBlockExplode(BlockExplodeEvent e) {
         // Gate blocks are indestructible - remove them from the explosion block list.
         e.blockList().removeIf(block ->
-                GateUtils.isGateMaterial(block.getType()) && GateUtils.getGateAt(block.getLocation()) != null
+                GateUtils.isGateMaterial(block.getType()) && Objects.nonNull(GateUtils.getGateAt(block.getLocation()))
         );
     }
 
@@ -86,7 +92,7 @@ public class GateListener implements Listener {
         if (!GateUtils.isGateMaterial(e.getBlock().getType())) {
             return;
         }
-        if (GateUtils.getGateAt(e.getBlock().getLocation()) != null) {
+        if (Objects.nonNull(GateUtils.getGateAt(e.getBlock().getLocation()))) {
             e.setCancelled(true);
         }
     }
@@ -102,7 +108,7 @@ public class GateListener implements Listener {
         if (e.getHand() != EquipmentSlot.HAND) {
             return;
         }
-        if (e.getClickedBlock() == null) {
+        if (Objects.isNull(e.getClickedBlock())) {
             return;
         }
         if (!GateUtils.isGateMaterial(e.getClickedBlock().getType())) {
@@ -110,7 +116,7 @@ public class GateListener implements Listener {
         }
 
         Gate gate = GateUtils.getGateAt(e.getClickedBlock().getLocation());
-        if (gate == null) {
+        if (Objects.isNull(gate)) {
             return;
         }
 
@@ -129,14 +135,14 @@ public class GateListener implements Listener {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         if (!aranarthPlayer.isInAdminMode()) {
             Dominion dominion = DominionUtils.getDominionOfChunk(e.getClickedBlock().getChunk());
-            if (dominion != null && !DominionUtils.hasPermission(player, dominion, DominionPermission.FENCE_GATE)) {
+            if (Objects.nonNull(dominion) && !DominionUtils.hasPermission(player, dominion, DominionPermission.FENCE_GATE)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "gate.no_permission")));
                 return;
             }
         }
 
         String error = GateUtils.toggleGate(gate);
-        if (error != null) {
+        if (Objects.nonNull(error)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "gate.error", "message", error)));
             return;
         }

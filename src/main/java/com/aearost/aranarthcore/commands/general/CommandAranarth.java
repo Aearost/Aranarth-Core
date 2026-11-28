@@ -17,6 +17,7 @@ import com.aearost.aranarthcore.utils.FruitUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.projectkorra.projectkorra.Element;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Material;
@@ -31,6 +32,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -102,10 +104,13 @@ public class CommandAranarth implements CommandExecutor {
 
     /**
      * A row of the Tree Types chapter.
+     *
      * @param key The lang key of the row's name, after "trees.sapling_".
      * @param saplings The saplings whose trees are listed in the row.
      */
-    private record TreeRow(String key, Material... saplings) {}
+    private record TreeRow(String key, Material... saplings) {
+
+    }
 
     private static final List<TreeRow> TREE_ROWS = List.of(
             new TreeRow("oak", Material.OAK_SAPLING),
@@ -152,18 +157,24 @@ public class CommandAranarth implements CommandExecutor {
                 if (args.length == 1) {
                     sendCalendarMenu(player);
                 } else if (args[1].equalsIgnoreCase("events")) {
-                    if (args.length == 2) sendCalendarEventsMenu(player);
-                    else sendCalendarEventChapter(player, args[2].toLowerCase());
+                    if (args.length == 2) {
+                        sendCalendarEventsMenu(player);
+                    } else {
+                        sendCalendarEventChapter(player, args[2].toLowerCase());
+                    }
                 } else {
                     sendCalendarChapter(player, args[1].toLowerCase());
                 }
             }
             case "rules" -> sendRules(player);
-                case "aranarthium", "essences", "dominions", "bending", "ranks", "economy", "perks", "mechanics",
+            case "aranarthium", "essences", "dominions", "bending", "ranks", "economy", "perks", "mechanics",
                  "creative", "farmingtrees" -> {
                 String topic = args[0].toLowerCase();
-                if (args.length == 1) sendSectionMenu(player, topic);
-                else sendSectionChapter(player, topic, args[1].toLowerCase());
+                if (args.length == 1) {
+                    sendSectionMenu(player, topic);
+                } else {
+                    sendSectionChapter(player, topic, args[1].toLowerCase());
+                }
             }
             // An optional item name filters the guide, the same as searching with the spyglass
             case "recipes" -> GuiRecipes.open(player,
@@ -243,11 +254,13 @@ public class CommandAranarth implements CommandExecutor {
         sendMultilineIndented(player, desc);
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "guide.divider")));
         player.sendMessage(Component.text("  ")
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, "calendar." + prevMonth + "_name"), "/aranarth calendar " + prevMonth))
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, "calendar." + prevMonth + "_name"),
+                        "/aranarth calendar " + prevMonth))
                 .append(Component.text("   "))
                 .append(buildNavBtn(player, Lang.getFor(player, "calendar.guide_back"), "/aranarth calendar"))
                 .append(Component.text("   "))
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, "calendar." + nextMonth + "_name"), "/aranarth calendar " + nextMonth)));
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, "calendar." + nextMonth + "_name"),
+                        "/aranarth calendar " + nextMonth)));
     }
 
     private void sendCalendarEventsMenu(Player player) {
@@ -271,7 +284,8 @@ public class CommandAranarth implements CommandExecutor {
         })));
 
         player.sendMessage(Component.empty());
-        player.sendMessage(Component.text("                       ").append(buildNavBtn(player, Lang.getFor(player, "calendar.guide_back"), "/aranarth calendar")));
+        player.sendMessage(
+                Component.text("                       ").append(buildNavBtn(player, Lang.getFor(player, "calendar.guide_back"), "/aranarth calendar")));
     }
 
     private void sendCalendarEventChapter(Player player, String event) {
@@ -292,11 +306,13 @@ public class CommandAranarth implements CommandExecutor {
         sendMultilineIndented(player, Lang.getFor(player, "calendar." + event + "_desc"));
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "guide.divider")));
         player.sendMessage(Component.text("  ")
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, "calendar." + prevEvent + "_name"), "/aranarth calendar events " + prevEvent))
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, "calendar." + prevEvent + "_name"),
+                        "/aranarth calendar events " + prevEvent))
                 .append(Component.text("   "))
                 .append(buildNavBtn(player, Lang.getFor(player, "calendar.events_back"), "/aranarth calendar events"))
                 .append(Component.text("   "))
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, "calendar." + nextEvent + "_name"), "/aranarth calendar events " + nextEvent)));
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, "calendar." + nextEvent + "_name"),
+                        "/aranarth calendar events " + nextEvent)));
     }
 
     private void sendRules(Player player) {
@@ -416,17 +432,23 @@ public class CommandAranarth implements CommandExecutor {
         }
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "guide.divider")));
         player.sendMessage(Component.text("  ")
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, topic + ".section_" + prevSection + "_label"), "/aranarth " + topic + " " + prevSection))
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, topic + ".section_" + prevSection + "_label"),
+                        "/aranarth " + topic + " " + prevSection))
                 .append(Component.text("   "))
                 .append(buildNavBtn(player, Lang.getFor(player, topic + ".guide_back"), "/aranarth " + topic))
                 .append(Component.text("   "))
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, topic + ".section_" + nextSection + "_label"), "/aranarth " + topic + " " + nextSection)));
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, topic + ".section_" + nextSection + "_label"),
+                        "/aranarth " + topic + " " + nextSection)));
     }
 
-    /** The widest a row of sapling buttons may be before the next row starts, in pixels of the chat font. */
+    /**
+     * The widest a row of sapling buttons may be before the next row starts, in pixels of the chat font.
+     */
     private static final int SAPLING_ROW_WIDTH = 236;
 
-    /** Reads the hex colours of the saplings' names, which the plain legacy serializer would drop. */
+    /**
+     * Reads the hex colours of the saplings' names, which the plain legacy serializer would drop.
+     */
     private static final LegacyComponentSerializer HEX_SERIALIZER = LegacyComponentSerializer.builder()
             .character(LegacyComponentSerializer.SECTION_CHAR).hexColors().useUnusualXRepeatedCharacterHexFormat().build();
 
@@ -471,26 +493,31 @@ public class CommandAranarth implements CommandExecutor {
 
     /**
      * Sends the saplings as centred rows of [Sapling] buttons in the colour of their wood, listing their trees.
+     *
      * @param bySapling The trees of each sapling, by the sapling's lang key after "trees.sapling_".
      */
     private void sendSaplingButtons(Player player, Map<String, List<CustomTrees.Variant>> bySapling) {
         sendSaplingButtons(player, bySapling, this::getSaplingHover);
     }
 
-    /** Builds the hover text of a sapling button from the player, the sapling's name and its trees. */
+    /**
+     * Builds the hover text of a sapling button from the player, the sapling's name and its trees.
+     */
     @FunctionalInterface
     private interface SaplingHover {
+
         String build(Player player, String sapling, List<CustomTrees.Variant> variants);
     }
 
     /**
      * Sends the saplings as centred rows of [Sapling] buttons in the colour of their wood.
+     *
      * @param bySapling The trees of each sapling, by the sapling's lang key after "trees.sapling_".
      * @param hoverText The hover text of each button.
      */
     private void sendSaplingButtons(Player player, Map<String, List<CustomTrees.Variant>> bySapling, SaplingHover hoverText) {
         int gap = getPixelWidth("   ");
-        var row = Component.text();
+        TextComponent.Builder row = Component.text();
         int width = 0;
         for (Map.Entry<String, List<CustomTrees.Variant>> entry : bySapling.entrySet()) {
             String sapling = Lang.getFor(player, "trees.sapling_" + entry.getKey());
@@ -612,7 +639,7 @@ public class CommandAranarth implements CommandExecutor {
      * Provides the colour of a sub-element that AranarthCore registers itself, which is unset if bending failed to load.
      */
     private static String getColor(Element element) {
-        return element == null ? "" : element.getColor().toString();
+        return Objects.isNull(element) ? "" : element.getColor().toString();
     }
 
     /**
@@ -653,7 +680,7 @@ public class CommandAranarth implements CommandExecutor {
     }
 
     private Component buildRow(String[][] items) {
-        var row = Component.text();
+        TextComponent.Builder row = Component.text();
         for (int i = 0; i < items.length; i++) {
             row.append(buildBtn(items[i][0], items[i][1], items[i][2]));
             if (i < items.length - 1) {

@@ -7,6 +7,7 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.HashMap;
+import java.util.Objects;
 
 /**
  * Returns any item left in the input slot when the Head Exchange GUI is closed.
@@ -16,7 +17,7 @@ public class GuiHeadExchangeClose {
     public void execute(InventoryCloseEvent e) {
         Player player = (Player) e.getPlayer();
         ItemStack input = e.getInventory().getItem(GuiHeadExchange.SLOT_INPUT);
-        if (input != null && input.getType() != Material.AIR) {
+        if (Objects.nonNull(input) && input.getType() != Material.AIR) {
             e.getInventory().setItem(GuiHeadExchange.SLOT_INPUT, null);
             HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(input);
             for (ItemStack drop : leftover.values()) {

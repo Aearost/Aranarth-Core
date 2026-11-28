@@ -9,6 +9,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityTameEvent;
 
+import java.util.Objects;
+
 public class EntityTameEventListener implements Listener {
 
     public EntityTameEventListener(AranarthCore plugin) {
@@ -22,7 +24,7 @@ public class EntityTameEventListener implements Listener {
     public void onEntityTame(EntityTameEvent e) {
         if (DominionLevelUtils.isCountedLivestock(e.getEntity())) {
             Dominion dominion = DominionUtils.getDominionOfChunkAnywhere(e.getEntity().getLocation().getChunk());
-            if (dominion != null) {
+            if (Objects.nonNull(dominion)) {
                 dominion.setCachedLivestockCount(dominion.getCachedLivestockCount() + 1);
                 DominionLevelUtils.reevaluateDominion(dominion);
             }

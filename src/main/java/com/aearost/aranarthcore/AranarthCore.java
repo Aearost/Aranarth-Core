@@ -1,23 +1,287 @@
 package com.aearost.aranarthcore;
 
-import com.aearost.aranarthcore.recipes.produce.RecipeFruitSapling;
-import com.aearost.aranarthcore.recipes.produce.RecipeProduce;
-import com.aearost.aranarthcore.recipes.produce.RecipeRoastedAcorn;
 import com.aearost.aranarthcore.abilities.airbending.soundbending.SoundAbility;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralProjection;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.PastLives;
 import com.aearost.aranarthcore.abilities.earthbending.Tremorsense;
 import com.aearost.aranarthcore.bending.RankCanBindHook;
-import com.aearost.aranarthcore.commands.council.*;
-import com.aearost.aranarthcore.commands.general.*;
-import com.aearost.aranarthcore.trees.WildGrowth;
+import com.aearost.aranarthcore.commands.council.CommandAC;
+import com.aearost.aranarthcore.commands.council.CommandACCompleter;
+import com.aearost.aranarthcore.commands.council.CommandEnchant;
+import com.aearost.aranarthcore.commands.council.CommandEnchantCompleter;
+import com.aearost.aranarthcore.commands.council.CommandTrash;
+import com.aearost.aranarthcore.commands.general.CommandAfk;
+import com.aearost.aranarthcore.commands.general.CommandAnvil;
+import com.aearost.aranarthcore.commands.general.CommandAranarth;
+import com.aearost.aranarthcore.commands.general.CommandAranarthCompleter;
+import com.aearost.aranarthcore.commands.general.CommandArena;
+import com.aearost.aranarthcore.commands.general.CommandAvatar;
+import com.aearost.aranarthcore.commands.general.CommandAvatarCompleter;
+import com.aearost.aranarthcore.commands.general.CommandBack;
+import com.aearost.aranarthcore.commands.general.CommandBalance;
+import com.aearost.aranarthcore.commands.general.CommandBalanceCompleter;
+import com.aearost.aranarthcore.commands.general.CommandBalanceTop;
+import com.aearost.aranarthcore.commands.general.CommandBlacklist;
+import com.aearost.aranarthcore.commands.general.CommandBlacklistCompleter;
+import com.aearost.aranarthcore.commands.general.CommandBoosts;
+import com.aearost.aranarthcore.commands.general.CommandBoostsCompleter;
+import com.aearost.aranarthcore.commands.general.CommandBrewBook;
+import com.aearost.aranarthcore.commands.general.CommandBrewBookCompleter;
+import com.aearost.aranarthcore.commands.general.CommandCartography;
+import com.aearost.aranarthcore.commands.general.CommandCompressor;
+import com.aearost.aranarthcore.commands.general.CommandCondense;
+import com.aearost.aranarthcore.commands.general.CommandCountdown;
+import com.aearost.aranarthcore.commands.general.CommandCountdownCompleter;
+import com.aearost.aranarthcore.commands.general.CommandCraft;
+import com.aearost.aranarthcore.commands.general.CommandCreative;
+import com.aearost.aranarthcore.commands.general.CommandCreativeCompleter;
+import com.aearost.aranarthcore.commands.general.CommandDate;
+import com.aearost.aranarthcore.commands.general.CommandDeaths;
+import com.aearost.aranarthcore.commands.general.CommandDeathsCompleter;
+import com.aearost.aranarthcore.commands.general.CommandDelhome;
+import com.aearost.aranarthcore.commands.general.CommandDelhomeCompleter;
+import com.aearost.aranarthcore.commands.general.CommandDominion;
+import com.aearost.aranarthcore.commands.general.CommandDominionCompleter;
+import com.aearost.aranarthcore.commands.general.CommandEnchanting;
+import com.aearost.aranarthcore.commands.general.CommandEnchantingCompleter;
+import com.aearost.aranarthcore.commands.general.CommandEnderchest;
+import com.aearost.aranarthcore.commands.general.CommandFletching;
+import com.aearost.aranarthcore.commands.general.CommandGrindstone;
+import com.aearost.aranarthcore.commands.general.CommandHat;
+import com.aearost.aranarthcore.commands.general.CommandHeads;
+import com.aearost.aranarthcore.commands.general.CommandHeadsCompleter;
+import com.aearost.aranarthcore.commands.general.CommandHome;
+import com.aearost.aranarthcore.commands.general.CommandHomeCompleter;
+import com.aearost.aranarthcore.commands.general.CommandHomePad;
+import com.aearost.aranarthcore.commands.general.CommandHomePadCompleter;
+import com.aearost.aranarthcore.commands.general.CommandInfo;
+import com.aearost.aranarthcore.commands.general.CommandInfoCompleter;
+import com.aearost.aranarthcore.commands.general.CommandInteractiveChat;
+import com.aearost.aranarthcore.commands.general.CommandItemName;
+import com.aearost.aranarthcore.commands.general.CommandItemNameCompleter;
+import com.aearost.aranarthcore.commands.general.CommandItemUpgrade;
+import com.aearost.aranarthcore.commands.general.CommandJobs;
+import com.aearost.aranarthcore.commands.general.CommandJobsCompleter;
+import com.aearost.aranarthcore.commands.general.CommandKeyClaim;
+import com.aearost.aranarthcore.commands.general.CommandKills;
+import com.aearost.aranarthcore.commands.general.CommandKillsCompleter;
+import com.aearost.aranarthcore.commands.general.CommandLanguage;
+import com.aearost.aranarthcore.commands.general.CommandLanguageCompleter;
+import com.aearost.aranarthcore.commands.general.CommandLock;
+import com.aearost.aranarthcore.commands.general.CommandLoom;
+import com.aearost.aranarthcore.commands.general.CommandMail;
+import com.aearost.aranarthcore.commands.general.CommandMailCompleter;
+import com.aearost.aranarthcore.commands.general.CommandMap;
+import com.aearost.aranarthcore.commands.general.CommandMarketValue;
+import com.aearost.aranarthcore.commands.general.CommandMarketValueCompleter;
+import com.aearost.aranarthcore.commands.general.CommandMcstats;
+import com.aearost.aranarthcore.commands.general.CommandMcstatsCompleter;
+import com.aearost.aranarthcore.commands.general.CommandMctop;
+import com.aearost.aranarthcore.commands.general.CommandMctopCompleter;
+import com.aearost.aranarthcore.commands.general.CommandMessage;
+import com.aearost.aranarthcore.commands.general.CommandMessageCompleter;
+import com.aearost.aranarthcore.commands.general.CommandMotd;
+import com.aearost.aranarthcore.commands.general.CommandMount;
+import com.aearost.aranarthcore.commands.general.CommandMountCompleter;
+import com.aearost.aranarthcore.commands.general.CommandNickname;
+import com.aearost.aranarthcore.commands.general.CommandNicknameCompleter;
+import com.aearost.aranarthcore.commands.general.CommandParticles;
+import com.aearost.aranarthcore.commands.general.CommandParticlesCompleter;
+import com.aearost.aranarthcore.commands.general.CommandPay;
+import com.aearost.aranarthcore.commands.general.CommandPayCompleter;
+import com.aearost.aranarthcore.commands.general.CommandPetTransfer;
+import com.aearost.aranarthcore.commands.general.CommandPetTransferCompleter;
+import com.aearost.aranarthcore.commands.general.CommandPing;
+import com.aearost.aranarthcore.commands.general.CommandPingCompleter;
+import com.aearost.aranarthcore.commands.general.CommandPlot;
+import com.aearost.aranarthcore.commands.general.CommandPlotCompleter;
+import com.aearost.aranarthcore.commands.general.CommandPotions;
+import com.aearost.aranarthcore.commands.general.CommandPotionsCompleter;
+import com.aearost.aranarthcore.commands.general.CommandPrefix;
+import com.aearost.aranarthcore.commands.general.CommandPrefixCompleter;
+import com.aearost.aranarthcore.commands.general.CommandPronouns;
+import com.aearost.aranarthcore.commands.general.CommandPronounsCompleter;
+import com.aearost.aranarthcore.commands.general.CommandQuests;
+import com.aearost.aranarthcore.commands.general.CommandRandomizer;
+import com.aearost.aranarthcore.commands.general.CommandRandomizerCompleter;
+import com.aearost.aranarthcore.commands.general.CommandRanks;
+import com.aearost.aranarthcore.commands.general.CommandRankup;
+import com.aearost.aranarthcore.commands.general.CommandReaper;
+import com.aearost.aranarthcore.commands.general.CommandRecipe;
+import com.aearost.aranarthcore.commands.general.CommandReply;
+import com.aearost.aranarthcore.commands.general.CommandResource;
+import com.aearost.aranarthcore.commands.general.CommandRules;
+import com.aearost.aranarthcore.commands.general.CommandSMP;
+import com.aearost.aranarthcore.commands.general.CommandSawmill;
+import com.aearost.aranarthcore.commands.general.CommandSeen;
+import com.aearost.aranarthcore.commands.general.CommandSeenCompleter;
+import com.aearost.aranarthcore.commands.general.CommandSethome;
+import com.aearost.aranarthcore.commands.general.CommandSethomeCompleter;
+import com.aearost.aranarthcore.commands.general.CommandShop;
+import com.aearost.aranarthcore.commands.general.CommandShopCompleter;
+import com.aearost.aranarthcore.commands.general.CommandSit;
+import com.aearost.aranarthcore.commands.general.CommandSitCompleter;
+import com.aearost.aranarthcore.commands.general.CommandSmithing;
+import com.aearost.aranarthcore.commands.general.CommandSmpCreative;
+import com.aearost.aranarthcore.commands.general.CommandSmpMap;
+import com.aearost.aranarthcore.commands.general.CommandSounds;
+import com.aearost.aranarthcore.commands.general.CommandSpawn;
+import com.aearost.aranarthcore.commands.general.CommandStonecutter;
+import com.aearost.aranarthcore.commands.general.CommandStore;
+import com.aearost.aranarthcore.commands.general.CommandStreak;
+import com.aearost.aranarthcore.commands.general.CommandSurvival;
+import com.aearost.aranarthcore.commands.general.CommandTables;
+import com.aearost.aranarthcore.commands.general.CommandTeleport;
+import com.aearost.aranarthcore.commands.general.CommandTeleportCompleter;
+import com.aearost.aranarthcore.commands.general.CommandToggle;
+import com.aearost.aranarthcore.commands.general.CommandToggleCompleter;
+import com.aearost.aranarthcore.commands.general.CommandTopDeaths;
+import com.aearost.aranarthcore.commands.general.CommandTopGuesses;
+import com.aearost.aranarthcore.commands.general.CommandTopKills;
+import com.aearost.aranarthcore.commands.general.CommandTpAccept;
+import com.aearost.aranarthcore.commands.general.CommandTpDeny;
+import com.aearost.aranarthcore.commands.general.CommandTpHere;
+import com.aearost.aranarthcore.commands.general.CommandTrade;
+import com.aearost.aranarthcore.commands.general.CommandTradeCompleter;
+import com.aearost.aranarthcore.commands.general.CommandTreeTest;
+import com.aearost.aranarthcore.commands.general.CommandTrees;
+import com.aearost.aranarthcore.commands.general.CommandTreesCompleter;
+import com.aearost.aranarthcore.commands.general.CommandTrust;
+import com.aearost.aranarthcore.commands.general.CommandTrustCompleter;
+import com.aearost.aranarthcore.commands.general.CommandUnlock;
+import com.aearost.aranarthcore.commands.general.CommandUntrust;
+import com.aearost.aranarthcore.commands.general.CommandUntrustCompleter;
+import com.aearost.aranarthcore.commands.general.CommandVoiceChat;
+import com.aearost.aranarthcore.commands.general.CommandVoiceChatCompleter;
+import com.aearost.aranarthcore.commands.general.CommandVote;
+import com.aearost.aranarthcore.commands.general.CommandVoteShop;
+import com.aearost.aranarthcore.commands.general.CommandVoteTop;
+import com.aearost.aranarthcore.commands.general.CommandVoteTopCompleter;
+import com.aearost.aranarthcore.commands.general.CommandVpTransfer;
+import com.aearost.aranarthcore.commands.general.CommandVpTransferCompleter;
+import com.aearost.aranarthcore.commands.general.CommandWarp;
+import com.aearost.aranarthcore.commands.general.CommandWarpCompleter;
 import com.aearost.aranarthcore.database.DatabaseManager;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.enums.Weather;
 import com.aearost.aranarthcore.event.block.EssenceMagnetismBlockBreak;
-import com.aearost.aranarthcore.event.listener.*;
-import com.aearost.aranarthcore.event.listener.grouped.*;
-import com.aearost.aranarthcore.event.listener.misc.*;
+import com.aearost.aranarthcore.event.listener.BlockBreakEventListener;
+import com.aearost.aranarthcore.event.listener.BlockFadeEventListener;
+import com.aearost.aranarthcore.event.listener.BlockFormEventListener;
+import com.aearost.aranarthcore.event.listener.BlockFromToEventListener;
+import com.aearost.aranarthcore.event.listener.BlockGrowEventListener;
+import com.aearost.aranarthcore.event.listener.BlockPhysicsEventListener;
+import com.aearost.aranarthcore.event.listener.BlockPlaceEventListener;
+import com.aearost.aranarthcore.event.listener.CreatureSpawnEventListener;
+import com.aearost.aranarthcore.event.listener.CustomItemStationListener;
+import com.aearost.aranarthcore.event.listener.ElvenDoubleJumpListener;
+import com.aearost.aranarthcore.event.listener.EnchanterLockoutListener;
+import com.aearost.aranarthcore.event.listener.EnchantingListener;
+import com.aearost.aranarthcore.event.listener.EntityBreedEventListener;
+import com.aearost.aranarthcore.event.listener.EntityChangeBlockEventListener;
+import com.aearost.aranarthcore.event.listener.EntityDamageByEntityEventListener;
+import com.aearost.aranarthcore.event.listener.EntityDamageEventListener;
+import com.aearost.aranarthcore.event.listener.EntityDeathEventListener;
+import com.aearost.aranarthcore.event.listener.EntityPickupItemEventListener;
+import com.aearost.aranarthcore.event.listener.EntityShootBowEventListener;
+import com.aearost.aranarthcore.event.listener.EntitySpawnEventListener;
+import com.aearost.aranarthcore.event.listener.EntityTameEventListener;
+import com.aearost.aranarthcore.event.listener.EntityTargetEventListener;
+import com.aearost.aranarthcore.event.listener.EssenceImbueListener;
+import com.aearost.aranarthcore.event.listener.GenericGameEventListener;
+import com.aearost.aranarthcore.event.listener.InventoryClickEventListener;
+import com.aearost.aranarthcore.event.listener.InventoryCloseEventListener;
+import com.aearost.aranarthcore.event.listener.InventoryOpenEventListener;
+import com.aearost.aranarthcore.event.listener.ItemSpawnEventListener;
+import com.aearost.aranarthcore.event.listener.LootGenerateEventListener;
+import com.aearost.aranarthcore.event.listener.OverLeveledAnvilListener;
+import com.aearost.aranarthcore.event.listener.PlayerCommandPreprocessEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerCommandSendEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerDropItemEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerElytraBoostEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerInteractEntityEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerInteractEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerItemConsumeEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerItemDamageEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerItemHeldEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerMoveEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerShearEntityEventListener;
+import com.aearost.aranarthcore.event.listener.ProjectileHitEventListener;
+import com.aearost.aranarthcore.event.listener.ProjectileLaunchEventListener;
+import com.aearost.aranarthcore.event.listener.WrenchEnchantListener;
+import com.aearost.aranarthcore.event.listener.grouped.AfkActivityListener;
+import com.aearost.aranarthcore.event.listener.grouped.AranarthCoreBendingListener;
+import com.aearost.aranarthcore.event.listener.grouped.ArenaProtection;
+import com.aearost.aranarthcore.event.listener.grouped.BoostEffectsListener;
+import com.aearost.aranarthcore.event.listener.grouped.CraftingOverridesListener;
+import com.aearost.aranarthcore.event.listener.grouped.CropInfoEventListener;
+import com.aearost.aranarthcore.event.listener.grouped.CropListener;
+import com.aearost.aranarthcore.event.listener.grouped.CustomTreeListener;
+import com.aearost.aranarthcore.event.listener.grouped.DominionProtectionListener;
+import com.aearost.aranarthcore.event.listener.grouped.EnemyProximityListener;
+import com.aearost.aranarthcore.event.listener.grouped.ExplosionListener;
+import com.aearost.aranarthcore.event.listener.grouped.FireProtectionListener;
+import com.aearost.aranarthcore.event.listener.grouped.ForageListener;
+import com.aearost.aranarthcore.event.listener.grouped.FruitListener;
+import com.aearost.aranarthcore.event.listener.grouped.GateListener;
+import com.aearost.aranarthcore.event.listener.grouped.InvisibleItemFrameListener;
+import com.aearost.aranarthcore.event.listener.grouped.JobEventListener;
+import com.aearost.aranarthcore.event.listener.grouped.LeafDropsListener;
+import com.aearost.aranarthcore.event.listener.grouped.McMMOListener;
+import com.aearost.aranarthcore.event.listener.grouped.MountStatsListener;
+import com.aearost.aranarthcore.event.listener.grouped.PlayerGameModeChangeEventListener;
+import com.aearost.aranarthcore.event.listener.grouped.PlayerRespawnEventListener;
+import com.aearost.aranarthcore.event.listener.grouped.PlotProtectionListener;
+import com.aearost.aranarthcore.event.listener.grouped.PotionAlchemyExpListener;
+import com.aearost.aranarthcore.event.listener.grouped.PotionConsumeListener;
+import com.aearost.aranarthcore.event.listener.grouped.QuestEventListener;
+import com.aearost.aranarthcore.event.listener.grouped.RootingArrowMovePrevent;
+import com.aearost.aranarthcore.event.listener.grouped.ShopProtectionListener;
+import com.aearost.aranarthcore.event.listener.grouped.SitListener;
+import com.aearost.aranarthcore.event.listener.grouped.SleepSkipListener;
+import com.aearost.aranarthcore.event.listener.grouped.SoilTrampleListener;
+import com.aearost.aranarthcore.event.listener.grouped.SparListener;
+import com.aearost.aranarthcore.event.listener.grouped.SpawnProtectionListener;
+import com.aearost.aranarthcore.event.listener.grouped.TamedPetStealPreventListener;
+import com.aearost.aranarthcore.event.listener.grouped.WaterbendingBottleRefillListener;
+import com.aearost.aranarthcore.event.listener.misc.AnimalBreedingListener;
+import com.aearost.aranarthcore.event.listener.misc.ArmorStandInteractListener;
+import com.aearost.aranarthcore.event.listener.misc.ArmorStandSwitchListener;
+import com.aearost.aranarthcore.event.listener.misc.BrewAlchemyXpListener;
+import com.aearost.aranarthcore.event.listener.misc.BrewRecipeAutoUnlockListener;
+import com.aearost.aranarthcore.event.listener.misc.BrewRecipeUnlockListener;
+import com.aearost.aranarthcore.event.listener.misc.BrewingListener;
+import com.aearost.aranarthcore.event.listener.misc.BroadcastRelayListener;
+import com.aearost.aranarthcore.event.listener.misc.ChatGameListener;
+import com.aearost.aranarthcore.event.listener.misc.CreativeInventorySwapListener;
+import com.aearost.aranarthcore.event.listener.misc.CreativeItemListener;
+import com.aearost.aranarthcore.event.listener.misc.DefenderFollowTeleportListener;
+import com.aearost.aranarthcore.event.listener.misc.DiscordChatListener;
+import com.aearost.aranarthcore.event.listener.misc.ExpGainPreventListener;
+import com.aearost.aranarthcore.event.listener.misc.FireParticleListener;
+import com.aearost.aranarthcore.event.listener.misc.InvisibilityListener;
+import com.aearost.aranarthcore.event.listener.misc.InvisibleArmorManager;
+import com.aearost.aranarthcore.event.listener.misc.InvseeListener;
+import com.aearost.aranarthcore.event.listener.misc.LeavesPreventBurnListener;
+import com.aearost.aranarthcore.event.listener.misc.MobDestroyDoorListener;
+import com.aearost.aranarthcore.event.listener.misc.NetworkPlayerTabCompleteListener;
+import com.aearost.aranarthcore.event.listener.misc.PhantomSpawnPreventListener;
+import com.aearost.aranarthcore.event.listener.misc.PlayerChatListener;
+import com.aearost.aranarthcore.event.listener.misc.PlayerFishEventListener;
+import com.aearost.aranarthcore.event.listener.misc.PlayerServerJoinListener;
+import com.aearost.aranarthcore.event.listener.misc.PlayerServerQuitListener;
+import com.aearost.aranarthcore.event.listener.misc.PlayerTeleportBetweenWorldsListener;
+import com.aearost.aranarthcore.event.listener.misc.PortalEventListener;
+import com.aearost.aranarthcore.event.listener.misc.PotionEffectListener;
+import com.aearost.aranarthcore.event.listener.misc.RainbowExpBoostListener;
+import com.aearost.aranarthcore.event.listener.misc.RoleReactionListener;
+import com.aearost.aranarthcore.event.listener.misc.ShopCreateListener;
+import com.aearost.aranarthcore.event.listener.misc.ShopHologramChunkListener;
+import com.aearost.aranarthcore.event.listener.misc.SnowballHitListener;
+import com.aearost.aranarthcore.event.listener.misc.TransferLockListener;
+import com.aearost.aranarthcore.event.listener.misc.VillagerCamelDismountListener;
+import com.aearost.aranarthcore.event.listener.misc.VotifierListener;
+import com.aearost.aranarthcore.event.listener.misc.WeatherChangeListener;
 import com.aearost.aranarthcore.event.mob.CaveSpiderPoisonExtract;
 import com.aearost.aranarthcore.event.mob.MountListener;
 import com.aearost.aranarthcore.event.world.WorldEventManager;
@@ -31,9 +295,114 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.PlotChunkGenerator;
 import com.aearost.aranarthcore.objects.VoidChunkGenerator;
-import com.aearost.aranarthcore.recipes.*;
-import com.aearost.aranarthcore.recipes.aranarthium.*;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.recipes.RecipeAmethystUncraft;
+import com.aearost.aranarthcore.recipes.RecipeBambooBlockUncraft;
+import com.aearost.aranarthcore.recipes.RecipeBambooPlanks;
+import com.aearost.aranarthcore.recipes.RecipeBeeNest;
+import com.aearost.aranarthcore.recipes.RecipeBell;
+import com.aearost.aranarthcore.recipes.RecipeBlackDye;
+import com.aearost.aranarthcore.recipes.RecipeCalcite;
+import com.aearost.aranarthcore.recipes.RecipeChainmailBootsA;
+import com.aearost.aranarthcore.recipes.RecipeChainmailBootsB;
+import com.aearost.aranarthcore.recipes.RecipeChainmailChestplate;
+import com.aearost.aranarthcore.recipes.RecipeChainmailHelmetA;
+import com.aearost.aranarthcore.recipes.RecipeChainmailHelmetB;
+import com.aearost.aranarthcore.recipes.RecipeChainmailLeggings;
+import com.aearost.aranarthcore.recipes.RecipeCharcoalToCoal;
+import com.aearost.aranarthcore.recipes.RecipeChorusDiamond;
+import com.aearost.aranarthcore.recipes.RecipeCobweb;
+import com.aearost.aranarthcore.recipes.RecipeCopperExposed;
+import com.aearost.aranarthcore.recipes.RecipeCopperOxidized;
+import com.aearost.aranarthcore.recipes.RecipeCopperWeathered;
+import com.aearost.aranarthcore.recipes.RecipeDeepslateA;
+import com.aearost.aranarthcore.recipes.RecipeDeepslateB;
+import com.aearost.aranarthcore.recipes.RecipeDiamondOre;
+import com.aearost.aranarthcore.recipes.RecipeDripstone;
+import com.aearost.aranarthcore.recipes.RecipeEssences;
+import com.aearost.aranarthcore.recipes.RecipeGildedBlackstone;
+import com.aearost.aranarthcore.recipes.RecipeGlowInkSac;
+import com.aearost.aranarthcore.recipes.RecipeGlowstoneUncraft;
+import com.aearost.aranarthcore.recipes.RecipeGodApple;
+import com.aearost.aranarthcore.recipes.RecipeGreenDye;
+import com.aearost.aranarthcore.recipes.RecipeHomePad;
+import com.aearost.aranarthcore.recipes.RecipeHoneyBlockSugar;
+import com.aearost.aranarthcore.recipes.RecipeHoneyGlazedHam;
+import com.aearost.aranarthcore.recipes.RecipeHoneycombBlockUncraft;
+import com.aearost.aranarthcore.recipes.RecipeHorseArmorDiamond;
+import com.aearost.aranarthcore.recipes.RecipeHorseArmorGolden;
+import com.aearost.aranarthcore.recipes.RecipeHorseArmorIron;
+import com.aearost.aranarthcore.recipes.RecipeInvisibleItemFrame;
+import com.aearost.aranarthcore.recipes.RecipeMossBlock;
+import com.aearost.aranarthcore.recipes.RecipeMossCarpet;
+import com.aearost.aranarthcore.recipes.RecipeMushroomBlockBrown;
+import com.aearost.aranarthcore.recipes.RecipeMushroomBlockBrownUncraft;
+import com.aearost.aranarthcore.recipes.RecipeMushroomBlockRed;
+import com.aearost.aranarthcore.recipes.RecipeMushroomBlockRedUncraft;
+import com.aearost.aranarthcore.recipes.RecipeMushroomStem;
+import com.aearost.aranarthcore.recipes.RecipeMushroomStew;
+import com.aearost.aranarthcore.recipes.RecipePaleMossBlock;
+import com.aearost.aranarthcore.recipes.RecipePaleMossCarpet;
+import com.aearost.aranarthcore.recipes.RecipeQuartzBlockUncraft;
+import com.aearost.aranarthcore.recipes.RecipeQuiver;
+import com.aearost.aranarthcore.recipes.RecipeRootedDirt;
+import com.aearost.aranarthcore.recipes.RecipeSawmill;
+import com.aearost.aranarthcore.recipes.RecipeStick;
+import com.aearost.aranarthcore.recipes.RecipeSugarcaneBlockCraft;
+import com.aearost.aranarthcore.recipes.RecipeSugarcaneBlockUncraft;
+import com.aearost.aranarthcore.recipes.RecipeTuffA;
+import com.aearost.aranarthcore.recipes.RecipeTuffB;
+import com.aearost.aranarthcore.recipes.RecipeWoodToLog;
+import com.aearost.aranarthcore.recipes.RecipeWoolUncraft;
+import com.aearost.aranarthcore.recipes.RecipeWrench;
+import com.aearost.aranarthcore.recipes.aranarthium.RecipeAquaticAranarthium;
+import com.aearost.aranarthcore.recipes.aranarthium.RecipeAranarthiumIngot;
+import com.aearost.aranarthcore.recipes.aranarthium.RecipeArdentAranarthium;
+import com.aearost.aranarthcore.recipes.aranarthium.RecipeDwarvenAranarthium;
+import com.aearost.aranarthcore.recipes.aranarthium.RecipeEchoAranarthium;
+import com.aearost.aranarthcore.recipes.aranarthium.RecipeElvenAranarthium;
+import com.aearost.aranarthcore.recipes.aranarthium.RecipeFaeAranarthium;
+import com.aearost.aranarthcore.recipes.aranarthium.RecipeScorchedAranarthium;
+import com.aearost.aranarthcore.recipes.aranarthium.RecipeSoulboundAranarthium;
+import com.aearost.aranarthcore.recipes.produce.RecipeFruitSapling;
+import com.aearost.aranarthcore.recipes.produce.RecipeProduce;
+import com.aearost.aranarthcore.recipes.produce.RecipeRoastedAcorn;
+import com.aearost.aranarthcore.trees.WildGrowth;
+import com.aearost.aranarthcore.utils.AbilityConfig;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.AranarthiumEffectsUtils;
+import com.aearost.aranarthcore.utils.AvatarUtils;
+import com.aearost.aranarthcore.utils.BrewRecipeUtils;
+import com.aearost.aranarthcore.utils.ChatGameUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.CouponUtils;
+import com.aearost.aranarthcore.utils.CreativeSwapUtils;
+import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.DateUtils;
+import com.aearost.aranarthcore.utils.DefenderUtils;
+import com.aearost.aranarthcore.utils.DiscordUtils;
+import com.aearost.aranarthcore.utils.DominionLevelUtils;
+import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.EchoArmourUtils;
+import com.aearost.aranarthcore.utils.FireParticleRegistry;
+import com.aearost.aranarthcore.utils.HeadsDatabaseManager;
+import com.aearost.aranarthcore.utils.InteractiveChatManager;
+import com.aearost.aranarthcore.utils.ItemUtils;
+import com.aearost.aranarthcore.utils.JobUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.LangManager;
+import com.aearost.aranarthcore.utils.MarketUtils;
+import com.aearost.aranarthcore.utils.MobHeadUtils;
+import com.aearost.aranarthcore.utils.MountUtils;
+import com.aearost.aranarthcore.utils.PermissionUtils;
+import com.aearost.aranarthcore.utils.PersistenceUtils;
+import com.aearost.aranarthcore.utils.PetRallyUtils;
+import com.aearost.aranarthcore.utils.PlotUtils;
+import com.aearost.aranarthcore.utils.QuestUtils;
+import com.aearost.aranarthcore.utils.ResourceWorldUtils;
+import com.aearost.aranarthcore.utils.ShopUtils;
+import com.aearost.aranarthcore.utils.SitUtils;
+import com.aearost.aranarthcore.utils.SparUtils;
+import com.aearost.aranarthcore.utils.WaterfallUtils;
 import com.aearost.aranarthcore.voice.VoiceChatManager;
 import com.dre.brewery.recipe.PluginItem;
 import com.github.retrooper.packetevents.PacketEvents;
@@ -42,7 +411,20 @@ import com.projectkorra.projectkorra.Element;
 import com.projectkorra.projectkorra.ability.CoreAbility;
 import com.projectkorra.projectkorra.util.TempBlock;
 import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.Color;
+import org.bukkit.FireworkEffect;
+import org.bukkit.GameRules;
+import org.bukkit.HeightMap;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.WorldCreator;
+import org.bukkit.WorldType;
 import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
 import org.bukkit.command.SimpleCommandMap;
@@ -61,11 +443,14 @@ import org.bukkit.scheduler.BukkitRunnable;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
-import java.util.*;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.UUID;
 
 public class AranarthCore extends JavaPlugin {
-
-    public static final String LOG_PREFIX = "[AC] ";
 
     private static AranarthCore plugin;
     private DiscordChatListener discordChatListener;
@@ -86,7 +471,7 @@ public class AranarthCore extends JavaPlugin {
      */
     public static void refreshSquaremap() {
         AranarthCore instance = plugin;
-        if (instance != null && instance.squaremapIntegration != null) {
+        if (Objects.nonNull(instance) && Objects.nonNull(instance.squaremapIntegration)) {
             Bukkit.getScheduler().runTaskAsynchronously(instance, instance.squaremapIntegration::refresh);
         }
     }
@@ -153,7 +538,7 @@ public class AranarthCore extends JavaPlugin {
 
             ResourceWorldUtils.startReset();
         } else {
-            Bukkit.getLogger().info(LOG_PREFIX + "[ResourceReset] Skipping the resource world reset on the SMP server");
+            AranarthCore.getInstance().getLogger().info("[ResourceReset] Skipping the resource world reset on the SMP server");
         }
         launchNewYearFireworks();
     }
@@ -212,50 +597,35 @@ public class AranarthCore extends JavaPlugin {
     private static Color[] getMonthFireworkColors(Month month) {
         return switch (month) {
             // #ffe082 - warm gold; lighter pastel gold + deeper amber
-            case IGNIVOR ->
-                    new Color[]{Color.fromRGB(255, 224, 130), Color.fromRGB(255, 242, 185), Color.fromRGB(200, 162, 75)};
+            case IGNIVOR -> new Color[]{Color.fromRGB(255, 224, 130), Color.fromRGB(255, 242, 185), Color.fromRGB(200, 162, 75)};
             // &3 (#00AAAA) - dark aqua; brighter teal + deep teal
-            case AQUINVOR ->
-                    new Color[]{Color.fromRGB(0, 170, 170), Color.fromRGB(50, 215, 215), Color.fromRGB(0, 105, 105)};
+            case AQUINVOR -> new Color[]{Color.fromRGB(0, 170, 170), Color.fromRGB(50, 215, 215), Color.fromRGB(0, 105, 105)};
             // #d1e5f4 - very light sky blue; only darken
-            case VENTIVOR ->
-                    new Color[]{Color.fromRGB(209, 229, 244), Color.fromRGB(155, 188, 222), Color.fromRGB(95, 140, 185)};
+            case VENTIVOR -> new Color[]{Color.fromRGB(209, 229, 244), Color.fromRGB(155, 188, 222), Color.fromRGB(95, 140, 185)};
             // #FDA4BA - soft pink; lighter blush + deeper rose
-            case FLORIVOR ->
-                    new Color[]{Color.fromRGB(253, 164, 186), Color.fromRGB(255, 205, 218), Color.fromRGB(200, 95, 128)};
+            case FLORIVOR -> new Color[]{Color.fromRGB(253, 164, 186), Color.fromRGB(255, 205, 218), Color.fromRGB(200, 95, 128)};
             // &e (#FFFF55) - bright yellow; lighter cream + deeper golden yellow
-            case AESTIVOR ->
-                    new Color[]{Color.fromRGB(255, 255, 85), Color.fromRGB(255, 255, 165), Color.fromRGB(195, 195, 0)};
+            case AESTIVOR -> new Color[]{Color.fromRGB(255, 255, 85), Color.fromRGB(255, 255, 165), Color.fromRGB(195, 195, 0)};
             // &6 (#FFAA00) - gold; lighter golden + deep amber
-            case CALORVOR ->
-                    new Color[]{Color.fromRGB(255, 170, 0), Color.fromRGB(255, 208, 75), Color.fromRGB(185, 115, 0)};
+            case CALORVOR -> new Color[]{Color.fromRGB(255, 170, 0), Color.fromRGB(255, 208, 75), Color.fromRGB(185, 115, 0)};
             // #ff4500 - orange-red; lighter orange + deep scarlet
-            case ARDORVOR ->
-                    new Color[]{Color.fromRGB(255, 69, 0), Color.fromRGB(255, 125, 55), Color.fromRGB(175, 25, 0)};
+            case ARDORVOR -> new Color[]{Color.fromRGB(255, 69, 0), Color.fromRGB(255, 125, 55), Color.fromRGB(175, 25, 0)};
             // #BD5745 - muted terracotta; lighter salmon + deep rust
-            case SOLARVOR ->
-                    new Color[]{Color.fromRGB(189, 87, 69), Color.fromRGB(230, 135, 112), Color.fromRGB(125, 42, 32)};
+            case SOLARVOR -> new Color[]{Color.fromRGB(189, 87, 69), Color.fromRGB(230, 135, 112), Color.fromRGB(125, 42, 32)};
             // #a17100 - dark amber; lighter ochre + deep brown-gold
-            case FOLLIVOR ->
-                    new Color[]{Color.fromRGB(161, 113, 0), Color.fromRGB(210, 158, 45), Color.fromRGB(95, 60, 0)};
+            case FOLLIVOR -> new Color[]{Color.fromRGB(161, 113, 0), Color.fromRGB(210, 158, 45), Color.fromRGB(95, 60, 0)};
             // #8a00c2 - vibrant purple; lighter violet + deep indigo-purple
-            case STRIGAVOR ->
-                    new Color[]{Color.fromRGB(138, 0, 194), Color.fromRGB(182, 55, 242), Color.fromRGB(78, 0, 125)};
+            case STRIGAVOR -> new Color[]{Color.fromRGB(138, 0, 194), Color.fromRGB(182, 55, 242), Color.fromRGB(78, 0, 125)};
             // #5b0001 - very dark crimson; only lighten
-            case FAUNIVOR ->
-                    new Color[]{Color.fromRGB(91, 0, 1), Color.fromRGB(145, 28, 28), Color.fromRGB(205, 72, 72)};
+            case FAUNIVOR -> new Color[]{Color.fromRGB(91, 0, 1), Color.fromRGB(145, 28, 28), Color.fromRGB(205, 72, 72)};
             // #2B3856 - dark navy-grey; only lighten
-            case UMBRAVOR ->
-                    new Color[]{Color.fromRGB(43, 56, 86), Color.fromRGB(78, 100, 142), Color.fromRGB(118, 148, 202)};
+            case UMBRAVOR -> new Color[]{Color.fromRGB(43, 56, 86), Color.fromRGB(78, 100, 142), Color.fromRGB(118, 148, 202)};
             // #DBE9FA - very pale ice blue; only darken
-            case GLACIVOR ->
-                    new Color[]{Color.fromRGB(219, 233, 250), Color.fromRGB(155, 188, 228), Color.fromRGB(92, 138, 195)};
+            case GLACIVOR -> new Color[]{Color.fromRGB(219, 233, 250), Color.fromRGB(155, 188, 228), Color.fromRGB(92, 138, 195)};
             // #79BAEC - medium cornflower blue; lighter sky + deeper cerulean
-            case FRIGORVOR ->
-                    new Color[]{Color.fromRGB(121, 186, 236), Color.fromRGB(178, 220, 255), Color.fromRGB(55, 128, 190)};
+            case FRIGORVOR -> new Color[]{Color.fromRGB(121, 186, 236), Color.fromRGB(178, 220, 255), Color.fromRGB(55, 128, 190)};
             // #2C041C - very dark maroon-purple; only lighten
-            case OBSCURVOR ->
-                    new Color[]{Color.fromRGB(44, 4, 28), Color.fromRGB(102, 18, 68), Color.fromRGB(162, 58, 118)};
+            case OBSCURVOR -> new Color[]{Color.fromRGB(44, 4, 28), Color.fromRGB(102, 18, 68), Color.fromRGB(162, 58, 118)};
         };
     }
 
@@ -355,14 +725,15 @@ public class AranarthCore extends JavaPlugin {
                 new YamlConfiguration().load(configFile);
             } catch (IOException | InvalidConfigurationException e) {
                 configLoadFailed = true;
-                getLogger().severe("config.yml could not be parsed - it will NOT be saved until fixed, to avoid overwriting it with defaults: " + e.getMessage());
+                getLogger().severe(
+                        "config.yml could not be parsed - it will NOT be saved until fixed, to avoid overwriting it with defaults: " + e.getMessage());
                 return;
             }
         }
 
         FileConfiguration config = getConfig();
         Configuration defaults = config.getDefaults();
-        if (defaults == null) {
+        if (Objects.isNull(defaults)) {
             return;
         }
 
@@ -392,7 +763,7 @@ public class AranarthCore extends JavaPlugin {
      */
     @Override
     public void onLoad() {
-        if (Bukkit.getPluginManager().getPlugin("BreweryX") != null) {
+        if (Objects.nonNull(Bukkit.getPluginManager().getPlugin("BreweryX"))) {
             PluginItem.registerForConfig(ProduceBrewItem.PREFIX, ProduceBrewItem::new);
         }
     }
@@ -469,7 +840,7 @@ public class AranarthCore extends JavaPlugin {
         // Otherwise a restart during a storm would treat the sky as clear, such as granting the Aquinvor rainbow in the rain
         if (isSmpServer()) {
             World smpWorld = Bukkit.getWorld(getSmpMainWorldName());
-            if (smpWorld != null && smpWorld.hasStorm()) {
+            if (Objects.nonNull(smpWorld) && smpWorld.hasStorm()) {
                 AranarthUtils.setWeather(smpWorld.isThundering() ? Weather.THUNDER : Weather.RAIN);
             }
         }
@@ -485,12 +856,12 @@ public class AranarthCore extends JavaPlugin {
             colorField.set(FireParticleRegistry.WHITE_FIRE_SUB, net.md_5.bungee.api.ChatColor.of("#FFFFFF"));
             colorField.set(FireParticleRegistry.PRISMATIC_FIRE_SUB, net.md_5.bungee.api.ChatColor.of("#FFB3C6"));
         } catch (Exception e) {
-            Bukkit.getLogger().warning("Failed to set sub-element colors: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to set sub-element colors: " + e.getMessage());
         }
         CoreAbility.registerPluginAbilities(AranarthCore.getInstance(), "com.aearost.aranarthcore.abilities");
         AranarthCoreBendingListener.disableProjectKorraLowHealth();
         BendingPlayer.registerCanBindHook(this, new RankCanBindHook());
-        Bukkit.getLogger().info(LOG_PREFIX + "AranarthCore Bending has been loaded");
+        AranarthCore.getInstance().getLogger().info("AranarthCore Bending has been loaded");
 
         runRepeatingTasks();
 
@@ -521,7 +892,7 @@ public class AranarthCore extends JavaPlugin {
                 AranarthUtils.loadDisabledWorlds();
                 // Register BungeeCord plugin messaging channel for player transfers
                 getServer().getMessenger().registerOutgoingPluginChannel(this, "BungeeCord");
-                Bukkit.getLogger().info(LOG_PREFIX + "Cross-server networking enabled via MySQL");
+                AranarthCore.getInstance().getLogger().info("Cross-server networking enabled via MySQL");
             }
         }
 
@@ -558,7 +929,7 @@ public class AranarthCore extends JavaPlugin {
                         }
                         if (AranarthUtils.isSurvivalWorld(p.getWorld().getName())) {
                             AranarthPlayer ap = AranarthUtils.getPlayer(p.getUniqueId());
-                            if (ap != null) {
+                            if (Objects.nonNull(ap)) {
                                 ap.setSurvivalInventory(CreativeSwapUtils.getSurvivalInventory(p));
                                 CreativeSwapUtils.snapshotCreativeInventory(p);
                                 ap.setSurvivalEnderChest(ItemUtils.itemStackArrayToBase64(p.getEnderChest().getContents()));
@@ -583,12 +954,13 @@ public class AranarthCore extends JavaPlugin {
                                     loc.getYaw(), loc.getPitch());
                             // Write raw_data (inventory snapshot) synchronously, immediately after snapshotting
                             String rawRow = PersistenceUtils.buildPlayerRowForTransfer(p.getUniqueId());
-                            if (rawRow != null) {
+                            if (Objects.nonNull(rawRow)) {
                                 DatabaseManager.getInstance().saveAranarthPlayerRaw(p.getUniqueId(), p.getName(), rawRow);
                             }
                         }
                     } catch (Exception e) {
-                        Bukkit.getLogger().warning(LOG_PREFIX + "Failed to snapshot inventory for " + p.getName() + " during periodic save: " + e.getMessage());
+                        AranarthCore.getInstance().getLogger().warning(
+                                "Failed to snapshot inventory for " + p.getName() + " during periodic save: " + e.getMessage());
                     }
                 }
                 PersistenceUtils.saveHomepads();
@@ -640,7 +1012,7 @@ public class AranarthCore extends JavaPlugin {
                 PersistenceUtils.saveAllJobData();
                 JobUtils.clearBuilderPlacedBlocks();
                 DiscordUtils.updateAllDiscordRoles();
-                Bukkit.getLogger().info(LOG_PREFIX + "Aranarth data has been saved");
+                AranarthCore.getInstance().getLogger().info("Aranarth data has been saved");
 
                 // Resets the bending arena (Survival server only - arena world doesn't exist on SMP)
                 if (!isSmpServer()) {
@@ -699,7 +1071,7 @@ public class AranarthCore extends JavaPlugin {
                 if (NetworkManager.isActive()) {
                     NetworkManager.getInstance().publishPingUpdates();
                 }
-                if (roleReactionListener != null) {
+                if (Objects.nonNull(roleReactionListener)) {
                     roleReactionListener.pollReactions();
                 }
 
@@ -756,7 +1128,7 @@ public class AranarthCore extends JavaPlugin {
                     Boolean wasInFaeBiome = AranarthUtils.playerInFaeBiome.get(player.getUniqueId());
 
                     // Biome transition sounds
-                    if (wasInFaeBiome == null || wasInFaeBiome != inFaeBiome) {
+                    if (Objects.isNull(wasInFaeBiome) || wasInFaeBiome != inFaeBiome) {
                         AranarthUtils.playerInFaeBiome.put(player.getUniqueId(), inFaeBiome);
                         int arVol = AranarthUtils.getPlayer(player.getUniqueId()).getAranarthiumSoundVolume();
                         if (inFaeBiome) {
@@ -764,7 +1136,7 @@ public class AranarthCore extends JavaPlugin {
                             if (arVol > 0) {
                                 player.playSound(loc, Sound.ENTITY_ALLAY_AMBIENT_WITHOUT_ITEM, 0.9f * (arVol / 100f), 1.2f);
                             }
-                        } else if (wasInFaeBiome != null) {
+                        } else if (Objects.nonNull(wasInFaeBiome)) {
                             // Left Fae biome - dimming sound
                             if (arVol > 0) {
                                 player.playSound(loc, Sound.ENTITY_ALLAY_AMBIENT_WITH_ITEM, 0.9f * (arVol / 100f), 0.6f);
@@ -774,7 +1146,7 @@ public class AranarthCore extends JavaPlugin {
                 } else if (AranarthUtils.isWearingArmorType(player, "dwarven")) {
                     boolean underground = loc.getY() < 0;
                     Boolean wasUnderground = AranarthUtils.playerUnderground.get(player.getUniqueId());
-                    if (wasUnderground == null || wasUnderground != underground) {
+                    if (Objects.isNull(wasUnderground) || wasUnderground != underground) {
                         AranarthUtils.playerUnderground.put(player.getUniqueId(), underground);
                         int arVol = AranarthUtils.getPlayer(player.getUniqueId()).getAranarthiumSoundVolume();
                         if (arVol > 0) {
@@ -792,7 +1164,7 @@ public class AranarthCore extends JavaPlugin {
                                         player.playSound(loc, Sound.BLOCK_DEEPSLATE_BREAK, 0.2f * (arVol / 100f), 0.85f);
                                     }
                                 }.runTaskLater(this, 5L);
-                            } else if (wasUnderground != null) {
+                            } else if (Objects.nonNull(wasUnderground)) {
                                 player.playSound(loc, Sound.BLOCK_GRASS_STEP, 0.6f * (arVol / 100f), 1.1f);
                                 new BukkitRunnable() {
                                     @Override
@@ -828,7 +1200,7 @@ public class AranarthCore extends JavaPlugin {
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, () -> {
             if (!AranarthCore.isSmpServer() && NetworkManager.isActive()) {
                 World timeWorld = Bukkit.getWorld("world");
-                if (timeWorld != null) {
+                if (Objects.nonNull(timeWorld)) {
                     NetworkManager.getInstance().publishSyncTime(timeWorld.getTime(), false);
                 }
             }
@@ -867,7 +1239,7 @@ public class AranarthCore extends JavaPlugin {
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, () -> {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-                if (aranarthPlayer == null || (!aranarthPlayer.isAutoClaimEnabled() && aranarthPlayer.getAutoClaimRegion() == null)) {
+                if (Objects.isNull(aranarthPlayer) || (!aranarthPlayer.isAutoClaimEnabled() && Objects.isNull(aranarthPlayer.getAutoClaimRegion()))) {
                     continue;
                 }
                 String autoClaimRegion = aranarthPlayer.getAutoClaimRegion();
@@ -886,13 +1258,13 @@ public class AranarthCore extends JavaPlugin {
                         Dominion chunkDominion = DominionUtils.getDominionOfChunk(chunk);
 
                         Color particleColor;
-                        if (autoClaimRegion != null) {
+                        if (Objects.nonNull(autoClaimRegion)) {
                             // Region auto-claim only works within the player's own Dominion
-                            if (chunkDominion == null || playerDominion == null || !chunkDominion.isSameDominion(playerDominion)) {
+                            if (Objects.isNull(chunkDominion) || Objects.isNull(playerDominion) || !chunkDominion.isSameDominion(playerDominion)) {
                                 continue;
                             }
                             String chunkRegion = chunkDominion.getRegionChunkNames().get(DominionUtils.getChunkKey(chunk));
-                            if (chunkRegion == null) {
+                            if (Objects.isNull(chunkRegion)) {
                                 // Not in a region yet - white
                                 particleColor = Color.WHITE;
                             } else if (chunkRegion.equals(autoClaimRegion)) {
@@ -902,19 +1274,19 @@ public class AranarthCore extends JavaPlugin {
                                 // Part of a different region - orange
                                 particleColor = Color.ORANGE;
                             }
-                        } else if (chunkDominion == null) {
+                        } else if (Objects.isNull(chunkDominion)) {
                             // Unclaimed - white
                             particleColor = Color.WHITE;
-                        } else if (playerDominion != null && chunkDominion.isSameDominion(playerDominion)) {
+                        } else if (Objects.nonNull(playerDominion) && chunkDominion.isSameDominion(playerDominion)) {
                             // Own dominion - lime green
                             particleColor = Color.LIME;
-                        } else if (playerDominion != null && playerDominion.isAllied(chunkDominion)) {
+                        } else if (Objects.nonNull(playerDominion) && playerDominion.isAllied(chunkDominion)) {
                             // Ally - purple
                             particleColor = Color.PURPLE;
-                        } else if (playerDominion != null && playerDominion.isTruced(chunkDominion)) {
+                        } else if (Objects.nonNull(playerDominion) && playerDominion.isTruced(chunkDominion)) {
                             // Truce - pink
                             particleColor = Color.fromRGB(255, 105, 180);
-                        } else if (playerDominion != null && playerDominion.isEnemied(chunkDominion)) {
+                        } else if (Objects.nonNull(playerDominion) && playerDominion.isEnemied(chunkDominion)) {
                             // Enemy - red
                             particleColor = Color.RED;
                         } else {
@@ -946,7 +1318,7 @@ public class AranarthCore extends JavaPlugin {
         // Low health heartbeat sound - interval speeds up as health drops
         Map<UUID, Integer> lowHealthCounters = new HashMap<>();
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, () -> {
-            final double threshold = 6.0; // 3 hearts
+            double threshold = 6.0; // 3 hearts
             for (Player player : Bukkit.getOnlinePlayers()) {
                 UUID uuid = player.getUniqueId();
                 if (player.isDead() || player.getHealth() > threshold) {
@@ -954,7 +1326,7 @@ public class AranarthCore extends JavaPlugin {
                     continue;
                 }
                 AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-                if (ap == null) {
+                if (Objects.isNull(ap)) {
                     continue;
                 }
                 int volSetting = ap.getLowHealthSoundVolume();
@@ -1138,15 +1510,15 @@ public class AranarthCore extends JavaPlugin {
         if (db) {
             try {
                 String lastDaily = DatabaseManager.getInstance().loadTempData("quest:lastDailyReset");
-                if (lastDaily != null) {
+                if (Objects.nonNull(lastDaily)) {
                     QuestUtils.setLastDailyReset(Long.parseLong(lastDaily));
                 }
                 String lastWeekly = DatabaseManager.getInstance().loadTempData("quest:lastWeeklyReset");
-                if (lastWeekly != null) {
+                if (Objects.nonNull(lastWeekly)) {
                     QuestUtils.setLastWeeklyReset(Long.parseLong(lastWeekly));
                 }
             } catch (Exception e) {
-                Bukkit.getLogger().warning(LOG_PREFIX + "Failed to load quest reset timestamps: " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to load quest reset timestamps: " + e.getMessage());
             }
         }
         if (db) {
@@ -1398,7 +1770,7 @@ public class AranarthCore extends JavaPlugin {
         new RecipeSoulboundAranarthium(this);
         new RecipeEchoAranarthium(this);
         new RecipeEssences(this);
-        new com.aearost.aranarthcore.recipes.aranarthium.RecipeFaeAranarthium(this);
+        new RecipeFaeAranarthium(this);
         new RecipeGodApple(this);
         new RecipeGreenDye(this);
         new RecipeMushroomStew(this);
@@ -1459,6 +1831,7 @@ public class AranarthCore extends JavaPlugin {
         getCommand("info").setTabCompleter(new CommandInfoCompleter());
         getCommand("itemname").setExecutor(new CommandItemName());
         getCommand("itemname").setTabCompleter(new CommandItemNameCompleter());
+        getCommand("itemupgrade").setExecutor(new CommandItemUpgrade());
         getCommand("keyclaim").setExecutor(new CommandKeyClaim());
         getCommand("kills").setExecutor(new CommandKills());
         getCommand("kills").setTabCompleter(new CommandKillsCompleter());
@@ -1575,13 +1948,13 @@ public class AranarthCore extends JavaPlugin {
      */
     private void loadCreativePlotsWorld() {
         PlotUtils.loadPattern();
-        if (Bukkit.getWorld(PlotUtils.WORLD_NAME) != null) {
+        if (Objects.nonNull(Bukkit.getWorld(PlotUtils.WORLD_NAME))) {
             return;
         }
         File worldFolder = PlotUtils.getWorldFolder(PlotUtils.WORLD_NAME);
-        boolean isNewWorld = worldFolder == null;
+        boolean isNewWorld = Objects.isNull(worldFolder);
         if (!isNewWorld && !new File(worldFolder, PlotUtils.MARKER_FILE).exists()) {
-            Bukkit.getLogger().severe(LOG_PREFIX + "[Plots] The \"" + PlotUtils.WORLD_NAME + "\" folder is the SMP creative world."
+            AranarthCore.getInstance().getLogger().severe("[Plots] The \"" + PlotUtils.WORLD_NAME + "\" folder is the SMP creative world."
                     + " It was NOT loaded to protect it. Move it to the SMP server and restart to generate the plots world");
             return;
         }
@@ -1590,7 +1963,7 @@ public class AranarthCore extends JavaPlugin {
         wc.environment(World.Environment.NORMAL);
         wc.generator(new PlotChunkGenerator());
         World world = wc.createWorld();
-        if (world == null) {
+        if (Objects.isNull(world)) {
             return;
         }
         world.setGameRule(GameRules.SPAWN_MOBS, false);
@@ -1604,10 +1977,10 @@ public class AranarthCore extends JavaPlugin {
             try {
                 File marker = new File(PlotUtils.getWorldFolder(PlotUtils.WORLD_NAME), PlotUtils.MARKER_FILE);
                 if (!marker.createNewFile()) {
-                    Bukkit.getLogger().warning(LOG_PREFIX + "[Plots] Could not create the plots world marker file");
+                    AranarthCore.getInstance().getLogger().warning("[Plots] Could not create the plots world marker file");
                 }
             } catch (Exception e) {
-                Bukkit.getLogger().warning(LOG_PREFIX + "[Plots] Could not create the plots world marker file: " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[Plots] Could not create the plots world marker file: " + e.getMessage());
             }
             // The border is fitted to whole rings of plots, as close to the configured size as possible
             int borderSize = getConfig().getInt("creative-plots.border-size", 2500); // Expandable via /creative expand <amount>
@@ -1619,19 +1992,19 @@ public class AranarthCore extends JavaPlugin {
      * Loads the SMP creative world.
      */
     private void loadCreativeSmpWorld() {
-        if (Bukkit.getWorld(PlotUtils.WORLD_NAME) != null) {
+        if (Objects.nonNull(Bukkit.getWorld(PlotUtils.WORLD_NAME))) {
             return;
         }
         File worldFolder = PlotUtils.getWorldFolder(PlotUtils.WORLD_NAME);
-        if (worldFolder == null || !new File(worldFolder, "region").isDirectory()) {
-            Bukkit.getLogger().info(LOG_PREFIX + "[Plots] No \"" + PlotUtils.WORLD_NAME + "\" world folder found - skipping");
+        if (Objects.isNull(worldFolder) || !new File(worldFolder, "region").isDirectory()) {
+            AranarthCore.getInstance().getLogger().info("[Plots] No \"" + PlotUtils.WORLD_NAME + "\" world folder found - skipping");
             return;
         }
         WorldCreator wc = new WorldCreator(PlotUtils.WORLD_NAME);
         wc.environment(World.Environment.NORMAL);
         wc.type(WorldType.FLAT);
         World world = wc.createWorld();
-        if (world != null) {
+        if (Objects.nonNull(world)) {
             world.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false);
             world.setGameRule(GameRules.LOCATOR_BAR, false);
         }
@@ -1644,19 +2017,19 @@ public class AranarthCore extends JavaPlugin {
         if (isSmpServer()) {
             // SMP server: only load its three worlds; all other worlds live on the survival server.
             // The SMP server uses the default Minecraft world names (world/world_nether/world_the_end).
-            if (Bukkit.getWorld("world") == null) {
+            if (Objects.isNull(Bukkit.getWorld("world"))) {
                 WorldCreator wc = new WorldCreator("world");
                 wc.environment(World.Environment.NORMAL);
                 wc.type(WorldType.NORMAL);
                 wc.createWorld();
             }
-            if (Bukkit.getWorld("world_nether") == null) {
+            if (Objects.isNull(Bukkit.getWorld("world_nether"))) {
                 WorldCreator wc = new WorldCreator("world_nether");
                 wc.environment(World.Environment.NETHER);
                 wc.type(WorldType.NORMAL);
                 wc.createWorld();
             }
-            if (Bukkit.getWorld("world_the_end") == null) {
+            if (Objects.isNull(Bukkit.getWorld("world_the_end"))) {
                 WorldCreator wc = new WorldCreator("world_the_end");
                 wc.environment(World.Environment.THE_END);
                 wc.type(WorldType.NORMAL);
@@ -1677,19 +2050,19 @@ public class AranarthCore extends JavaPlugin {
         // Survival server (public or test) - load all survival-side worlds.
 
         // Main survival worlds
-        if (Bukkit.getWorld("world") == null) {
+        if (Objects.isNull(Bukkit.getWorld("world"))) {
             WorldCreator wc = new WorldCreator("world");
             wc.environment(World.Environment.NORMAL);
             wc.type(WorldType.NORMAL);
             wc.createWorld();
         }
-        if (Bukkit.getWorld("world_nether") == null) {
+        if (Objects.isNull(Bukkit.getWorld("world_nether"))) {
             WorldCreator wc = new WorldCreator("world_nether");
             wc.environment(World.Environment.NETHER);
             wc.type(WorldType.NORMAL);
             wc.createWorld();
         }
-        if (Bukkit.getWorld("world_the_end") == null) {
+        if (Objects.isNull(Bukkit.getWorld("world_the_end"))) {
             WorldCreator wc = new WorldCreator("world_the_end");
             wc.environment(World.Environment.THE_END);
             wc.type(WorldType.NORMAL);
@@ -1699,19 +2072,19 @@ public class AranarthCore extends JavaPlugin {
         // SMP worlds - only on the test server (single-server setup).
         // On the public survival server the SMP worlds live on the separate SMP server.
         if (!isPublicServer()) {
-            if (Bukkit.getWorld("smp") == null) {
+            if (Objects.isNull(Bukkit.getWorld("smp"))) {
                 WorldCreator wc = new WorldCreator("smp");
                 wc.environment(World.Environment.NORMAL);
                 wc.type(WorldType.NORMAL);
                 wc.createWorld();
             }
-            if (Bukkit.getWorld("smp_nether") == null) {
+            if (Objects.isNull(Bukkit.getWorld("smp_nether"))) {
                 WorldCreator wc = new WorldCreator("smp_nether");
                 wc.environment(World.Environment.NETHER);
                 wc.type(WorldType.NORMAL);
                 wc.createWorld();
             }
-            if (Bukkit.getWorld("smp_the_end") == null) {
+            if (Objects.isNull(Bukkit.getWorld("smp_the_end"))) {
                 WorldCreator wc = new WorldCreator("smp_the_end");
                 wc.environment(World.Environment.THE_END);
                 wc.type(WorldType.NORMAL);
@@ -1720,33 +2093,33 @@ public class AranarthCore extends JavaPlugin {
         }
 
         // Resource worlds
-        if (Bukkit.getWorld("resource") == null) {
+        if (Objects.isNull(Bukkit.getWorld("resource"))) {
             WorldCreator wc = new WorldCreator("resource");
             wc.environment(World.Environment.NORMAL);
             wc.type(WorldType.NORMAL);
             wc.createWorld();
         }
-        if (Bukkit.getWorld("resource_nether") == null) {
+        if (Objects.isNull(Bukkit.getWorld("resource_nether"))) {
             WorldCreator wc = new WorldCreator("resource_nether");
             wc.environment(World.Environment.NETHER);
             wc.type(WorldType.NORMAL);
             wc.createWorld();
         }
-        if (Bukkit.getWorld("resource_the_end") == null) {
+        if (Objects.isNull(Bukkit.getWorld("resource_the_end"))) {
             WorldCreator wc = new WorldCreator("resource_the_end");
             wc.environment(World.Environment.THE_END);
             wc.type(WorldType.NORMAL);
             wc.createWorld();
         }
-        for (String resourceWorldName : new String[] { "resource", "resource_nether", "resource_the_end" }) {
+        for (String resourceWorldName : new String[]{"resource", "resource_nether", "resource_the_end"}) {
             World resourceWorld = Bukkit.getWorld(resourceWorldName);
-            if (resourceWorld != null) {
+            if (Objects.nonNull(resourceWorld)) {
                 resourceWorld.setGameRule(GameRules.IMMEDIATE_RESPAWN, true);
             }
         }
 
         // Arena and creative
-        if (Bukkit.getWorld("arena") == null) {
+        if (Objects.isNull(Bukkit.getWorld("arena"))) {
             WorldCreator wc = new WorldCreator("arena");
             wc.environment(World.Environment.NORMAL);
             wc.type(WorldType.FLAT);
@@ -1755,7 +2128,7 @@ public class AranarthCore extends JavaPlugin {
         loadCreativePlotsWorld();
 
         // Spawn (void world)
-        if (Bukkit.getWorld("spawn") == null) {
+        if (Objects.isNull(Bukkit.getWorld("spawn"))) {
             WorldCreator wc = new WorldCreator("spawn");
             wc.environment(World.Environment.NORMAL);
             wc.generator(new VoidChunkGenerator());
@@ -1770,14 +2143,14 @@ public class AranarthCore extends JavaPlugin {
         }
 
         // Shops (void world)
-        if (Bukkit.getWorld("shops") == null) {
+        if (Objects.isNull(Bukkit.getWorld("shops"))) {
             WorldCreator wc = new WorldCreator("shops");
             wc.environment(World.Environment.NORMAL);
             wc.generator(new VoidChunkGenerator());
             wc.createWorld();
         }
         World shops = Bukkit.getWorld("shops");
-        if (shops != null) {
+        if (Objects.nonNull(shops)) {
             shops.setGameRule(GameRules.ADVANCE_TIME, false);
             shops.setGameRule(GameRules.ADVANCE_WEATHER, false);
             shops.setGameRule(GameRules.SPAWN_MOBS, false);
@@ -1796,7 +2169,7 @@ public class AranarthCore extends JavaPlugin {
         if (!isSmpServer()) {
             for (String worldName : new String[]{"world", "world_nether", "world_the_end"}) {
                 World w = Bukkit.getWorld(worldName);
-                if (w != null) {
+                if (Objects.nonNull(w)) {
                     w.getWorldBorder().setCenter(0, 0);
                     w.getWorldBorder().setSize(25250);
                 }
@@ -1804,7 +2177,7 @@ public class AranarthCore extends JavaPlugin {
         }
         for (String worldName : new String[]{"resource", "resource_nether", "resource_the_end"}) {
             World w = Bukkit.getWorld(worldName);
-            if (w != null) {
+            if (Objects.nonNull(w)) {
                 w.getWorldBorder().setCenter(0, 0);
                 w.getWorldBorder().setSize(5000);
             }
@@ -1832,7 +2205,7 @@ public class AranarthCore extends JavaPlugin {
 
         EchoArmourUtils.disable();
         AranarthiumEffectsUtils.disable();
-        if (squaremapIntegration != null) {
+        if (Objects.nonNull(squaremapIntegration)) {
             squaremapIntegration.disable();
         }
 
@@ -1841,7 +2214,7 @@ public class AranarthCore extends JavaPlugin {
         DatabaseManager.shutdown();
 
         Bukkit.resetRecipes();
-        if (discordChatListener != null) {
+        if (Objects.nonNull(discordChatListener)) {
             discordChatListener.unsubscribe();
         }
 
@@ -1883,7 +2256,7 @@ public class AranarthCore extends JavaPlugin {
         // so that MySQL stays in sync (avoids stale data if they transfer cross-server shortly
         // after the restart).
         Collection<? extends Player> onlinePlayers = Bukkit.getOnlinePlayers();
-        Bukkit.getLogger().info(LOG_PREFIX + "[Shutdown] saveAll() called - " + onlinePlayers.size() + " player(s) still online.");
+        AranarthCore.getInstance().getLogger().info("[Shutdown] saveAll() called - " + onlinePlayers.size() + " player(s) still online.");
         // Quit events are not received during a shutdown, so the last seen times must be saved here
         if (DatabaseManager.isActive()) {
             Map<UUID, Long> lastSeenTimes = new HashMap<>();
@@ -1904,14 +2277,14 @@ public class AranarthCore extends JavaPlugin {
                 // The same applies to anyone still waiting to be routed to the server that holds their inventory
                 if (NetworkManager.isActive() && (NetworkManager.getInstance().isRecentFallbackLanding(p.getUniqueId())
                         || NetworkManager.getInstance().isNonAuthoritative(p.getUniqueId()))) {
-                    Bukkit.getLogger().info(LOG_PREFIX + "[Shutdown] Skipping player row and last location for "
+                    AranarthCore.getInstance().getLogger().info("[Shutdown] Skipping player row and last location for "
                             + p.getName() + " - landed here as a fallback less than a minute ago");
                     p.saveData();
                     continue;
                 }
                 if (AranarthUtils.isSurvivalWorld(p.getWorld().getName())) {
                     AranarthPlayer ap = AranarthUtils.getPlayer(p.getUniqueId());
-                    if (ap != null) {
+                    if (Objects.nonNull(ap)) {
                         ap.setSurvivalInventory(ItemUtils.itemStackArrayToBase64(p.getInventory().getContents()));
                         ap.setSurvivalEnderChest(ItemUtils.itemStackArrayToBase64(p.getEnderChest().getContents()));
                         ap.setSurvivalHealth(p.getHealth());
@@ -1925,7 +2298,7 @@ public class AranarthCore extends JavaPlugin {
                         // syncAranarthPlayersToDatabase's async path never fires (plugin disabled).
                         if (DatabaseManager.isActive()) {
                             String rawRow = PersistenceUtils.buildPlayerRowForTransfer(p.getUniqueId());
-                            if (rawRow != null) {
+                            if (Objects.nonNull(rawRow)) {
                                 DatabaseManager.getInstance().saveAranarthPlayerRaw(p.getUniqueId(), p.getName(), rawRow);
                             }
                         }
@@ -1940,16 +2313,17 @@ public class AranarthCore extends JavaPlugin {
                 if (DatabaseManager.isActive()) {
                     Location loc = p.getLocation();
                     String server = NetworkManager.isActive() ? NetworkManager.getInstance().getThisServer() : "survival";
-                    Bukkit.getLogger().info(LOG_PREFIX + "[Shutdown] Saving last location for " + p.getName()
+                    AranarthCore.getInstance().getLogger().info("[Shutdown] Saving last location for " + p.getName()
                             + " - server=" + server + " world=" + loc.getWorld().getName()
-                            + " pos=(" + String.format("%.1f", loc.getX()) + "," + String.format("%.1f", loc.getY()) + "," + String.format("%.1f", loc.getZ()) + ")");
+                            + " pos=(" + String.format("%.1f", loc.getX()) + "," + String.format("%.1f", loc.getY()) + "," + String.format("%.1f", loc.getZ()) +
+                            ")");
                     DatabaseManager.getInstance().saveLastLocation(
                             p.getUniqueId(), server, loc.getWorld().getName(),
                             loc.getX(), loc.getY(), loc.getZ(),
                             loc.getYaw(), loc.getPitch());
                 }
             } catch (Exception e) {
-                Bukkit.getLogger().warning(LOG_PREFIX + "Failed to save data for " + p.getName() + " on shutdown: " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to save data for " + p.getName() + " on shutdown: " + e.getMessage());
             }
         }
 
@@ -2016,7 +2390,7 @@ public class AranarthCore extends JavaPlugin {
         PersistenceUtils.saveMounts();
         PersistenceUtils.saveMail();
         PersistenceUtils.saveAllJobData();
-        Bukkit.getLogger().info(LOG_PREFIX + "Aranarth data has been saved (shutdown)");
+        AranarthCore.getInstance().getLogger().info("Aranarth data has been saved (shutdown)");
     }
 
     private void scheduleFaeFlowerTrail() {
@@ -2032,7 +2406,7 @@ public class AranarthCore extends JavaPlugin {
                     // Only scatter flowers if the player has moved since the last check
                     Location lastLoc = AranarthUtils.playerLastFlowerLocation.get(player.getUniqueId());
                     AranarthUtils.playerLastFlowerLocation.put(player.getUniqueId(), loc.clone());
-                    if (lastLoc != null
+                    if (Objects.nonNull(lastLoc)
                             && loc.getBlockX() == lastLoc.getBlockX()
                             && loc.getBlockY() == lastLoc.getBlockY()
                             && loc.getBlockZ() == lastLoc.getBlockZ()) {
@@ -2044,7 +2418,7 @@ public class AranarthCore extends JavaPlugin {
                         continue;
                     }
                     Material flower = getFaeTrailFlower(biome);
-                    if (flower == null) {
+                    if (Objects.isNull(flower)) {
                         continue;
                     }
                     Random rng = new Random();
@@ -2090,5 +2464,4 @@ public class AranarthCore extends JavaPlugin {
             }
         }.runTaskLater(this, delay);
     }
-
 }

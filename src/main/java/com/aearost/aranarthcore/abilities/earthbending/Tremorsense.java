@@ -24,23 +24,30 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Tremorsense - Earth ability with two behaviors:
  * <p>
  * Passive (static management, no PK ability instance):
- *   - In low light on earthbendable ground, shows a glowstone block clientside under the player.
- *   - Call managePassiveGlow(Server) every few ticks from AranarthCore.
+ * - In low light on earthbendable ground, shows a glowstone block clientside under the player.
+ * - Call managePassiveGlow(Server) every few ticks from AranarthCore.
  * <p>
  * Left-click (static, no PK ability instance):
- *   - Scans nearby ground for underground hollow spaces and emits smoke particles above them.
- *   - Call activateSmokeReveal(Player) from the left-click handler.
+ * - Scans nearby ground for underground hollow spaces and emits smoke particles above them.
+ * - Call activateSmokeReveal(Player) from the left-click handler.
  * <p>
  * Active (PK ability instance, sneak-triggered):
- *   - Expands entity glow outward up to 50 blocks over 5 seconds.
- *   - Only visible to the caster; only glows players where PvP is permitted.
- *   - Ends on sneak release or after 15 seconds, then applies cooldown.
+ * - Expands entity glow outward up to 50 blocks over 5 seconds.
+ * - Only visible to the caster; only glows players where PvP is permitted.
+ * - Ends on sneak release or after 15 seconds, then applies cooldown.
  */
 public class Tremorsense extends EarthAbility implements AddonAbility {
 
@@ -102,10 +109,18 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
         double radiusSq = currentRadius * currentRadius;
 
         for (Entity entity : player.getNearbyEntities(currentRadius, currentRadius, currentRadius)) {
-            if (!(entity instanceof LivingEntity)) continue;
-            if (glowedEntities.contains(entity.getUniqueId())) continue;
-            if (entity.getLocation().distanceSquared(player.getLocation()) > radiusSq) continue;
-            if (entity instanceof Player target && !DominionUtils.canAttackPlayer(player, target)) continue;
+            if (!(entity instanceof LivingEntity)) {
+                continue;
+            }
+            if (glowedEntities.contains(entity.getUniqueId())) {
+                continue;
+            }
+            if (entity.getLocation().distanceSquared(player.getLocation()) > radiusSq) {
+                continue;
+            }
+            if (entity instanceof Player target && !DominionUtils.canAttackPlayer(player, target)) {
+                continue;
+            }
             glowedEntities.add(entity.getUniqueId());
             sendGlowPacket(entity, true);
         }
@@ -122,7 +137,7 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
         activeInstances.remove(player.getUniqueId());
         for (UUID uuid : glowedEntities) {
             Entity entity = player.getServer().getEntity(uuid);
-            if (entity != null && entity.isValid()) {
+            if (Objects.nonNull(entity) && entity.isValid()) {
                 sendGlowPacket(entity, false);
             }
         }
@@ -137,7 +152,7 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
             flags &= (byte) ~0x40;
         }
         List<EntityData<?>> data = Collections.singletonList(
-            new EntityData<>(0, EntityDataTypes.BYTE, flags)
+                new EntityData<>(0, EntityDataTypes.BYTE, flags)
         );
         WrapperPlayServerEntityMetadata packet = new WrapperPlayServerEntityMetadata(entity.getEntityId(), data);
         PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
@@ -146,12 +161,20 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
     // Reconstructs entity flags byte so only the glow bit is changed
     private byte buildEntityFlags(Entity entity) {
         byte flags = 0;
-        if (entity.getFireTicks() > 0) flags |= 0x01;
-        if (entity instanceof Player p) {
-            if (p.isSneaking()) flags |= 0x02;
-            if (p.isSprinting()) flags |= 0x08;
+        if (entity.getFireTicks() > 0) {
+            flags |= 0x01;
         }
-        if (entity.isGlowing()) flags |= 0x40;
+        if (entity instanceof Player p) {
+            if (p.isSneaking()) {
+                flags |= 0x02;
+            }
+            if (p.isSprinting()) {
+                flags |= 0x08;
+            }
+        }
+        if (entity.isGlowing()) {
+            flags |= 0x40;
+        }
         return flags;
     }
 
@@ -160,11 +183,13 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
      */
     public static void managePassiveGlow(Server server) {
         CoreAbility abilityDef = CoreAbility.getAbility("Tremorsense");
-        if (abilityDef == null || !abilityDef.isEnabled()) return;
+        if (Objects.isNull(abilityDef) || !abilityDef.isEnabled()) {
+            return;
+        }
 
         for (Player player : server.getOnlinePlayers()) {
             BendingPlayer bPlayer = BendingPlayer.getBendingPlayer(player);
-            if (bPlayer == null || !bPlayer.canBendIgnoreBinds(abilityDef) || !bPlayer.isTremorSensing() || bPlayer.isChiBlocked()) {
+            if (Objects.isNull(bPlayer) || !bPlayer.canBendIgnoreBinds(abilityDef) || !bPlayer.isTremorSensing() || bPlayer.isChiBlocked()) {
                 clearPassiveGlow(player);
                 continue;
             }
@@ -175,15 +200,17 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
             }
 
             Block standBlock = player.getLocation().getBlock().getRelative(BlockFace.DOWN);
-            if (standBlock.getBlockData() instanceof Slab) continue;
+            if (standBlock.getBlockData() instanceof Slab) {
+                continue;
+            }
 
             if (!EarthAbility.isEarthbendable(player, standBlock)) {
                 // Only clear if outside sticky range
                 Block current = passiveGlowBlocks.get(player.getUniqueId());
-                if (current != null && STICKY_RANGE > 0
+                if (Objects.nonNull(current) && STICKY_RANGE > 0
                         && standBlock.getLocation().distanceSquared(current.getLocation()) > (double) STICKY_RANGE * STICKY_RANGE) {
                     clearPassiveGlow(player);
-                } else if (current != null && STICKY_RANGE <= 0) {
+                } else if (Objects.nonNull(current) && STICKY_RANGE <= 0) {
                     clearPassiveGlow(player);
                 }
                 continue;
@@ -195,7 +222,7 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
             }
 
             Block current = passiveGlowBlocks.get(player.getUniqueId());
-            if (current == null) {
+            if (Objects.isNull(current)) {
                 passiveGlowBlocks.put(player.getUniqueId(), standBlock);
                 player.sendBlockChange(standBlock.getLocation(), Material.GLOWSTONE.createBlockData());
             } else if (!current.equals(standBlock)) {
@@ -206,10 +233,12 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
         }
     }
 
-    /** Reverts the client-side glow block for a player and removes them from the map. */
+    /**
+     * Reverts the client-side glow block for a player and removes them from the map.
+     */
     public static void clearPassiveGlow(Player player) {
         Block glow = passiveGlowBlocks.remove(player.getUniqueId());
-        if (glow != null) {
+        if (Objects.nonNull(glow)) {
             player.sendBlockChange(glow.getLocation(), glow.getBlockData());
         }
     }
@@ -227,8 +256,8 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
 
                 for (int k = 0; k <= MAX_DEPTH; k++) {
                     Block b = base.getRelative(BlockFace.EAST, i)
-                                  .getRelative(BlockFace.NORTH, j)
-                                  .getRelative(BlockFace.DOWN, k);
+                            .getRelative(BlockFace.NORTH, j)
+                            .getRelative(BlockFace.DOWN, k);
                     if (EarthAbility.isEarthbendable(player, b) && !earth) {
                         earth = true;
                         smokeBlock = b;
@@ -239,7 +268,7 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
                         break;
                     }
                 }
-                if (foundAir && smokeBlock != null) {
+                if (foundAir && Objects.nonNull(smokeBlock)) {
                     AranarthBendingUtils.spawnParticle(smokeBlock.getWorld(), Particle.LARGE_SMOKE,
                             smokeBlock.getRelative(BlockFace.UP).getLocation().add(0.5, 0.5, 0.5),
                             3, 0.3, 0.3, 0.3, 0);
@@ -282,10 +311,12 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
-    public void stop() {}
+    public void stop() {
+    }
 
     @Override
     public String getAuthor() {

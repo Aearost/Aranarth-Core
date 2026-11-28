@@ -2,18 +2,29 @@ package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.database.DatabaseManager;
+import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.DominionRank;
-import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.Outpost;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.entity.Player;
 
 import java.text.NumberFormat;
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -75,13 +86,13 @@ public class OutpostUtils {
         outpostById.remove(outpost.getId());
         chunkKeyToOutpost.entrySet().removeIf(e -> e.getValue().getId().equals(outpost.getId()));
         List<Outpost> list = dominionToOutposts.get(dominion.getId());
-        if (list != null) {
+        if (Objects.nonNull(list)) {
             list.remove(outpost);
         }
         notifyMembers(dominion, "&cThe outpost &e" + outpost.getName()
                 + " &chas been disbanded!");
         if (DatabaseManager.isActive()) {
-            final UUID outpostId = outpost.getId();
+            UUID outpostId = outpost.getId();
             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
                     DatabaseManager.getInstance().deleteOutpost(outpostId));
         }
@@ -97,10 +108,12 @@ public class OutpostUtils {
      */
     public static void evictOutpostFromMemory(UUID outpostId) {
         Outpost outpost = outpostById.remove(outpostId);
-        if (outpost == null) return;
+        if (Objects.isNull(outpost)) {
+            return;
+        }
         chunkKeyToOutpost.entrySet().removeIf(e -> e.getValue().getId().equals(outpostId));
         List<Outpost> list = dominionToOutposts.get(outpost.getDominionId());
-        if (list != null) {
+        if (Objects.nonNull(list)) {
             list.remove(outpost);
         }
     }
@@ -159,7 +172,7 @@ public class OutpostUtils {
     }
 
     /**
-     * Returns the base chunk limit for a given outpost index (1–4).
+     * Returns the base chunk limit for a given outpost index (1-4).
      */
     public static int getBaseChunkLimit(int outpostIndex) {
         return BASE_CHUNK_LIMITS[outpostIndex - 1];
@@ -203,7 +216,7 @@ public class OutpostUtils {
      */
     public static double calculateBuyOutpostChunksCost(int currentBought, int amount, Dominion dominion) {
         // April 2, 2026 00:00:00 UTC - 17th of Solarvor, Year 109 (founding date for ancient/legacy dominions)
-        final long ancientFoundedMs = 1775088000000L;
+        long ancientFoundedMs = 1775088000000L;
         long foundedTimestamp = dominion.getFoundedTimestamp() == 0L ? ancientFoundedMs : dominion.getFoundedTimestamp();
         long ageMs = System.currentTimeMillis() - foundedTimestamp;
         long twelveAranarthYears = 12L * 30 * 24 * 60 * 60 * 1000;
@@ -303,6 +316,7 @@ public class OutpostUtils {
 
     /**
      * Attempts to unclaim the chunk the player is standing in from the given outpost.
+     *
      * @return A chat-formatted message describing the outcome.
      */
     public static String unclaimOutpostChunk(Player player, Outpost outpost, Dominion dominion, Chunk chunk) {
@@ -369,7 +383,7 @@ public class OutpostUtils {
             }
         }
 
-        if (toRemove != null) {
+        if (Objects.nonNull(toRemove)) {
             AranarthUtils.removeLocksInChunk(toRemove);
             chunks.remove(toRemove);
             chunkKeyToOutpost.remove(getChunkKey(toRemove));
@@ -400,7 +414,7 @@ public class OutpostUtils {
     private static void notifyMembers(Dominion dominion, String message) {
         for (UUID memberUuid : dominion.getMembers()) {
             Player member = Bukkit.getPlayer(memberUuid);
-            if (member != null && member.isOnline()) {
+            if (Objects.nonNull(member) && member.isOnline()) {
                 member.sendMessage(ChatUtils.chatMessage(message));
             }
         }

@@ -52,7 +52,7 @@ public class MetalBlade extends MetalAbility implements AddonAbility {
     private long readyStartTime;
     private int hitsLanded;
 
-    public MetalBlade(final Player player) {
+    public MetalBlade(Player player) {
         super(player);
 
         if (!bPlayer.canBend(this)) {
@@ -98,14 +98,14 @@ public class MetalBlade extends MetalAbility implements AddonAbility {
             return;
         }
 
-        final double chargeProgress = Math.min(1.0,
+        double chargeProgress = Math.min(1.0,
                 (double) (System.currentTimeMillis() - chargeStartTime) / chargeDuration);
         spawnBladeParticles(chargeProgress, CHARGE_DUST);
 
         if (chargeProgress >= 1.0) {
             readyStartTime = System.currentTimeMillis();
             phase = Phase.READY;
-            final Location loc = player.getLocation();
+            Location loc = player.getLocation();
             player.getWorld().playSound(loc, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.7f, 1.9f);
             player.getWorld().playSound(loc, Sound.BLOCK_METAL_HIT, 1.0f, 1.6f);
         }
@@ -122,32 +122,33 @@ public class MetalBlade extends MetalAbility implements AddonAbility {
 
     /**
      * Draws the metallic blade extending downward from the player's main hand.
-     * @param progress Fraction of the blade that has formed (0.0–1.0).
-     * @param dust     The particle dust options to use for this frame.
+     *
+     * @param progress Fraction of the blade that has formed (0.0-1.0).
+     * @param dust The particle dust options to use for this frame.
      */
-    private void spawnBladeParticles(final double progress, final Particle.DustOptions dust) {
-        final Vector forward = player.getEyeLocation().getDirection().normalize();
-        final Vector right = forward.crossProduct(new Vector(0, 1, 0)).normalize();
-        final Vector down = new Vector(0, -1, 0);
+    private void spawnBladeParticles(double progress, Particle.DustOptions dust) {
+        Vector forward = player.getEyeLocation().getDirection().normalize();
+        Vector right = forward.crossProduct(new Vector(0, 1, 0)).normalize();
+        Vector down = new Vector(0, -1, 0);
 
         // Derive the right arm's world-space position from the player's yaw only
-        final Location feet = player.getLocation();
-        final double yawRad = Math.toRadians(feet.getYaw());
+        Location feet = player.getLocation();
+        double yawRad = Math.toRadians(feet.getYaw());
 
         // Rotating 90° clockwise in XZ gives the true right arm direction
-        final Vector armRight = new Vector(-Math.cos(yawRad), 0, -Math.sin(yawRad));
+        Vector armRight = new Vector(-Math.cos(yawRad), 0, -Math.sin(yawRad));
 
         // Arm is 0.35 blocks to the right of body center, hand sits 0.65 blocks above feet
-        final Location origin = feet.clone().add(armRight.multiply(0.35)).add(0, 0.65, 0);
+        Location origin = feet.clone().add(armRight.multiply(0.35)).add(0, 0.65, 0);
 
         // Blade spine with a gentle taper to a point at the bottom
-        final int formedSteps = (int) Math.ceil(progress * BLADE_STEPS);
+        int formedSteps = (int) Math.ceil(progress * BLADE_STEPS);
         for (int i = 0; i <= formedSteps; i++) {
-            final double t = (double) i / BLADE_STEPS;
-            final Location spineLoc = origin.clone().add(down.clone().multiply(t * 0.4));
+            double t = (double) i / BLADE_STEPS;
+            Location spineLoc = origin.clone().add(down.clone().multiply(t * 0.4));
             AranarthBendingUtils.spawnParticle(spineLoc.getWorld(), Particle.DUST, spineLoc, 1, 0, 0, 0, 0, dust);
 
-            final double halfWidth = BLADE_HALF_WIDTH * (1.0 - t);
+            double halfWidth = BLADE_HALF_WIDTH * (1.0 - t);
             if (halfWidth > 0.015) {
                 AranarthBendingUtils.spawnParticle(spineLoc.getWorld(), Particle.DUST,
                         spineLoc.clone().add(right.clone().multiply(halfWidth)),
@@ -163,9 +164,9 @@ public class MetalBlade extends MetalAbility implements AddonAbility {
      * Cancels the vanilla damage and replaces it with the blade's ability damage.
      *
      * @param entity The living entity that was struck.
-     * @param event  The entity damage event to cancel.
+     * @param event The entity damage event to cancel.
      */
-    public void onMeleeHit(final LivingEntity entity, final EntityDamageByEntityEvent event) {
+    public void onMeleeHit(LivingEntity entity, EntityDamageByEntityEvent event) {
         if (applyingBladeHit) {
             return;
         }
@@ -182,7 +183,7 @@ public class MetalBlade extends MetalAbility implements AddonAbility {
             applyingBladeHit = false;
         }
 
-        final Location impactLoc = entity.getLocation().add(0, entity.getHeight() * 0.5, 0);
+        Location impactLoc = entity.getLocation().add(0, entity.getHeight() * 0.5, 0);
         AranarthBendingUtils.spawnParticle(impactLoc.getWorld(), Particle.DUST, impactLoc, 8, 0.12, 0.18, 0.12, 0, BLADE_DUST);
         impactLoc.getWorld().playSound(impactLoc, Sound.ENTITY_IRON_GOLEM_ATTACK, 1.0f, 1.9f);
         impactLoc.getWorld().playSound(impactLoc, Sound.BLOCK_METAL_HIT, 0.8f, 2.0f);
@@ -197,15 +198,15 @@ public class MetalBlade extends MetalAbility implements AddonAbility {
      * Keeps the weapon's vanilla damage and adds a fraction of the blade's damage on top of it.
      *
      * @param entity The living entity that was struck.
-     * @param event  The vanilla melee damage event to add the bonus to.
+     * @param event The vanilla melee damage event to add the bonus to.
      * @return Whether the bonus was applied.
      */
-    private boolean applyWeaponBonus(final LivingEntity entity, final EntityDamageByEntityEvent event) {
+    private boolean applyWeaponBonus(LivingEntity entity, EntityDamageByEntityEvent event) {
         if (entity.hasMetadata("BendingImmunity")) {
             return false;
         }
 
-        final AbilityDamageEntityEvent bonusEvent = new AbilityDamageEntityEvent(entity, this, this.damage * weaponDamageRatio, false);
+        AbilityDamageEntityEvent bonusEvent = new AbilityDamageEntityEvent(entity, this, this.damage * weaponDamageRatio, false);
         Bukkit.getPluginManager().callEvent(bonusEvent);
 
         // No separate damage event follows this calculation, so the arena cap must not leak onto the weapon hit
@@ -215,18 +216,19 @@ public class MetalBlade extends MetalAbility implements AddonAbility {
             return false;
         }
 
-        final double bonus = Math.max(0, bonusEvent.getDamage());
+        double bonus = Math.max(0, bonusEvent.getDamage());
         event.setDamage(event.getDamage() + bonus);
         return true;
     }
 
     /**
      * Determines whether the material is a melee weapon that keeps its own damage while the blade is active.
+     *
      * @param type The material held in the player's main hand.
      * @return Whether the material is a melee weapon.
      */
-    private static boolean isWeapon(final Material type) {
-        final String name = type.name();
+    private static boolean isWeapon(Material type) {
+        String name = type.name();
         return name.endsWith("_SWORD") || name.endsWith("_AXE") || name.endsWith("_SPEAR")
                 || type == Material.MACE || type == Material.TRIDENT;
     }
@@ -251,11 +253,11 @@ public class MetalBlade extends MetalAbility implements AddonAbility {
         ACTIVE_INSTANCES.clear();
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static MetalBlade getActiveInstance(final UUID uuid) {
+    public static MetalBlade getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 

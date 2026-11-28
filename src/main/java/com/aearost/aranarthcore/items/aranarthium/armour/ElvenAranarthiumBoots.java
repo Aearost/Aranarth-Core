@@ -20,33 +20,32 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARMOR_TYPE;
  */
 public class ElvenAranarthiumBoots implements AranarthItem {
 
-	/**
-	 * @return The Elven Aranarthium Boots.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.NETHERITE_BOOTS, 1);
-		ArmorMeta meta = (ArmorMeta) item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_elven_boots");
-			meta.setItemModel(key);
-			AranarthiumAppearanceUtils.applyAppearance(meta, "elven", Material.NETHERITE_BOOTS);
-			ArrayList<String> lore = new ArrayList<>();
-			meta.getPersistentDataContainer().set(ARMOR_TYPE, PersistentDataType.STRING, "elven");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			lore.add(ChatUtils.translateToColor(getLore()));
-			meta.setLore(lore);
-			meta.setFireResistant(true);
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
-	
-	public String getName() {
-		return "&#3F704D&lElven Aranarthium Boots";
-	}
-	
-	public String getLore() {
-		return "&7&oIt is strangely light...";
-	}
-	
+    /**
+     * @return The Elven Aranarthium Boots.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.NETHERITE_BOOTS, 1);
+        ArmorMeta meta = (ArmorMeta) item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_elven_boots");
+            meta.setItemModel(key);
+            AranarthiumAppearanceUtils.applyAppearance(meta, "elven", Material.NETHERITE_BOOTS);
+            ArrayList<String> lore = new ArrayList<>();
+            meta.getPersistentDataContainer().set(ARMOR_TYPE, PersistentDataType.STRING, "elven");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            lore.add(ChatUtils.translateToColor(getLore()));
+            meta.setLore(lore);
+            meta.setFireResistant(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getName() {
+        return "&#3F704D&lElven Aranarthium Boots";
+    }
+
+    public String getLore() {
+        return "&7&oIt is strangely light...";
+    }
 }

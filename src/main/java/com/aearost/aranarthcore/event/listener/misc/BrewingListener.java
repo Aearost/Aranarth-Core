@@ -34,11 +34,12 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
-import static com.aearost.aranarthcore.objects.CustomKeys.BREW_BREWER;
 import static com.aearost.aranarthcore.objects.CustomKeys.BREWED_POTION;
 import static com.aearost.aranarthcore.objects.CustomKeys.BREWING_COPY;
+import static com.aearost.aranarthcore.objects.CustomKeys.BREW_BREWER;
 
 /**
  * Tags potions in brewing stand output slots when a brew completes to avoid potion duplication.
@@ -47,7 +48,9 @@ import static com.aearost.aranarthcore.objects.CustomKeys.BREWING_COPY;
  */
 public class BrewingListener implements Listener {
 
-    /** Locations of brewing stands that currently hold at least one BREWING_COPY potion as a potion input. */
+    /**
+     * Locations of brewing stands that currently hold at least one BREWING_COPY potion as a potion input.
+     */
     private static final Set<Location> copyInputStands = new HashSet<>();
 
     public BrewingListener(AranarthCore plugin) {
@@ -61,7 +64,7 @@ public class BrewingListener implements Listener {
         boolean hasCopyInput = copyInputStands.remove(loc);
 
         // Play the brewing bubble sound at the stand's world location for nearby players
-        if (loc != null && loc.getWorld() != null) {
+        if (Objects.nonNull(loc) && Objects.nonNull(loc.getWorld())) {
             loc.getWorld().playSound(loc, Sound.BLOCK_BREWING_STAND_BREW, 1.0F, 1.0F);
         }
 
@@ -74,11 +77,11 @@ public class BrewingListener implements Listener {
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
             for (int slot = 0; slot <= 2; slot++) {
                 ItemStack item = brewer.getItem(slot);
-                if (item == null || item.getType() == Material.AIR) {
+                if (Objects.isNull(item) || item.getType() == Material.AIR) {
                     continue;
                 }
                 ItemMeta meta = item.getItemMeta();
-                if (meta == null) {
+                if (Objects.isNull(meta)) {
                     continue;
                 }
                 meta.getPersistentDataContainer().set(BREWED_POTION, PersistentDataType.BYTE, (byte) 1);
@@ -95,22 +98,21 @@ public class BrewingListener implements Listener {
     public void onInventoryClick(InventoryClickEvent e) {
         BrewerInventory brewer = null;
 
-        // Direct click on a brewing stand potion slot (0–2)
+        // Direct click on a brewing stand potion slot (0-2)
         if (e.getClickedInventory() instanceof BrewerInventory b && e.getSlot() >= 0 && e.getSlot() <= 2) {
             brewer = b;
-        }
-        // Shift-click from the player's inventory moves the item into the top inventory (brewing stand)
-        else if (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY
+        } else if (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY
                 && e.getView().getTopInventory() instanceof BrewerInventory b) {
+            // Shift-click from the player's inventory moves the item into the top inventory (brewing stand)
             brewer = b;
         }
 
-        if (brewer == null) {
+        if (Objects.isNull(brewer)) {
             return;
         }
 
-        final BrewerInventory finalBrewer = brewer;
-        final Location loc = brewer.getLocation();
+        BrewerInventory finalBrewer = brewer;
+        Location loc = brewer.getLocation();
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(),
                 () -> updateCopyInputState(finalBrewer, loc), 1L);
     }
@@ -137,24 +139,24 @@ public class BrewingListener implements Listener {
             brewer = b;
         }
 
-        if (brewer == null) {
+        if (Objects.isNull(brewer)) {
             return;
         }
 
-        final BrewerInventory finalBrewer = brewer;
-        final Location loc = brewer.getLocation();
+        BrewerInventory finalBrewer = brewer;
+        Location loc = brewer.getLocation();
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(),
                 () -> updateCopyInputState(finalBrewer, loc), 1L);
     }
 
     /**
-     * Scans potion slots 0–2 and adds or removes the stand's location from
+     * Scans potion slots 0-2 and adds or removes the stand's location from
      * copyInputStands depending on whether any BREWING_COPY is present.
      */
     private static void updateCopyInputState(BrewerInventory brewer, Location loc) {
         for (int slot = 0; slot <= 2; slot++) {
             ItemStack item = brewer.getItem(slot);
-            if (item != null && item.hasItemMeta()
+            if (Objects.nonNull(item) && item.hasItemMeta()
                     && item.getItemMeta().getPersistentDataContainer().has(BREWING_COPY, PersistentDataType.BYTE)) {
                 copyInputStands.add(loc);
                 return;
@@ -171,7 +173,7 @@ public class BrewingListener implements Listener {
         if (cancelInCreative(e.getPlayer(), e)) {
             return;
         }
-        if (Produce.getType(e.getIngredient()) == null) {
+        if (Objects.isNull(Produce.getType(e.getIngredient()))) {
             return;
         }
         if (e.getRecipeItem() instanceof ProduceBrewItem) {
@@ -210,7 +212,7 @@ public class BrewingListener implements Listener {
      */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCreativeBrewModify(BrewModifyEvent e) {
-        if (e.getPlayer() != null) {
+        if (Objects.nonNull(e.getPlayer())) {
             cancelInCreative(e.getPlayer(), e);
         }
     }
@@ -248,6 +250,7 @@ public class BrewingListener implements Listener {
 
     /**
      * Cancels the BreweryX event and notifies the player if they are in the Creative world.
+     *
      * @return true if the event was cancelled.
      */
     private static boolean cancelInCreative(Player player, Cancellable e) {
@@ -260,7 +263,7 @@ public class BrewingListener implements Listener {
     }
 
     private static boolean isInCreativeWorld(Player player) {
-        return player != null && AranarthUtils.getInventoryGroup(player.getWorld().getName()).equals("creative");
+        return Objects.nonNull(player) && AranarthUtils.getInventoryGroup(player.getWorld().getName()).equals("creative");
     }
 
     /**
@@ -287,7 +290,7 @@ public class BrewingListener implements Listener {
             return;
         }
         Player player = e.getPlayer();
-        if (player == null) {
+        if (Objects.isNull(player)) {
             return;
         }
         e.getItemMeta().getPersistentDataContainer().set(BREW_BREWER, PersistentDataType.STRING, player.getUniqueId().toString());

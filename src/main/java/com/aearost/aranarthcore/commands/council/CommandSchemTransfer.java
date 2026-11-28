@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -39,7 +40,7 @@ public class CommandSchemTransfer {
         String otherServer = AranarthCore.isSmpServer() ? "Survival" : "SMP";
 
         Path folder = SchematicUtils.getSchematicsFolder();
-        if (folder == null || !NetworkManager.isActive()) {
+        if (Objects.isNull(folder) || !NetworkManager.isActive()) {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ac.schemtransfer_unavailable")));
             return true;
         }
@@ -48,7 +49,7 @@ public class CommandSchemTransfer {
             return true;
         }
         Path file = SchematicUtils.findSchematic(folder, name);
-        if (file == null) {
+        if (Objects.isNull(file)) {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ac.schemtransfer_not_found", "name", name)));
             return true;
         }
@@ -69,14 +70,14 @@ public class CommandSchemTransfer {
                     }
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[SchemTransfer] Could not read " + fileName + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[SchemTransfer] Could not read " + fileName + ": " + e.getMessage());
                 failureKey = "ac.schemtransfer_failed";
             }
-            if (failureKey != null) {
+            if (Objects.nonNull(failureKey)) {
                 String key = failureKey;
                 Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
-                    CommandSender recipient = senderUuid == null ? Bukkit.getConsoleSender() : Bukkit.getPlayer(senderUuid);
-                    if (recipient != null) {
+                    CommandSender recipient = Objects.isNull(senderUuid) ? Bukkit.getConsoleSender() : Bukkit.getPlayer(senderUuid);
+                    if (Objects.nonNull(recipient)) {
                         recipient.sendMessage(ChatUtils.chatMessage(Lang.getFor(recipient, key, "name", displayName,
                                 "server", otherServer, "max", String.valueOf(SchematicUtils.MAX_TRANSFER_BYTES / (1024 * 1024)))));
                     }

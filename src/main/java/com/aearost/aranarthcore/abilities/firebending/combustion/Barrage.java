@@ -22,12 +22,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class Barrage extends CombustionAbility implements AddonAbility {
 
-    public enum Phase { CASTING, TRAVELING }
+    public enum Phase {CASTING, TRAVELING}
 
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
@@ -58,6 +59,7 @@ public class Barrage extends CombustionAbility implements AddonAbility {
     private static final Map<UUID, Barrage> activeInstances = new HashMap<>();
 
     private static class CombustionBurst {
+
         Location position;
         final Vector direction;
         double distanceTraveled;
@@ -190,7 +192,7 @@ public class Barrage extends CombustionAbility implements AddonAbility {
 
             // Entity hit
             LivingEntity hit = findNearbyLivingEntity(burst.position, hitRadius);
-            if (hit != null) {
+            if (Objects.nonNull(hit)) {
                 createExplosion(hit.getLocation().add(0, hit.getHeight() / 2.0, 0));
                 return true;
             }
@@ -256,7 +258,9 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         scatterBlockDamage(center);
 
         for (Entity entity : center.getWorld().getNearbyEntities(center, aoeRadius, aoeRadius, aoeRadius)) {
-            if (!(entity instanceof LivingEntity living)) continue;
+            if (!(entity instanceof LivingEntity living)) {
+                continue;
+            }
             if (entity.equals(player)) {
                 if (!selfBlasted) {
                     selfBlasted = true;
@@ -273,17 +277,23 @@ public class Barrage extends CombustionAbility implements AddonAbility {
      * reverting them after 10 seconds. Skips air, liquids, and indestructible blocks.
      */
     private void scatterBlockDamage(Location center) {
-        final double blastRadius = 1.5;
-        final long revertMs = 10_000;
+        double blastRadius = 1.5;
+        long revertMs = 10_000;
 
         int r = (int) Math.ceil(blastRadius);
         for (int x = -r; x <= r; x++) {
             for (int y = -r; y <= r; y++) {
                 for (int z = -r; z <= r; z++) {
-                    if (x * x + y * y + z * z > blastRadius * blastRadius) continue;
+                    if (x * x + y * y + z * z > blastRadius * blastRadius) {
+                        continue;
+                    }
                     Block block = center.getBlock().getRelative(x, y, z);
-                    if (block.getType().isAir() || block.isLiquid()) continue;
-                    if (block.getType().getHardness() < 0) continue; // indestructible (bedrock etc.)
+                    if (block.getType().isAir() || block.isLiquid()) {
+                        continue;
+                    }
+                    if (block.getType().getHardness() < 0) {
+                        continue; // indestructible (bedrock etc.)
+                    }
                     new TempBlock(block, Material.AIR.createBlockData(), revertMs + ThreadLocalRandom.current().nextInt(500));
                 }
             }
@@ -391,16 +401,21 @@ public class Barrage extends CombustionAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        if (!bursts.isEmpty()) return bursts.get(0).position.clone();
+        if (!bursts.isEmpty()) {
+            return bursts.get(0).position.clone();
+        }
         return player.getLocation();
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
     public void stop() {
-        if (player != null) cleanup();
+        if (Objects.nonNull(player)) {
+            cleanup();
+        }
     }
 
     @Override

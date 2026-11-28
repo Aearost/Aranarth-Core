@@ -14,6 +14,7 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -47,12 +48,13 @@ public class EnchantingUtils {
 
     /**
      * Provides the player's Enchanting level, being the average of their Alchemy and Repair levels.
+     *
      * @param player The player.
      * @return The Enchanting level, or 0 if their mcMMO data is not loaded.
      */
     public static int getLevel(Player player) {
         McMMOPlayer mcMMOPlayer = UserManager.getPlayer(player);
-        if (mcMMOPlayer == null) {
+        if (Objects.isNull(mcMMOPlayer)) {
             return 0;
         }
         return (mcMMOPlayer.getSkillLevel(PrimarySkillType.ALCHEMY) + mcMMOPlayer.getSkillLevel(PrimarySkillType.REPAIR)) / 2;
@@ -60,6 +62,7 @@ public class EnchantingUtils {
 
     /**
      * Provides the highest level the input enchantment can reach.
+     *
      * @param enchantment The enchantment.
      * @return The over-leveled maximum.
      */
@@ -69,6 +72,7 @@ public class EnchantingUtils {
 
     /**
      * Scales a value linearly from the unlock level to the max Enchanting level.
+     *
      * @param level The Enchanting level.
      * @param unlockLevel The level at which the minimum value applies.
      * @param min The value at the unlock level.
@@ -88,6 +92,7 @@ public class EnchantingUtils {
 
     /**
      * Provides the scaled value of a sub-skill's min/max config pair at the input level.
+     *
      * @param subSkill The sub-skill's config section, i.e "arcane-recall".
      * @param minKey The key of the minimum value.
      * @param maxKey The key of the maximum value.
@@ -123,6 +128,7 @@ public class EnchantingUtils {
 
     /**
      * Enchanting sub-skills only apply in the gameplay worlds, and never in creative mode.
+     *
      * @param player The player.
      * @return Whether the player can use the Enchanting sub-skills.
      */
@@ -133,6 +139,7 @@ public class EnchantingUtils {
 
     /**
      * Provides the multiplier applied to the portion of EXP imbued into Essences by Distilled Wisdom.
+     *
      * @param player The player collecting the EXP.
      * @return The multiplier, being 1 if Distilled Wisdom does not apply.
      */
@@ -149,6 +156,7 @@ public class EnchantingUtils {
 
     /**
      * Rounds the value up or down at random based on its fraction, so the average matches the exact value.
+     *
      * @param value The value.
      * @return The rounded value.
      */
@@ -174,6 +182,7 @@ public class EnchantingUtils {
 
     /**
      * Provides the EXP points held between the input level and the level the given number of levels below it.
+     *
      * @param level The current level.
      * @param levelsSpent The number of levels being removed.
      * @return The EXP points.
@@ -184,16 +193,18 @@ public class EnchantingUtils {
 
     /**
      * Determines whether the item was enchanted at an enchanting table, or combined with one that was.
+     *
      * @param item The item.
      * @return Whether the item is table-enchanted.
      */
     public static boolean isTableEnchanted(ItemStack item) {
-        return item != null && item.hasItemMeta()
+        return Objects.nonNull(item) && item.hasItemMeta()
                 && item.getItemMeta().getPersistentDataContainer().has(TABLE_ENCHANTED, PersistentDataType.BYTE);
     }
 
     /**
      * Marks the item as having been enchanted at an enchanting table, so it cannot be ground for bonus EXP.
+     *
      * @param meta The item's meta.
      */
     public static void markTableEnchanted(ItemMeta meta) {
@@ -202,6 +213,7 @@ public class EnchantingUtils {
 
     /**
      * Readies the player's enchanting abilities until the ready time passes.
+     *
      * @param player The player.
      * @return The time at which the abilities are lowered.
      */
@@ -213,13 +225,14 @@ public class EnchantingUtils {
 
     /**
      * Lowers the player's enchanting abilities if they are still readied from the same ready.
+     *
      * @param uuid The player's UUID.
      * @param expiry The time returned when the abilities were readied.
      * @return Whether the abilities were lowered.
      */
     public static boolean lowerIfUnused(UUID uuid, long expiry) {
         Long current = readiedPlayers.get(uuid);
-        if (current != null && current == expiry) {
+        if (Objects.nonNull(current) && current == expiry) {
             readiedPlayers.remove(uuid);
             return true;
         }
@@ -228,17 +241,18 @@ public class EnchantingUtils {
 
     /**
      * Determines whether the player's enchanting abilities are readied, consuming the ready state if so.
+     *
      * @param player The player.
      * @return Whether the abilities were readied.
      */
     public static boolean consumeReady(Player player) {
         Long expiry = readiedPlayers.remove(player.getUniqueId());
-        return expiry != null && expiry > System.currentTimeMillis();
+        return Objects.nonNull(expiry) && expiry > System.currentTimeMillis();
     }
 
     public static boolean isReadied(Player player) {
         Long expiry = readiedPlayers.get(player.getUniqueId());
-        return expiry != null && expiry > System.currentTimeMillis();
+        return Objects.nonNull(expiry) && expiry > System.currentTimeMillis();
     }
 
     public static void clearReady(UUID uuid) {
@@ -247,6 +261,7 @@ public class EnchantingUtils {
 
     /**
      * Formats the enchantment for display, i.e "Sharpness".
+     *
      * @param enchantment The enchantment.
      * @return The formatted enchantment name.
      */
@@ -256,6 +271,7 @@ public class EnchantingUtils {
 
     /**
      * Starts Infinite Library for the player at the input enchanting table.
+     *
      * @param player The player.
      * @param table The location of the enchanting table.
      * @param durationMillis The duration of the ability.
@@ -268,12 +284,13 @@ public class EnchantingUtils {
 
     /**
      * Starts counting down the player's Infinite Library duration, if it has not started yet.
+     *
      * @param uuid The player's UUID.
      * @return The time at which the ability ends, or 0 if the countdown had already started.
      */
     public static long startInfiniteLibraryCountdown(UUID uuid) {
         Long duration = infiniteLibraryDurations.remove(uuid);
-        if (duration == null) {
+        if (Objects.isNull(duration)) {
             return 0;
         }
         long end = System.currentTimeMillis() + duration;
@@ -283,6 +300,7 @@ public class EnchantingUtils {
 
     /**
      * Determines whether the player has Infinite Library active but has not rolled any offers with it yet.
+     *
      * @param uuid The player's UUID.
      * @return Whether the countdown is still waiting for the first roll.
      */
@@ -292,22 +310,23 @@ public class EnchantingUtils {
 
     /**
      * Determines whether the player has Infinite Library active at the input enchanting table.
+     *
      * @param player The player.
      * @param table The location of the enchanting table being used.
      * @return Whether Infinite Library is active at that table.
      */
     public static boolean isInfiniteLibraryActive(Player player, Location table) {
         Long end = infiniteLibraryEnds.get(player.getUniqueId());
-        if (end == null || end <= System.currentTimeMillis()) {
+        if (Objects.isNull(end) || end <= System.currentTimeMillis()) {
             return false;
         }
         Location activeTable = infiniteLibraryTables.get(player.getUniqueId());
-        return activeTable != null && table != null && activeTable.getBlock().equals(table.getBlock());
+        return Objects.nonNull(activeTable) && Objects.nonNull(table) && activeTable.getBlock().equals(table.getBlock());
     }
 
     public static boolean isInfiniteLibraryRunning(UUID uuid) {
         Long end = infiniteLibraryEnds.get(uuid);
-        return end != null && end > System.currentTimeMillis();
+        return Objects.nonNull(end) && end > System.currentTimeMillis();
     }
 
     public static void endInfiniteLibrary(UUID uuid) {
@@ -318,13 +337,14 @@ public class EnchantingUtils {
 
     /**
      * Ends Infinite Library only if it is still the activation that ends at the input time.
+     *
      * @param uuid The player's UUID.
      * @param end The time returned when the countdown was started.
      * @return Whether the ability was ended.
      */
     public static boolean endInfiniteLibrary(UUID uuid, long end) {
         Long current = infiniteLibraryEnds.get(uuid);
-        if (current == null || current != end) {
+        if (Objects.isNull(current) || current != end) {
             return false;
         }
         endInfiniteLibrary(uuid);

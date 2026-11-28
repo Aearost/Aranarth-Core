@@ -18,24 +18,24 @@ import static com.aearost.aranarthcore.objects.CustomKeys.CLUSTER;
  */
 public class IronCluster implements AranarthItem {
 
-	/**
-	 * @return The Iron Cluster.
-	 */
-	public ItemStack getItem() {
-		ItemStack ironFragment = new ItemStack(Material.IRON_NUGGET, 1);
-		ItemMeta meta = ironFragment.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "cluster_iron");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(CLUSTER, PersistentDataType.STRING, "iron");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			meta.setFireResistant(true);
-			ironFragment.setItemMeta(meta);
-		}
-	    return ironFragment;
-	}
-	
-	public String getName() {
-		return "&#eeeeee&lIron Cluster";
-	}
+    /**
+     * @return The Iron Cluster.
+     */
+    public ItemStack getItem() {
+        ItemStack ironFragment = new ItemStack(Material.IRON_NUGGET, 1);
+        ItemMeta meta = ironFragment.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "cluster_iron");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(CLUSTER, PersistentDataType.STRING, "iron");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            meta.setFireResistant(true);
+            ironFragment.setItemMeta(meta);
+        }
+        return ironFragment;
+    }
+
+    public String getName() {
+        return "&#eeeeee&lIron Cluster";
+    }
 }

@@ -22,6 +22,7 @@ import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.io.IOException;
+import java.util.Objects;
 
 public class PlayerTeleportBetweenWorldsListener implements Listener {
 
@@ -91,14 +92,14 @@ public class PlayerTeleportBetweenWorldsListener implements Listener {
         if (e.getCause() == TeleportCause.PLUGIN && isCalledByAranarthCore()) {
             return;
         }
-        if (e.getTo() == null || e.getTo().getWorld() == null || e.getFrom().getWorld() == null) {
+        if (Objects.isNull(e.getTo()) || Objects.isNull(e.getTo().getWorld()) || Objects.isNull(e.getFrom().getWorld())) {
             return;
         }
         String fromGroup = AranarthUtils.getInventoryGroup(e.getFrom().getWorld().getName());
         String toGroup = AranarthUtils.getInventoryGroup(e.getTo().getWorld().getName());
         if (!fromGroup.equals(toGroup)) {
             e.setCancelled(true);
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Inv] Blocked " + e.getCause() + " teleport for "
+            AranarthCore.getInstance().getLogger().info("[Inv] Blocked " + e.getCause() + " teleport for "
                     + e.getPlayer().getName() + " from " + e.getFrom().getWorld().getName() + " to " + e.getTo().getWorld().getName());
         }
     }
@@ -132,7 +133,6 @@ public class PlayerTeleportBetweenWorldsListener implements Listener {
             }
         }
 
-
         // Checked a tick later, as teleports that switch the inventory change the game mode right after the world
         new BukkitRunnable() {
             @Override
@@ -142,16 +142,16 @@ public class PlayerTeleportBetweenWorldsListener implements Listener {
                 }
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
                 GameMode gameMode = player.getGameMode();
-                boolean isArchitectSpectating = gameMode == GameMode.SPECTATOR && aranarthPlayer != null
+                boolean isArchitectSpectating = gameMode == GameMode.SPECTATOR && Objects.nonNull(aranarthPlayer)
                         && aranarthPlayer.getArchitectRank() >= 1 && !AranarthUtils.hasUnrestrictedGameMode(player);
                 if (gameMode != GameMode.CREATIVE && !isArchitectSpectating) {
                     return;
                 }
-                if (aranarthPlayer != null && aranarthPlayer.getCouncilRank() == 3) {
+                if (Objects.nonNull(aranarthPlayer) && aranarthPlayer.getCouncilRank() == 3) {
                     return;
                 }
                 player.setGameMode(GameMode.SURVIVAL);
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Inv] " + player.getName() + " was in " + gameMode.name().toLowerCase() + " mode in "
+                AranarthCore.getInstance().getLogger().warning("[Inv] " + player.getName() + " was in " + gameMode.name().toLowerCase() + " mode in "
                         + player.getWorld().getName() + " after coming from " + e.getFrom().getName() + " - set to survival mode");
             }
         }.runTaskLater(AranarthCore.getInstance(), 1L);

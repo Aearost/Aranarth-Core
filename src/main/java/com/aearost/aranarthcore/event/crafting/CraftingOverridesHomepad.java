@@ -10,6 +10,8 @@ import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.Objects;
+
 import static com.aearost.aranarthcore.objects.CustomKeys.HOMEPAD;
 
 /**
@@ -24,7 +26,7 @@ public class CraftingOverridesHomepad {
         }
         ItemMeta meta = is.getItemMeta();
         if (is.getType() == Material.HEAVY_WEIGHTED_PRESSURE_PLATE) {
-            if (meta != null && meta.getPersistentDataContainer().has(HOMEPAD)) {
+            if (Objects.nonNull(meta) && meta.getPersistentDataContainer().has(HOMEPAD)) {
                 e.setCancelled(true);
             }
         }
@@ -45,5 +47,4 @@ public class CraftingOverridesHomepad {
             }
         }
     }
-
 }

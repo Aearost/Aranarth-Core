@@ -28,6 +28,7 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -51,7 +52,7 @@ public class AstralShot extends SpiritualAbility implements AddonAbility, ComboA
     private double distanceTraveled;
     private final Set<UUID> hitEntities;
 
-    public AstralShot(final Player player) {
+    public AstralShot(Player player) {
         super(player);
 
         this.hitEntities = new HashSet<>();
@@ -74,7 +75,7 @@ public class AstralShot extends SpiritualAbility implements AddonAbility, ComboA
 
         // Remove AstralProjections
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
-            for (final CoreAbility ability : new ArrayList<>(CoreAbility.getAbilities(AstralProjection.class))) {
+            for (CoreAbility ability : new ArrayList<>(CoreAbility.getAbilities(AstralProjection.class))) {
                 if (ability.getPlayer().equals(player)) {
                     ability.remove();
                     this.bPlayer.removeCooldown("AstralProjection");
@@ -91,8 +92,8 @@ public class AstralShot extends SpiritualAbility implements AddonAbility, ComboA
         this.direction = player.getEyeLocation().getDirection().normalize();
         this.shotLocation = player.getEyeLocation().clone();
 
-        final float yaw = (float) Math.toDegrees(Math.atan2(-direction.getX(), direction.getZ()));
-        final float pitch = (float) Math.toDegrees(Math.asin(-direction.getY()));
+        float yaw = (float) Math.toDegrees(Math.atan2(-direction.getX(), direction.getZ()));
+        float pitch = (float) Math.toDegrees(Math.asin(-direction.getY()));
         this.shotLocation.setYaw(yaw);
         this.shotLocation.setPitch(pitch);
 
@@ -114,12 +115,12 @@ public class AstralShot extends SpiritualAbility implements AddonAbility, ComboA
             this.remove();
             return;
         }
-        if (this.mannequin == null || this.mannequin.isDead()) {
+        if (Objects.isNull(this.mannequin) || this.mannequin.isDead()) {
             this.remove();
             return;
         }
 
-        final int steps = (int) (this.speed / STEP_SIZE);
+        int steps = (int) (this.speed / STEP_SIZE);
         for (int i = 0; i < steps; i++) {
             if (this.distanceTraveled >= this.range) {
                 this.remove();
@@ -155,21 +156,27 @@ public class AstralShot extends SpiritualAbility implements AddonAbility, ComboA
             this.checkCollisions();
         }
 
-        final float yaw = (float) Math.toDegrees(Math.atan2(-this.direction.getX(), this.direction.getZ()));
-        final float pitch = (float) Math.toDegrees(Math.asin(-this.direction.getY()));
-        final Location newLoc = this.shotLocation.clone();
+        float yaw = (float) Math.toDegrees(Math.atan2(-this.direction.getX(), this.direction.getZ()));
+        float pitch = (float) Math.toDegrees(Math.asin(-this.direction.getY()));
+        Location newLoc = this.shotLocation.clone();
         newLoc.setYaw(yaw);
         newLoc.setPitch(pitch);
         this.mannequin.teleport(newLoc);
     }
 
     private void checkCollisions() {
-        for (final LivingEntity entity : this.shotLocation.getWorld().getLivingEntities()) {
-            if (entity.equals(player)) continue;
-            if (entity.equals(this.mannequin)) continue;
-            if (this.hitEntities.contains(entity.getUniqueId())) continue;
+        for (LivingEntity entity : this.shotLocation.getWorld().getLivingEntities()) {
+            if (entity.equals(player)) {
+                continue;
+            }
+            if (entity.equals(this.mannequin)) {
+                continue;
+            }
+            if (this.hitEntities.contains(entity.getUniqueId())) {
+                continue;
+            }
 
-            final Location entityCenter = entity.getLocation().add(0, entity.getHeight() / 2.0, 0);
+            Location entityCenter = entity.getLocation().add(0, entity.getHeight() / 2.0, 0);
             if (entityCenter.distance(this.shotLocation) <= hitRadius) {
                 this.hitEntities.add(entity.getUniqueId());
                 this.applyHitEffects(entity);
@@ -177,8 +184,8 @@ public class AstralShot extends SpiritualAbility implements AddonAbility, ComboA
         }
     }
 
-    private void applyHitEffects(final LivingEntity entity) {
-        final int durationTicks = AbilityConfig.getInt("AstralShot.EffectDurationTicks");
+    private void applyHitEffects(LivingEntity entity) {
+        int durationTicks = AbilityConfig.getInt("AstralShot.EffectDurationTicks");
         entity.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, durationTicks, 1, false, true, true));
         entity.addPotionEffect(new PotionEffect(PotionEffectType.POISON, durationTicks, 1, false, true, true));
         entity.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, durationTicks, 0, false, true, true));
@@ -189,7 +196,7 @@ public class AstralShot extends SpiritualAbility implements AddonAbility, ComboA
     @Override
     public void remove() {
         super.remove();
-        if (this.mannequin != null && !this.mannequin.isDead()) {
+        if (Objects.nonNull(this.mannequin) && !this.mannequin.isDead()) {
             this.mannequin.remove();
             this.mannequin = null;
         }
@@ -212,7 +219,7 @@ public class AstralShot extends SpiritualAbility implements AddonAbility, ComboA
 
     @Override
     public Location getLocation() {
-        return this.shotLocation != null ? this.shotLocation : player.getLocation();
+        return Objects.nonNull(this.shotLocation) ? this.shotLocation : player.getLocation();
     }
 
     @Override
@@ -221,10 +228,12 @@ public class AstralShot extends SpiritualAbility implements AddonAbility, ComboA
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
-    public void stop() {}
+    public void stop() {
+    }
 
     @Override
     public String getAuthor() {
@@ -237,13 +246,13 @@ public class AstralShot extends SpiritualAbility implements AddonAbility, ComboA
     }
 
     @Override
-    public Object createNewComboInstance(final Player player) {
+    public Object createNewComboInstance(Player player) {
         return new AstralShot(player);
     }
 
     @Override
     public ArrayList<AbilityInformation> getCombination() {
-        final ArrayList<AbilityInformation> combo = new ArrayList<>();
+        ArrayList<AbilityInformation> combo = new ArrayList<>();
         combo.add(new AbilityInformation("AstralProjection", ClickType.SHIFT_DOWN));
         combo.add(new AbilityInformation("AstralProjection", ClickType.SHIFT_UP));
         combo.add(new AbilityInformation("AstralProjection", ClickType.SHIFT_DOWN));

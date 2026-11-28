@@ -19,6 +19,7 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -56,7 +57,7 @@ public class CommandTrade implements CommandExecutor {
         }
 
         UUID targetUuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[0]);
-        if (targetUuid == null) {
+        if (Objects.isNull(targetUuid)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[0])));
             return true;
         }
@@ -67,7 +68,7 @@ public class CommandTrade implements CommandExecutor {
         }
 
         Player target = Bukkit.getPlayer(targetUuid);
-        boolean targetOnThisServer = target != null;
+        boolean targetOnThisServer = Objects.nonNull(target);
         if (targetOnThisServer && CreativeSwapUtils.isSwapped(targetUuid)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "trade.target_creative",
                     "player", AranarthUtils.getNickname(target))));
@@ -80,7 +81,7 @@ public class CommandTrade implements CommandExecutor {
             networkTarget = NetworkManager.getInstance().getRemoteRoster().get(targetUuid);
         }
 
-        if (!targetOnThisServer && networkTarget == null) {
+        if (!targetOnThisServer && Objects.isNull(networkTarget)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "trade.player_not_online", "name", args[0])));
             return true;
         }
@@ -90,7 +91,7 @@ public class CommandTrade implements CommandExecutor {
         // Check if target is already in a trade
         if (TradeManager.isInTrade(targetUuid)) {
             AranarthPlayer targetAp = AranarthUtils.getPlayer(targetUuid);
-            String targetNick = targetAp != null ? targetAp.getNickname() : args[0];
+            String targetNick = Objects.nonNull(targetAp) ? targetAp.getNickname() : args[0];
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "trade.target_busy", "player", targetNick)));
             return true;
         }
@@ -115,7 +116,7 @@ public class CommandTrade implements CommandExecutor {
             new GuiTrade(player, trade).openGui();
 
             AranarthPlayer targetAp = AranarthUtils.getPlayer(targetUuid);
-            String targetNick = targetAp != null ? targetAp.getNickname() : args[0];
+            String targetNick = Objects.nonNull(targetAp) ? targetAp.getNickname() : args[0];
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "trade.accepted", "player", targetNick)));
             if (targetOnThisServer) {
                 target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "trade.accepted_other",
@@ -136,7 +137,7 @@ public class CommandTrade implements CommandExecutor {
             new GuiTrade(player, trade).openGui();
 
             AranarthPlayer targetAp = AranarthUtils.getPlayer(targetUuid);
-            String targetNick = targetAp != null ? targetAp.getNickname() : args[0];
+            String targetNick = Objects.nonNull(targetAp) ? targetAp.getNickname() : args[0];
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "trade.accepted", "player", targetNick)));
 
             // Notify the initiator's server to open their GUI
@@ -148,7 +149,7 @@ public class CommandTrade implements CommandExecutor {
 
         // Invite flow
         AranarthPlayer targetAp = AranarthUtils.getPlayer(targetUuid);
-        String targetNick = targetAp != null ? targetAp.getNickname() : args[0];
+        String targetNick = Objects.nonNull(targetAp) ? targetAp.getNickname() : args[0];
 
         if (targetOnThisServer) {
             // Same-server invite

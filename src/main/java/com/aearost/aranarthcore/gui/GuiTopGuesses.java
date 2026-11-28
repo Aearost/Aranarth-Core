@@ -19,7 +19,15 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
 import java.text.NumberFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -41,15 +49,15 @@ public class GuiTopGuesses {
     private final Inventory initializedGui;
 
     private GuiTopGuesses(Player player, int pageNum, List<UUID> sortedUuids,
-                          Map<UUID, DatabaseManager.ChatGameEntry> dbData,
-                          Map<UUID, PlayerProfile> profiles) {
+            Map<UUID, DatabaseManager.ChatGameEntry> dbData,
+            Map<UUID, PlayerProfile> profiles) {
         this.player = player;
         this.initializedGui = initializeGui(pageNum, sortedUuids, dbData, profiles);
     }
 
     public void openGui() {
         player.closeInventory();
-        if (initializedGui != null) {
+        if (Objects.nonNull(initializedGui)) {
             player.openInventory(initializedGui);
         }
     }
@@ -60,8 +68,8 @@ public class GuiTopGuesses {
     public static void open(Player player, int pageNum) {
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             // Fetch cross-server data from DB when available
-            final Map<UUID, DatabaseManager.ChatGameEntry> dbData;
-            final List<UUID> sortedUuids;
+            Map<UUID, DatabaseManager.ChatGameEntry> dbData;
+            List<UUID> sortedUuids;
             if (DatabaseManager.isActive()) {
                 dbData = DatabaseManager.getInstance().loadAllChatGameGuesses();
                 sortedUuids = dbData.entrySet().stream()
@@ -80,7 +88,7 @@ public class GuiTopGuesses {
                 pageUuids.add(sortedUuids.get(i));
             }
 
-            final int totalCount = sortedUuids.size();
+            int totalCount = sortedUuids.size();
 
             List<CompletableFuture<Map.Entry<UUID, PlayerProfile>>> futures = new ArrayList<>();
             for (UUID uuid : pageUuids) {
@@ -104,7 +112,8 @@ public class GuiTopGuesses {
                     aranarthPlayer.setCurrentGuiPageNum(pageNum);
                     AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                     String openTitle = ChatUtils.stripColorFormatting(player.getOpenInventory().getTitle());
-                    if (player.isOnline() && GuiHolder.isGui(player.getOpenInventory()) && openTitle.equals(ChatUtils.stripColorFormatting(Lang.getFor(player, TITLE_KEY)))) {
+                    if (player.isOnline() && GuiHolder.isGui(player.getOpenInventory()) &&
+                            openTitle.equals(ChatUtils.stripColorFormatting(Lang.getFor(player, TITLE_KEY)))) {
                         populate(player, player.getOpenInventory().getTopInventory(), pageNum, sortedUuids, dbData, profiles);
                     } else {
                         new GuiTopGuesses(player, pageNum, sortedUuids, dbData, profiles).openGui();
@@ -115,8 +124,8 @@ public class GuiTopGuesses {
     }
 
     private static void populate(Player player, Inventory gui, int pageNum, List<UUID> sortedUuids,
-                                 Map<UUID, DatabaseManager.ChatGameEntry> dbData,
-                                 Map<UUID, PlayerProfile> profiles) {
+            Map<UUID, DatabaseManager.ChatGameEntry> dbData,
+            Map<UUID, PlayerProfile> profiles) {
         int startIndex = pageNum * 45;
 
         ItemStack blank = new ItemStack(Material.LIGHT_GRAY_STAINED_GLASS_PANE);
@@ -140,24 +149,24 @@ public class GuiTopGuesses {
             SkullMeta skullMeta = (SkullMeta) head.getItemMeta();
 
             PlayerProfile profile = profiles.get(uuid);
-            if (profile != null) {
+            if (Objects.nonNull(profile)) {
                 skullMeta.setPlayerProfile(profile);
             }
 
             String displayName;
             AranarthPlayer localPlayer = AranarthUtils.getPlayer(uuid);
-            if (localPlayer != null) {
+            if (Objects.nonNull(localPlayer)) {
                 displayName = localPlayer.getNickname();
             } else {
                 NetworkPlayer remote = NetworkManager.isActive()
                         ? NetworkManager.getInstance().getRemotePlayer(uuid) : null;
-                if (remote != null && !remote.getNickname().isEmpty()) {
+                if (Objects.nonNull(remote) && !remote.getNickname().isEmpty()) {
                     displayName = remote.getNickname();
                 } else {
                     DatabaseManager.ChatGameEntry entry = dbData.get(uuid);
-                    if (entry != null && !entry.nickname().isEmpty()) {
+                    if (Objects.nonNull(entry) && !entry.nickname().isEmpty()) {
                         displayName = ChatUtils.stripColorFormatting(entry.nickname());
-                    } else if (entry != null && !entry.username().isEmpty()) {
+                    } else if (Objects.nonNull(entry) && !entry.username().isEmpty()) {
                         displayName = entry.username();
                     } else {
                         displayName = uuid.toString();
@@ -165,16 +174,16 @@ public class GuiTopGuesses {
                 }
             }
 
-            final int guessCount;
-            final double earnings;
-            final double bestTime;
-            final int highestStreak;
+            int guessCount;
+            double earnings;
+            double bestTime;
+            int highestStreak;
             if (!dbData.isEmpty()) {
                 DatabaseManager.ChatGameEntry entry = dbData.get(uuid);
-                guessCount = entry != null ? entry.guessCount() : 0;
-                earnings = entry != null ? entry.totalEarnings() : 0.0;
-                bestTime = entry != null ? entry.bestTime() : 0.0;
-                highestStreak = entry != null ? entry.highestStreak() : 0;
+                guessCount = Objects.nonNull(entry) ? entry.guessCount() : 0;
+                earnings = Objects.nonNull(entry) ? entry.totalEarnings() : 0.0;
+                bestTime = Objects.nonNull(entry) ? entry.bestTime() : 0.0;
+                highestStreak = Objects.nonNull(entry) ? entry.highestStreak() : 0;
             } else {
                 guessCount = AranarthUtils.getChatGameGuesses().getOrDefault(uuid, 0);
                 earnings = AranarthUtils.getChatGameEarnings().getOrDefault(uuid, 0.0);
@@ -195,8 +204,8 @@ public class GuiTopGuesses {
     }
 
     private Inventory initializeGui(int pageNum, List<UUID> sortedUuids,
-                                    Map<UUID, DatabaseManager.ChatGameEntry> dbData,
-                                    Map<UUID, PlayerProfile> profiles) {
+            Map<UUID, DatabaseManager.ChatGameEntry> dbData,
+            Map<UUID, PlayerProfile> profiles) {
         int startIndex = pageNum * 45;
         Inventory gui = GuiHolder.create(player, 54, Lang.getFor(player, TITLE_KEY));
 
@@ -253,25 +262,25 @@ public class GuiTopGuesses {
             SkullMeta skullMeta = (SkullMeta) head.getItemMeta();
 
             PlayerProfile profile = profiles.get(uuid);
-            if (profile != null) {
+            if (Objects.nonNull(profile)) {
                 skullMeta.setPlayerProfile(profile);
             }
 
             // Resolve display name
             String displayName;
             AranarthPlayer localPlayer = AranarthUtils.getPlayer(uuid);
-            if (localPlayer != null) {
+            if (Objects.nonNull(localPlayer)) {
                 displayName = localPlayer.getNickname();
             } else {
                 NetworkPlayer remote = NetworkManager.isActive()
                         ? NetworkManager.getInstance().getRemotePlayer(uuid) : null;
-                if (remote != null && !remote.getNickname().isEmpty()) {
+                if (Objects.nonNull(remote) && !remote.getNickname().isEmpty()) {
                     displayName = remote.getNickname();
                 } else {
                     DatabaseManager.ChatGameEntry entry = dbData.get(uuid);
-                    if (entry != null && !entry.nickname().isEmpty()) {
+                    if (Objects.nonNull(entry) && !entry.nickname().isEmpty()) {
                         displayName = ChatUtils.stripColorFormatting(entry.nickname());
-                    } else if (entry != null && !entry.username().isEmpty()) {
+                    } else if (Objects.nonNull(entry) && !entry.username().isEmpty()) {
                         displayName = entry.username();
                     } else {
                         displayName = uuid.toString();
@@ -280,16 +289,16 @@ public class GuiTopGuesses {
             }
 
             // Resolve stats
-            final int guessCount;
-            final double earnings;
-            final double bestTime;
-            final int highestStreak;
+            int guessCount;
+            double earnings;
+            double bestTime;
+            int highestStreak;
             if (!dbData.isEmpty()) {
                 DatabaseManager.ChatGameEntry entry = dbData.get(uuid);
-                guessCount = entry != null ? entry.guessCount() : 0;
-                earnings = entry != null ? entry.totalEarnings() : 0.0;
-                bestTime = entry != null ? entry.bestTime() : 0.0;
-                highestStreak = entry != null ? entry.highestStreak() : 0;
+                guessCount = Objects.nonNull(entry) ? entry.guessCount() : 0;
+                earnings = Objects.nonNull(entry) ? entry.totalEarnings() : 0.0;
+                bestTime = Objects.nonNull(entry) ? entry.bestTime() : 0.0;
+                highestStreak = Objects.nonNull(entry) ? entry.highestStreak() : 0;
             } else {
                 guessCount = AranarthUtils.getChatGameGuesses().getOrDefault(uuid, 0);
                 earnings = AranarthUtils.getChatGameEarnings().getOrDefault(uuid, 0.0);

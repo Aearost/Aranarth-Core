@@ -14,17 +14,15 @@ import org.bukkit.event.entity.EntityShootBowEvent;
  */
 public class EntityShootBowEventListener implements Listener {
 
-	public EntityShootBowEventListener(AranarthCore plugin) {
-		Bukkit.getPluginManager().registerEvents(this, plugin);
-	}
+    public EntityShootBowEventListener(AranarthCore plugin) {
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
 
-	@EventHandler
-	public void execute(EntityShootBowEvent e) {
-		if (e.getEntity() instanceof Player) {
-			new ArrowConsume().execute(e);
-			new SpecialArrowShoot().execute(e);
-		}
-	}
-
-
+    @EventHandler
+    public void execute(EntityShootBowEvent e) {
+        if (e.getEntity() instanceof Player) {
+            new ArrowConsume().execute(e);
+            new SpecialArrowShoot().execute(e);
+        }
+    }
 }

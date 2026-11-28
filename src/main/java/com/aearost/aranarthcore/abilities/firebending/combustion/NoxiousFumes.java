@@ -7,18 +7,33 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.CombustionAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
-import org.bukkit.*;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class NoxiousFumes extends CombustionAbility implements AddonAbility {
 
-    public enum Phase { READY, CHANNELING, DISPERSING }
+    public enum Phase {READY, CHANNELING, DISPERSING}
 
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
@@ -64,10 +79,10 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
     private long effectInterval;
     private int baseEffectDurationTicks; // +20 ticks per 0.5s interval in fumes
 
-    private static final Map<UUID, NoxiousFumes> activeInstances  = new HashMap<>();
+    private static final Map<UUID, NoxiousFumes> activeInstances = new HashMap<>();
     // Tracks when a player's NoxiousFumes reached full charge - consumed by JetFumes activation.
-    private static final Map<UUID, Long>         chargeTimestamps = new HashMap<>();
-    private static final long                    CHARGE_VALID_MS  = 15000L;
+    private static final Map<UUID, Long> chargeTimestamps = new HashMap<>();
+    private static final long CHARGE_VALID_MS = 15000L;
     private final Random random = new Random();
 
     public static void recordChargeComplete(UUID uuid) {
@@ -76,8 +91,12 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
 
     public static boolean wasRecentlyCharged(UUID uuid) {
         Long ts = chargeTimestamps.get(uuid);
-        if (ts == null) return false;
-        if (System.currentTimeMillis() - ts <= CHARGE_VALID_MS) return true;
+        if (Objects.isNull(ts)) {
+            return false;
+        }
+        if (System.currentTimeMillis() - ts <= CHARGE_VALID_MS) {
+            return true;
+        }
         chargeTimestamps.remove(uuid);
         return false;
     }
@@ -92,6 +111,7 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
     // -------------------------------------------------------------------------
 
     private static class SmokeTraveler {
+
         Location position;
         final Location target;
         final Vector direction;
@@ -114,6 +134,7 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
     // -------------------------------------------------------------------------
 
     private static class SmokePuff {
+
         final Location center;
         final long createdAt;
         final long lifespan;
@@ -165,7 +186,7 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
             sourceLocation = getSelfFireSourceLocation();
         } else {
             alliedSourcePlayer = findNearestAlliedPlayerOnFire();
-            if (alliedSourcePlayer != null) {
+            if (Objects.nonNull(alliedSourcePlayer)) {
                 sourceLocation = getPlayerFireSourceLocation(alliedSourcePlayer);
             } else {
                 findNearestSources(isDay() ? AbilityConfig.getInt("NoxiousFumes.MaxSourcesDay") : AbilityConfig.getInt("NoxiousFumes.MaxSourcesNight"));
@@ -189,13 +210,17 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
      * Transitions from READY to CHANNELING when the player left-clicks.
      */
     public void startChanneling() {
-        if (phase != Phase.READY) return;
+        if (phase != Phase.READY) {
+            return;
+        }
         // Require the 2-second charge to be complete before channeling can begin
-        if (System.currentTimeMillis() - readyStartTime < chargeDuration) return;
+        if (System.currentTimeMillis() - readyStartTime < chargeDuration) {
+            return;
+        }
         phase = Phase.CHANNELING;
         channelingStartTime = System.currentTimeMillis();
         lastTravelerLaunchTime = 0;
-        activeSourceCount = (selfOnFire || alliedSourcePlayer != null) ? 1 : Math.max(1, sourceLocations.size());
+        activeSourceCount = (selfOnFire || Objects.nonNull(alliedSourcePlayer)) ? 1 : Math.max(1, sourceLocations.size());
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.5f, 0.6f);
     }
 
@@ -247,7 +272,7 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
                 return;
             }
             sourceLocation = getSelfFireSourceLocation();
-        } else if (alliedSourcePlayer != null) {
+        } else if (Objects.nonNull(alliedSourcePlayer)) {
             if (!alliedFireExtinguished && (!alliedSourcePlayer.isOnline() || alliedSourcePlayer.getFireTicks() <= 0)) {
                 // Ally's fire was extinguished externally before charge - cancel
                 remove();
@@ -263,14 +288,14 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         }
         // Gradually extend the line from source to hand over the charge duration
         double chargeFraction = Math.min(1.0,
-                (double)(System.currentTimeMillis() - readyStartTime) / chargeDuration);
+                (double) (System.currentTimeMillis() - readyStartTime) / chargeDuration);
         drawSourceLine(chargeFraction);
         if (isCharged()) {
             if (selfOnFire && !selfFireExtinguished) {
                 selfFireExtinguished = true;
                 player.setFireTicks(0);
                 player.getWorld().playSound(player.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1.0f, 1.0f);
-            } else if (alliedSourcePlayer != null && !alliedFireExtinguished) {
+            } else if (Objects.nonNull(alliedSourcePlayer) && !alliedFireExtinguished) {
                 alliedFireExtinguished = true;
                 alliedSourcePlayer.setFireTicks(0);
                 alliedSourcePlayer.getWorld().playSound(alliedSourcePlayer.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1.0f, 1.0f);
@@ -317,11 +342,12 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
     }
 
     // -------------------------------------------------------------------------
-    // Source line (source block → left hand, drawn every tick)
+    // Source line (source block - left hand, drawn every tick)
     // -------------------------------------------------------------------------
 
     /**
      * Draws a line of smoke particles from each source to the player's left hand.
+     *
      * @param fraction 0.0 = nothing drawn, 1.0 = full line drawn (used for gradual charge).
      */
     private void drawSourceLine(double fraction) {
@@ -329,7 +355,7 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         World world = player.getWorld();
 
         List<Location> origins = new ArrayList<>();
-        if ((selfOnFire || alliedSourcePlayer != null) && sourceLocation != null) {
+        if ((selfOnFire || Objects.nonNull(alliedSourcePlayer)) && Objects.nonNull(sourceLocation)) {
             origins.add(sourceLocation);
         } else {
             origins.addAll(sourceLocations);
@@ -339,7 +365,9 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         for (Location origin : origins) {
             Vector toHand = leftHand.toVector().subtract(origin.toVector());
             double totalLength = toHand.length();
-            if (totalLength < 0.1) continue;
+            if (totalLength < 0.1) {
+                continue;
+            }
             Vector dir = toHand.clone().normalize();
             double drawLength = totalLength * fraction;
 
@@ -363,7 +391,9 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
     private void launchTraveler() {
         Location handLoc = getRightHandLocation();
         Location target = getTargetLocation();
-        if (handLoc.distanceSquared(target) < 0.25) return;
+        if (handLoc.distanceSquared(target) < 0.25) {
+            return;
+        }
         travelers.add(new SmokeTraveler(handLoc, target));
     }
 
@@ -454,8 +484,12 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
             double radiusSq = radius * radius;
 
             for (Entity entity : puff.center.getWorld().getNearbyEntities(puff.center, radius, radius, radius)) {
-                if (!(entity instanceof LivingEntity living)) continue;
-                if (entity.getLocation().distanceSquared(puff.center) > radiusSq) continue;
+                if (!(entity instanceof LivingEntity living)) {
+                    continue;
+                }
+                if (entity.getLocation().distanceSquared(puff.center) > radiusSq) {
+                    continue;
+                }
 
                 if (living instanceof Player targetPlayer && !DominionUtils.canAttackPlayer(player, targetPlayer)) {
                     continue;
@@ -513,16 +547,16 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         if (selfOnFire) {
             player.setFireTicks(0);
             player.getWorld().playSound(player.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1.0f, 1.0f);
-            if (sourceLocation != null) {
+            if (Objects.nonNull(sourceLocation)) {
                 AranarthBendingUtils.spawnParticle(player.getWorld(), Particle.LARGE_SMOKE, sourceLocation,
                         12, 0.3, 0.3, 0.3, 0.02);
             }
             return;
         }
-        if (alliedSourcePlayer != null) {
+        if (Objects.nonNull(alliedSourcePlayer)) {
             alliedSourcePlayer.setFireTicks(0);
             alliedSourcePlayer.getWorld().playSound(alliedSourcePlayer.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1.0f, 1.0f);
-            if (sourceLocation != null) {
+            if (Objects.nonNull(sourceLocation)) {
                 AranarthBendingUtils.spawnParticle(alliedSourcePlayer.getWorld(), Particle.LARGE_SMOKE, sourceLocation,
                         12, 0.3, 0.3, 0.3, 0.02);
             }
@@ -532,7 +566,9 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
             Location blockLoc = sourceBlockLocations.get(i);
             Material mat = sourceBlockTypes.get(i);
             Block block = blockLoc.getBlock();
-            if (block.getType() != mat) continue;
+            if (block.getType() != mat) {
+                continue;
+            }
 
             if (mat == Material.FIRE || mat == Material.SOUL_FIRE) {
                 block.setType(Material.AIR);
@@ -601,16 +637,22 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         int r = (int) Math.ceil(sourceCheckRadius);
         double radiusSq = sourceCheckRadius * sourceCheckRadius;
 
-        record Candidate(double distSq, Location topCenter, Location blockLoc, Material mat) {}
+        record Candidate(double distSq, Location topCenter, Location blockLoc, Material mat) {
+
+        }
         List<Candidate> candidates = new ArrayList<>();
 
         for (int x = -r; x <= r; x++) {
             for (int y = -r; y <= r; y++) {
                 for (int z = -r; z <= r; z++) {
-                    if (x * x + y * y + z * z > radiusSq) continue;
+                    if (x * x + y * y + z * z > radiusSq) {
+                        continue;
+                    }
                     Block rel = playerLoc.getBlock().getRelative(x, y, z);
                     Material mat = rel.getType();
-                    if (mat != Material.FIRE && mat != Material.SOUL_FIRE && mat != Material.LAVA) continue;
+                    if (mat != Material.FIRE && mat != Material.SOUL_FIRE && mat != Material.LAVA) {
+                        continue;
+                    }
                     Location topCenter = rel.getLocation().add(0.5, 1.0, 0.5);
                     candidates.add(new Candidate(playerLoc.distanceSquared(topCenter), topCenter, rel.getLocation(), mat));
                 }
@@ -626,7 +668,9 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         }
     }
 
-    /** Returns true if it is currently daytime in the player's world. */
+    /**
+     * Returns true if it is currently daytime in the player's world.
+     */
     private boolean isDay() {
         long time = player.getWorld().getTime();
         return time < 13000;
@@ -661,11 +705,21 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         double bestDistSq = sourceCheckRadius * sourceCheckRadius;
         Player best = null;
         for (Entity entity : player.getWorld().getNearbyEntities(player.getLocation(), sourceCheckRadius, sourceCheckRadius, sourceCheckRadius)) {
-            if (!(entity instanceof Player target)) continue;
-            if (target == player) continue;
-            if (target.getFireTicks() <= 0) continue;
-            if (!DominionUtils.isPositivelyAligned(player, target)) continue;
-            if (DominionUtils.canAttackPlayer(player, target)) continue; // PvP must be disabled
+            if (!(entity instanceof Player target)) {
+                continue;
+            }
+            if (target == player) {
+                continue;
+            }
+            if (target.getFireTicks() <= 0) {
+                continue;
+            }
+            if (!DominionUtils.isPositivelyAligned(player, target)) {
+                continue;
+            }
+            if (DominionUtils.canAttackPlayer(player, target)) {
+                continue; // PvP must be disabled
+            }
             double distSq = player.getLocation().distanceSquared(target.getLocation());
             if (distSq < bestDistSq) {
                 bestDistSq = distSq;
@@ -719,17 +773,24 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        if (!puffs.isEmpty()) return puffs.get(0).center;
+        if (!puffs.isEmpty()) {
+            return puffs.get(0).center;
+        }
         return player.getLocation();
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
     public void stop() {
-        if (travelers != null) travelers.clear();
-        if (puffs != null) puffs.clear();
+        if (Objects.nonNull(travelers)) {
+            travelers.clear();
+        }
+        if (Objects.nonNull(puffs)) {
+            puffs.clear();
+        }
         chargeTimestamps.clear();
     }
 

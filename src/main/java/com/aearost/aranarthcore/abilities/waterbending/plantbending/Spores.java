@@ -8,14 +8,28 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.PlantAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
-import org.bukkit.*;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class Spores extends PlantAbility implements AddonAbility {
 
@@ -68,6 +82,7 @@ public class Spores extends PlantAbility implements AddonAbility {
     // -------------------------------------------------------------------------
 
     private static class SporeTraveler {
+
         Location position;
         final Location target;
         final Vector direction;
@@ -90,6 +105,7 @@ public class Spores extends PlantAbility implements AddonAbility {
     // -------------------------------------------------------------------------
 
     private static class SporePuff {
+
         final Location center;
         final long createdAt;
         final long lifespan;
@@ -138,7 +154,7 @@ public class Spores extends PlantAbility implements AddonAbility {
         poisonAmplifier = AbilityConfig.getInt("Spores.PoisonAmplifier");
 
         sourceBlock = findNearestFlower();
-        if (sourceBlock == null) {
+        if (Objects.isNull(sourceBlock)) {
             return;
         }
 
@@ -539,10 +555,10 @@ public class Spores extends PlantAbility implements AddonAbility {
 
     @Override
     public void stop() {
-        if (travelers != null) {
+        if (Objects.nonNull(travelers)) {
             travelers.clear();
         }
-        if (puffs != null) {
+        if (Objects.nonNull(puffs)) {
             puffs.clear();
         }
     }

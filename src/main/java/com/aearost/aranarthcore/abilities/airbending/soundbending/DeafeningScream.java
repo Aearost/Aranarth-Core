@@ -92,23 +92,29 @@ public class DeafeningScream extends SoundAbility implements AddonAbility {
     private void scream() {
         Location origin = player.getLocation();
 
-        int screamCount = 5 + RANDOM.nextInt(6); // 5–10 screams
+        int screamCount = 5 + RANDOM.nextInt(6); // 5-10 screams
         for (int i = 0; i < screamCount; i++) {
             float pitch = 0.5f + RANDOM.nextFloat(); // random pitch from 0.5 to 1.5
             player.getWorld().playSound(origin, Sound.ENTITY_GHAST_SCREAM, 2.0f, pitch);
         }
 
         for (LivingEntity entity : origin.getWorld().getLivingEntities()) {
-            if (entity.equals(player)) continue;
-            if (entity instanceof Player targetPlayer && !DominionUtils.canAttackPlayer(player, targetPlayer)) continue;
+            if (entity.equals(player)) {
+                continue;
+            }
+            if (entity instanceof Player targetPlayer && !DominionUtils.canAttackPlayer(player, targetPlayer)) {
+                continue;
+            }
             double dist = entity.getLocation().distance(origin);
             if (dist <= radius) {
                 // Scale from full damage at point-blank to the max falloff at max radius
                 double falloff = 1.0 - (AbilityConfig.getDouble("DeafeningScream.MaxFalloff") * (dist / radius));
                 DamageHandler.damageEntity(entity, damage * falloff, this);
                 // Longer than the base sound debuff durations
-                entity.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, AbilityConfig.getInt("DeafeningScream.SlownessDurationTicks"), 0, false, true));
-                entity.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, AbilityConfig.getInt("DeafeningScream.DarknessDurationTicks"), 0, false, true));
+                entity.addPotionEffect(
+                        new PotionEffect(PotionEffectType.SLOWNESS, AbilityConfig.getInt("DeafeningScream.SlownessDurationTicks"), 0, false, true));
+                entity.addPotionEffect(
+                        new PotionEffect(PotionEffectType.DARKNESS, AbilityConfig.getInt("DeafeningScream.DarknessDurationTicks"), 0, false, true));
             }
         }
 
@@ -160,7 +166,8 @@ public class DeafeningScream extends SoundAbility implements AddonAbility {
                     double angle = (2.0 * Math.PI / points) * i;
                     double x = Math.cos(angle) * ringRadius;
                     double z = Math.sin(angle) * ringRadius;
-                    AranarthBendingUtils.spawnParticle(center.getWorld(), Particle.DUST, center.clone().add(x, 0, z), 1, 0, 0, 0, 0, AranarthBendingUtils.SOUND_RING_DUST);
+                    AranarthBendingUtils.spawnParticle(center.getWorld(), Particle.DUST, center.clone().add(x, 0, z), 1, 0, 0, 0, 0,
+                            AranarthBendingUtils.SOUND_RING_DUST);
                 }
             }
         }
@@ -218,10 +225,12 @@ public class DeafeningScream extends SoundAbility implements AddonAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
-    public void stop() {}
+    public void stop() {
+    }
 
     @Override
     public String getAuthor() {
@@ -240,5 +249,4 @@ public class DeafeningScream extends SoundAbility implements AddonAbility {
                 "though the immense strain leaves you heavily slowed afterward.\n" +
                 ChatUtils.translateToColor("&fUsage: Hold Sneak (to charge) > Release Sneak");
     }
-
 }

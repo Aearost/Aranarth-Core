@@ -14,7 +14,14 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * GUI displaying all brewery recipes the player has unlocked.
@@ -54,7 +61,7 @@ public class GuiBrewBook {
         }
 
         List<BrewRecipe> unlocked = BrewRecipeUtils.getUnlockedRecipes(player.getUniqueId());
-        if (filter != null && !filter.isEmpty()) {
+        if (Objects.nonNull(filter) && !filter.isEmpty()) {
             String lowerFilter = filter.toLowerCase();
             unlocked = unlocked.stream()
                     .filter(r -> r.getDisplayName().toLowerCase().contains(lowerFilter))
@@ -62,14 +69,14 @@ public class GuiBrewBook {
         }
 
         int start = page * PAGE_SIZE;
-        int end   = Math.min(start + PAGE_SIZE, unlocked.size());
+        int end = Math.min(start + PAGE_SIZE, unlocked.size());
 
         for (int i = start; i < end; i++) {
             inv.setItem(CONTENT_START + (i - start), BrewRecipeUtils.createPotionDisplay(unlocked.get(i), player.getUniqueId()));
         }
 
         // Search and Back button
-        if (filter != null) {
+        if (Objects.nonNull(filter)) {
             ItemStack back = new ItemStack(Material.ARROW);
             ItemMeta backMeta = back.getItemMeta();
             backMeta.setDisplayName(Lang.getFor(player, "gui.brewbook.back"));
@@ -184,7 +191,7 @@ public class GuiBrewBook {
     /**
      * Updates an already-open brew book inventory in-place without closing it.
      */
-    public void populateInto(org.bukkit.inventory.Inventory inv) {
+    public void populateInto(Inventory inv) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         aranarthPlayer.setCurrentGuiPageNum(page);
         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
@@ -193,5 +200,7 @@ public class GuiBrewBook {
         }
     }
 
-    public int getPage() { return page; }
+    public int getPage() {
+        return page;
+    }
 }

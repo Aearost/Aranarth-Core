@@ -32,5 +32,4 @@ public class RandomizerPreset {
     public void setPattern(String pattern) {
         this.pattern = pattern;
     }
-
 }

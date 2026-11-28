@@ -9,7 +9,11 @@ import com.projectkorra.projectkorra.ability.PlantAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.DamageHandler;
 import com.projectkorra.projectkorra.util.TempBlock;
-import org.bukkit.*;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
@@ -17,7 +21,15 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class PetalRush extends PlantAbility implements AddonAbility {
 
@@ -99,6 +111,7 @@ public class PetalRush extends PlantAbility implements AddonAbility {
      * A flower that was turned to air, reverted when the ability ends
      */
     static class SourcedFlower {
+
         final List<TempBlock> tempBlocks;
         final Color color;
 
@@ -116,6 +129,7 @@ public class PetalRush extends PlantAbility implements AddonAbility {
      * A petal drifting from its flower towards the caster, then swaying behind them.
      */
     static class Petal {
+
         final Location position;
         final Particle.DustOptions dust;
         final double angleOffset;
@@ -133,6 +147,7 @@ public class PetalRush extends PlantAbility implements AddonAbility {
      * A path through the cone that stops at the first solid block, optionally winding as if blown by the wind.
      */
     static class RushPath {
+
         final Location start;
         final Vector direction;
         final Vector windAxisA;
@@ -144,7 +159,7 @@ public class PetalRush extends PlantAbility implements AddonAbility {
         double clearDistance;
 
         RushPath(Location start, Vector direction, Vector windAxisA, Vector windAxisB, double windAmplitude,
-                 double windFrequency, double windPhaseA, double windPhaseB, double range) {
+                double windFrequency, double windPhaseA, double windPhaseB, double range) {
             this.start = start;
             this.direction = direction;
             this.windAxisA = windAxisA;
@@ -187,6 +202,7 @@ public class PetalRush extends PlantAbility implements AddonAbility {
      * A petal flowing along its path through the cone, looping back to the base when it reaches the end.
      */
     private static class RushPetal {
+
         final RushPath path;
         final Particle.DustOptions dust;
         final double flowOffset;
@@ -202,6 +218,7 @@ public class PetalRush extends PlantAbility implements AddonAbility {
      * A distinct line of one flower's petals that dashes through the cone once.
      */
     private static class RushLine {
+
         final RushPath path;
         final Particle.DustOptions dust;
         final long launchDelay;
@@ -262,7 +279,7 @@ public class PetalRush extends PlantAbility implements AddonAbility {
         }
 
         Block block = AranarthBendingUtils.findTargetedFlower(this, player, sourceRange, sourceAngle);
-        if (block == null) {
+        if (Objects.isNull(block)) {
             return;
         }
         Location blockCenter = block.getLocation().add(0.5, 0.5, 0.5);
@@ -319,7 +336,6 @@ public class PetalRush extends PlantAbility implements AddonAbility {
         petals.clear();
         phase = Phase.RUSH;
         bPlayer.addCooldown(this);
-
     }
 
     /**
@@ -633,7 +649,7 @@ public class PetalRush extends PlantAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        if (origin != null) {
+        if (Objects.nonNull(origin)) {
             return origin;
         }
         return player.getLocation();

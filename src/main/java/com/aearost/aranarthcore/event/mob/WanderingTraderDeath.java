@@ -10,17 +10,20 @@ import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Objects;
+
 /**
  * Deals with displaying a chat message when a wandering trader is killed.
  */
 public class WanderingTraderDeath {
-    public void execute(final EntityDeathEvent e) {
+
+    public void execute(EntityDeathEvent e) {
         WanderingTrader wt = (WanderingTrader) e.getEntity();
         String typeName = resolveTypeName(wt);
 
         if (e.getDamageSource().getCausingEntity() instanceof Player player) {
             Lang.broadcast("trader.slain_by_player", "type", typeName, "player", AranarthUtils.getNickname(player));
-        } else if (e.getDamageSource().getCausingEntity() != null) {
+        } else if (Objects.nonNull(e.getDamageSource().getCausingEntity())) {
             Lang.broadcast("trader.slain_by", "type", typeName, "killer", e.getDamageSource().getCausingEntity().getName());
         } else {
             Lang.broadcast("trader.died", "type", typeName);
@@ -34,7 +37,7 @@ public class WanderingTraderDeath {
         }
         try {
             WanderingTraderType type = WanderingTraderType.valueOf(
-                pdc.get(CustomKeys.WANDERING_TRADER_TYPE, PersistentDataType.STRING)
+                    pdc.get(CustomKeys.WANDERING_TRADER_TYPE, PersistentDataType.STRING)
             );
             return type.getPlainName();
         } catch (IllegalArgumentException ignored) {

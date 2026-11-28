@@ -17,7 +17,14 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.scheduler.BukkitRunnable;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Manages the Dominion Hub GUI - the main menu opened by /dominion (no args).
@@ -153,6 +160,7 @@ public class GuiDominionPermissions {
      * this rather than by its title, as titles are worded differently in each language.
      */
     public record RankScreen(DominionRank rank) {
+
     }
 
     /**
@@ -160,7 +168,7 @@ public class GuiDominionPermissions {
      */
     public static void openRankGui(Player player, DominionRank rank) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -193,7 +201,7 @@ public class GuiDominionPermissions {
      */
     public static void openRelationGui(Player player, DominionRank rank) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -227,7 +235,7 @@ public class GuiDominionPermissions {
 
     private Inventory initializeMainGui(Player player) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return GuiHolder.create(player, 9, Lang.getFor(player, HUB_TITLE_KEY));
         }
 
@@ -271,7 +279,7 @@ public class GuiDominionPermissions {
 
     private void startHeadCycleTask() {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -280,7 +288,7 @@ public class GuiDominionPermissions {
             return;
         }
 
-        final int[] index = {0};
+        int[] index = {0};
 
         new BukkitRunnable() {
             @Override
@@ -519,6 +527,4 @@ public class GuiDominionPermissions {
         item.setItemMeta(meta);
         return item;
     }
-
-
 }

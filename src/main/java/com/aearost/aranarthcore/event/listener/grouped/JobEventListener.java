@@ -15,21 +15,38 @@ import com.aearost.aranarthcore.utils.QuestUtils;
 import com.dre.brewery.Brew;
 import com.dre.brewery.api.events.brew.BrewModifyEvent;
 import com.gmail.nossr50.mcMMO;
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.TileState;
 import org.bukkit.block.data.Ageable;
-import org.bukkit.entity.*;
+import org.bukkit.block.data.type.CaveVines;
+import org.bukkit.block.data.type.CaveVinesPlant;
+import org.bukkit.entity.AbstractHorse;
+import org.bukkit.entity.Animals;
+import org.bukkit.entity.Cow;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Goat;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.MushroomCow;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.Sheep;
+import org.bukkit.entity.ThrownPotion;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.enchantment.EnchantItemEvent;
-import org.bukkit.ChatColor;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -59,6 +76,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -140,6 +158,7 @@ public class JobEventListener implements Listener {
     private static final Map<UUID, MountTravelState> mountTravelStates = new HashMap<>();
 
     private static final class MountTravelState {
+
         private Location lastLocation;
         private long lastTick;
         private int ticksSinceSample;
@@ -148,8 +167,8 @@ public class JobEventListener implements Listener {
     }
 
     // Explorer: PDC key for claimed chests
-    private static final org.bukkit.NamespacedKey EXPLORER_CHEST_CLAIMED_KEY =
-            new org.bukkit.NamespacedKey(AranarthCore.getInstance(), "explorer_chest_claimed");
+    private static final NamespacedKey EXPLORER_CHEST_CLAIMED_KEY =
+            new NamespacedKey(AranarthCore.getInstance(), "explorer_chest_claimed");
 
     public JobEventListener(AranarthCore plugin) {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -161,7 +180,7 @@ public class JobEventListener implements Listener {
 
     private boolean hasChunkPermission(Player player, Chunk chunk, DominionPermission permission) {
         Dominion dominion = DominionUtils.getDominionOfChunk(chunk);
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return true;
         }
         return DominionUtils.hasPermission(player, dominion, permission);
@@ -183,7 +202,7 @@ public class JobEventListener implements Listener {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         if (ap.getPlentifulBlocksToDestroy() > 0) {
@@ -304,10 +323,8 @@ public class JobEventListener implements Listener {
             case MELON, PUMPKIN -> mcMMO.getChunkManager().isEligible(block) ? 2.40 : 0;
             case SWEET_BERRY_BUSH -> isMature(block) ? 0.95 : 0;
             case CAVE_VINES, CAVE_VINES_PLANT -> hasGlowBerries(block) ? 0.73 : 0;
-            case SUGAR_CANE ->
-                    !JobUtils.isRecentlyPlaced(JobUtils.toLocationKey(block.getX(), block.getY(), block.getZ())) ? 1.90 : 0;
-            case CACTUS ->
-                    !JobUtils.isRecentlyPlaced(JobUtils.toLocationKey(block.getX(), block.getY(), block.getZ())) ? 1.90 : 0;
+            case SUGAR_CANE -> !JobUtils.isRecentlyPlaced(JobUtils.toLocationKey(block.getX(), block.getY(), block.getZ())) ? 1.90 : 0;
+            case CACTUS -> !JobUtils.isRecentlyPlaced(JobUtils.toLocationKey(block.getX(), block.getY(), block.getZ())) ? 1.90 : 0;
             case HAY_BLOCK -> mcMMO.getChunkManager().isEligible(block) ? 1.20 : 0;
             default -> 0;
         };
@@ -324,10 +341,10 @@ public class JobEventListener implements Listener {
     }
 
     private boolean hasGlowBerries(Block block) {
-        if (block.getBlockData() instanceof org.bukkit.block.data.type.CaveVinesPlant cvp) {
+        if (block.getBlockData() instanceof CaveVinesPlant cvp) {
             return cvp.isBerries();
         }
-        if (block.getBlockData() instanceof org.bukkit.block.data.type.CaveVines cv) {
+        if (block.getBlockData() instanceof CaveVines cv) {
             return cv.isBerries();
         }
         return false;
@@ -357,7 +374,7 @@ public class JobEventListener implements Listener {
         JobUtils.trackPlacedBlock(player.getUniqueId(), locationKey);
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         if (!ap.getJobData().hasJob(JobType.BUILDER)) {
@@ -399,7 +416,7 @@ public class JobEventListener implements Listener {
         QuestUtils.progress(player, QuestTrigger.DIRT_PATH, Material.DIRT_PATH.name(), 1);
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null || !ap.getJobData().hasJob(JobType.BUILDER)) {
+        if (Objects.isNull(ap) || !ap.getJobData().hasJob(JobType.BUILDER)) {
             return;
         }
         JobUtils.queueBuilderPay(player, block, Material.DIRT_PATH, 0.25);
@@ -428,19 +445,19 @@ public class JobEventListener implements Listener {
         if (!AranarthUtils.isSurvivalWorld(worldName)) {
             return;
         }
-        if (e.getClickedBlock() == null) {
+        if (Objects.isNull(e.getClickedBlock())) {
             return;
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
 
         Block clickedBlock = e.getClickedBlock();
         Material blockType = clickedBlock.getType();
         ItemStack inHand = e.getItem();
-        if (inHand == null) {
+        if (Objects.isNull(inHand)) {
             return;
         }
 
@@ -465,7 +482,7 @@ public class JobEventListener implements Listener {
             long key = JobUtils.toLocationKey(clickedBlock.getX(), clickedBlock.getY(), clickedBlock.getZ());
             long now = System.currentTimeMillis();
             Long lastRewarded = rewardedSuspiciousBlocks.get(key);
-            if (lastRewarded == null || now - lastRewarded >= SUSPICIOUS_REWARD_COOLDOWN_MS) {
+            if (Objects.isNull(lastRewarded) || now - lastRewarded >= SUSPICIOUS_REWARD_COOLDOWN_MS) {
                 rewardedSuspiciousBlocks.put(key, now);
                 JobUtils.awardJob(player, JobType.EXCAVATOR, 2.50);
             }
@@ -485,13 +502,13 @@ public class JobEventListener implements Listener {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null || !ap.getJobData().hasJob(JobType.FARMER)) {
+        if (Objects.isNull(ap) || !ap.getJobData().hasJob(JobType.FARMER)) {
             return;
         }
 
         Entity entity = e.getRightClicked();
         ItemStack inHand = player.getInventory().getItem(e.getHand());
-        if (inHand == null) {
+        if (Objects.isNull(inHand)) {
             return;
         }
 
@@ -499,9 +516,8 @@ public class JobEventListener implements Listener {
         // Milking: cow, mooshroom (Cow subclass), or goat with empty bucket
         if ((entity instanceof Cow || entity instanceof Goat) && inHand.getType() == Material.BUCKET) {
             pay = 4.80;
-        }
-        // Mushroom stew: mooshroom with empty bowl
-        else if (entity instanceof MushroomCow && inHand.getType() == Material.BOWL) {
+        } else if (entity instanceof MushroomCow && inHand.getType() == Material.BOWL) {
+            // Mushroom stew: mooshroom with empty bowl
             pay = 9.60;
         }
 
@@ -517,7 +533,7 @@ public class JobEventListener implements Listener {
         UUID entityId = entity.getUniqueId();
         long now = System.currentTimeMillis();
         Long last = milkingCooldowns.get(entityId);
-        if (last != null && now - last < MILKING_COOLDOWN_MS) {
+        if (Objects.nonNull(last) && now - last < MILKING_COOLDOWN_MS) {
             return;
         }
         milkingCooldowns.put(entityId, now);
@@ -538,7 +554,7 @@ public class JobEventListener implements Listener {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null || !ap.getJobData().hasJob(JobType.FARMER)) {
+        if (Objects.isNull(ap) || !ap.getJobData().hasJob(JobType.FARMER)) {
             return;
         }
 
@@ -572,7 +588,7 @@ public class JobEventListener implements Listener {
     public void onEntityDeath(EntityDeathEvent e) {
         LivingEntity entity = e.getEntity();
         Player killer = getPlayerKiller(entity);
-        if (killer == null) {
+        if (Objects.isNull(killer)) {
             return;
         }
 
@@ -582,7 +598,7 @@ public class JobEventListener implements Listener {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(killer.getUniqueId());
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         JobData jobData = ap.getJobData();
@@ -645,7 +661,7 @@ public class JobEventListener implements Listener {
 
     private Player getPlayerKiller(LivingEntity entity) {
         Player directKiller = entity.getKiller();
-        if (directKiller != null) {
+        if (Objects.nonNull(directKiller)) {
             return directKiller;
         }
         EntityDamageEvent lastDamage = entity.getLastDamageCause();
@@ -662,7 +678,7 @@ public class JobEventListener implements Listener {
             }
         }
         // Spear lunges fire EntityDamageEvent (not ByEntity) with the player as causingEntity
-        if (lastDamage != null && lastDamage.getDamageSource().getCausingEntity() instanceof Player p) {
+        if (Objects.nonNull(lastDamage) && lastDamage.getDamageSource().getCausingEntity() instanceof Player p) {
             return p;
         }
         return null;
@@ -684,7 +700,7 @@ public class JobEventListener implements Listener {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null || !ap.getJobData().hasJob(JobType.HUNTER)) {
+        if (Objects.isNull(ap) || !ap.getJobData().hasJob(JobType.HUNTER)) {
             return;
         }
 
@@ -729,13 +745,13 @@ public class JobEventListener implements Listener {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         JobData jobData = ap.getJobData();
 
         ItemStack result = e.getRecipe().getResult();
-        if (result == null || result.getType() == Material.AIR) {
+        if (Objects.isNull(result) || result.getType() == Material.AIR) {
             return;
         }
         Material mat = result.getType();
@@ -748,7 +764,6 @@ public class JobEventListener implements Listener {
                 JobUtils.awardJob(player, JobType.LUMBERJACK, pay);
             }
         }
-
     }
 
     @EventHandler
@@ -768,7 +783,7 @@ public class JobEventListener implements Listener {
             return; // slot 1 is the output slot in stonecutter
         }
         ItemStack result = e.getCurrentItem();
-        if (result == null || result.getType() == Material.AIR) {
+        if (Objects.isNull(result) || result.getType() == Material.AIR) {
             return;
         }
         String worldName = player.getWorld().getName();
@@ -776,7 +791,7 @@ public class JobEventListener implements Listener {
             return;
         }
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null || !ap.getJobData().hasJob(JobType.LUMBERJACK)) {
+        if (Objects.isNull(ap) || !ap.getJobData().hasJob(JobType.LUMBERJACK)) {
             return;
         }
         Material mat = result.getType();
@@ -886,7 +901,7 @@ public class JobEventListener implements Listener {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         JobData jobData = ap.getJobData();
@@ -894,15 +909,15 @@ public class JobEventListener implements Listener {
         // ALCHEMIST - Grindstone
         if (e.getView().getType() == InventoryType.GRINDSTONE && e.getRawSlot() == 2) {
             ItemStack result = e.getCurrentItem();
-            if (result == null || result.getType() == Material.AIR) {
+            if (Objects.isNull(result) || result.getType() == Material.AIR) {
                 return;
             }
             if (jobData.hasJob(JobType.ALCHEMIST)) {
                 // Check if any input item had enchantments
                 ItemStack input1 = e.getView().getTopInventory().getItem(0);
                 ItemStack input2 = e.getView().getTopInventory().getItem(1);
-                boolean hadEnchants = (input1 != null && !input1.getEnchantments().isEmpty())
-                        || (input2 != null && !input2.getEnchantments().isEmpty());
+                boolean hadEnchants = (Objects.nonNull(input1) && !input1.getEnchantments().isEmpty())
+                        || (Objects.nonNull(input2) && !input2.getEnchantments().isEmpty());
                 if (hadEnchants) {
                     JobUtils.awardJob(player, JobType.ALCHEMIST, 14.40);
                 }
@@ -912,12 +927,12 @@ public class JobEventListener implements Listener {
         // ALCHEMIST - Anvil
         if (e.getView().getType() == InventoryType.ANVIL && e.getRawSlot() == 2) {
             ItemStack result = e.getCurrentItem();
-            if (result == null || result.getType() == Material.AIR) {
+            if (Objects.isNull(result) || result.getType() == Material.AIR) {
                 return;
             }
             if (jobData.hasJob(JobType.ALCHEMIST)) {
                 ItemStack sacrifice = e.getView().getTopInventory().getItem(1);
-                if (sacrifice != null && sacrifice.getType() == Material.ENCHANTED_BOOK) {
+                if (Objects.nonNull(sacrifice) && sacrifice.getType() == Material.ENCHANTED_BOOK) {
                     JobUtils.awardJob(player, JobType.ALCHEMIST, 19.20);
                 } else if (!result.getEnchantments().isEmpty()) {
                     JobUtils.awardJob(player, JobType.ALCHEMIST, 19.20);
@@ -942,7 +957,7 @@ public class JobEventListener implements Listener {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null || !ap.getJobData().hasJob(JobType.ALCHEMIST)) {
+        if (Objects.isNull(ap) || !ap.getJobData().hasJob(JobType.ALCHEMIST)) {
             return;
         }
 
@@ -963,7 +978,7 @@ public class JobEventListener implements Listener {
         }
 
         Location loc = e.getInventory().getLocation();
-        if (loc == null) {
+        if (Objects.isNull(loc)) {
             return;
         }
         activeBrewing.put(loc, player.getUniqueId());
@@ -973,28 +988,28 @@ public class JobEventListener implements Listener {
     public void onBrew(BrewEvent e) {
         BrewerInventory brewer = e.getContents();
         Location loc = brewer.getLocation();
-        if (loc == null) {
+        if (Objects.isNull(loc)) {
             return;
         }
-        if (loc.getWorld() == null || !AranarthUtils.isSurvivalWorld(loc.getWorld().getName())) {
+        if (Objects.isNull(loc.getWorld()) || !AranarthUtils.isSurvivalWorld(loc.getWorld().getName())) {
             return;
         }
 
         UUID brewerUuid = activeBrewing.remove(loc);
-        if (brewerUuid == null) {
+        if (Objects.isNull(brewerUuid)) {
             return;
         }
 
-        Player player = org.bukkit.Bukkit.getPlayer(brewerUuid);
-        if (player == null) {
+        Player player = Bukkit.getPlayer(brewerUuid);
+        if (Objects.isNull(player)) {
             return;
         }
 
         ItemStack ingredient = brewer.getIngredient();
-        QuestEventListener.onBrewed(player, ingredient == null ? Material.AIR : ingredient.getType(), e.getResults());
+        QuestEventListener.onBrewed(player, Objects.isNull(ingredient) ? Material.AIR : ingredient.getType(), e.getResults());
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null || !ap.getJobData().hasJob(JobType.ALCHEMIST)) {
+        if (Objects.isNull(ap) || !ap.getJobData().hasJob(JobType.ALCHEMIST)) {
             return;
         }
 
@@ -1002,7 +1017,7 @@ public class JobEventListener implements Listener {
         int bottles = 0;
         for (int slot = 0; slot <= 2; slot++) {
             ItemStack item = brewer.getItem(slot);
-            if (item != null && item.getType() != Material.AIR) {
+            if (Objects.nonNull(item) && item.getType() != Material.AIR) {
                 bottles++;
             }
         }
@@ -1022,7 +1037,7 @@ public class JobEventListener implements Listener {
         }
 
         Player player = e.getPlayer();
-        if (player == null) {
+        if (Objects.isNull(player)) {
             return;
         }
         if (!AranarthUtils.isSurvivalWorld(player.getWorld().getName())) {
@@ -1030,7 +1045,7 @@ public class JobEventListener implements Listener {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null || !ap.getJobData().hasJob(JobType.ALCHEMIST)) {
+        if (Objects.isNull(ap) || !ap.getJobData().hasJob(JobType.ALCHEMIST)) {
             return;
         }
 
@@ -1072,7 +1087,7 @@ public class JobEventListener implements Listener {
             return;
         }
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null || !ap.getJobData().hasJob(JobType.ALCHEMIST)) {
+        if (Objects.isNull(ap) || !ap.getJobData().hasJob(JobType.ALCHEMIST)) {
             return;
         }
         if (!isBrewedPotion(item)) {
@@ -1088,14 +1103,14 @@ public class JobEventListener implements Listener {
      * @return Whether using the potion should pay Alchemists.
      */
     private boolean isBrewedPotion(ItemStack item) {
-        if (item == null || !(item.getItemMeta() instanceof PotionMeta meta)) {
+        if (Objects.isNull(item) || !(item.getItemMeta() instanceof PotionMeta meta)) {
             return false;
         }
-        if (meta.hasCustomEffects() || Brew.get(item) != null) {
+        if (meta.hasCustomEffects() || Objects.nonNull(Brew.get(item))) {
             return false;
         }
         PotionType baseType = meta.getBasePotionType();
-        return baseType != null && !baseType.getPotionEffects().isEmpty();
+        return Objects.nonNull(baseType) && !baseType.getPotionEffects().isEmpty();
     }
 
     // -------------------------------------------------------------------------
@@ -1120,14 +1135,14 @@ public class JobEventListener implements Listener {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null || !ap.getJobData().hasJob(JobType.EXPLORER)) {
+        if (Objects.isNull(ap) || !ap.getJobData().hasJob(JobType.EXPLORER)) {
             return;
         }
 
         // Must be on ground, not in water, not flying
         // A rider's own ground state is never updated while mounted, so the mount's is used instead
         Entity vehicle = player.getVehicle();
-        Entity grounded = vehicle != null ? vehicle : player;
+        Entity grounded = Objects.nonNull(vehicle) ? vehicle : player;
         if (!grounded.isOnGround()) {
             return;
         }
@@ -1140,7 +1155,7 @@ public class JobEventListener implements Listener {
 
         if (vehicle instanceof AbstractHorse) {
             JobUtils.awardJob(player, JobType.EXPLORER, 0.50);
-        } else if (vehicle == null) {
+        } else if (Objects.isNull(vehicle)) {
             JobUtils.awardJob(player, JobType.EXPLORER, 0.25);
         }
     }
@@ -1160,7 +1175,7 @@ public class JobEventListener implements Listener {
     public static void trackMountTravel(Player rider, LivingEntity mount, boolean hasInput) {
         UUID riderId = rider.getUniqueId();
         AranarthPlayer ap = AranarthUtils.getPlayer(riderId);
-        if (ap == null || !ap.getJobData().hasJob(JobType.EXPLORER)
+        if (Objects.isNull(ap) || !ap.getJobData().hasJob(JobType.EXPLORER)
                 || !AranarthUtils.isSurvivalWorld(mount.getWorld().getName())) {
             mountTravelStates.remove(riderId);
             return;
@@ -1171,7 +1186,7 @@ public class JobEventListener implements Listener {
         MountTravelState state = mountTravelStates.get(riderId);
 
         // Start fresh after dismounting, changing worlds or teleporting
-        if (state == null || tick - state.lastTick != 1
+        if (Objects.isNull(state) || tick - state.lastTick != 1
                 || state.lastLocation.getWorld() != current.getWorld()
                 || horizontalDistanceSquared(state.lastLocation, current) > MOUNT_MAX_TICK_DISTANCE * MOUNT_MAX_TICK_DISTANCE) {
             state = new MountTravelState();
@@ -1247,12 +1262,12 @@ public class JobEventListener implements Listener {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null || !ap.getJobData().hasJob(JobType.EXPLORER)) {
+        if (Objects.isNull(ap) || !ap.getJobData().hasJob(JobType.EXPLORER)) {
             return;
         }
 
         Location loc = e.getInventory().getLocation();
-        if (loc == null) {
+        if (Objects.isNull(loc)) {
             return;
         }
 
@@ -1266,7 +1281,7 @@ public class JobEventListener implements Listener {
         BlockState state = block.getState();
 
         // Check if claimed already via PDC
-        if (state instanceof org.bukkit.block.TileState tileState) {
+        if (state instanceof TileState tileState) {
             if (tileState.getPersistentDataContainer().has(EXPLORER_CHEST_CLAIMED_KEY, PersistentDataType.BYTE)) {
                 return;
             }

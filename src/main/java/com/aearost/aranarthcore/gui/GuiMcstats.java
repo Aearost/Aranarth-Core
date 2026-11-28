@@ -21,32 +21,32 @@ public class GuiMcstats {
     public static final String TITLE_SUFFIX_KEY = "gui.mcstats.title_suffix";
 
     // Skill display order per section - null entries leave that slot empty
-    private static final String[] GATHERING_ORDER   = {"MINING", "WOODCUTTING", "EXCAVATION", "HERBALISM", "FISHING"};
-    private static final int[]    GATHERING_SLOTS    = {11, 12, 13, 14, 15};
+    private static final String[] GATHERING_ORDER = {"MINING", "WOODCUTTING", "EXCAVATION", "HERBALISM", "FISHING"};
+    private static final int[] GATHERING_SLOTS = {11, 12, 13, 14, 15};
 
-    private static final String[] COMBAT_ROW1_ORDER  = {"SWORDS", "AXES", "ARCHERY", "SPEARS", "UNARMED"};
-    private static final int[]    COMBAT_ROW1_SLOTS   = {20, 21, 22, 23, 24};
+    private static final String[] COMBAT_ROW1_ORDER = {"SWORDS", "AXES", "ARCHERY", "SPEARS", "UNARMED"};
+    private static final int[] COMBAT_ROW1_SLOTS = {20, 21, 22, 23, 24};
 
-    private static final String[] COMBAT_ROW2_ORDER  = {"TRIDENTS", "MACES", null, "CROSSBOWS", "TAMING"};
-    private static final int[]    COMBAT_ROW2_SLOTS   = {29, 30, 31, 32, 33};
+    private static final String[] COMBAT_ROW2_ORDER = {"TRIDENTS", "MACES", null, "CROSSBOWS", "TAMING"};
+    private static final int[] COMBAT_ROW2_SLOTS = {29, 30, 31, 32, 33};
 
-    private static final String[] MISC_ORDER         = {"ALCHEMY", "ACROBATICS", "REPAIR"};
-    private static final int[]    MISC_SLOTS          = {37, 38, 39};
+    private static final String[] MISC_ORDER = {"ALCHEMY", "ACROBATICS", "REPAIR"};
+    private static final int[] MISC_SLOTS = {37, 38, 39};
 
     // Child skills are not ranked by mcMMO, so their level is derived from the average of their two parents
-    private static final String[]   SUB_SKILL_NAMES     = {"Salvage", "Smelting", "Enchanting"};
+    private static final String[] SUB_SKILL_NAMES = {"Salvage", "Smelting", "Enchanting"};
     private static final Material[] SUB_SKILL_MATERIALS = {Material.GOLD_BLOCK, Material.FURNACE, Material.ENCHANTING_TABLE};
-    private static final String[][] SUB_SKILL_PARENTS   = {{"FISHING", "REPAIR"}, {"MINING", "REPAIR"}, {"ALCHEMY", "REPAIR"}};
-    private static final int[]      SUB_SKILL_SLOTS     = {41, 42, 43};
+    private static final String[][] SUB_SKILL_PARENTS = {{"FISHING", "REPAIR"}, {"MINING", "REPAIR"}, {"ALCHEMY", "REPAIR"}};
+    private static final int[] SUB_SKILL_SLOTS = {41, 42, 43};
     private static final String[] CATEGORY_KEYS = {"gui.mcstats.category_gathering", "gui.mcstats.category_combat", "gui.mcstats.category_misc"};
 
     private final Player viewer;
     private final Inventory gui;
 
     public GuiMcstats(Player viewer, String targetName, boolean isSelf,
-                      Map<PrimarySkillType, Integer> targetLevels, int targetPowerLevel, int targetOverallRank,
-                      int[] categoryTotals, int[] categoryRanks,
-                      Map<PrimarySkillType, Integer> targetRanks, Map<PrimarySkillType, Integer> viewerRanks) {
+            Map<PrimarySkillType, Integer> targetLevels, int targetPowerLevel, int targetOverallRank,
+            int[] categoryTotals, int[] categoryRanks,
+            Map<PrimarySkillType, Integer> targetRanks, Map<PrimarySkillType, Integer> viewerRanks) {
         this.viewer = viewer;
         String title = isSelf ? Lang.getFor(viewer, TITLE_SELF_KEY) : (targetName + Lang.getFor(viewer, TITLE_SUFFIX_KEY));
         this.gui = initializeGui(title, isSelf, targetLevels, targetPowerLevel, targetOverallRank,
@@ -112,10 +112,10 @@ public class GuiMcstats {
     }
 
     private Inventory initializeGui(String title, boolean isSelf,
-                                    Map<PrimarySkillType, Integer> targetLevels, int targetPowerLevel,
-                                    int targetOverallRank, int[] categoryTotals, int[] categoryRanks,
-                                    Map<PrimarySkillType, Integer> targetRanks,
-                                    Map<PrimarySkillType, Integer> viewerRanks) {
+            Map<PrimarySkillType, Integer> targetLevels, int targetPowerLevel,
+            int targetOverallRank, int[] categoryTotals, int[] categoryRanks,
+            Map<PrimarySkillType, Integer> targetRanks,
+            Map<PrimarySkillType, Integer> viewerRanks) {
         Inventory inv = GuiHolder.create(viewer, 54, title);
 
         // Top and bottom border rows only
@@ -161,10 +161,10 @@ public class GuiMcstats {
         inv.setItem(49, barrier);
 
         // Place each section
-        placeSection(inv, GATHERING_ORDER,   GATHERING_SLOTS,   "gui.mcstats.category_gathering", isSelf, targetLevels, targetRanks, viewerRanks);
-        placeSection(inv, COMBAT_ROW1_ORDER, COMBAT_ROW1_SLOTS, "gui.mcstats.category_combat",    isSelf, targetLevels, targetRanks, viewerRanks);
-        placeSection(inv, COMBAT_ROW2_ORDER, COMBAT_ROW2_SLOTS, "gui.mcstats.category_combat",    isSelf, targetLevels, targetRanks, viewerRanks);
-        placeSection(inv, MISC_ORDER,        MISC_SLOTS,        "gui.mcstats.category_misc",       isSelf, targetLevels, targetRanks, viewerRanks);
+        placeSection(inv, GATHERING_ORDER, GATHERING_SLOTS, "gui.mcstats.category_gathering", isSelf, targetLevels, targetRanks, viewerRanks);
+        placeSection(inv, COMBAT_ROW1_ORDER, COMBAT_ROW1_SLOTS, "gui.mcstats.category_combat", isSelf, targetLevels, targetRanks, viewerRanks);
+        placeSection(inv, COMBAT_ROW2_ORDER, COMBAT_ROW2_SLOTS, "gui.mcstats.category_combat", isSelf, targetLevels, targetRanks, viewerRanks);
+        placeSection(inv, MISC_ORDER, MISC_SLOTS, "gui.mcstats.category_misc", isSelf, targetLevels, targetRanks, viewerRanks);
         placeSubSkills(inv, targetLevels);
 
         return inv;
@@ -175,7 +175,7 @@ public class GuiMcstats {
         for (int i = 0; i < SUB_SKILL_NAMES.length; i++) {
             PrimarySkillType parentOne = findSkill(SUB_SKILL_PARENTS[i][0]);
             PrimarySkillType parentTwo = findSkill(SUB_SKILL_PARENTS[i][1]);
-            if (parentOne == null || parentTwo == null) {
+            if (Objects.isNull(parentOne) || Objects.isNull(parentTwo)) {
                 continue;
             }
 
@@ -198,15 +198,15 @@ public class GuiMcstats {
     }
 
     private void placeSection(Inventory inv, String[] skillNames, int[] slots, String categoryKey, boolean isSelf,
-                              Map<PrimarySkillType, Integer> targetLevels,
-                              Map<PrimarySkillType, Integer> targetRanks,
-                              Map<PrimarySkillType, Integer> viewerRanks) {
+            Map<PrimarySkillType, Integer> targetLevels,
+            Map<PrimarySkillType, Integer> targetRanks,
+            Map<PrimarySkillType, Integer> viewerRanks) {
         for (int i = 0; i < skillNames.length && i < slots.length; i++) {
-            if (skillNames[i] == null) {
+            if (Objects.isNull(skillNames[i])) {
                 continue;
             }
             PrimarySkillType skill = findSkill(skillNames[i]);
-            if (skill == null) {
+            if (Objects.isNull(skill)) {
                 continue;
             }
 

@@ -15,7 +15,8 @@ import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldedit.util.eventbus.Subscribe;
 import com.sk89q.worldedit.world.biome.BiomeType;
 import com.sk89q.worldedit.world.block.BlockStateHolder;
-import org.bukkit.Bukkit;
+
+import java.util.Objects;
 
 /**
  * Prevents players from using WorldEdit on the survival worlds. Players get WorldEdit in the creative
@@ -34,7 +35,7 @@ public class WorldEditWorldGuard {
         }
         WorldEdit.getInstance().getEventBus().register(new WorldEditWorldGuard());
         registered = true;
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "WorldEdit survival world guard enabled");
+        AranarthCore.getInstance().getLogger().info("WorldEdit survival world guard enabled");
     }
 
     /**
@@ -42,16 +43,16 @@ public class WorldEditWorldGuard {
      */
     @Subscribe
     public void onEditSession(EditSessionEvent event) {
-        if (event.getStage() != EditSession.Stage.BEFORE_CHANGE || event.getWorld() == null
+        if (event.getStage() != EditSession.Stage.BEFORE_CHANGE || Objects.isNull(event.getWorld())
                 || !AranarthUtils.isSurvivalWorld(event.getWorld().getName())) {
             return;
         }
         Actor actor = event.getActor();
-        if (actor == null || !actor.isPlayer()) {
+        if (Objects.isNull(actor) || !actor.isPlayer()) {
             return;
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(actor.getUniqueId());
-        if (aranarthPlayer != null && (aranarthPlayer.getCouncilRank() > 0 || aranarthPlayer.isInArchitectMode())) {
+        if (Objects.nonNull(aranarthPlayer) && (aranarthPlayer.getCouncilRank() > 0 || aranarthPlayer.isInArchitectMode())) {
             return;
         }
 

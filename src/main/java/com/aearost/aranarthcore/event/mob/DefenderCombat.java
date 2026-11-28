@@ -16,6 +16,7 @@ import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Tameable;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 
+import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
@@ -27,14 +28,13 @@ public class DefenderCombat {
     private static final Random RANDOM = new Random();
 
     public void execute(EntityDamageByEntityEvent e) {
-
         // Same-dominion defenders never damage each other
         UUID targetUUID = e.getEntity().getUniqueId();
         UUID sourceUUID = getDefenderSource(e);
-        if (DefenderUtils.isDefender(targetUUID) && sourceUUID != null) {
+        if (DefenderUtils.isDefender(targetUUID) && Objects.nonNull(sourceUUID)) {
             UUID sourceDominion = DefenderUtils.getDefenderDominionId(sourceUUID);
             UUID targetDominion = DefenderUtils.getDefenderDominionId(targetUUID);
-            if (sourceDominion != null && sourceDominion.equals(targetDominion)) {
+            if (Objects.nonNull(sourceDominion) && sourceDominion.equals(targetDominion)) {
                 e.setCancelled(true);
                 return;
             }
@@ -45,9 +45,9 @@ public class DefenderCombat {
         if (e.getEntity() instanceof Tameable pet
                 && pet.getOwner() instanceof Player petOwner) {
             UUID defenderUUID = getDefenderSource(e);
-            if (defenderUUID != null) {
+            if (Objects.nonNull(defenderUUID)) {
                 UUID dominionId = DefenderUtils.getDefenderDominionId(defenderUUID);
-                if (dominionId != null && !DefenderUtils.shouldDefenderTarget(dominionId, petOwner)) {
+                if (Objects.nonNull(dominionId) && !DefenderUtils.shouldDefenderTarget(dominionId, petOwner)) {
                     e.setCancelled(true);
                     return;
                 }
@@ -57,10 +57,10 @@ public class DefenderCombat {
         // Defender is the attacker and the target is a player
         if (e.getEntity() instanceof Player target) {
             UUID defenderUUID = getDefenderSource(e);
-            if (defenderUUID != null) {
+            if (Objects.nonNull(defenderUUID)) {
                 UUID dominionId = DefenderUtils.getDefenderDominionId(defenderUUID);
                 DefenderType defType = DefenderUtils.getDefenderType(defenderUUID);
-                if (dominionId == null || defType == null) {
+                if (Objects.isNull(dominionId) || Objects.isNull(defType)) {
                     return;
                 }
 
@@ -89,34 +89,30 @@ public class DefenderCombat {
                 // Enderman: 10% chance to teleport target to dominion border
                 if (defType == DefenderType.ENDERMAN && RANDOM.nextInt(10) == 0) {
                     Dominion defDominion = DominionUtils.getDominionById(dominionId);
-                    if (defDominion != null) {
+                    if (Objects.nonNull(defDominion)) {
                         Location teleportLoc = DefenderUtils.findEndermanTeleportLocation(defDominion);
-                        if (teleportLoc != null) {
+                        if (Objects.nonNull(teleportLoc)) {
                             target.teleport(teleportLoc);
                         }
                     }
                 }
             }
-        }
-
-        // A player is attacking a Defender
-        else if (DefenderUtils.isDefender(e.getEntity().getUniqueId())
+        } else if (DefenderUtils.isDefender(e.getEntity().getUniqueId())
                 && e.getDamager() instanceof Player attacker) {
+            // A player is attacking a Defender
             UUID dominionId = DefenderUtils.getDefenderDominionId(e.getEntity().getUniqueId());
-            if (dominionId == null) {
+            if (Objects.isNull(dominionId)) {
                 return;
             }
             if (!DefenderUtils.shouldDefenderTarget(dominionId, attacker)) {
                 e.setCancelled(true);
             }
-        }
-
-        // A tamed pet is attacking a Defender
-        else if (DefenderUtils.isDefender(e.getEntity().getUniqueId())
+        } else if (DefenderUtils.isDefender(e.getEntity().getUniqueId())
                 && e.getDamager() instanceof Tameable pet
                 && pet.getOwner() instanceof Player owner) {
+            // A tamed pet is attacking a Defender
             UUID dominionId = DefenderUtils.getDefenderDominionId(e.getEntity().getUniqueId());
-            if (dominionId == null) {
+            if (Objects.isNull(dominionId)) {
                 return;
             }
             if (!DefenderUtils.shouldDefenderTarget(dominionId, owner)) {

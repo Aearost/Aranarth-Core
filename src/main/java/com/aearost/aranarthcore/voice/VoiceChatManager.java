@@ -14,7 +14,17 @@ import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -40,9 +50,11 @@ public class VoiceChatManager {
     private static boolean isAvailable = false;
 
     private record DominionInfo(UUID dominionId, Set<UUID> allowedDominions) {
+
     }
 
     private record PendingHandoff(VoiceChannel channel, VoiceMember previousState, long expiry) {
+
     }
 
     /**
@@ -50,7 +62,7 @@ public class VoiceChatManager {
      */
     public static void initialize(AranarthCore plugin) {
         if (!Bukkit.getPluginManager().isPluginEnabled("voicechat")) {
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Voice] Simple Voice Chat is not installed, so /vc is disabled");
+            AranarthCore.getInstance().getLogger().info("[Voice] Simple Voice Chat is not installed, so /vc is disabled");
             return;
         }
         VoicechatBridge.register();
@@ -99,7 +111,7 @@ public class VoiceChatManager {
     /**
      * Provides the nicknames of every player in the channel across both servers, sorted alphabetically.
      *
-     * @param channel        The channel.
+     * @param channel The channel.
      * @param canSeeVanished Whether vanished players should be included.
      */
     public static List<String> getNicknamesInChannel(VoiceChannel channel, boolean canSeeVanished) {
@@ -109,7 +121,7 @@ public class VoiceChatManager {
                 continue;
             }
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(member.uuid());
-            if (canSeeVanished || aranarthPlayer == null || !aranarthPlayer.isVanished()) {
+            if (canSeeVanished || Objects.isNull(aranarthPlayer) || !aranarthPlayer.isVanished()) {
                 nicknames.add(member.nickname());
             }
         }
@@ -119,7 +131,7 @@ public class VoiceChatManager {
             }
             NetworkPlayer networkPlayer = NetworkManager.isActive()
                     ? NetworkManager.getInstance().getRemotePlayer(member.uuid()) : null;
-            if (canSeeVanished || networkPlayer == null || !networkPlayer.isVanished()) {
+            if (canSeeVanished || Objects.isNull(networkPlayer) || !networkPlayer.isVanished()) {
                 nicknames.add(member.nickname());
             }
         }
@@ -146,7 +158,7 @@ public class VoiceChatManager {
      */
     public static VoiceChannel getChannel(UUID uuid) {
         VoiceMember member = localMembers.get(uuid);
-        return member == null ? null : member.channel();
+        return Objects.isNull(member) ? null : member.channel();
     }
 
     /**
@@ -162,7 +174,7 @@ public class VoiceChatManager {
         localMembers.put(uuid, member);
         VoicechatBridge.clearRemoteChannels();
 
-        if (previous != null) {
+        if (Objects.nonNull(previous)) {
             notifyLocalPlayers(previous, false);
         }
         notifyLocalPlayers(member, true);
@@ -179,7 +191,7 @@ public class VoiceChatManager {
     /**
      * Removes the player from their current channel.
      *
-     * @param player   The player leaving.
+     * @param player The player leaving.
      * @param isManual Whether the player used /vc leave, in which case they are sent a confirmation.
      */
     public static void leaveChannel(Player player, boolean isManual) {
@@ -187,7 +199,7 @@ public class VoiceChatManager {
         VoiceMember previous = localMembers.remove(uuid);
         dominionInfoCache.remove(uuid);
         mutedMembers.remove(uuid);
-        if (previous == null) {
+        if (Objects.isNull(previous)) {
             return;
         }
         VoicechatBridge.clearRemoteChannels();
@@ -209,7 +221,7 @@ public class VoiceChatManager {
         UUID uuid = player.getUniqueId();
         pendingHandoffs.remove(uuid);
         VoiceMember member = localMembers.get(uuid);
-        if (member == null || !isAvailable) {
+        if (Objects.isNull(member) || !isAvailable) {
             return;
         }
         VoiceLink link = VoiceLink.getInstance();
@@ -233,7 +245,7 @@ public class VoiceChatManager {
     public static void onVoiceConnected(UUID uuid) {
         PendingHandoff handoff = pendingHandoffs.remove(uuid);
         Player player = Bukkit.getPlayer(uuid);
-        if (handoff == null || player == null || handoff.expiry() < System.currentTimeMillis()) {
+        if (Objects.isNull(handoff) || Objects.isNull(player) || handoff.expiry() < System.currentTimeMillis()) {
             return;
         }
         dominionInfoCache.put(uuid, computeDominionInfo(player));
@@ -257,10 +269,10 @@ public class VoiceChatManager {
     public static void onRemoteState(UUID uuid, VoiceMember member, boolean announce) {
         runSync(() -> {
             // A stale state for a player who has since moved to this server
-            if (Bukkit.getPlayer(uuid) != null) {
+            if (Objects.nonNull(Bukkit.getPlayer(uuid))) {
                 return;
             }
-            VoiceMember previous = member == null ? remoteMembers.remove(uuid) : remoteMembers.put(uuid, member);
+            VoiceMember previous = Objects.isNull(member) ? remoteMembers.remove(uuid) : remoteMembers.put(uuid, member);
             if (isAvailable) {
                 VoicechatBridge.clearRemoteChannels();
             }
@@ -269,11 +281,11 @@ public class VoiceChatManager {
                 updateDominionConnections();
                 return;
             }
-            boolean hasChangedChannel = previous == null || member == null || previous.channel() != member.channel();
-            if (previous != null && hasChangedChannel) {
+            boolean hasChangedChannel = Objects.isNull(previous) || Objects.isNull(member) || previous.channel() != member.channel();
+            if (Objects.nonNull(previous) && hasChangedChannel) {
                 notifyLocalPlayers(previous, false);
             }
-            if (member != null && hasChangedChannel) {
+            if (Objects.nonNull(member) && hasChangedChannel) {
                 notifyLocalPlayers(member, true);
             }
             updateDominionConnections();
@@ -285,7 +297,7 @@ public class VoiceChatManager {
      */
     public static void onRemoteAudio(UUID uuid, byte[] opus) {
         VoiceMember speaker = remoteMembers.get(uuid);
-        if (speaker != null && isAvailable) {
+        if (Objects.nonNull(speaker) && isAvailable) {
             VoicechatBridge.playRemoteAudio(speaker, opus);
         }
     }
@@ -351,10 +363,10 @@ public class VoiceChatManager {
         for (UUID uuid : new ArrayList<>(localMembers.keySet())) {
             Player player = Bukkit.getPlayer(uuid);
             VoiceMember current = localMembers.get(uuid);
-            if (current == null) {
+            if (Objects.isNull(current)) {
                 continue;
             }
-            if (player == null) {
+            if (Objects.isNull(player)) {
                 localMembers.remove(uuid);
                 dominionInfoCache.remove(uuid);
                 mutedMembers.remove(uuid);
@@ -394,7 +406,7 @@ public class VoiceChatManager {
             PendingHandoff handoff = iterator.next().getValue();
             if (handoff.expiry() < now) {
                 iterator.remove();
-                if (handoff.previousState() != null) {
+                if (Objects.nonNull(handoff.previousState())) {
                     notifyLocalPlayers(handoff.previousState(), false);
                 }
             }
@@ -402,13 +414,13 @@ public class VoiceChatManager {
     }
 
     private static void sendState(UUID uuid, VoiceMember member, boolean announce) {
-        if (member == null) {
+        if (Objects.isNull(member)) {
             lastSentStates.remove(uuid);
         } else {
             lastSentStates.put(uuid, member);
         }
         VoiceLink link = VoiceLink.getInstance();
-        if (link != null) {
+        if (Objects.nonNull(link)) {
             // Local members are synced so /vc who can list them, but they are never heard across servers
             // since players on the other server have no world in their snapshot
             link.sendState(uuid, member, announce);
@@ -430,7 +442,7 @@ public class VoiceChatManager {
 
     private static VoiceMember buildMember(Player player, VoiceChannel channel) {
         DominionInfo info = dominionInfoCache.get(player.getUniqueId());
-        if (info == null) {
+        if (Objects.isNull(info)) {
             info = computeDominionInfo(player);
         }
         Location eye = player.getEyeLocation();
@@ -443,11 +455,11 @@ public class VoiceChatManager {
      */
     private static DominionInfo computeDominionInfo(Player player) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return new DominionInfo(null, Set.of());
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        String chatType = aranarthPlayer == null || aranarthPlayer.getDominionChatType() == null
+        String chatType = Objects.isNull(aranarthPlayer) || Objects.isNull(aranarthPlayer.getDominionChatType())
                 ? "dominion" : aranarthPlayer.getDominionChatType();
 
         Set<UUID> allowed = new HashSet<>();
@@ -455,7 +467,7 @@ public class VoiceChatManager {
         if (chatType.equals("ally") || chatType.equals("allytruce")) {
             for (UUID alliedLeader : dominion.getAllied()) {
                 Dominion alliedDominion = DominionUtils.getPlayerDominion(alliedLeader);
-                if (alliedDominion != null && dominion.isAllied(alliedDominion)) {
+                if (Objects.nonNull(alliedDominion) && dominion.isAllied(alliedDominion)) {
                     allowed.add(alliedDominion.getId());
                 }
             }
@@ -463,7 +475,7 @@ public class VoiceChatManager {
         if (chatType.equals("truce") || chatType.equals("allytruce")) {
             for (UUID trucedLeader : dominion.getTruced()) {
                 Dominion trucedDominion = DominionUtils.getPlayerDominion(trucedLeader);
-                if (trucedDominion != null && dominion.isTruced(trucedDominion)) {
+                if (Objects.nonNull(trucedDominion) && dominion.isTruced(trucedDominion)) {
                     allowed.add(trucedDominion.getId());
                 }
             }
@@ -484,7 +496,7 @@ public class VoiceChatManager {
                 continue;
             }
             Player player = Bukkit.getPlayer(listener.uuid());
-            if (player == null) {
+            if (Objects.isNull(player)) {
                 continue;
             }
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, key, "player", subject.nickname(),
@@ -524,7 +536,7 @@ public class VoiceChatManager {
 
             Player player = Bukkit.getPlayer(listener.uuid());
             boolean hasListenerJustJoined = lastComputedChannels.get(listener.uuid()) != VoiceChannel.DOMINION;
-            if (player == null || hasListenerJustJoined || silentChanges.contains(listener.uuid())) {
+            if (Objects.isNull(player) || hasListenerJustJoined || silentChanges.contains(listener.uuid())) {
                 continue;
             }
 
@@ -539,8 +551,8 @@ public class VoiceChatManager {
             for (UUID removed : previous) {
                 if (!connected.contains(removed) && !silentChanges.contains(removed)) {
                     VoiceMember speaker = getMember(removed);
-                    boolean hasLeft = speaker == null || speaker.channel() != VoiceChannel.DOMINION;
-                    String nickname = speaker != null ? speaker.nickname() : getLastKnownNickname(removed);
+                    boolean hasLeft = Objects.isNull(speaker) || speaker.channel() != VoiceChannel.DOMINION;
+                    String nickname = Objects.nonNull(speaker) ? speaker.nickname() : getLastKnownNickname(removed);
                     sendConnectionMessage(player, nickname, hasLeft ? "voicechat.player_left" : "voicechat.player_disconnected", false);
                 }
             }
@@ -568,12 +580,12 @@ public class VoiceChatManager {
 
     private static VoiceMember getMember(UUID uuid) {
         VoiceMember member = localMembers.get(uuid);
-        return member != null ? member : remoteMembers.get(uuid);
+        return Objects.nonNull(member) ? member : remoteMembers.get(uuid);
     }
 
     private static String getLastKnownNickname(UUID uuid) {
         String nickname = lastKnownNicknames.get(uuid);
-        return nickname != null ? nickname : AranarthUtils.getNickname(Bukkit.getOfflinePlayer(uuid));
+        return Objects.nonNull(nickname) ? nickname : AranarthUtils.getNickname(Bukkit.getOfflinePlayer(uuid));
     }
 
     /**
@@ -581,7 +593,7 @@ public class VoiceChatManager {
      */
     public static void playJingle(Player player, boolean isJoining) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        int vol = aranarthPlayer == null ? 100 : aranarthPlayer.getVoiceChatSoundVolume();
+        int vol = Objects.isNull(aranarthPlayer) ? 100 : aranarthPlayer.getVoiceChatSoundVolume();
         if (vol <= 0) {
             return;
         }

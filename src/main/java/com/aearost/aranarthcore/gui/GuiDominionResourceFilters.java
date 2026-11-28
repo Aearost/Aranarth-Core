@@ -11,6 +11,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -18,9 +19,13 @@ import java.util.Set;
  */
 public class GuiDominionResourceFilters {
 
-    /** Marks this screen, since its title is worded differently in each language. */
+    /**
+     * Marks this screen, since its title is worded differently in each language.
+     */
     public record Screen() {
+
     }
+
     private static final int[] CATEGORY_SLOTS = {9, 10, 11, 12, 13, 14, 15, 16, 17};
     private static final DominionResourceCategory[] SLOT_CATEGORIES = {
             DominionResourceCategory.DIRTS,
@@ -50,10 +55,10 @@ public class GuiDominionResourceFilters {
     private Inventory initializeGui(Player player) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
         Inventory gui = GuiHolder.create(player, 27,
-                Lang.getFor(player, "gui.dominionresourcefilters.title", "dominion", dominion != null ? dominion.getName() : ""));
+                Lang.getFor(player, "gui.dominionresourcefilters.title", "dominion", Objects.nonNull(dominion) ? dominion.getName() : ""));
         GuiHolder.of(gui).setData(new Screen());
 
-        Set<DominionResourceCategory> disabled = dominion != null ? dominion.getDisabledResourceCategories() : Set.of();
+        Set<DominionResourceCategory> disabled = Objects.nonNull(dominion) ? dominion.getDisabledResourceCategories() : Set.of();
 
         ItemStack pane = makeFiller();
 
@@ -105,7 +110,9 @@ public class GuiDominionResourceFilters {
      * Returns the category for the given slot index.
      */
     public static DominionResourceCategory getCategoryForSlotIndex(int index) {
-        if (index < 0 || index >= SLOT_CATEGORIES.length) return null;
+        if (index < 0 || index >= SLOT_CATEGORIES.length) {
+            return null;
+        }
         return SLOT_CATEGORIES[index];
     }
 

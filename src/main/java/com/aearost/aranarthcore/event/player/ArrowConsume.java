@@ -48,6 +48,7 @@ public class ArrowConsume {
 
     /**
      * Refills the player's inventory with a matching arrow from their Quiver.
+     *
      * @param player The player.
      * @param launchedArrow The arrow that was launched.
      */
@@ -57,6 +58,7 @@ public class ArrowConsume {
 
     /**
      * Refills the player's inventory with a matching arrow or firework rocket from their Quiver.
+     *
      * @param player The player.
      * @param launchedArrow The arrow or firework rocket that was launched.
      * @param preferredSlot The inventory slot the refill should be placed in if possible, or -1 for any slot.
@@ -87,7 +89,7 @@ public class ArrowConsume {
             if (Objects.nonNull(arrows)) {
                 for (ItemStack quiverArrow : arrows) {
                     if (Objects.nonNull(quiverArrow)) {
-                        if (AranarthUtils.verifyIsSameArrow(launchedArrow, quiverArrow) != null) {
+                        if (Objects.nonNull(AranarthUtils.verifyIsSameArrow(launchedArrow, quiverArrow))) {
                             // Only a single item is refilled regardless of the launched stack size
                             ItemStack arrowToAdd = quiverArrow.clone();
                             arrowToAdd.setAmount(1);
@@ -110,7 +112,7 @@ public class ArrowConsume {
                 boolean isFirework = launchedArrow.getType() == Material.FIREWORK_ROCKET;
                 boolean hasArrowsInInventory = false;
                 for (ItemStack inventoryItem : player.getInventory().getStorageContents()) {
-                    if (inventoryItem != null) {
+                    if (Objects.nonNull(inventoryItem)) {
                         if (isSameCategory(inventoryItem, isFirework)) {
                             hasArrowsInInventory = true;
                             break;
@@ -146,6 +148,7 @@ public class ArrowConsume {
 
     /**
      * Adds the item to the preferred slot if possible, otherwise anywhere in the inventory.
+     *
      * @param player The player.
      * @param item The item being added.
      * @param preferredSlot The preferred inventory slot, or -1 for any slot.
@@ -169,6 +172,7 @@ public class ArrowConsume {
 
     /**
      * Determines whether the input item is a firework rocket when a firework was launched, otherwise an arrow.
+     *
      * @param item The item.
      * @param isFirework Whether the launched item was a firework rocket.
      * @return Whether the input item is in the same category as the launched item.
@@ -182,6 +186,7 @@ public class ArrowConsume {
 
     /**
      * Determines whether the input item is an arrow, spectral arrow, or tipped arrow.
+     *
      * @param item The item.
      * @return Whether the input item is an arrow, spectral arrow, or tipped arrow.
      */

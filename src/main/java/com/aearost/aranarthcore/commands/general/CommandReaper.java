@@ -20,6 +20,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Opens the Reaper Inventory GUI, allowing the player to purchase back items lost on their last death.
@@ -45,18 +46,18 @@ public class CommandReaper implements CommandExecutor {
             String[] loaded;
             if (DatabaseManager.isActive()) {
                 loaded = DatabaseManager.getInstance().loadReaperInventory(player.getUniqueId());
-                if (loaded == null && cached != null && System.currentTimeMillis() - Long.parseLong(cached[1]) < CACHE_GRACE_MS) {
+                if (Objects.isNull(loaded) && Objects.nonNull(cached) && System.currentTimeMillis() - Long.parseLong(cached[1]) < CACHE_GRACE_MS) {
                     loaded = cached;
-                } else if (loaded == null && cached != null) {
+                } else if (Objects.isNull(loaded) && Objects.nonNull(cached)) {
                     ReaperManager.remove(player.getUniqueId());
                 }
             } else {
                 loaded = cached;
             }
-            final String[] finalData = loaded;
+            String[] finalData = loaded;
 
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
-                if (finalData == null) {
+                if (Objects.isNull(finalData)) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "reaper.no_inventory")));
                     return;
                 }
@@ -75,7 +76,7 @@ public class CommandReaper implements CommandExecutor {
                     drops = ItemUtils.itemStackArrayFromBase64(finalData[0]);
                 } catch (IOException e) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "reaper.load_failed")));
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to deserialize reaper drops for " + player.getName() + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("Failed to deserialize reaper drops for " + player.getName() + ": " + e.getMessage());
                     return;
                 }
 
@@ -84,10 +85,10 @@ public class CommandReaper implements CommandExecutor {
                 boolean deathLocationKnown = false;
                 // Both servers have worlds with the same names, so the death must also have been on this server
                 String thisServer = AranarthCore.getInstance().getConfig().getString("network.this-server", "survival");
-                boolean diedOnThisServer = finalData.length < 7 || finalData[6] == null || finalData[6].equals(thisServer);
-                if (diedOnThisServer && finalData.length >= 6 && finalData[2] != null && !finalData[2].isEmpty()) {
+                boolean diedOnThisServer = finalData.length < 7 || Objects.isNull(finalData[6]) || finalData[6].equals(thisServer);
+                if (diedOnThisServer && finalData.length >= 6 && Objects.nonNull(finalData[2]) && !finalData[2].isEmpty()) {
                     World deathWorld = Bukkit.getWorld(finalData[2]);
-                    if (deathWorld != null) {
+                    if (Objects.nonNull(deathWorld)) {
                         try {
                             double x = Double.parseDouble(finalData[3]);
                             double y = Double.parseDouble(finalData[4]);
@@ -115,7 +116,7 @@ public class CommandReaper implements CommandExecutor {
      */
     public static double getReaperCost(int rank) {
         List<Double> costs = AranarthCore.getInstance().getConfig().getDoubleList("economy.reaper-costs");
-        if (costs != null && rank < costs.size()) {
+        if (Objects.nonNull(costs) && rank < costs.size()) {
             return costs.get(rank);
         }
         // Fallback defaults if config entry is missing

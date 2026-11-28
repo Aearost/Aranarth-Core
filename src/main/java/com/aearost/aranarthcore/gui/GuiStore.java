@@ -5,7 +5,7 @@ import com.aearost.aranarthcore.objects.StorePage;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.DyeColor;
-import org.bukkit.Material;
+import org.bukkit.Material;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.block.banner.PatternType;
 import org.bukkit.entity.Player;
@@ -549,5 +549,4 @@ public class GuiStore {
 
         return gui;
     }
-
 }

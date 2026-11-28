@@ -22,9 +22,9 @@ public class GuiJobsJoin {
 
     public static final int[] JOB_SLOTS = {11, 13, 15, 20, 22, 24, 29, 31};
     public static final JobType[] JOB_ORDER = {
-        JobType.BUILDER, JobType.MINER, JobType.EXCAVATOR,
-        JobType.LUMBERJACK, JobType.FARMER, JobType.HUNTER,
-        JobType.ALCHEMIST, JobType.EXPLORER
+            JobType.BUILDER, JobType.MINER, JobType.EXCAVATOR,
+            JobType.LUMBERJACK, JobType.FARMER, JobType.HUNTER,
+            JobType.ALCHEMIST, JobType.EXPLORER
     };
 
     private final Player player;
@@ -42,7 +42,7 @@ public class GuiJobsJoin {
     /**
      * Updates an already-open join-jobs inventory in-place without closing it.
      */
-    public void populateInto(org.bukkit.inventory.Inventory inv) {
+    public void populateInto(Inventory inv) {
         for (int i = 0; i < gui.getSize(); i++) {
             inv.setItem(i, gui.getItem(i));
         }
@@ -132,12 +132,15 @@ public class GuiJobsJoin {
     private List<String> getJobActions(JobType job) {
         return switch (job) {
             case BUILDER -> List.of(Lang.getFor(player, "jobs.action_builder"), Lang.getFor(player, "jobs.action_builder_path"));
-            case FARMER -> List.of(Lang.getFor(player, "jobs.action_farmer_crops"), Lang.getFor(player, "jobs.action_farmer_honey"), Lang.getFor(player, "jobs.action_farmer_mobs"));
-            case MINER -> List.of(Lang.getFor(player, "jobs.action_miner_stone"), Lang.getFor(player, "jobs.action_miner_ores"), Lang.getFor(player, "jobs.action_miner_amethyst"));
+            case FARMER -> List.of(Lang.getFor(player, "jobs.action_farmer_crops"), Lang.getFor(player, "jobs.action_farmer_honey"),
+                    Lang.getFor(player, "jobs.action_farmer_mobs"));
+            case MINER -> List.of(Lang.getFor(player, "jobs.action_miner_stone"), Lang.getFor(player, "jobs.action_miner_ores"),
+                    Lang.getFor(player, "jobs.action_miner_amethyst"));
             case EXCAVATOR -> List.of(Lang.getFor(player, "jobs.action_excavator_dig"), Lang.getFor(player, "jobs.action_excavator_brush"));
             case LUMBERJACK -> List.of(Lang.getFor(player, "jobs.action_lumberjack_chop"), Lang.getFor(player, "jobs.action_lumberjack_craft"));
             case EXPLORER -> List.of(Lang.getFor(player, "jobs.action_explorer_travel"), Lang.getFor(player, "jobs.action_explorer_chests"));
-            case ALCHEMIST -> List.of(Lang.getFor(player, "jobs.action_alchemist_brew"), Lang.getFor(player, "jobs.action_alchemist_use"), Lang.getFor(player, "jobs.action_alchemist_enchant"));
+            case ALCHEMIST -> List.of(Lang.getFor(player, "jobs.action_alchemist_brew"), Lang.getFor(player, "jobs.action_alchemist_use"),
+                    Lang.getFor(player, "jobs.action_alchemist_enchant"));
             case HUNTER -> List.of(Lang.getFor(player, "jobs.action_hunter_kill"), Lang.getFor(player, "jobs.action_hunter_fish"));
         };
     }

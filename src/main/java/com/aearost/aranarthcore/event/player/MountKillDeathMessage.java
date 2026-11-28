@@ -6,6 +6,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.PlayerDeathEvent;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -15,12 +16,12 @@ public class MountKillDeathMessage {
 
     public void execute(PlayerDeathEvent e) {
         Entity damager = e.getDamageSource().getCausingEntity();
-        if (damager == null) {
+        if (Objects.isNull(damager)) {
             return;
         }
 
         String[] info = MountUtils.getActiveMountInfo(damager.getUniqueId());
-        if (info == null) {
+        if (Objects.isNull(info)) {
             return;
         }
 
@@ -32,7 +33,7 @@ public class MountKillDeathMessage {
         }
 
         Player owner = Bukkit.getPlayer(ownerUUID);
-        if (owner == null) {
+        if (Objects.isNull(owner)) {
             return;
         }
 

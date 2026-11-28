@@ -98,7 +98,7 @@ public class EmojiUtils {
     /**
      * Translates emoji shorthands in a message written by the sender, if they have emojis toggled on.
      *
-     * @param sender  The sender of the message.
+     * @param sender The sender of the message.
      * @param message The message to be translated.
      * @return The translated message, or the original message if the sender is not a player or has emojis toggled off.
      */

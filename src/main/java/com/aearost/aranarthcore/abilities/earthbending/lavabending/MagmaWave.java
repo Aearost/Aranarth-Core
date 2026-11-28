@@ -8,7 +8,12 @@ import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.LavaAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.DamageHandler;
-import org.bukkit.*;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Levelled;
@@ -18,10 +23,17 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class MagmaWave extends LavaAbility implements AddonAbility {
-
 
     private static final double HALF_LENGTH = 4.0;
     private static final double HALF_WIDTH = 2.5;
@@ -74,7 +86,7 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
 
         Block source = pendingSources.remove(player.getUniqueId());
         cancelPendingSourceTask(player.getUniqueId());
-        if (source == null || source.getType() != Material.LAVA) {
+        if (Objects.isNull(source) || source.getType() != Material.LAVA) {
             return;
         }
 
@@ -251,7 +263,7 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
 
     public static void trySelectSource(Player player) {
         Block source = scanLavaSource(player);
-        if (source == null) {
+        if (Objects.isNull(source)) {
             return;
         }
         cancelPendingSourceTask(player.getUniqueId());
@@ -263,7 +275,7 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
             @Override
             public void run() {
                 Block current = pendingSources.get(player.getUniqueId());
-                if (current == null) {
+                if (Objects.isNull(current)) {
                     cancel();
                     return;
                 }
@@ -290,7 +302,7 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
 
     private static void cancelPendingSourceTask(UUID uuid) {
         BukkitTask task = pendingSourceTasks.remove(uuid);
-        if (task != null) {
+        if (Objects.nonNull(task)) {
             task.cancel();
         }
     }
@@ -331,7 +343,7 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
 
     private void restoreBlock(Block b) {
         BlockData orig = originalData.remove(b);
-        if (orig != null) {
+        if (Objects.nonNull(orig)) {
             b.setBlockData(orig, false);
         } else {
             b.setType(Material.AIR, false);
@@ -382,11 +394,16 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
     }
 
     private void restoreAllBlocks() {
-        if (waveBlocks == null) return;
-        for (Block b : new HashSet<>(waveBlocks)) restoreBlock(b);
+        if (Objects.isNull(waveBlocks)) {
+            return;
+        }
+        for (Block b : new HashSet<>(waveBlocks)) {
+            restoreBlock(b);
+        }
         waveBlocks.clear();
-        for (Map.Entry<Block, BlockData> e : new HashMap<>(originalData).entrySet())
+        for (Map.Entry<Block, BlockData> e : new HashMap<>(originalData).entrySet()) {
             e.getKey().setBlockData(e.getValue(), false);
+        }
         originalData.clear();
     }
 
@@ -411,7 +428,7 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
         if (entity.equals(player)) {
             return true;
         }
-        if (waveCenter == null) {
+        if (Objects.isNull(waveCenter)) {
             return false;
         }
         double protRadSq = (hitRadius + 1.0) * (hitRadius + 1.0);
@@ -420,10 +437,11 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
     }
 
     public static boolean isWaveBlock(Block block) {
-        for (MagmaWave w : activeInstances.values())
+        for (MagmaWave w : activeInstances.values()) {
             if (w.originalData.containsKey(block)) {
                 return true;
             }
+        }
         return false;
     }
 
@@ -463,7 +481,7 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return waveCenter != null ? waveCenter : player.getLocation();
+        return Objects.nonNull(waveCenter) ? waveCenter : player.getLocation();
     }
 
     @Override

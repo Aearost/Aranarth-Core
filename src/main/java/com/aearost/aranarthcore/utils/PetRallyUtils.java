@@ -6,11 +6,28 @@ import com.destroystokyo.paper.entity.ai.Goal;
 import com.destroystokyo.paper.entity.ai.VanillaGoal;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.entity.*;
+import org.bukkit.entity.AbstractVillager;
+import org.bukkit.entity.Allay;
+import org.bukkit.entity.Cat;
+import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Golem;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Sittable;
+import org.bukkit.entity.Tameable;
+import org.bukkit.entity.Wolf;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Handles rallying a player's nearby pet wolves and cats using the Horn of the Target.
@@ -34,7 +51,7 @@ public class PetRallyUtils {
     /**
      * Sends all nearby non-sitting pet wolves and cats of the player to the target.
      *
-     * @param player         The player blowing the horn.
+     * @param player The player blowing the horn.
      * @param targetLocation The location the pets will be sent to.
      * @param lookedAtEntity The entity the player is looking at, if any.
      * @return The amount of pets that were sent.
@@ -73,7 +90,7 @@ public class PetRallyUtils {
 
             // Prevents the pet from following or teleporting back to the owner while rallied
             Goal<Tameable> followGoal = Bukkit.getMobGoals().getGoal(pet, VanillaGoal.FOLLOW_OWNER);
-            if (followGoal != null) {
+            if (Objects.nonNull(followGoal)) {
                 Bukkit.getMobGoals().removeGoal(pet, followGoal);
                 removedFollowGoals.put(pet.getUniqueId(), followGoal);
             }
@@ -82,7 +99,7 @@ public class PetRallyUtils {
             if (pet instanceof Wolf wolf) {
                 wolf.setAngry(false);
                 wolf.setTarget(initialTarget);
-                if (initialTarget != null) {
+                if (Objects.nonNull(initialTarget)) {
                     assignedTargets.put(wolf.getUniqueId(), initialTarget.getUniqueId());
                 }
             }
@@ -101,7 +118,7 @@ public class PetRallyUtils {
             @Override
             public void run() {
                 Player owner = Bukkit.getPlayer(playerUUID);
-                if (owner == null) {
+                if (Objects.isNull(owner)) {
                     endRally(playerUUID);
                     return;
                 }
@@ -149,15 +166,15 @@ public class PetRallyUtils {
     /**
      * Updates the behaviour of a rallied wolf.
      *
-     * @param owner           The player who blew the horn.
-     * @param wolf            The rallied wolf.
-     * @param targetLocation  The target location of the rally.
+     * @param owner The player who blew the horn.
+     * @param wolf The rallied wolf.
+     * @param targetLocation The target location of the rally.
      * @param assignedTargets The mobs that each wolf was sent to attack.
-     * @param ticksElapsed    How long the rally has been active.
+     * @param ticksElapsed How long the rally has been active.
      * @return Whether the wolf is still rallied.
      */
     private static boolean updateWolf(Player owner, Wolf wolf, Location targetLocation,
-                                      Map<UUID, UUID> assignedTargets, int ticksElapsed) {
+            Map<UUID, UUID> assignedTargets, int ticksElapsed) {
         UUID wolfUUID = wolf.getUniqueId();
 
         // Chases the assigned mob until it dies
@@ -180,7 +197,7 @@ public class PetRallyUtils {
                 wolf.setTarget(null);
                 return false;
             }
-            if (wolf.getTarget() != null) {
+            if (Objects.nonNull(wolf.getTarget())) {
                 wolf.setTarget(null);
             }
             wolf.getPathfinder().moveTo(targetLocation, 1.4);
@@ -189,7 +206,7 @@ public class PetRallyUtils {
 
         // Attacks a mob found at the target location, otherwise immediately returns to normal
         LivingEntity found = getClosestTarget(owner, targetLocation);
-        if (found != null) {
+        if (Objects.nonNull(found)) {
             assignedTargets.put(wolfUUID, found.getUniqueId());
             wolf.setTarget(found);
             return true;
@@ -204,12 +221,12 @@ public class PetRallyUtils {
      */
     public static void endRally(UUID playerUUID) {
         BukkitTask task = activeRallies.remove(playerUUID);
-        if (task != null) {
+        if (Objects.nonNull(task)) {
             task.cancel();
         }
 
         List<UUID> pets = ralliedPets.remove(playerUUID);
-        if (pets != null) {
+        if (Objects.nonNull(pets)) {
             for (UUID petUUID : pets) {
                 restoreFollowGoal(petUUID);
             }
@@ -232,7 +249,7 @@ public class PetRallyUtils {
      */
     private static void restoreFollowGoal(UUID petUUID) {
         Goal<Tameable> followGoal = removedFollowGoals.remove(petUUID);
-        if (followGoal == null) {
+        if (Objects.isNull(followGoal)) {
             return;
         }
 
@@ -245,7 +262,7 @@ public class PetRallyUtils {
     /**
      * Provides the closest mob that wolves can attack near the target location.
      *
-     * @param player         The player who blew the horn.
+     * @param player The player who blew the horn.
      * @param targetLocation The target location of the rally.
      * @return The closest mob, or null if there is none.
      */
@@ -282,8 +299,8 @@ public class PetRallyUtils {
         if (DefenderUtils.isDefender(entityUUID)) {
             UUID defenderDominionId = DefenderUtils.getDefenderDominionId(entityUUID);
             Dominion playerDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-            if (defenderDominionId == null
-                    || (playerDominion != null && playerDominion.getId().equals(defenderDominionId))) {
+            if (Objects.isNull(defenderDominionId)
+                    || (Objects.nonNull(playerDominion) && playerDominion.getId().equals(defenderDominionId))) {
                 return false;
             }
             return DefenderUtils.shouldDefenderTarget(defenderDominionId, player);
@@ -296,7 +313,7 @@ public class PetRallyUtils {
         }
 
         // Protects name-tagged and leashed mobs
-        if (entity.customName() != null || mob.isLeashed()) {
+        if (Objects.nonNull(entity.customName()) || mob.isLeashed()) {
             return false;
         }
 
@@ -313,16 +330,16 @@ public class PetRallyUtils {
     /**
      * Determines whether the player has PvP access against the owner of a pet or mount.
      *
-     * @param player    The player who blew the horn.
+     * @param player The player who blew the horn.
      * @param ownerUUID The UUID of the mob's owner.
      * @return Whether the player is allowed to attack the owner's mob.
      */
     private static boolean canAttackOwner(Player player, UUID ownerUUID) {
-        if (ownerUUID == null || ownerUUID.equals(player.getUniqueId())) {
+        if (Objects.isNull(ownerUUID) || ownerUUID.equals(player.getUniqueId())) {
             return false;
         }
         Player owner = Bukkit.getPlayer(ownerUUID);
-        return owner != null && DominionUtils.canAttackPlayer(player, owner);
+        return Objects.nonNull(owner) && DominionUtils.canAttackPlayer(player, owner);
     }
 
     /**
@@ -349,12 +366,11 @@ public class PetRallyUtils {
      */
     private static boolean canHarmPassiveMob(Player player, Entity entity) {
         Dominion chunkDominion = DominionUtils.getDominionOfChunkAnywhere(entity.getLocation().getChunk());
-        if (chunkDominion == null || AranarthUtils.getPlayer(player.getUniqueId()).isInAdminMode()) {
+        if (Objects.isNull(chunkDominion) || AranarthUtils.getPlayer(player.getUniqueId()).isInAdminMode()) {
             return true;
         }
         Dominion playerDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        return playerDominion != null
+        return Objects.nonNull(playerDominion)
                 && (playerDominion.isSameDominion(chunkDominion) || playerDominion.isEnemied(chunkDominion));
     }
-
 }

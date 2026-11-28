@@ -24,27 +24,27 @@ public class CommandMigrate {
 
         Bukkit.getScheduler().runTaskAsynchronously(
                 AranarthCore.getInstance(), () -> {
-            try {
-                PersistenceUtils.syncAranarthPlayersToDatabase();
-                PersistenceUtils.syncKillDeathToDatabase();
-                PersistenceUtils.syncVotesToDatabase();
-                PersistenceUtils.syncQuestDataToDatabase();
-                PersistenceUtils.syncLoginStreaksToDatabase();
-                PersistenceUtils.syncMailToDatabase();
-                PersistenceUtils.syncMountsToDatabase();
-                PersistenceUtils.syncPunishmentsToDatabase();
-                PersistenceUtils.syncBoostsToDatabase();
+                    try {
+                        PersistenceUtils.syncAranarthPlayersToDatabase();
+                        PersistenceUtils.syncKillDeathToDatabase();
+                        PersistenceUtils.syncVotesToDatabase();
+                        PersistenceUtils.syncQuestDataToDatabase();
+                        PersistenceUtils.syncLoginStreaksToDatabase();
+                        PersistenceUtils.syncMailToDatabase();
+                        PersistenceUtils.syncMountsToDatabase();
+                        PersistenceUtils.syncPunishmentsToDatabase();
+                        PersistenceUtils.syncBoostsToDatabase();
 
-                Bukkit.getScheduler().runTask(
-                        AranarthCore.getInstance(),
-                        () -> sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "admin.migration_done"))));
-            } catch (Exception e) {
-                Bukkit.getScheduler().runTask(
-                        AranarthCore.getInstance(),
-                        () -> sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "migrate.failed"))));
-                AranarthCore.getInstance().getLogger().severe("Migration error: " + e.getMessage());
-            }
-        });
+                        Bukkit.getScheduler().runTask(
+                                AranarthCore.getInstance(),
+                                () -> sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "admin.migration_done"))));
+                    } catch (Exception e) {
+                        Bukkit.getScheduler().runTask(
+                                AranarthCore.getInstance(),
+                                () -> sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "migrate.failed"))));
+                        AranarthCore.getInstance().getLogger().severe("Migration error: " + e.getMessage());
+                    }
+                });
 
         return true;
     }

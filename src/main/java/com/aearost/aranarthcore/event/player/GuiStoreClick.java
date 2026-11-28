@@ -8,10 +8,13 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 
+import java.util.Objects;
+
 /**
  * Handles the page changing logic of the server store.
  */
 public class GuiStoreClick {
+
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
         // Only the GUI's own buttons count, never the player's inventory
@@ -37,7 +40,7 @@ public class GuiStoreClick {
 
     private void mainPageLogic(InventoryClickEvent e) {
         // If the user did not click a slot
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -61,10 +64,8 @@ public class GuiStoreClick {
             player.playSound(e.getWhoClicked(), Sound.ITEM_BOOK_PAGE_TURN, 1F, 1.3F);
             GuiStore gui = new GuiStore(player, StorePage.CRATES);
             gui.openGui();
-        }
-
-        // Exit button
-        else if (slot == 22) {
+        } else if (slot == 22) {
+            // Exit button
             player.playSound(e.getWhoClicked(), Sound.UI_BUTTON_CLICK, 0.9F, 1F);
             player.closeInventory();
         }
@@ -72,7 +73,7 @@ public class GuiStoreClick {
 
     private void saintPageLogic(InventoryClickEvent e) {
         // If the user did not click a slot
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -98,10 +99,8 @@ public class GuiStoreClick {
         } else if (slot == 24) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "store.seraph_lifetime")));
             player.closeInventory();
-        }
-
-        // Return to main menu
-        else if (slot == 31) {
+        } else if (slot == 31) {
+            // Return to main menu
             player.playSound(e.getWhoClicked(), Sound.ITEM_BOOK_PAGE_TURN, 1F, 1.3F);
             GuiStore gui = new GuiStore(player, StorePage.MAIN);
             gui.openGui();
@@ -110,7 +109,7 @@ public class GuiStoreClick {
 
     private void perksPageLogic(InventoryClickEvent e) {
         // If the user did not click a slot
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -160,10 +159,8 @@ public class GuiStoreClick {
         } else if (slot == 33) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "store.invisible_armor")));
             player.closeInventory();
-        }
-
-        // Return to main menu
-        else if (slot == 40) {
+        } else if (slot == 40) {
+            // Return to main menu
             player.playSound(e.getWhoClicked(), Sound.ITEM_BOOK_PAGE_TURN, 1F, 1.3F);
             GuiStore gui = new GuiStore(player, StorePage.MAIN);
             gui.openGui();
@@ -172,7 +169,7 @@ public class GuiStoreClick {
 
     private void boostsPageLogic(InventoryClickEvent e) {
         // If the user did not click a slot
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -192,10 +189,8 @@ public class GuiStoreClick {
         } else if (slot == 16) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "store.boost_chi")));
             player.closeInventory();
-        }
-
-        // Return to main menu
-        else if (slot == 22) {
+        } else if (slot == 22) {
+            // Return to main menu
             player.playSound(e.getWhoClicked(), Sound.ITEM_BOOK_PAGE_TURN, 1F, 1.3F);
             GuiStore gui = new GuiStore(player, StorePage.MAIN);
             gui.openGui();
@@ -204,7 +199,7 @@ public class GuiStoreClick {
 
     private void cratesPageLogic(InventoryClickEvent e) {
         // If the user did not click a slot
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -221,14 +216,11 @@ public class GuiStoreClick {
         } else if (slot == 16) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "store.godly_key")));
             player.closeInventory();
-        }
-
-        // Return to main menu
-        else if (slot == 22) {
+        } else if (slot == 22) {
+            // Return to main menu
             player.playSound(e.getWhoClicked(), Sound.ITEM_BOOK_PAGE_TURN, 1F, 1.3F);
             GuiStore gui = new GuiStore(player, StorePage.MAIN);
             gui.openGui();
         }
     }
-
 }

@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.commands.general;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.database.DatabaseManager;
 import com.aearost.aranarthcore.enums.JobType;
 import com.aearost.aranarthcore.event.player.GuiJobsStatsClick;
@@ -24,6 +25,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -42,7 +44,7 @@ public class CommandJobs implements CommandExecutor {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return true;
         }
         JobData jobData = ap.getJobData();
@@ -55,7 +57,7 @@ public class CommandJobs implements CommandExecutor {
                 return true;
             }
             JobType job = parseJobType(args[1]);
-            if (job == null) {
+            if (Objects.isNull(job)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "jobs.not_found", "name", args[1])));
                 return true;
             }
@@ -76,7 +78,7 @@ public class CommandJobs implements CommandExecutor {
             jobData.addJob(job);
             ap.setJobDataLoaded(true);
             AranarthUtils.setPlayer(player.getUniqueId(), ap);
-            Bukkit.getLogger().info("[AC][Jobs] " + player.getName() + " joined job (cmd) " + job.name()
+            AranarthCore.getInstance().getLogger().info("[Jobs] " + player.getName() + " joined job (cmd) " + job.name()
                     + " - active=" + jobData.getActiveJobs());
             // Sync save and publish, as the GUI does, so the other server sees the change before a transfer
             PersistenceUtils.saveJobDataSync(player.getUniqueId());
@@ -93,7 +95,7 @@ public class CommandJobs implements CommandExecutor {
                 return true;
             }
             JobType job = parseJobType(args[1]);
-            if (job == null) {
+            if (Objects.isNull(job)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "jobs.not_found", "name", args[1])));
                 return true;
             }
@@ -106,7 +108,7 @@ public class CommandJobs implements CommandExecutor {
             jobData.setLastLeftAt(System.currentTimeMillis());
             ap.setJobDataLoaded(true);
             AranarthUtils.setPlayer(player.getUniqueId(), ap);
-            Bukkit.getLogger().info("[AC][Jobs] " + player.getName() + " left job (cmd) " + job.name()
+            AranarthCore.getInstance().getLogger().info("[Jobs] " + player.getName() + " left job (cmd) " + job.name()
                     + " - active=" + jobData.getActiveJobs());
             PersistenceUtils.saveJobDataSync(player.getUniqueId());
             if (NetworkManager.isActive()) {
@@ -122,7 +124,7 @@ public class CommandJobs implements CommandExecutor {
                 return true;
             }
             JobType job = parseJobType(args[1]);
-            if (job == null) {
+            if (Objects.isNull(job)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "jobs.not_found", "name", args[1])));
                 return true;
             }
@@ -136,7 +138,7 @@ public class CommandJobs implements CommandExecutor {
                 return true;
             }
             JobType job = parseJobType(args[1]);
-            if (job == null) {
+            if (Objects.isNull(job)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "jobs.not_found", "name", args[1])));
                 return true;
             }
@@ -195,12 +197,13 @@ public class CommandJobs implements CommandExecutor {
         }
         for (Player online : Bukkit.getOnlinePlayers()) {
             AranarthPlayer onlineAp = AranarthUtils.getPlayer(online.getUniqueId());
-            if (onlineAp != null && onlineAp.isJobDataLoaded()) {
+            if (Objects.nonNull(onlineAp) && onlineAp.isJobDataLoaded()) {
                 jobDataByUuid.put(online.getUniqueId(), onlineAp.getJobData());
             }
         }
 
         record RankedEntry(String name, double totalXp) {
+
         }
         List<RankedEntry> ranked = new ArrayList<>();
 
@@ -211,8 +214,8 @@ public class CommandJobs implements CommandExecutor {
             }
 
             AranarthPlayer knownAp = AranarthUtils.getAranarthPlayers().get(entry.getKey());
-            String displayName = knownAp != null ? knownAp.getUsername() : usernames.getOrDefault(entry.getKey(), "");
-            if (displayName == null || displayName.isEmpty()) {
+            String displayName = Objects.nonNull(knownAp) ? knownAp.getUsername() : usernames.getOrDefault(entry.getKey(), "");
+            if (Objects.isNull(displayName) || displayName.isEmpty()) {
                 displayName = Lang.getFor(player, "info.unknown");
             }
             ranked.add(new RankedEntry(displayName, xp));
@@ -247,23 +250,23 @@ public class CommandJobs implements CommandExecutor {
         JobData jobData = null;
         String displayName = username;
 
-        if (uuid != null) {
+        if (Objects.nonNull(uuid)) {
             AranarthPlayer target = AranarthUtils.getPlayer(uuid);
-            if (target != null) {
+            if (Objects.nonNull(target)) {
                 jobData = target.getJobData();
                 displayName = target.getUsername();
             }
         }
 
         // Fallback to DB for players not in memory this session
-        if (jobData == null && DatabaseManager.isActive()) {
+        if (Objects.isNull(jobData) && DatabaseManager.isActive()) {
             String json = DatabaseManager.getInstance().loadJobDataByUsername(username);
-            if (json != null) {
+            if (Objects.nonNull(json)) {
                 jobData = PersistenceUtils.deserializeJobData(json);
             }
         }
 
-        if (jobData == null) {
+        if (Objects.isNull(jobData)) {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "player.not_found", "name", username)));
             return;
         }
@@ -312,11 +315,11 @@ public class CommandJobs implements CommandExecutor {
                 return true;
             }
             TargetResult tr = findTarget(sender, args[1]);
-            if (tr == null) {
+            if (Objects.isNull(tr)) {
                 return true;
             }
             JobType job = parseJobType(args[2]);
-            if (job == null) {
+            if (Objects.isNull(job)) {
                 sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "jobs.not_found", "name", args[2])));
                 return true;
             }
@@ -328,21 +331,28 @@ public class CommandJobs implements CommandExecutor {
                 if (amountArg.startsWith("+")) {
                     double delta = Double.parseDouble(amountArg.substring(1));
                     newXp = currentXp + delta;
-                    sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "jobs.xp_increased", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()), "amount", nf.format((long) delta))));
+                    sender.sendMessage(ChatUtils.chatMessage(
+                            Lang.getFor(sender, "jobs.xp_increased", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()), "amount",
+                                    nf.format((long) delta))));
                 } else if (amountArg.startsWith("-")) {
                     double delta = Double.parseDouble(amountArg.substring(1));
                     newXp = Math.max(0, currentXp - delta);
-                    sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "jobs.xp_decreased", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()), "amount", nf.format((long) delta))));
+                    sender.sendMessage(ChatUtils.chatMessage(
+                            Lang.getFor(sender, "jobs.xp_decreased", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()), "amount",
+                                    nf.format((long) delta))));
                 } else {
                     newXp = Double.parseDouble(amountArg);
-                    sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "jobs.xp_set", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()), "amount", nf.format((long) newXp))));
+                    sender.sendMessage(ChatUtils.chatMessage(
+                            Lang.getFor(sender, "jobs.xp_set", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()), "amount",
+                                    nf.format((long) newXp))));
                 }
                 newXp = Math.max(0, newXp);
                 tr.ap().getJobData().setTotalXp(job, newXp);
                 tr.ap().setJobDataLoaded(true);
                 AranarthUtils.setPlayer(tr.uuid(), tr.ap());
                 PersistenceUtils.saveJobData(tr.uuid());
-                Bukkit.getLogger().info("[AC][Jobs] Admin " + sender.getName() + " set " + tr.ap().getUsername() + "'s " + job.name() + " XP to " + newXp);
+                AranarthCore.getInstance().getLogger().info(
+                        "[Jobs] Admin " + sender.getName() + " set " + tr.ap().getUsername() + "'s " + job.name() + " XP to " + newXp);
             } catch (NumberFormatException e) {
                 sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.invalid_number")));
             }
@@ -355,24 +365,26 @@ public class CommandJobs implements CommandExecutor {
                 return true;
             }
             TargetResult tr = findTarget(sender, args[1]);
-            if (tr == null) {
+            if (Objects.isNull(tr)) {
                 return true;
             }
             JobType job = parseJobType(args[2]);
-            if (job == null) {
+            if (Objects.isNull(job)) {
                 sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "jobs.not_found", "name", args[2])));
                 return true;
             }
             if (!tr.ap().getJobData().hasJob(job)) {
-                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "jobs.admin_not_have", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()))));
+                sender.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(sender, "jobs.admin_not_have", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()))));
                 return true;
             }
             tr.ap().getJobData().removeJob(job);
             tr.ap().setJobDataLoaded(true);
             AranarthUtils.setPlayer(tr.uuid(), tr.ap());
             PersistenceUtils.saveJobData(tr.uuid());
-            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "jobs.admin_removed", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()))));
-            Bukkit.getLogger().info("[AC][Jobs] Admin " + sender.getName() + " removed " + tr.ap().getUsername() + " from " + job.name());
+            sender.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(sender, "jobs.admin_removed", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()))));
+            AranarthCore.getInstance().getLogger().info("[Jobs] Admin " + sender.getName() + " removed " + tr.ap().getUsername() + " from " + job.name());
             return true;
         }
 
@@ -382,11 +394,11 @@ public class CommandJobs implements CommandExecutor {
                 return true;
             }
             TargetResult tr = findTarget(sender, args[1]);
-            if (tr == null) {
+            if (Objects.isNull(tr)) {
                 return true;
             }
             JobType job = parseJobType(args[2]);
-            if (job == null) {
+            if (Objects.isNull(job)) {
                 sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "jobs.not_found", "name", args[2])));
                 return true;
             }
@@ -395,8 +407,9 @@ public class CommandJobs implements CommandExecutor {
             tr.ap().setJobDataLoaded(true);
             AranarthUtils.setPlayer(tr.uuid(), tr.ap());
             PersistenceUtils.saveJobData(tr.uuid());
-            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "jobs.admin_reset", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()))));
-            Bukkit.getLogger().info("[AC][Jobs] Admin " + sender.getName() + " reset " + tr.ap().getUsername() + "'s " + job.name());
+            sender.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(sender, "jobs.admin_reset", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()))));
+            AranarthCore.getInstance().getLogger().info("[Jobs] Admin " + sender.getName() + " reset " + tr.ap().getUsername() + "'s " + job.name());
             return true;
         }
 
@@ -406,29 +419,32 @@ public class CommandJobs implements CommandExecutor {
                 return true;
             }
             TargetResult tr = findTarget(sender, args[1]);
-            if (tr == null) {
+            if (Objects.isNull(tr)) {
                 return true;
             }
             JobType job = parseJobType(args[2]);
-            if (job == null) {
+            if (Objects.isNull(job)) {
                 sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "jobs.not_found", "name", args[2])));
                 return true;
             }
             if (tr.ap().getJobData().hasJob(job)) {
-                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "jobs.admin_already_have", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()))));
+                sender.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(sender, "jobs.admin_already_have", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()))));
                 return true;
             }
             int maxJobs = JobUtils.getMaxJobs(tr.ap().getRank());
             if (tr.ap().getJobData().getActiveJobs().size() >= maxJobs) {
-                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "jobs.admin_max_jobs", "player", tr.ap().getUsername(), "max", String.valueOf(maxJobs))));
+                sender.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(sender, "jobs.admin_max_jobs", "player", tr.ap().getUsername(), "max", String.valueOf(maxJobs))));
                 return true;
             }
             tr.ap().getJobData().addJob(job);
             tr.ap().setJobDataLoaded(true);
             AranarthUtils.setPlayer(tr.uuid(), tr.ap());
             PersistenceUtils.saveJobData(tr.uuid());
-            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "jobs.admin_added", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()))));
-            Bukkit.getLogger().info("[AC][Jobs] Admin " + sender.getName() + " added " + tr.ap().getUsername() + " to " + job.name());
+            sender.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(sender, "jobs.admin_added", "player", tr.ap().getUsername(), "job", Lang.key(job.getNameKey()))));
+            AranarthCore.getInstance().getLogger().info("[Jobs] Admin " + sender.getName() + " added " + tr.ap().getUsername() + " to " + job.name());
             return true;
         }
 
@@ -436,16 +452,17 @@ public class CommandJobs implements CommandExecutor {
     }
 
     private record TargetResult(UUID uuid, AranarthPlayer ap) {
+
     }
 
     private TargetResult findTarget(Player sender, String username) {
         UUID uuid = AranarthUtils.getUUIDFromUsername(username);
-        if (uuid == null) {
+        if (Objects.isNull(uuid)) {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "player.not_found", "name", username)));
             return null;
         }
         AranarthPlayer target = AranarthUtils.getPlayer(uuid);
-        if (target == null) {
+        if (Objects.isNull(target)) {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "player.not_found", "name", username)));
             return null;
         }

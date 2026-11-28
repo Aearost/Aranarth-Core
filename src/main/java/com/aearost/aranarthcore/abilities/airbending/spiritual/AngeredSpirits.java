@@ -27,12 +27,14 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
 
     private record ShotType(Color color, PotionEffectType effectType, int amplifier) {
+
     }
 
     private static final ShotType[] SHOT_TYPES = {
@@ -51,10 +53,10 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
 
     // {rightComponent, yComponent, forwardComponent} - indices 0-1 are left shoulder, 2-3 are right shoulder
     private static final double[][] SHOULDER_OFFSETS = {
-            {-0.35, 1.50,  0.10},
+            {-0.35, 1.50, 0.10},
             {-0.35, 1.40, -0.05},
-            { 0.35, 1.50,  0.10},
-            { 0.35, 1.40, -0.05},
+            {0.35, 1.50, 0.10},
+            {0.35, 1.40, -0.05},
     };
 
     private static final Map<UUID, AngeredSpirits> activeInstances = new HashMap<>();
@@ -80,7 +82,7 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
     private int[] shoulderAssignment;
     private double[] wobbleOffset;
 
-    public AngeredSpirits(final Player player) {
+    public AngeredSpirits(Player player) {
         super(player);
 
         this.activeProjectiles = new ArrayList<>();
@@ -99,10 +101,10 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
         this.heldSlot = player.getInventory().getHeldItemSlot();
 
         // Build a randomized fire order via Fisher-Yates shuffle
-        final int[] order = {0, 1, 2, 3};
+        int[] order = {0, 1, 2, 3};
         for (int i = order.length - 1; i > 0; i--) {
-            final int j = (int) (Math.random() * (i + 1));
-            final int tmp = order[i];
+            int j = (int) (Math.random() * (i + 1));
+            int tmp = order[i];
             order[i] = order[j];
             order[j] = tmp;
         }
@@ -118,25 +120,25 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
     }
 
     private void initSpiritSources() {
-        final Location start = player.getLocation();
+        Location start = player.getLocation();
         spiritSources = new Location[4];
         wobbleOffset = new double[4];
 
         // Randomly assign 2 spirits to each shoulder side
         shoulderAssignment = new int[]{0, 1, 2, 3};
         for (int i = 3; i > 0; i--) {
-            final int j = (int) (Math.random() * (i + 1));
-            final int tmp = shoulderAssignment[i];
+            int j = (int) (Math.random() * (i + 1));
+            int tmp = shoulderAssignment[i];
             shoulderAssignment[i] = shoulderAssignment[j];
             shoulderAssignment[j] = tmp;
         }
 
         // Place sources in 4 quadrants around the player with jitter
         for (int i = 0; i < 4; i++) {
-            final double baseAngle = (i / 4.0) * 2 * Math.PI;
-            final double angle = baseAngle + (Math.random() - 0.5) * Math.PI * 0.6;
-            final double dist = 6.0 + Math.random() * 4.0;
-            final double height = (Math.random() - 0.3) * 3.0 + 1.0;
+            double baseAngle = (i / 4.0) * 2 * Math.PI;
+            double angle = baseAngle + (Math.random() - 0.5) * Math.PI * 0.6;
+            double dist = 6.0 + Math.random() * 4.0;
+            double height = (Math.random() - 0.3) * 3.0 + 1.0;
             spiritSources[i] = start.clone().add(Math.cos(angle) * dist, height, Math.sin(angle) * dist);
             wobbleOffset[i] = Math.random() * 2 * Math.PI;
         }
@@ -169,7 +171,7 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
             return;
         }
 
-        final long elapsed = System.currentTimeMillis() - getStartTime();
+        long elapsed = System.currentTimeMillis() - getStartTime();
         if (elapsed >= chargeDuration) {
             state = State.READY;
             player.getWorld().playSound(player.getLocation(), Sound.ENTITY_VEX_AMBIENT, 1.5f, 0.5f);
@@ -187,7 +189,7 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
 
         spawnReadyParticles();
 
-        // Sneak released → open the firing window
+        // Sneak released - open the firing window
         if (!player.isSneaking()) {
             state = State.FIRING;
             fireWindowStart = System.currentTimeMillis();
@@ -224,12 +226,12 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
             return;
         }
 
-        final ShotType shotType = SHOT_TYPES[shotOrder[nextShotIndex]];
+        ShotType shotType = SHOT_TYPES[shotOrder[nextShotIndex]];
         nextShotIndex++;
 
-        final double range = minRange + Math.random() * (maxRange - minRange);
-        final Location eyeLoc = player.getEyeLocation();
-        final Vector direction = eyeLoc.getDirection().normalize();
+        double range = minRange + Math.random() * (maxRange - minRange);
+        Location eyeLoc = player.getEyeLocation();
+        Vector direction = eyeLoc.getDirection().normalize();
 
         activeProjectiles.add(new SpiritProjectile(eyeLoc.clone(), direction, shotType, range));
         player.getWorld().playSound(eyeLoc, Sound.ENTITY_VEX_AMBIENT, 1.0f, 1.1f + nextShotIndex * 0.1f);
@@ -246,9 +248,9 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
     }
 
     private void advanceProjectiles() {
-        final Iterator<SpiritProjectile> it = activeProjectiles.iterator();
+        Iterator<SpiritProjectile> it = activeProjectiles.iterator();
         while (it.hasNext()) {
-            final SpiritProjectile proj = it.next();
+            SpiritProjectile proj = it.next();
             if (!proj.advance()) {
                 proj.cleanup();
                 it.remove();
@@ -256,67 +258,69 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
         }
     }
 
-    private void spawnChargeParticles(final long elapsed) {
-        if (spiritSources == null) return;
-        final double progress = (double) elapsed / chargeDuration;
+    private void spawnChargeParticles(long elapsed) {
+        if (Objects.isNull(spiritSources)) {
+            return;
+        }
+        double progress = (double) elapsed / chargeDuration;
 
         // Player-local axes for shoulder placement
-        final Location playerLoc = player.getLocation();
-        final Vector forward = playerLoc.getDirection().clone().setY(0);
+        Location playerLoc = player.getLocation();
+        Vector forward = playerLoc.getDirection().clone().setY(0);
         if (forward.lengthSquared() > 0.001) {
             forward.normalize();
         } else {
             forward.setZ(1);
         }
-        final Vector right = new Vector(0, 1, 0).crossProduct(forward).normalize();
+        Vector right = new Vector(0, 1, 0).crossProduct(forward).normalize();
 
         // Reveal one spirit at a time
-        final int activeCount = Math.min((int) (progress * 4) + 1, 4);
+        int activeCount = Math.min((int) (progress * 4) + 1, 4);
         for (int c = 0; c < activeCount; c++) {
-            final double spiritAppearAt = c / 4.0;
-            final double spiritDuration = 1.0 - spiritAppearAt;
-            final double spiritProgress = spiritDuration > 0
+            double spiritAppearAt = c / 4.0;
+            double spiritDuration = 1.0 - spiritAppearAt;
+            double spiritProgress = spiritDuration > 0
                     ? Math.min(1.0, (progress - spiritAppearAt) / spiritDuration)
                     : 1.0;
 
-            final ShotType shotType = SHOT_TYPES[shotOrder[c]];
-            final double[] off = SHOULDER_OFFSETS[shoulderAssignment[c]];
+            ShotType shotType = SHOT_TYPES[shotOrder[c]];
+            double[] off = SHOULDER_OFFSETS[shoulderAssignment[c]];
 
             // Shoulder position in world space
-            final Location shoulder = playerLoc.clone().add(
+            Location shoulder = playerLoc.clone().add(
                     right.getX() * off[0] + forward.getX() * off[2],
                     off[1],
                     right.getZ() * off[0] + forward.getZ() * off[2]);
 
-            final Vector srcVec = spiritSources[c].toVector();
-            final Vector toShoulder = shoulder.toVector().subtract(srcVec);
-            final Vector pathDir = toShoulder.lengthSquared() > 0.001
+            Vector srcVec = spiritSources[c].toVector();
+            Vector toShoulder = shoulder.toVector().subtract(srcVec);
+            Vector pathDir = toShoulder.lengthSquared() > 0.001
                     ? toShoulder.clone().normalize()
                     : new Vector(0, 1, 0);
 
             // Two perpendicular axes for 3D wobble
-            final Vector perp1 = computePerpendicular(pathDir);
-            final Vector perp2 = pathDir.clone().crossProduct(perp1).normalize();
+            Vector perp1 = computePerpendicular(pathDir);
+            Vector perp2 = pathDir.clone().crossProduct(perp1).normalize();
 
             // Draw a trailing blob
-            final double tailT = Math.max(0.0, spiritProgress - 0.35);
+            double tailT = Math.max(0.0, spiritProgress - 0.35);
 
-            final int numParticles = 6;
+            int numParticles = 6;
             for (int p = 0; p < numParticles; p++) {
-                final double t = numParticles > 1
+                double t = numParticles > 1
                         ? tailT + (spiritProgress - tailT) * (p / (double) (numParticles - 1))
                         : spiritProgress;
 
                 // Path position + 3D sine/cosine wobble that dampens to zero at the shoulder
-                final Vector particlePos = srcVec.clone().add(toShoulder.clone().multiply(t));
-                final double wobbleAmp = 0.30 * (1.0 - t * t);
-                final double w1 = Math.sin(t * 5.0 * Math.PI + wobbleOffset[c]) * wobbleAmp;
-                final double w2 = Math.cos(t * 3.5 * Math.PI + wobbleOffset[c] * 1.3) * wobbleAmp * 0.6;
+                Vector particlePos = srcVec.clone().add(toShoulder.clone().multiply(t));
+                double wobbleAmp = 0.30 * (1.0 - t * t);
+                double w1 = Math.sin(t * 5.0 * Math.PI + wobbleOffset[c]) * wobbleAmp;
+                double w2 = Math.cos(t * 3.5 * Math.PI + wobbleOffset[c] * 1.3) * wobbleAmp * 0.6;
                 particlePos.add(perp1.clone().multiply(w1)).add(perp2.clone().multiply(w2));
 
                 // Size grows from 0.2 (at source) to 1.2 (at shoulder)
-                final float size = 0.2f + (float) (t * 1.0f);
-                final Particle.DustOptions dust = new Particle.DustOptions(shotType.color(), size);
+                float size = 0.2f + (float) (t * 1.0f);
+                Particle.DustOptions dust = new Particle.DustOptions(shotType.color(), size);
                 AranarthBendingUtils.spawnParticle(
                         spiritSources[c].getWorld(),
                         Particle.DUST, particlePos.toLocation(spiritSources[c].getWorld()), 1, 0, 0, 0, 0, dust);
@@ -324,8 +328,8 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
         }
     }
 
-    private static Vector computePerpendicular(final Vector v) {
-        final Vector arbitrary = Math.abs(v.getX()) < 0.9 ? new Vector(1, 0, 0) : new Vector(0, 1, 0);
+    private static Vector computePerpendicular(Vector v) {
+        Vector arbitrary = Math.abs(v.getX()) < 0.9 ? new Vector(1, 0, 0) : new Vector(0, 1, 0);
         return v.getCrossProduct(arbitrary).normalize();
     }
 
@@ -333,12 +337,12 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
      * One-time burst of colored particles to signal the charge is complete.
      */
     private void spawnChargeCompleteBurst() {
-        final Location center = player.getLocation().add(0, 1.0, 0);
+        Location center = player.getLocation().add(0, 1.0, 0);
         for (int i = 0; i < MAX_SHOTS; i++) {
-            final Particle.DustOptions dust = new Particle.DustOptions(SHOT_TYPES[shotOrder[i]].color(), 1.5f);
+            Particle.DustOptions dust = new Particle.DustOptions(SHOT_TYPES[shotOrder[i]].color(), 1.5f);
             for (int j = 0; j < 6; j++) {
-                final double angle = (j / 6.0) * 2 * Math.PI;
-                final Location loc = center.clone()
+                double angle = (j / 6.0) * 2 * Math.PI;
+                Location loc = center.clone()
                         .add(Math.cos(angle) * 0.9, 0, Math.sin(angle) * 0.9);
                 AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.DUST, loc, 3, 0.1, 0.1, 0.1, 0, dust);
             }
@@ -349,14 +353,14 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
      * Orbiting colored orbs showing remaining shots.
      */
     private void spawnReadyParticles() {
-        final double time = System.currentTimeMillis() / 500.0;
+        double time = System.currentTimeMillis() / 500.0;
         for (int i = 0; i < MAX_SHOTS; i++) {
             if (i < nextShotIndex) {
                 continue;
             }
-            final Particle.DustOptions dust = new Particle.DustOptions(SHOT_TYPES[shotOrder[i]].color(), 1.2f);
-            final double angle = (i / (double) MAX_SHOTS) * 2 * Math.PI + time;
-            final Location loc = player.getLocation().add(0, 1.2, 0)
+            Particle.DustOptions dust = new Particle.DustOptions(SHOT_TYPES[shotOrder[i]].color(), 1.2f);
+            double angle = (i / (double) MAX_SHOTS) * 2 * Math.PI + time;
+            Location loc = player.getLocation().add(0, 1.2, 0)
                     .add(Math.cos(angle) * 0.8, 0.25 * Math.sin(time + i), Math.sin(angle) * 0.8);
             AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.DUST, loc, 3, 0.05, 0.05, 0.05, 0, dust);
         }
@@ -366,7 +370,7 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
     public void remove() {
         super.remove();
         activeInstances.remove(player.getUniqueId());
-        for (final SpiritProjectile proj : activeProjectiles) {
+        for (SpiritProjectile proj : activeProjectiles) {
             proj.cleanup();
         }
         activeProjectiles.clear();
@@ -419,13 +423,13 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
 
     @Override
     public void stop() {
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             activeInstances.remove(player.getUniqueId());
         }
-        if (activeProjectiles == null) {
+        if (Objects.isNull(activeProjectiles)) {
             return;
         }
-        for (final SpiritProjectile proj : activeProjectiles) {
+        for (SpiritProjectile proj : activeProjectiles) {
             proj.cleanup();
         }
         activeProjectiles.clear();
@@ -460,7 +464,7 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
         private Vex vex;
         private final Set<UUID> hitEntities;
 
-        SpiritProjectile(final Location startLocation, final Vector direction, final ShotType shotType, final double range) {
+        SpiritProjectile(Location startLocation, Vector direction, ShotType shotType, double range) {
             this.location = startLocation.clone();
             this.direction = direction.clone().normalize();
             this.shotType = shotType;
@@ -477,11 +481,11 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
         }
 
         boolean advance() {
-            if (vex == null || vex.isDead()) {
+            if (Objects.isNull(vex) || vex.isDead()) {
                 return false;
             }
 
-            final int steps = (int) (speed / STEP_SIZE);
+            int steps = (int) (speed / STEP_SIZE);
             for (int i = 0; i < steps; i++) {
                 if (distanceTraveled >= range) {
                     return false;
@@ -500,7 +504,7 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
                     }
                 }
 
-                final Particle.DustOptions dust = new Particle.DustOptions(shotType.color(), 0.8f);
+                Particle.DustOptions dust = new Particle.DustOptions(shotType.color(), 0.8f);
                 if (i % 2 == 0) {
                     AranarthBendingUtils.spawnParticle(location.getWorld(), Particle.DUST, location, 2, 0.1, 0.1, 0.1, 0, dust);
                 }
@@ -516,7 +520,7 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
         }
 
         private void checkCollisions() {
-            for (final LivingEntity entity : location.getWorld().getLivingEntities()) {
+            for (LivingEntity entity : location.getWorld().getLivingEntities()) {
                 if (entity.equals(player)) {
                     continue;
                 }
@@ -527,7 +531,7 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
                     continue;
                 }
 
-                final Location entityCenter = entity.getLocation().add(0, entity.getHeight() / 2.0, 0);
+                Location entityCenter = entity.getLocation().add(0, entity.getHeight() / 2.0, 0);
                 if (entityCenter.distance(location) <= hitRadius) {
                     hitEntities.add(entity.getUniqueId());
                     applyHitEffects(entity);
@@ -535,18 +539,19 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
             }
         }
 
-        private void applyHitEffects(final LivingEntity entity) {
+        private void applyHitEffects(LivingEntity entity) {
             if (entity instanceof Player targetPlayer && !DominionUtils.canAttackPlayer(player, targetPlayer)) {
                 return;
             }
-            entity.addPotionEffect(new PotionEffect(shotType.effectType(), AranarthBendingUtils.SPIRIT_EFFECT_DURATION, shotType.amplifier(), false, true, true));
+            entity.addPotionEffect(
+                    new PotionEffect(shotType.effectType(), AranarthBendingUtils.SPIRIT_EFFECT_DURATION, shotType.amplifier(), false, true, true));
             double actualDamage = Math.random() < 0.5 ? 2.0 : 3.0;
             DamageHandler.damageEntity(entity, actualDamage, AngeredSpirits.this);
             entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_VEX_HURT, 1.0f, 1.2f);
         }
 
         void cleanup() {
-            if (vex != null && !vex.isDead()) {
+            if (Objects.nonNull(vex) && !vex.isDead()) {
                 vex.remove();
                 vex = null;
             }

@@ -18,6 +18,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -43,11 +44,11 @@ public class PlayerRespawnEventListener implements Listener {
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onPlayerDeathDuplicateCheck(final PlayerDeathEvent e) {
+    public void onPlayerDeathDuplicateCheck(PlayerDeathEvent e) {
         Player player = e.getEntity();
         if (!deadPlayers.add(player.getUniqueId())) {
             duplicateDeaths.add(player.getUniqueId());
-            Bukkit.getLogger().log(Level.WARNING, AranarthCore.LOG_PREFIX + "Suppressed a duplicate death of "
+            AranarthCore.getInstance().getLogger().log(Level.WARNING, "Suppressed a duplicate death of "
                     + player.getName() + " - stack trace of the cause:", new Throwable("Duplicate death"));
         }
     }
@@ -58,7 +59,7 @@ public class PlayerRespawnEventListener implements Listener {
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
-    public void onPlayerDeathDuplicateSuppress(final PlayerDeathEvent e) {
+    public void onPlayerDeathDuplicateSuppress(PlayerDeathEvent e) {
         if (isDuplicateDeath(e.getEntity().getUniqueId())) {
             e.setDeathMessage(null);
             e.getDrops().clear();
@@ -74,7 +75,7 @@ public class PlayerRespawnEventListener implements Listener {
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onPlayerDeathDuplicateClear(final PlayerDeathEvent e) {
+    public void onPlayerDeathDuplicateClear(PlayerDeathEvent e) {
         duplicateDeaths.remove(e.getEntity().getUniqueId());
     }
 
@@ -94,7 +95,7 @@ public class PlayerRespawnEventListener implements Listener {
      * @param e The event.
      */
     @EventHandler
-    public void onPlayerDeath(final PlayerDeathEvent e) {
+    public void onPlayerDeath(PlayerDeathEvent e) {
         if (isDuplicateDeath(e.getEntity().getUniqueId())) {
             return;
         }
@@ -127,7 +128,7 @@ public class PlayerRespawnEventListener implements Listener {
 
         // Dying in a creative world does not end the Avatar's reign
         Avatar avatar = AvatarUtils.getCurrentAvatar();
-        if (avatar != null && (AranarthUtils.isSurvivalWorld(world) || world.equalsIgnoreCase("arena"))) {
+        if (Objects.nonNull(avatar) && (AranarthUtils.isSurvivalWorld(world) || world.equalsIgnoreCase("arena"))) {
             if (avatar.getUuid().equals(player.getUniqueId())) {
                 AvatarUtils.removeCurrentAvatar("died in " + world);
             }
@@ -145,7 +146,7 @@ public class PlayerRespawnEventListener implements Listener {
 
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(e.getPlayer().getUniqueId());
         Location deathLocation = aranarthPlayer.getLastKnownTeleportLocation();
-        String world = (deathLocation != null && deathLocation.getWorld() != null)
+        String world = (Objects.nonNull(deathLocation) && Objects.nonNull(deathLocation.getWorld()))
                 ? deathLocation.getWorld().getName()
                 : e.getPlayer().getWorld().getName();
         if (world.equalsIgnoreCase("arena") || world.startsWith("creative")) {

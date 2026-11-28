@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.utils;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.enums.SpecialDay;
 import com.aearost.aranarthcore.network.NetworkManager;
@@ -10,6 +11,8 @@ import com.aearost.aranarthcore.objects.DominionRank;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.md_5.bungee.api.ChatColor;
 import org.bukkit.Bukkit;
@@ -19,7 +22,17 @@ import org.bukkit.entity.Player;
 
 import java.time.DateTimeException;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -283,7 +296,7 @@ public class ChatUtils {
      * @return The message without the formatting.
      */
     public static String stripColorFormatting(String msg) {
-        if (msg == null) {
+        if (Objects.isNull(msg)) {
             return "";
         }
         // Removes basic color codes
@@ -313,7 +326,7 @@ public class ChatUtils {
     /**
      * Converts a section of a Discord message, which is nested within any already active format codes.
      *
-     * @param msg         The section of the Discord message.
+     * @param msg The section of the Discord message.
      * @param activeCodes The format codes applied to the whole section.
      * @return The section using format codes.
      */
@@ -327,18 +340,18 @@ public class ChatUtils {
 
             String content;
             String codes;
-            if (matcher.group(2) != null) {
+            if (Objects.nonNull(matcher.group(2))) {
                 content = matcher.group(2);
                 codes = "&l&o";
-            } else if (matcher.group(3) != null) {
+            } else if (Objects.nonNull(matcher.group(3))) {
                 content = matcher.group(3);
                 codes = "&l";
-            } else if (matcher.group(4) != null || matcher.group(5) != null) {
-                content = matcher.group(4) != null ? matcher.group(4) : matcher.group(5);
+            } else if (Objects.nonNull(matcher.group(4)) || Objects.nonNull(matcher.group(5))) {
+                content = Objects.nonNull(matcher.group(4)) ? matcher.group(4) : matcher.group(5);
                 codes = "&o";
             } else {
                 // Code blocks and URLs are kept as written, and escaped characters lose their backslash
-                result.append(matcher.group(1) != null ? matcher.group(1) : matcher.group());
+                result.append(Objects.nonNull(matcher.group(1)) ? matcher.group(1) : matcher.group());
                 continue;
             }
 
@@ -355,7 +368,7 @@ public class ChatUtils {
      * @return The message using Discord markdown.
      */
     public static String formatCodesToDiscordMarkdown(String msg) {
-        if (msg == null) {
+        if (Objects.isNull(msg)) {
             return null;
         }
 
@@ -422,7 +435,7 @@ public class ChatUtils {
      * @return Whether the text can be stored.
      */
     public static boolean isSafeStoredText(String value) {
-        return value != null && !value.matches("(?s).*[|*\\[\\]§\\p{Cntrl}].*");
+        return Objects.nonNull(value) && !value.matches("(?s).*[|*\\[\\]§\\p{Cntrl}].*");
     }
 
     /**
@@ -468,7 +481,7 @@ public class ChatUtils {
      * Fetches a custom holiday server join message based on the current date.
      *
      * @param displayName The player's displayed name.
-     * @param specialDay  The date that the message should be reflective of.
+     * @param specialDay The date that the message should be reflective of.
      * @return The randomly selected join message as a nested lang key (see Lang.key), including the join prefix.
      */
     public static String getSpecialJoinMessage(String displayName, SpecialDay specialDay) {
@@ -481,7 +494,7 @@ public class ChatUtils {
             case HALLOWEEN -> "halloween";
             case CHRISTMAS -> "christmas";
         };
-        if (day == null) {
+        if (Objects.isNull(day)) {
             return displayName;
         }
         // A nested key, so every recipient (on either server) sees the message in their own language
@@ -492,7 +505,7 @@ public class ChatUtils {
      * Fetches a custom holiday server quit message based on the current date.
      *
      * @param displayName The player's displayed name.
-     * @param specialDay  The date that the message should be reflective of.
+     * @param specialDay The date that the message should be reflective of.
      * @return The randomly selected quit message as a nested lang key (see Lang.key), including the quit prefix.
      */
     public static String getSpecialQuitMessage(String displayName, SpecialDay specialDay) {
@@ -505,7 +518,7 @@ public class ChatUtils {
             case HALLOWEEN -> "halloween";
             case CHRISTMAS -> "christmas";
         };
-        if (day == null) {
+        if (Objects.isNull(day)) {
             return displayName;
         }
         // A nested key, so every recipient (on either server) sees the message in their own language
@@ -538,7 +551,7 @@ public class ChatUtils {
      * Sends a public chat message, with each viewer seeing the sender's prefix in their own prefix styles.
      *
      * @param viewers The players receiving the message.
-     * @param prefix  The prefix of the sender.
+     * @param prefix The prefix of the sender.
      * @param message The message, without the prefix.
      */
     public static void sendChatToViewers(Collection<? extends Player> viewers, ChatPrefix prefix, Component message) {
@@ -556,7 +569,7 @@ public class ChatUtils {
     /**
      * Provides the formatted prefix and the name of the player, in the prefix styles chosen by the viewer.
      *
-     * @param uuid   The UUID of the player.
+     * @param uuid The UUID of the player.
      * @param viewer The user who will see the prefix.
      * @return The formatted prefix and the name of the player.
      */
@@ -568,14 +581,14 @@ public class ChatUtils {
      * Formats the player's message based on their permissions.
      *
      * @param player The player sending the message.
-     * @param msg    The message to be formatted.
+     * @param msg The message to be formatted.
      * @return The formatted message.
      */
     public static String formatChatMessage(Player player, String msg) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         if (aranarthPlayer.isGradientChatEnabled() && !aranarthPlayer.getGradientChatColors().isEmpty()) {
             String gradientMsg = translateToGradientPreservingUrls(aranarthPlayer.getGradientChatColors(), msg, aranarthPlayer.isGradientChatBold());
-            if (gradientMsg != null) {
+            if (Objects.nonNull(gradientMsg)) {
                 return gradientMsg;
             }
         }
@@ -610,7 +623,7 @@ public class ChatUtils {
         LocalDateTime definedMuteDate = getMuteEndAsLocalDateTime(aranarthPlayer);
 
         // An unreadable end date keeps the player muted until staff unmute them
-        return definedMuteDate == null || definedMuteDate.isAfter(currentDate);
+        return Objects.isNull(definedMuteDate) || definedMuteDate.isAfter(currentDate);
     }
 
     /**
@@ -631,7 +644,7 @@ public class ChatUtils {
             int minute = Integer.parseInt(trimZero(muteEndDate.substring(8, 10)));
             definedMuteDate = LocalDateTime.of(year, month, day, hour, minute);
         } catch (NumberFormatException | DateTimeException | IndexOutOfBoundsException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with parsing the player's mute date...");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with parsing the player's mute date...");
             return null;
         }
         return definedMuteDate;
@@ -683,7 +696,7 @@ public class ChatUtils {
         String message = ChatUtils.chatMessage(tips.get(tipIndex));
         for (Player player : Bukkit.getOnlinePlayers()) {
             AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-            if (ap == null || !ap.isServerTipsDisabled()) {
+            if (Objects.isNull(ap) || !ap.isServerTipsDisabled()) {
                 player.sendMessage(message);
             }
         }
@@ -703,9 +716,9 @@ public class ChatUtils {
     /**
      * Sends a private message from the player to the target.
      *
-     * @param player  The player sending the message.
-     * @param target  The player receiving the message.
-     * @param args    The arguments of the command.
+     * @param player The player sending the message.
+     * @param target The player receiving the message.
+     * @param args The arguments of the command.
      * @param isReply Whether the message is a reply to a previous message.
      */
     public static void sendPrivateMessage(Player player, Player target, String[] args, boolean isReply) {
@@ -759,11 +772,14 @@ public class ChatUtils {
 
             Component senderComponent = LegacyComponentSerializer.legacySection().deserialize(ChatUtils.translateToColor(senderPrefixRaw))
                     .append(LegacyComponentSerializer.legacySection().deserialize(coloredFormattedMsg));
-            player.sendMessage(ChatUtils.clickableCommand(senderComponent, ChatUtils.translateToColor(Lang.getFor(player, "message.hover_message", "player", targetDisplay)), "/msg " + target.getName() + " ", true));
+            player.sendMessage(ChatUtils.clickableCommand(senderComponent,
+                    ChatUtils.translateToColor(Lang.getFor(player, "message.hover_message", "player", targetDisplay)), "/msg " + target.getName() + " ", true));
 
             Component targetComponent = LegacyComponentSerializer.legacySection().deserialize(ChatUtils.translateToColor(targetPrefixRaw))
                     .append(LegacyComponentSerializer.legacySection().deserialize(coloredFormattedMsg));
-            target.sendMessage(ChatUtils.clickableCommand(targetComponent, ChatUtils.translateToColor(Lang.getFor(target, "message.hover_reply", "player", senderDisplay)), "/r ", true));
+            target.sendMessage(
+                    ChatUtils.clickableCommand(targetComponent, ChatUtils.translateToColor(Lang.getFor(target, "message.hover_reply", "player", senderDisplay)),
+                            "/r ", true));
             AranarthUtils.playPingSound(target);
 
             targetAranarthPlayer.setLastReceivedMessage(player.getUniqueId());
@@ -811,9 +827,9 @@ public class ChatUtils {
      * Builds a clickable chat component that suggests a command on click.
      *
      * @param displayComponent The visible text in chat (supports & color codes)
-     * @param hoverText        The tooltip shown on hover (supports & color codes)
-     * @param command          The command to suggest or run (include the leading /)
-     * @param suggest          true = fills chat bar, false = executes immediately
+     * @param hoverText The tooltip shown on hover (supports & color codes)
+     * @param command The command to suggest or run (include the leading /)
+     * @param suggest true = fills chat bar, false = executes immediately
      */
     public static Component clickableCommand(Component displayComponent, String hoverText, String command, boolean suggest) {
         Component hover = LegacyComponentSerializer.legacySection().deserialize(hoverText);
@@ -826,8 +842,8 @@ public class ChatUtils {
      * Builds a clickable chat component that opens a URL in the player's browser on click.
      *
      * @param displayComponent The visible text in chat
-     * @param hoverText        The tooltip shown on hover (supports § color codes)
-     * @param url              The URL to open
+     * @param hoverText The tooltip shown on hover (supports § color codes)
+     * @param url The URL to open
      */
     public static Component clickableUrl(Component displayComponent, String hoverText, String url) {
         Component hover = LegacyComponentSerializer.legacySection().deserialize(hoverText);
@@ -840,8 +856,8 @@ public class ChatUtils {
      * so that {@link #buildMessageWithUrls} can still detect and make them clickable.
      *
      * @param gradientColors Comma-separated hex color string.
-     * @param msg            The raw (unformatted) message.
-     * @param isBold         Whether to apply bold formatting.
+     * @param msg The raw (unformatted) message.
+     * @param isBold Whether to apply bold formatting.
      * @return The formatted string, or null if the message cannot be gradient-formatted.
      */
     private static String translateToGradientPreservingUrls(String gradientColors, String msg, boolean isBold) {
@@ -856,7 +872,7 @@ public class ChatUtils {
             if (matcher.start() > lastEnd) {
                 String textPart = msg.substring(lastEnd, matcher.start());
                 String gradientPart = translateToGradient(gradientColors, textPart, isBold);
-                result.append(gradientPart != null ? gradientPart : textPart);
+                result.append(Objects.nonNull(gradientPart) ? gradientPart : textPart);
             }
             result.append(matcher.group());
             lastEnd = matcher.end();
@@ -864,7 +880,7 @@ public class ChatUtils {
         if (lastEnd < msg.length()) {
             String textPart = msg.substring(lastEnd);
             String gradientPart = translateToGradient(gradientColors, textPart, isBold);
-            result.append(gradientPart != null ? gradientPart : textPart);
+            result.append(Objects.nonNull(gradientPart) ? gradientPart : textPart);
         }
         return result.toString();
     }
@@ -873,7 +889,7 @@ public class ChatUtils {
      * Whether the message contains at least one ||spoiler|| tag.
      */
     public static boolean containsSpoiler(String message) {
-        return message != null && SPOILER_PATTERN.matcher(message).find();
+        return Objects.nonNull(message) && SPOILER_PATTERN.matcher(message).find();
     }
 
     /**
@@ -969,8 +985,8 @@ public class ChatUtils {
      * colors integrated into the gradient flow of the surrounding text.
      *
      * @param gradientColors Comma-separated hex color string.
-     * @param msg            The raw (unformatted) message.
-     * @param isBold         Whether to apply bold formatting.
+     * @param msg The raw (unformatted) message.
+     * @param isBold Whether to apply bold formatting.
      * @return A Component with gradient coloring and embedded clickable URLs, or null if the
      * gradient colors are invalid.
      */
@@ -1019,7 +1035,7 @@ public class ChatUtils {
                     Component charComp = Component.text(new String(Character.toChars(cp)))
                             .color(getGradientTextColor(colors, numColors, cpCount, cpOff));
                     if (isBold) {
-                        charComp = charComp.decorate(net.kyori.adventure.text.format.TextDecoration.BOLD);
+                        charComp = charComp.decorate(TextDecoration.BOLD);
                     }
                     urlComp = urlComp.append(charComp);
                     charOff += Character.charCount(cp);
@@ -1035,7 +1051,7 @@ public class ChatUtils {
                 Component charComp = Component.text(new String(Character.toChars(cp)))
                         .color(getGradientTextColor(colors, numColors, cpCount, cpOff));
                 if (isBold) {
-                    charComp = charComp.decorate(net.kyori.adventure.text.format.TextDecoration.BOLD);
+                    charComp = charComp.decorate(TextDecoration.BOLD);
                 }
                 result = result.append(charComp);
                 charOff += Character.charCount(cp);
@@ -1046,7 +1062,7 @@ public class ChatUtils {
         return result;
     }
 
-    private static net.kyori.adventure.text.format.TextColor getGradientTextColor(String[] colors, int numColors, int msgLength, int charIndex) {
+    private static TextColor getGradientTextColor(String[] colors, int numColors, int msgLength, int charIndex) {
         String hex;
         if (numColors < 2 || msgLength < numColors) {
             hex = colors[0];
@@ -1058,22 +1074,22 @@ public class ChatUtils {
             double x = Math.min(1.0, (charIndex - startOfSection) / (double) (endOfSection - startOfSection));
             hex = interpolateColor(colors[colorIndex], colors[colorIndex + 1], x);
         }
-        return net.kyori.adventure.text.format.TextColor.fromHexString(hex);
+        return TextColor.fromHexString(hex);
     }
 
     /**
      * Helper method to evaluate a dominion chat message.
      * Handles toggling dominion chat, setting the chat type, and sending messages.
      *
-     * @param player          The player sending the message.
-     * @param args            The arguments of the command.
+     * @param player The player sending the message.
+     * @param args The arguments of the command.
      * @param isSingleMessage If the message is one single message or if messages are toggled.
      */
     public static void evaluateDominionMessage(Player player, String[] args, boolean isSingleMessage) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
 
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return;
         }
@@ -1109,7 +1125,7 @@ public class ChatUtils {
         String assembledMsg = isSingleMessage ? EmojiUtils.translateFor(player, msg.toString()) : msg.toString();
 
         DominionRank rank = dominion.getMemberRank(player.getUniqueId());
-        if (rank == null) {
+        if (Objects.isNull(rank)) {
             rank = DominionRank.NEWCOMER;
         }
         String rankColor = DominionUtils.getRankColor(rank);
@@ -1139,7 +1155,8 @@ public class ChatUtils {
 
         String prefixStart = "&7⊰&r";
         String prefixEnd = "&7⊱&r";
-        String prefixReceive = ChatUtils.translateToColor(prefixStart + typeLabel + "&e" + dominionName + " &7| " + formattedRank + " &f" + nickname + prefixEnd + " &7&o>> &7&o");
+        String prefixReceive = ChatUtils.translateToColor(
+                prefixStart + typeLabel + "&e" + dominionName + " &7| " + formattedRank + " &f" + nickname + prefixEnd + " &7&o>> &7&o");
 
         List<UUID> recipientLeaders = new ArrayList<>();
         recipientLeaders.add(dominion.getLeader());
@@ -1147,7 +1164,7 @@ public class ChatUtils {
         if (chatType.equals("ally") || chatType.equals("allytruce")) {
             for (UUID alliedLeader : dominion.getAllied()) {
                 Dominion alliedDominion = DominionUtils.getPlayerDominion(alliedLeader);
-                if (alliedDominion != null && dominion.isAllied(alliedDominion)) {
+                if (Objects.nonNull(alliedDominion) && dominion.isAllied(alliedDominion)) {
                     recipientLeaders.add(alliedLeader);
                 }
             }
@@ -1156,7 +1173,7 @@ public class ChatUtils {
         if (chatType.equals("truce") || chatType.equals("allytruce")) {
             for (UUID trucedLeader : dominion.getTruced()) {
                 Dominion trucedDominion = DominionUtils.getPlayerDominion(trucedLeader);
-                if (trucedDominion != null && dominion.isTruced(trucedDominion)) {
+                if (Objects.nonNull(trucedDominion) && dominion.isTruced(trucedDominion)) {
                     if (!recipientLeaders.contains(trucedLeader)) {
                         recipientLeaders.add(trucedLeader);
                     }
@@ -1167,7 +1184,7 @@ public class ChatUtils {
         List<UUID> recipientUuids = new ArrayList<>();
         for (UUID leaderUuid : recipientLeaders) {
             Dominion recipientDominion = DominionUtils.getPlayerDominion(leaderUuid);
-            if (recipientDominion != null) {
+            if (Objects.nonNull(recipientDominion)) {
                 recipientUuids.addAll(recipientDominion.getMembers());
             }
         }
@@ -1179,14 +1196,14 @@ public class ChatUtils {
             NetworkManager.getInstance().publishDominionMessage(prefixReceive + assembledMsg, recipientUuids);
         }
 
-        Bukkit.getConsoleSender().sendMessage(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(
+        Bukkit.getConsoleSender().sendMessage(LegacyComponentSerializer.legacySection().deserialize(
                 prefixReceive + assembledMsg));
     }
 
     /**
      * Sends a dominion chat message to the recipients online on this server, and to anyone else here in spy mode.
      *
-     * @param message    The full message, including its prefix.
+     * @param message The full message, including its prefix.
      * @param recipients The UUIDs of all players that should receive the message, on any server.
      */
     public static void deliverDominionMessage(String message, Collection<UUID> recipients) {
@@ -1195,7 +1212,7 @@ public class ChatUtils {
                 onlinePlayer.sendMessage(ChatUtils.translateToColor(message));
             } else {
                 AranarthPlayer onlineAranarthPlayer = AranarthUtils.getPlayer(onlinePlayer.getUniqueId());
-                if (onlineAranarthPlayer != null && onlineAranarthPlayer.isInSpyMode()) {
+                if (Objects.nonNull(onlineAranarthPlayer) && onlineAranarthPlayer.isInSpyMode()) {
                     onlinePlayer.sendMessage(ChatUtils.translateToColor("&8&l[&4&lSPY&8&l] " + message));
                 }
             }
@@ -1205,8 +1222,8 @@ public class ChatUtils {
     /**
      * Helper method to evaluate a message for council members.
      *
-     * @param sender          The sender of the message.
-     * @param args            The arguments of the command.
+     * @param sender The sender of the message.
+     * @param args The arguments of the command.
      * @param isSingleMessage If the message is one single message or if messages are toggled.
      */
     public static void evaluateCouncilMessage(CommandSender sender, String[] args, boolean isSingleMessage) {
@@ -1254,10 +1271,10 @@ public class ChatUtils {
             }
         }
         // Relay to council members on other servers
-        if (com.aearost.aranarthcore.network.NetworkManager.isActive()) {
-            com.aearost.aranarthcore.network.NetworkManager.getInstance().publishCouncilMessage(prefixReceive + assembledMsg);
+        if (NetworkManager.isActive()) {
+            NetworkManager.getInstance().publishCouncilMessage(prefixReceive + assembledMsg);
         }
         // Send message to logs
-        Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(prefixReceive + assembledMsg));
+        AranarthCore.getInstance().getLogger().info(ChatUtils.stripColorFormatting(prefixReceive + assembledMsg));
     }
 }

@@ -12,7 +12,7 @@ public class CommandSpeed {
 
     /**
      * @param sender The user that entered the command.
-     * @param args   The arguments of the command.
+     * @param args The arguments of the command.
      */
     public static boolean onCommand(CommandSender sender, String[] args) {
         if (sender instanceof Player player) {
@@ -42,10 +42,12 @@ public class CommandSpeed {
             }
 
             if (player.isFlying()) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "speed.set_success", "player", player.getName(), "value", String.valueOf(speed * 10))));
+                player.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(player, "speed.set_success", "player", player.getName(), "value", String.valueOf(speed * 10))));
                 player.setFlySpeed(speed);
             } else {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "speed.set_success", "player", player.getName(), "value", String.valueOf(speed * 10))));
+                player.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(player, "speed.set_success", "player", player.getName(), "value", String.valueOf(speed * 10))));
                 player.setWalkSpeed(speed);
             }
             return true;
@@ -54,5 +56,4 @@ public class CommandSpeed {
             return true;
         }
     }
-
 }

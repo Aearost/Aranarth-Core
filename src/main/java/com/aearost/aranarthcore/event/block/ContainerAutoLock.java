@@ -6,15 +6,18 @@ import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.LockedContainer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
-import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.block.*;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.Chest;
 import org.bukkit.event.block.BlockPlaceEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -29,8 +32,8 @@ public class ContainerAutoLock {
 
         Dominion playerDominion = DominionUtils.getPlayerDominion(e.getPlayer().getUniqueId());
         Dominion blockDominion = DominionUtils.getDominionOfChunk(e.getBlock().getChunk());
-        if (blockDominion != null) {
-            if (playerDominion == null || !playerDominion.isSameDominion(blockDominion)) {
+        if (Objects.nonNull(blockDominion)) {
+            if (Objects.isNull(playerDominion) || !playerDominion.isSameDominion(blockDominion)) {
                 return;
             }
             if (!DominionUtils.hasPermission(e.getPlayer(), blockDominion, DominionPermission.LOCK_CONTAINER)) {
@@ -65,7 +68,7 @@ public class ContainerAutoLock {
                 }
 
                 LockedContainer lockedContainer = null;
-                Location[] locs = new Location[] { leftBlock.getLocation(), rightBlock.getLocation() };
+                Location[] locs = new Location[]{leftBlock.getLocation(), rightBlock.getLocation()};
                 if (isPlacingLeftChest) {
                     lockedContainer = AranarthUtils.getLockedContainerAtBlock(rightBlock);
                 } else {
@@ -73,7 +76,7 @@ public class ContainerAutoLock {
                 }
 
                 // Updates the locations so both will be locked
-                if (lockedContainer != null) {
+                if (Objects.nonNull(lockedContainer)) {
                     AranarthUtils.removeLockedContainer(lockedContainer.getLocations());
                     lockedContainer.setLocations(locs);
                     AranarthUtils.addLockedContainer(lockedContainer);
@@ -82,12 +85,11 @@ public class ContainerAutoLock {
             }
         }
 
-
         // Logic to create a locked container for single chests or for shulkers or barrels
         if (AranarthUtils.isContainerBlock(placed)) {
             List<UUID> trusted = new ArrayList<>();
             trusted.add(e.getPlayer().getUniqueId());
-            LockedContainer lockedContainer = new LockedContainer(e.getPlayer().getUniqueId(), trusted, new Location[] { placed.getLocation(), null });
+            LockedContainer lockedContainer = new LockedContainer(e.getPlayer().getUniqueId(), trusted, new Location[]{placed.getLocation(), null});
             AranarthUtils.addLockedContainer(lockedContainer);
             e.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(e.getPlayer(), "lock.locked")));
         }
@@ -95,6 +97,7 @@ public class ContainerAutoLock {
 
     /**
      * Provides the chest block that was initially there before the placed block was added and created a double chest.
+     *
      * @param chestBlock The block that was just placed.
      * @param chestData The data of the chest.
      * @return The block that was initially there before the placed block was added and created a double chest.
@@ -125,6 +128,7 @@ public class ContainerAutoLock {
 
     /**
      * Provides the block relative to the left of the block.
+     *
      * @param facing The direction that the right block is currently facing.
      * @return The face of the left block.
      */
@@ -140,6 +144,7 @@ public class ContainerAutoLock {
 
     /**
      * Provides the block relative to the right of the block.
+     *
      * @param facing The direction that the left block is currently facing.
      * @return The face of the right block.
      */
@@ -152,5 +157,4 @@ public class ContainerAutoLock {
             default -> BlockFace.SELF;
         };
     }
-
 }
