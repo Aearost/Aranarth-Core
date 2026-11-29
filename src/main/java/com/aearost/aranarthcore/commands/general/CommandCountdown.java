@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.commands.general;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.DuelUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.SparUtils;
 import org.bukkit.Bukkit;
@@ -57,6 +58,29 @@ public class CommandCountdown implements CommandExecutor {
         String targetNickname = AranarthUtils.getNickname(target);
         String playerNickname = AranarthUtils.getNickname(player);
 
+        // Repeating the command on a 1v1 partner asks to end the 1v1 early, it only ends once both have asked
+        UUID duelPartner = DuelUtils.getPartner(player.getUniqueId());
+        if (Objects.nonNull(duelPartner)) {
+            if (!duelPartner.equals(targetUuid)) {
+                Player partner = Bukkit.getPlayer(duelPartner);
+                String partnerName = Objects.nonNull(partner) ? partner.getName() : "?";
+                String partnerNickname = Objects.nonNull(partner) ? AranarthUtils.getNickname(partner) : "?";
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "countdown.duel_busy_self", "player", partnerNickname, "name", partnerName)));
+                return true;
+            }
+
+            if (!DuelUtils.requestEnd(player)) {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "countdown.duel_end_sent", "player", targetNickname)));
+                target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "countdown.duel_end_received", "player", playerNickname, "name",
+                        player.getName())));
+            }
+            return true;
+        }
+        if (Objects.nonNull(DuelUtils.getPartner(targetUuid))) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "countdown.duel_busy_other", "player", targetNickname)));
+            return true;
+        }
+
         // If the target already sent a request to this player, start the countdown
         if (pendingRequests.containsKey(targetUuid) && pendingRequests.get(targetUuid).equals(player.getUniqueId())) {
             pendingRequests.remove(targetUuid);
@@ -72,6 +96,10 @@ public class CommandCountdown implements CommandExecutor {
                 SparUtils.endSpar(player.getUniqueId());
                 SparUtils.endSpar(target.getUniqueId());
             }
+            // Nobody else can fight either player until the 1v1 ends
+            DuelUtils.startDuel(player, target);
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "countdown.duel_started", "player", targetNickname)));
+            target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "countdown.duel_started", "player", playerNickname)));
             startCountdown(player, target);
             return true;
         }

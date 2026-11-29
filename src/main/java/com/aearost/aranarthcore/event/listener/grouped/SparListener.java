@@ -1,17 +1,21 @@
 package com.aearost.aranarthcore.event.listener.grouped;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.utils.DuelUtils;
 import com.aearost.aranarthcore.utils.SparUtils;
 import com.projectkorra.projectkorra.ability.PassiveAbility;
 import com.projectkorra.projectkorra.event.AbilityStartEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -21,7 +25,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Handles spars started via /countdown, preventing either player from killing the other.
+ * Handles spars and 1v1s started via /countdown, preventing either player from killing the other or fighting anyone else.
  */
 public class SparListener implements Listener {
 
@@ -43,6 +47,59 @@ public class SparListener implements Listener {
         if (e.getDamageSource().getCausingEntity() instanceof Player attacker && SparUtils.isStunned(attacker)) {
             e.setCancelled(true);
         }
+    }
+
+    /**
+     * Prevents damage between a player in a 1v1 and anyone other than their partner.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onDuelDamage(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player victim)) {
+            return;
+        }
+        Player attacker = DuelUtils.getResponsiblePlayer(e.getDamageSource().getCausingEntity());
+        if (Objects.isNull(attacker) || DuelUtils.canInteract(attacker.getUniqueId(), victim.getUniqueId())) {
+            return;
+        }
+
+        e.setCancelled(true);
+        DuelUtils.sendBlockedMessage(attacker, victim);
+    }
+
+    /**
+     * Prevents splash potions thrown across a 1v1 from affecting the other side, so nobody can harm or heal into it.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onDuelPotionSplash(PotionSplashEvent e) {
+        Player thrower = DuelUtils.getResponsiblePlayer(e.getEntity());
+        if (Objects.isNull(thrower)) {
+            return;
+        }
+
+        for (LivingEntity affected : e.getAffectedEntities()) {
+            if (affected instanceof Player target && !DuelUtils.canInteract(thrower.getUniqueId(), target.getUniqueId())) {
+                e.setIntensity(affected, 0);
+            }
+        }
+    }
+
+    /**
+     * Prevents lingering potion clouds placed across a 1v1 from affecting the other side.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onDuelCloudApply(AreaEffectCloudApplyEvent e) {
+        if (!(e.getEntity().getSource() instanceof Player thrower)) {
+            return;
+        }
+
+        e.getAffectedEntities().removeIf(affected -> affected instanceof Player target
+                && !DuelUtils.canInteract(thrower.getUniqueId(), target.getUniqueId()));
     }
 
     /**
@@ -73,6 +130,8 @@ public class SparListener implements Listener {
             if (isFromPartner || SparUtils.wasRecentlyHitByPartner(victim.getUniqueId())) {
                 e.setCancelled(true);
                 SparUtils.loseSpar(victim, Bukkit.getPlayer(partnerUuid));
+                // Losing the spar counts as dying for the 1v1
+                DuelUtils.endDuel(victim.getUniqueId());
                 return;
             }
         }
@@ -149,23 +208,25 @@ public class SparListener implements Listener {
     }
 
     /**
-     * Ends the spar and stun of a player that dies by other means.
+     * Ends the spar, 1v1 and stun of a player that dies.
      *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDeath(PlayerDeathEvent e) {
+        DuelUtils.endDuel(e.getEntity().getUniqueId());
         SparUtils.endSpar(e.getEntity().getUniqueId());
         SparUtils.clearStun(e.getEntity());
     }
 
     /**
-     * Ends the spar and stun of a player that leaves the server.
+     * Ends the spar, 1v1 and stun of a player that leaves the server.
      *
      * @param e The event.
      */
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
+        DuelUtils.endDuel(e.getPlayer().getUniqueId());
         SparUtils.endSpar(e.getPlayer().getUniqueId());
         SparUtils.clearStun(e.getPlayer());
     }

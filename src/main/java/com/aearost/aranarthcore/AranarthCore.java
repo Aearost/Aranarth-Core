@@ -382,6 +382,7 @@ import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.DiscordUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.DuelUtils;
 import com.aearost.aranarthcore.utils.EchoArmourUtils;
 import com.aearost.aranarthcore.utils.FireParticleRegistry;
 import com.aearost.aranarthcore.utils.HeadsDatabaseManager;
@@ -2199,6 +2200,7 @@ public class AranarthCore extends JavaPlugin {
         savedOnDisable = true;
         WildGrowth.shutdown();
         SparUtils.clearAllStuns();
+        DuelUtils.clearAllDuels();
         SitUtils.standUpAll();
         PetRallyUtils.endAllRallies();
         saveAll();
