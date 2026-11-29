@@ -104,12 +104,12 @@ public class ForageListener implements Listener {
     }
 
     /**
-     * Acorns now and then fall from the oak and dark oak trees around players wandering a forest
+     * Acorns now and then fall from the oak and dark oak trees around players wandering a forest.
      */
     private void dropFallingAcorns() {
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (player.isDead() || player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR
-                    || !AranarthUtils.isSurvivalWorld(player.getWorld().getName())
+                    || !isAcornWorld(player.getWorld().getName())
                     || AranarthUtils.isAfk(AranarthUtils.getPlayer(player.getUniqueId()))) {
                 continue;
             }
@@ -180,7 +180,9 @@ public class ForageListener implements Listener {
             return;
         }
         if (isAcornLeaf(block)) {
-            dropAcorn(block);
+            if (isAcornWorld(block.getWorld().getName())) {
+                dropAcorn(block);
+            }
         } else if (GRASS.contains(block.getType()) && player.getInventory().getItemInMainHand().getType() != Material.SHEARS) {
             dropWildCrop(block);
         }
@@ -192,7 +194,7 @@ public class ForageListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDecay(LeavesDecayEvent e) {
         Block block = e.getBlock();
-        if (isAcornLeaf(block) && AranarthUtils.isSurvivalWorld(block.getWorld().getName())) {
+        if (isAcornLeaf(block) && isAcornWorld(block.getWorld().getName())) {
             dropAcorn(block);
         }
     }
@@ -288,6 +290,16 @@ public class ForageListener implements Listener {
      */
     private static boolean isOnFruitTree(Block leaf) {
         return FruitUtils.isNearFruit(leaf, FRUIT_TREE_RADIUS);
+    }
+
+    /**
+     * Determines if acorns can fall in the world, being every survival world except spawn and the shop islands.
+     *
+     * @param worldName The name of the world.
+     * @return True if acorns can fall in the world.
+     */
+    private static boolean isAcornWorld(String worldName) {
+        return AranarthUtils.isSurvivalWorld(worldName) && !worldName.equals("spawn") && !worldName.equals("shops");
     }
 
     private void dropAcorn(Block block) {

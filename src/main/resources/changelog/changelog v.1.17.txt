@@ -11,6 +11,7 @@ World & Events
 [+] Resource worlds now have immediate respawn enabled
 [~] Updated drop off locations of large arena to be 75 blocks lower
 [~] Fixed and overhauled the waterfall particle effects
+[-] Acorns no longer fall or drop in spawn or the shop islands
 
 Bending & Abilities
 [+] Implemented the AirCrush combo for airbenders
