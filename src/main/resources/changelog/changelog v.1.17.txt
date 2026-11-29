@@ -43,6 +43,8 @@ Quality of Life
 [+] Added a toggle button to the top of the /blacklist GUI
 
 Cross-server & Technical
+[~] Standardized Claude rules for code formatting and documentation
+[+] Added /itemupgrade to update the held item to its latest version while keeping its custom meta
 [+] Added /ac schemtransfer to transfer schematics between servers
 [~] Fixed /r and /msg failing after the other player switched servers
 

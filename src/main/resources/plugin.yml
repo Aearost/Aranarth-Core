@@ -122,6 +122,9 @@ commands:
   itemname:
     description: Updates the held item to the input name
     permission: aranarth.itemname
+  itemupgrade:
+    description: Updates the held custom item to its latest version, keeping its enchantments, durability and essences
+    permission: aranarth.itemupgrade
   keyclaim:
     description: Claims any pending vote crate keys that could not be delivered at the time of voting
     permission: aranarth.keyclaim
