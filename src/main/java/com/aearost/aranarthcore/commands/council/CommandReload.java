@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MarketUtils;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
+import com.aearost.aranarthcore.utils.WorldBendingUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -18,7 +19,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Reloads config.yml, abilities.yml, coupons, server shop signs, and permissions on both servers.
+ * Reloads config.yml, abilities.yml, world-bending.yml, coupons, server shop signs, and permissions on both servers.
  */
 public class CommandReload {
 
@@ -33,6 +34,8 @@ public class CommandReload {
         sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "reload.config")));
         AbilityConfig.load(plugin);
         sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "reload.abilities")));
+        WorldBendingUtils.load(plugin);
+        sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "reload.world_bending")));
 
         // Server shops only exist on Survival
         if (!AranarthCore.isSmpServer()) {

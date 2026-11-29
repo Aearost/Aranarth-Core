@@ -14,6 +14,7 @@ World & Events
 [-] Acorns no longer fall or drop in spawn or the shop islands
 
 Bending & Abilities
+[+] Implemented per-world bending config control for most properties of abilities #304
 [+] Implemented the AirCrush combo for airbenders
 
 Dominion

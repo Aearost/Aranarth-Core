@@ -79,6 +79,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
+import com.aearost.aranarthcore.utils.WorldBendingUtils;
 import com.gmail.nossr50.api.ExperienceAPI;
 import com.gmail.nossr50.api.exceptions.McMMOPlayerNotFoundException;
 import com.gmail.nossr50.datatypes.skills.PrimarySkillType;
@@ -107,6 +108,7 @@ import com.projectkorra.projectkorra.avatar.AvatarState;
 import com.projectkorra.projectkorra.configuration.ConfigManager;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
 import com.projectkorra.projectkorra.event.AbilityProgressEvent;
+import com.projectkorra.projectkorra.event.AbilityRecalculateAttributeEvent;
 import com.projectkorra.projectkorra.event.AbilityStartEvent;
 import com.projectkorra.projectkorra.event.AbilityVelocityAffectEntityEvent;
 import com.projectkorra.projectkorra.event.BendingReloadEvent;
@@ -215,6 +217,26 @@ public class AranarthCoreBendingListener implements Listener {
 
     public AranarthCoreBendingListener(AranarthCore plugin) {
         Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
+
+    /**
+     * Handles applying the per-world bending overrides from world-bending.yml when an ability's attributes are calculated.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onAbilityRecalculateAttribute(AbilityRecalculateAttributeEvent e) {
+        WorldBendingUtils.applyOverride(e);
+    }
+
+    /**
+     * Handles applying the per-world cooldown overrides to cooldowns that abilities add before they start.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onWorldBendingCooldown(PlayerCooldownChangeEvent e) {
+        WorldBendingUtils.applyCooldownOverride(e);
     }
 
     /**

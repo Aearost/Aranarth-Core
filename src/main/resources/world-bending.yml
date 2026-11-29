@@ -1,0 +1,24 @@
+# AranarthCore per-world bending overrides
+# Overrides bending ability values in a specific world, for every bending plugin (ProjectKorra, JedCore, Hyperion, ProjectAddons, AranarthCore)
+#
+# Layout: <world name> -> <ability name> -> <attribute>: <value>
+# Ability names are the names shown in /b display (not case sensitive)
+# Attributes are ProjectKorra attribute names, NOT config paths. The common ones are:
+#   Damage, Cooldown, Range, SelectRange, Speed, Duration, Radius, ChargeTime, Width, Height, Knockback, Knockup, SelfPush, FireTicks
+# An ability can only be overridden for the values its code marks as attributes. Everything else uses the normal config in every world
+# A warning listing the attributes an ability does have is logged on load for any unknown ability or attribute
+#
+# Values replace the ability's base value when it starts, so day/night factors, Avatar State and blue fire still apply on top
+# Abilities that are already active keep the values they were started with
+# Durations and cooldowns are in milliseconds, distances in blocks, and 2 damage = 1 heart
+# Run /ac reload to apply changes
+#
+# Example:
+# arena:
+#   AirBlast:
+#     Damage: 1.0
+#     Cooldown: 750
+#   FireBlast:
+#     Damage: 2.0
+
+arena: {}

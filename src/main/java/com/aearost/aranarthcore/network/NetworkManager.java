@@ -56,6 +56,7 @@ import com.aearost.aranarthcore.utils.ResourceWorldUtils;
 import com.aearost.aranarthcore.utils.SchematicUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import com.aearost.aranarthcore.utils.TradeManager;
+import com.aearost.aranarthcore.utils.WorldBendingUtils;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -3275,6 +3276,7 @@ public class NetworkManager {
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             AranarthCore.getInstance().reloadConfig();
             AbilityConfig.load(AranarthCore.getInstance());
+            WorldBendingUtils.load(AranarthCore.getInstance());
             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), CouponUtils::importCoupons);
         });
     }

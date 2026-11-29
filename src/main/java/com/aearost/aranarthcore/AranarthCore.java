@@ -404,6 +404,7 @@ import com.aearost.aranarthcore.utils.ShopUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
 import com.aearost.aranarthcore.utils.SparUtils;
 import com.aearost.aranarthcore.utils.WaterfallUtils;
+import com.aearost.aranarthcore.utils.WorldBendingUtils;
 import com.aearost.aranarthcore.voice.VoiceChatManager;
 import com.dre.brewery.recipe.PluginItem;
 import com.github.retrooper.packetevents.PacketEvents;
@@ -778,6 +779,7 @@ public class AranarthCore extends JavaPlugin {
         plugin = this;
         saveDefaultConfig();
         AbilityConfig.load(this);
+        WorldBendingUtils.load(this);
 
         PacketEvents.setAPI(SpigotPacketEventsBuilder.build(this));
         PacketEvents.getAPI().getSettings().reEncodeByDefault(false).checkForUpdates(false);
