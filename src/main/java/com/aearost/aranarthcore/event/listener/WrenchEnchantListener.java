@@ -68,9 +68,9 @@ public class WrenchEnchantListener implements Listener {
 
             int current = resultMeta.getEnchantLevel(ench);
             int newLevel;
-            if (current == bookLevel) {
-                // Combine up to max
-                newLevel = Math.min(bookLevel + 1, ench.getMaxLevel());
+            if (current == bookLevel && bookLevel < ench.getMaxLevel()) {
+                // Combine up to the vanilla max. Over-leveled enchantments never combine higher, but are never lowered either
+                newLevel = bookLevel + 1;
             } else {
                 newLevel = Math.max(current, bookLevel);
             }

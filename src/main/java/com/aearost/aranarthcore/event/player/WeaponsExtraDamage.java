@@ -124,11 +124,9 @@ public class WeaponsExtraDamage {
                                     attacker.playSound(attacker.getLocation(), Sound.ITEM_FLINTANDSTEEL_USE, 0.5f * (arVol / 100f), 1.0f);
                                 }
                                 if (weapon.containsEnchantment(Enchantment.FIRE_ASPECT)) {
-                                    if (weapon.getEnchantmentLevel(Enchantment.FIRE_ASPECT) == 1) {
-                                        entity.setFireTicks(140);
-                                    } else {
-                                        entity.setFireTicks(240);
-                                    }
+                                    // 140 ticks at Fire Aspect I, plus 100 per level above it so over-leveled swords keep scaling
+                                    int fireAspectLevel = weapon.getEnchantmentLevel(Enchantment.FIRE_ASPECT);
+                                    entity.setFireTicks(140 + 100 * (fireAspectLevel - 1));
                                 } else if (weapon.containsEnchantment(Enchantment.FLAME)) {
                                     entity.setFireTicks(160);
                                 }

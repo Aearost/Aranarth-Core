@@ -53,17 +53,7 @@ public class OreClusterDrops {
             ItemStack heldItem = e.getPlayer().getInventory().getItemInMainHand();
             if (!heldItem.containsEnchantment(Enchantment.SILK_TOUCH)) {
                 // Increased drop rate with fortune
-                double fortuneBonus = 1;
-                if (heldItem.containsEnchantment(Enchantment.FORTUNE)) {
-                    int enchantmentLevel = heldItem.getEnchantmentLevel(Enchantment.FORTUNE);
-                    if (enchantmentLevel == 1) {
-                        fortuneBonus = 0.98;
-                    } else if (enchantmentLevel == 2) {
-                        fortuneBonus = 0.95;
-                    } else if (enchantmentLevel == 3) {
-                        fortuneBonus = 0.9;
-                    }
-                }
+                double fortuneBonus = getFortuneBonus(heldItem.getEnchantmentLevel(Enchantment.FORTUNE));
 
                 double dwarvenReduction = 1;
                 if (AranarthUtils.isWearingArmorType(e.getPlayer(), "dwarven")) {
@@ -150,5 +140,21 @@ public class OreClusterDrops {
                 }
             }
         }
+    }
+
+    /**
+     * Provides the cluster roll multiplier for the given Fortune level, where lower values mean more clusters.
+     * Levels above vanilla's III (from the Enchanting skill or the Wandering Enchanter) keep improving the odds.
+     *
+     * @param fortuneLevel The Fortune level of the held tool, or 0 if it has none.
+     * @return The multiplier applied to the cluster roll.
+     */
+    private double getFortuneBonus(int fortuneLevel) {
+        return switch (fortuneLevel) {
+            case 0 -> 1;
+            case 1 -> 0.98;
+            case 2 -> 0.95;
+            default -> 0.9 - 0.05 * (fortuneLevel - 3);
+        };
     }
 }

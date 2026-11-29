@@ -27,6 +27,7 @@ Aranarthium, Items & Crafting
 [~] Fixed Essence of Lifesteal not healing when attacking with a spear
 [~] Eruption's cooldown now scales with the number of geysers summoned (4s each)
 [~] Scorched Aranarthium wearers are now immune to winter frostbite
+[~] Fixed over-leveled enchantments not scaling past vanilla levels as they were hardcoded levels
 
 Economy, Jobs & Quests
 
