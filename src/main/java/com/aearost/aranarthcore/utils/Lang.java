@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.PropertyKey;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -12,11 +13,11 @@ import java.util.UUID;
 /**
  * Static accessor for player-facing messages defined in lang property files.
  * Every message is resolved for an explicit recipient so it always matches that player's locale.
- * Examples:
- * chatMessage(Lang.getFor(player, "general.no_permission"))
- * Lang.broadcast("dominion.created_broadcast", "player", nickname, "name", dominionName)
  */
 public class Lang {
+
+    /** Resource bundle that IntelliJ resolves key literals against, for hover previews, navigation and completion. */
+    private static final String LANG_BUNDLE = "lang.en_US";
 
     private Lang() {
     }
@@ -25,7 +26,7 @@ public class Lang {
      * Returns the translated message for the given key in the player's preferred locale.
      * Falls back to en_US if their locale is unavailable or a key is missing.
      */
-    public static String getFor(Player player, String key, Object... args) {
+    public static String getFor(Player player, @PropertyKey(resourceBundle = LANG_BUNDLE) String key, Object... args) {
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
         String locale = (Objects.nonNull(ap)) ? ap.getLanguage() : "en_US";
         return LangManager.getInstance().get(locale, key, args);
@@ -35,7 +36,7 @@ public class Lang {
      * Returns the translated message for the given key in the preferred locale of the player with this UUID,
      * for players who are not online on this server.
      */
-    public static String getFor(UUID uuid, String key, Object... args) {
+    public static String getFor(UUID uuid, @PropertyKey(resourceBundle = LANG_BUNDLE) String key, Object... args) {
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
         String locale = (Objects.nonNull(ap)) ? ap.getLanguage() : "en_US";
         return LangManager.getInstance().get(locale, key, args);
@@ -45,7 +46,7 @@ public class Lang {
      * Returns the translated message for the given key in the sender's preferred locale.
      * Non-player senders such as the console always receive en_US.
      */
-    public static String getFor(CommandSender sender, String key, Object... args) {
+    public static String getFor(CommandSender sender, @PropertyKey(resourceBundle = LANG_BUNDLE) String key, Object... args) {
         if (sender instanceof Player player) {
             return getFor(player, key, args);
         }
@@ -56,7 +57,7 @@ public class Lang {
      * Wraps a lang key (and optional placeholder pairs) so it can be passed as a placeholder value and resolved
      * in each recipient's locale, including on the other servers when the message is broadcast.
      */
-    public static String key(String key, Object... args) {
+    public static String key(@PropertyKey(resourceBundle = LANG_BUNDLE) String key, Object... args) {
         StringBuilder nested = new StringBuilder(LangManager.NESTED_PREFIX).append(key);
         // Placeholder values must not be nested keys with arguments of their own, as the separators would collide
         for (Object arg : args) {
@@ -109,7 +110,7 @@ public class Lang {
      * Returns the en_US message for the given key.
      * Use this for text that does not go to a player, such as Discord notifications.
      */
-    public static String getDefault(String key, Object... args) {
+    public static String getDefault(@PropertyKey(resourceBundle = LANG_BUNDLE) String key, Object... args) {
         return LangManager.getInstance().get(key, args);
     }
 
@@ -117,7 +118,7 @@ public class Lang {
      * Sends the prefixed message to every online player in their own locale and to the console in en_US,
      * then relays it so players on the other servers also receive it in their own locale.
      */
-    public static void broadcast(String key, Object... args) {
+    public static void broadcast(@PropertyKey(resourceBundle = LANG_BUNDLE) String key, Object... args) {
         broadcastLocal(key, args);
         if (NetworkManager.isActive()) {
             NetworkManager.getInstance().publishLangBroadcast(key, args);
@@ -127,7 +128,7 @@ public class Lang {
     /**
      * Sends the prefixed message to every online player on this server in their own locale and to the console in en_US.
      */
-    public static void broadcastLocal(String key, Object... args) {
+    public static void broadcastLocal(@PropertyKey(resourceBundle = LANG_BUNDLE) String key, Object... args) {
         for (Player player : Bukkit.getOnlinePlayers()) {
             player.sendMessage(ChatUtils.chatMessage(getFor(player, key, args)));
         }
