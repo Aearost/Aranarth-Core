@@ -133,9 +133,14 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
     }
 
     /**
-     * Returns the per-hit heal amount for this cast, scaled by the user's rank.
+     * Returns the per-hit heal amount for this cast, scaled by the user's rank outside of the arena.
      */
     private double computeHealAmount() {
+        // Every rank heals the same in the arena so fights stay even
+        if (player.getWorld().getName().equalsIgnoreCase("arena")) {
+            return baseHeal;
+        }
+
         AranarthPlayer ap = AranarthUtils.getAranarthPlayers().get(player.getUniqueId());
         int rank = (Objects.nonNull(ap)) ? ap.getRank() : 0;
         return baseHeal * RANK_MULTIPLIERS[Math.min(rank, RANK_MULTIPLIERS.length - 1)];

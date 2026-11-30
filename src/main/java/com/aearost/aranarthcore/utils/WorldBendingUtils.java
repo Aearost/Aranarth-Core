@@ -1,9 +1,11 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.ability.CoreAbility;
 import com.projectkorra.projectkorra.attribute.AttributeCache;
 import com.projectkorra.projectkorra.attribute.AttributeModification;
+import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
 import com.projectkorra.projectkorra.event.AbilityRecalculateAttributeEvent;
 import com.projectkorra.projectkorra.event.PlayerCooldownChangeEvent;
 import org.bukkit.Bukkit;
@@ -29,6 +31,8 @@ public class WorldBendingUtils {
 
     private static final String FILE_NAME = "world-bending.yml";
     private static final String COOLDOWN_ATTRIBUTE = "cooldown";
+    private static final String DAMAGE_MULTIPLIER = "damagemultiplier";
+    private static final String AVATAR_STATE_DAMAGE_MULTIPLIER = "avatarstatedamagemultiplier";
 
     /** Applied before every other modification so day factors, Avatar State and blue fire still scale the overridden value. */
     private static final int OVERRIDE_PRIORITY = Integer.MIN_VALUE;
@@ -114,6 +118,8 @@ public class WorldBendingUtils {
                 for (String attribute : attributes.keySet()) {
                     declared.add(attribute.toLowerCase(Locale.ROOT));
                 }
+                declared.add(DAMAGE_MULTIPLIER);
+                declared.add(AVATAR_STATE_DAMAGE_MULTIPLIER);
                 for (String attributeName : abilitySection.getKeys(false)) {
                     if (!declared.contains(attributeName.toLowerCase(Locale.ROOT))) {
                         AranarthCore.getInstance().getLogger().warning(FILE_NAME + ": " + ability.getName() + " has no attribute '" + attributeName
@@ -172,6 +178,41 @@ public class WorldBendingUtils {
             return;
         }
         e.addModification(AttributeModification.setter(converted, OVERRIDE_PRIORITY, modificationKey));
+    }
+
+    /**
+     * Scales the damage of an ability by the world's {@code DamageMultiplier}, and by its
+     * {@code AvatarStateDamageMultiplier} while the player is in the Avatar State. Used for abilities whose damage
+     * is not an attribute, such as those of addons that read their damage straight from their config.
+     *
+     * @param e The event.
+     */
+    public static void applyDamageMultiplier(AbilityDamageEntityEvent e) {
+        if (overrides.isEmpty() || Objects.isNull(e.getAbility()) || Objects.isNull(e.getSource())) {
+            return;
+        }
+
+        Map<String, Map<String, Object>> worldOverrides = overrides.get(e.getSource().getWorld().getName().toLowerCase(Locale.ROOT));
+        if (Objects.isNull(worldOverrides)) {
+            return;
+        }
+        Map<String, Object> abilityOverrides = worldOverrides.get(e.getAbility().getName().toLowerCase(Locale.ROOT));
+        if (Objects.isNull(abilityOverrides)) {
+            return;
+        }
+
+        double multiplier = 1.0;
+        if (abilityOverrides.get(DAMAGE_MULTIPLIER) instanceof Number number) {
+            multiplier *= number.doubleValue();
+        }
+        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(e.getSource());
+        if (Objects.nonNull(bendingPlayer) && bendingPlayer.isAvatarState()
+                && abilityOverrides.get(AVATAR_STATE_DAMAGE_MULTIPLIER) instanceof Number number) {
+            multiplier *= number.doubleValue();
+        }
+        if (multiplier != 1.0) {
+            e.setDamage(e.getDamage() * multiplier);
+        }
     }
 
     /**

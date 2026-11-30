@@ -53,6 +53,7 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
     @Attribute(Attribute.DAMAGE)
     private double damage;
 
+    @Attribute("DomeRadius")
     private int domeRadius;
     private long chargeTime;
     private long chargeHoldGrace;
@@ -138,9 +139,13 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         AranarthBendingUtils.suppressComboTrigger(this.bPlayer, player, "PhaseChange");
         AranarthBendingUtils.suppressComboTrigger(this.bPlayer, player, "IceSpike");
 
-        this.generateDomeTargets();
         ACTIVE_INSTANCES.put(player.getUniqueId(), this);
         this.start();
+
+        // Built after start so a per-world DomeRadius override is used
+        if (this.isStarted()) {
+            this.generateDomeTargets();
+        }
     }
 
     // -----------------------------------------------------------------------

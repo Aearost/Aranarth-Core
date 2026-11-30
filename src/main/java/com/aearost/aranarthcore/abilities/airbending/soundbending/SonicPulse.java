@@ -25,8 +25,10 @@ public class SonicPulse extends SoundAbility implements AddonAbility {
     private static final double MIN_HALO_RADIUS = 0.45;
     private static final double MAX_HALO_RADIUS = 1.67;
 
-    private final double maxDamage;
-    private final double minDamage;
+    @Attribute("MaxDamage")
+    private double maxDamage;
+    @Attribute("MinDamage")
+    private double minDamage;
     private final double mobDamageMultiplier;
 
     private final double minKnockback;

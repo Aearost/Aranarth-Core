@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
@@ -26,6 +27,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.Warden;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -46,6 +48,9 @@ import java.util.UUID;
  * Grapple and Tether ropes are pulled by sneaking while holding a bow, and snap if the shooter takes damage.
  */
 public class SpecialArrowUtils {
+
+    /** Speed of an arrow shot from a fully charged bow, in blocks per tick. */
+    private static final double FULL_BOW_SPEED = 3.0;
 
     // Sonar
     private static final double SONAR_RADIUS = 16;
@@ -116,6 +121,47 @@ public class SpecialArrowUtils {
 
     private static final Color GRAPPLE_COLOR = Color.fromRGB(216, 196, 154);
     private static final Color TETHER_COLOR = Color.fromRGB(138, 98, 54);
+
+    /**
+     * Applies the bonus damage of an Aranarth arrow type to a vanilla arrow hit.
+     *
+     * @param arrowType The arrow type stored on the arrow, or null for a plain arrow.
+     * @param target The entity that was hit.
+     * @param damage The damage before the bonus.
+     * @return The damage after the bonus, or 0 when the arrow type never deals damage.
+     */
+    public static double applyArrowTypeDamage(String arrowType, Entity target, double damage) {
+        if (Objects.isNull(arrowType)) {
+            return damage;
+        }
+
+        return switch (arrowType) {
+            case "iron", "gold" -> damage + random.nextInt(2) + 2;
+            case "amethyst" -> damage + 4;
+            case "obsidian" -> damage + 10;
+            case "diamond" -> damage + 12;
+            case "homing" -> target instanceof Player ? damage / 2 : damage;
+            case "grapple" -> 0;
+            default -> damage;
+        };
+    }
+
+    /**
+     * Calculates the damage the arrow would deal if it had been shot from a fully charged bow, including the critical
+     * hit roll of a full charge and the bonus of its Aranarth arrow type.
+     *
+     * @param arrow The arrow.
+     * @param target The entity that was hit.
+     * @return The damage, or 0 when the arrow type never deals damage.
+     */
+    public static double getFullBowDamage(AbstractArrow arrow, Entity target) {
+        int damage = (int) Math.ceil(arrow.getDamage() * FULL_BOW_SPEED);
+        // A fully charged bow always shoots a critical arrow, which adds up to half its damage plus 1
+        damage += random.nextInt(damage / 2 + 2);
+
+        String arrowType = arrow.getPersistentDataContainer().get(CustomKeys.ARROW, PersistentDataType.STRING);
+        return applyArrowTypeDamage(arrowType, target, damage);
+    }
 
     /**
      * Outlines every living entity near the impact for the shooter only, through walls.

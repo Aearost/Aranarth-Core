@@ -240,6 +240,16 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
+     * Handles scaling ability damage by the per-world damage multipliers from world-bending.yml.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onWorldBendingDamage(AbilityDamageEntityEvent e) {
+        WorldBendingUtils.applyDamageMultiplier(e);
+    }
+
+    /**
      * Handles reloading the abilities when ProjectKorra is reloaded.
      *
      * @param event The event.
@@ -2348,14 +2358,20 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
-     * Removes any LifeRip health bonus from a player when they enter the arena world.
-     * Arena fights should always start on a level playing field.
-     * Also ends the Roku form if the player enters the arena while Fang is summoned.
+     * Removes all LifeRip health changes from a player when they enter or leave the arena world, so arena fights
+     * start on a level playing field and hearts gained or lost there never carry over to other worlds.
+     * Also ends PastLives if the player enters the arena while a form is active.
+     *
+     * @param e The event.
      */
     @EventHandler
     public void onWorldChange(PlayerChangedWorldEvent e) {
-        if (e.getPlayer().getWorld().getName().equalsIgnoreCase("arena")) {
+        boolean isEnteringArena = e.getPlayer().getWorld().getName().equalsIgnoreCase("arena");
+        if (isEnteringArena || e.getFrom().getName().equalsIgnoreCase("arena")) {
+            LifeRip.resetTargetDrain(e.getPlayer());
             LifeRip.resetCasterGain(e.getPlayer());
+        }
+        if (isEnteringArena) {
             PastLives pastLivesWorld = PastLives.getActiveInstance(e.getPlayer().getUniqueId());
             if (Objects.nonNull(pastLivesWorld)) {
                 pastLivesWorld.endAbility(true);

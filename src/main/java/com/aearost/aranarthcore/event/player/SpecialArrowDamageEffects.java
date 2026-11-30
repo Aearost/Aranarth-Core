@@ -1,42 +1,36 @@
 package com.aearost.aranarthcore.event.player;
 
+import com.aearost.aranarthcore.utils.SpecialArrowUtils;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Arrow;
-import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.persistence.PersistentDataType;
-
-import java.util.Random;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
 
 /**
- * Prevents damage from being taken from tipped arrows that apply a positive potion effect.
+ * Applies the bonus damage of Aranarth arrow types, and prevents Grapple arrows from dealing damage.
  */
 public class SpecialArrowDamageEffects {
 
+    /**
+     * Adjusts the damage of an arrow hit based on the Aranarth arrow type it carries.
+     *
+     * @param e The event.
+     */
     public void execute(EntityDamageEvent e) {
-        if (e.getDamageSource().getDirectEntity() instanceof Arrow arrow) {
-            if (e.getDamageSource().getDamageType() == DamageType.ARROW) {
-                if (arrow.getPersistentDataContainer().has(ARROW)) {
-                    String arrowType = arrow.getPersistentDataContainer().get(ARROW, PersistentDataType.STRING);
-                    switch (arrowType) {
-                        case "iron", "gold" -> {
-                            Random random = new Random();
-                            e.setDamage(e.getDamage() + random.nextInt(2) + 2);
-                        }
-                        case "amethyst" -> e.setDamage(e.getDamage() + 4);
-                        case "obsidian" -> e.setDamage(e.getDamage() + 10);
-                        case "diamond" -> e.setDamage(e.getDamage() + 12);
-                        case "homing" -> {
-                            if (e.getEntity() instanceof Player) {
-                                e.setDamage(e.getDamage() / 2);
-                            }
-                        }
-                        case "grapple" -> e.setCancelled(true);
-                    }
-                }
-            }
+        if (!(e.getDamageSource().getDirectEntity() instanceof Arrow arrow)) {
+            return;
         }
+        if (e.getDamageSource().getDamageType() != DamageType.ARROW || !arrow.getPersistentDataContainer().has(ARROW)) {
+            return;
+        }
+
+        String arrowType = arrow.getPersistentDataContainer().get(ARROW, PersistentDataType.STRING);
+        if ("grapple".equals(arrowType)) {
+            e.setCancelled(true);
+            return;
+        }
+        e.setDamage(SpecialArrowUtils.applyArrowTypeDamage(arrowType, e.getEntity(), e.getDamage()));
     }
 }

@@ -180,7 +180,12 @@ public class LightOfRaava extends AvatarAbility implements AddonAbility {
             }
 
             hitEntities.add(entity.getUniqueId());
-            if (isHostileTarget(entity)) {
+            boolean isHostile = isHostileTarget(entity);
+            // Only the user is healed in the arena
+            if (!isHostile && entity instanceof Player && entity.getWorld().getName().equalsIgnoreCase("arena")) {
+                continue;
+            }
+            if (isHostile) {
                 entity.addPotionEffect(new PotionEffect(PotionEffectType.WITHER, witherDurationTicks, 1));
                 entity.addPotionEffect(new PotionEffect(PotionEffectType.INSTANT_DAMAGE, 1, 1));
             } else {

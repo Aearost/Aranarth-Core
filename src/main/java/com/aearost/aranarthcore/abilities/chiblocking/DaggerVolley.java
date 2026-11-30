@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.SpecialArrowUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.ChiAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
@@ -43,6 +44,12 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
 
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
+    /** Below 0 deals the damage of the fired arrow as if shot from a fully charged bow. */
+    @Attribute("MinDamage")
+    private double minDamage;
+    /** Below 0 deals the damage of the fired arrow as if shot from a fully charged bow. */
+    @Attribute("MaxDamage")
+    private double maxDamage;
     private final List<AbstractArrow> arrows = new ArrayList<>();
 
     public DaggerVolley(Player player) {
@@ -55,6 +62,8 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
             return;
         }
 
+        this.minDamage = AbilityConfig.getDouble("DaggerVolley.MinDamage");
+        this.maxDamage = AbilityConfig.getDouble("DaggerVolley.MaxDamage");
         start();
         if (!isRemoved()) {
             if (fire()) {
@@ -118,7 +127,7 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
                     .get(CustomKeys.ARROW, PersistentDataType.STRING)
                     : null;
 
-            double arrowDamage = rng.nextBoolean() ? AbilityConfig.getDouble("DaggerVolley.MaxDamage") : AbilityConfig.getDouble("DaggerVolley.MinDamage");
+            double arrowDamage = rng.nextBoolean() ? maxDamage : minDamage;
 
             // Random point inside a disk
             double angle = rng.nextDouble(2.0 * Math.PI);
@@ -208,10 +217,17 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
         }
 
         double arrowDamage = (double) arrow.getMetadata("daggervolley").get(0).value();
-        entity.setNoDamageTicks(0);
-        DamageHandler.damageEntity(entity, arrowDamage, this);
+        if (arrowDamage < 0) {
+            arrowDamage = SpecialArrowUtils.getFullBowDamage(arrow, entity);
+        }
         arrow.remove();
         arrows.remove(arrow);
+        if (arrowDamage <= 0) {
+            return;
+        }
+
+        entity.setNoDamageTicks(0);
+        DamageHandler.damageEntity(entity, arrowDamage, this);
     }
 
     /**

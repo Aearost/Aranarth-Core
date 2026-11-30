@@ -320,13 +320,12 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.disalignment", true);
             perms.setPermission("bending.ability.liferip", true);
 
-            // Disable blood and flight bending in the arena
-            perms.setPermission("bending.water.bloodbending", false);
-            perms.setPermission("bending.ability.BloodPuppet", false);
-            perms.setPermission("bending.ability.bloodgrip", false);
-            perms.setPermission("bending.ability.bloodfreeze", false);
-            perms.setPermission("bending.ability.disalignment", false);
-            perms.setPermission("bending.ability.liferip", false);
+            // Bloodbending is allowed in the arena
+            perms.setPermission("bending.water.bloodbending", true);
+            perms.setPermission("bending.ability.BloodPuppet", true);
+            perms.setPermission("bending.ability.bloodgrip", true);
+
+            // Disable flight bending in the arena
             perms.setPermission("bending.air.flight", false);
             perms.setPermission("bending.ability.SwiftStream", false);
         } else {

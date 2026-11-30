@@ -60,6 +60,7 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
     // Active entity glow settings
     private int radius;
     private long expandDuration;
+    @Attribute(Attribute.DURATION)
     private long duration;
 
     @Attribute(Attribute.COOLDOWN)

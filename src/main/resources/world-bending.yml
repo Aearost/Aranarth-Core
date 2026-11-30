@@ -13,6 +13,9 @@
 # Durations and cooldowns are in milliseconds, distances in blocks, and 2 damage = 1 heart
 # Run /ac reload to apply changes
 #
+# DamageMultiplier scales the damage an ability deals, for abilities whose damage is not an attribute
+# AvatarStateDamageMultiplier does the same, but only while the player is in the Avatar State
+#
 # Example:
 # arena:
 #   AirBlast:
@@ -21,4 +24,218 @@
 #   FireBlast:
 #     Damage: 2.0
 
-arena: {}
+# Arena values from the 2026-11-29 bending review. Anything not listed uses the Survival value
+arena:
+  # ProjectKorra
+  AirBurst:
+    Damage: 1
+  AirSweep:
+    Cooldown: 6000
+    Damage: 3
+  AirSwipe:
+    Damage: 2
+  EarthBlast:
+    Damage: 2
+  EarthPillars:
+    Damage: 1
+  EarthSmash:
+    Cooldown: 6000
+    Damage: 3
+    Duration: 15000
+    MinDamage: 2
+  FireBlast:
+    Damage: 2
+    MaxDamage: 4
+    MinDamage: 2
+  FireBurst:
+    Damage: 3
+  FireJet:
+    Cooldown: 6000
+  FireKick:
+    Damage: 2.0
+  FireManipulation:
+    ShieldDamage: 1
+    StreamDamage: 2
+  FireSpin:
+    Damage: 2.0
+  FireWheel:
+    Damage: 3.0
+  IceBlast:
+    Damage: 3
+  IceBullet:
+    Damage: 1
+    ShotCooldown: 333
+  # Damage covers the spike, the blast and the field
+  IceSpike:
+    Damage: 2
+  JetBlaze:
+    Damage: 1
+  OctopusForm:
+    Damage: 2
+  QuickStrike:
+    Cooldown: 1500
+    Damage: 2
+  RapidPunch:
+    Hits: 4
+  Shockwave:
+    Damage: 3
+  Suffocate:
+    Damage: 1
+  SwiftKick:
+    Damage: 2
+  Torrent:
+    Damage: 2
+    DeflectDamage: 1
+    Range: 18
+    SuccessiveDamage: 1
+  WallOfFire:
+    Damage: 1
+  WaterArmsSpear:
+    Damage: 2
+    Duration: 1500
+  WaterArmsWhip:
+    PunchDamage: 1.0
+  WaterManipulation:
+    Damage: 2.0
+  WaterSpout:
+    Damage: 2
+
+  # ProjectAddons
+  Accretion:
+    Damage: 1
+  Explode:
+    Damage: 3
+  FireDisc:
+    Damage: 2.0
+  FlyingKick:
+    Damage: 3.0
+  GaleGust:
+    Damage: 2
+  LavaSurge:
+    BurnDuration: 2000
+  MagmaSlap:
+    Damage: 2
+
+  # Hyperion
+  # Damage is not an attribute, so it is scaled instead: 2.0 -> 1.0
+  AirWheel:
+    DamageMultiplier: 0.5
+  # Avatar State damage is not an attribute, so it is scaled instead: 10.0 -> 5.0
+  EarthLine:
+    AvatarStateDamageMultiplier: 0.5
+  FireWave:
+    Damage: 1.0
+  # Damage is not an attribute, so it is scaled instead: 4.0 -> 1.5
+  FlameRush:
+    DamageMultiplier: 0.375
+  IceDrill:
+    Duration: 15000
+    RegenDelay: 15000
+  MetalCable:
+    Damage: 2.0
+
+  # AranarthCore
+  AirCrush:
+    Damage: 3.0
+  AirSnipe:
+    Damage: 5.0
+  AngeredSpirits:
+    Damage: 1.0
+  AstralProjection:
+    MaxUses: 3
+    Range: 25.0
+  AstralShot:
+    Damage: 3.0
+  Barrage:
+    Damage: 2.0
+  Burial:
+    Damage: 1.0
+  CableSlash:
+    Damage: 3.0
+  CableThrash:
+    Damage: 2.0
+  CableWhip:
+    Damage: 2.0
+  CombustiveStrike:
+    ChargeDuration: 2000
+    Damage: 5.0
+    MisfireDamage: 3.0
+    Range: 50.0
+  CorruptingHelix:
+    Damage: 1.0
+  # Survival deals the damage of the thrown arrow (Damage: -1), the arena always deals 0.5 hearts
+  DaggerThrow:
+    Cooldown: 5000
+    Damage: 1.0
+  # Survival deals the damage of the fired arrow (-1), the arena always deals 0.5 hearts
+  DaggerVolley:
+    MaxDamage: 1.0
+    MinDamage: 1.0
+  DeafeningScream:
+    Damage: 4.0
+  Discharge:
+    Damage: 2.5
+  EarthRush:
+    Damage: 2.0
+  ElectricStrike:
+    Damage: 4.0
+  EnergyBurst:
+    Damage: 3.0
+  Eruption:
+    Damage: 2.0
+  IceDiscs:
+    Damage: 1.0
+  IceShards:
+    Damage: 4.0
+    DomeRadius: 6
+  LeafScythe:
+    Damage: 3.0
+  LifeRip:
+    CasterMaxHealthGain: 1.0
+  Lightning:
+    Damage: 4.0
+  LightningBurst:
+    Damage: 5.0
+  MagmaGlaives:
+    Damage: 2.5
+  MagmaWave:
+    Damage: 4.0
+  MetalBlade:
+    Damage: 2.0
+  MetalShots:
+    Damage: 1.0
+    Range: 20.0
+  MetalShred:
+    Damage: 5.0
+  # Damage of an iron ingot, the other metals still scale it
+  MetalStrips:
+    Damage: 1.0
+  MoltenBlast:
+    Damage: 5.0
+    MinDamage: 2.0
+  PetalShots:
+    Damage: 1.0
+  PetalStorm:
+    Damage: 1.0
+  RazorLeaves:
+    Damage: 1.0
+  RootSnare:
+    Damage: 2.0
+  Sandstorm:
+    Damage: 1.0
+  SandWave:
+    Damage: 3.0
+  SapStrike:
+    Damage: 3.0
+  SonicBoom:
+    Damage: 5.0
+    MinDamage: 2.0
+  SonicPulse:
+    MaxDamage: 4.0
+    MinDamage: 1.0
+  Static:
+    Damage: 2.0
+  Tremorsense:
+    Duration: 7000
+  VineWhip:
+    Damage: 2.0

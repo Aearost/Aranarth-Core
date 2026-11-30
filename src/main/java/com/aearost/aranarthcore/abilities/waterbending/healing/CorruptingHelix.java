@@ -36,6 +36,7 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
 
     private long slownessInterval;
     private long damageInterval;
+    @Attribute(Attribute.DAMAGE)
     private double damage;
     private int maxSlowness;
     private static final double HELIX_RADIUS = 0.6;

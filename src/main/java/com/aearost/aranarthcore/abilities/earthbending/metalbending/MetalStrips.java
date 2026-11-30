@@ -44,13 +44,13 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
     private static final double STEP = 0.3;
     private double hitRadius;
 
-    // Base damage = 2.0 (iron)
-    private static final Map<Material, Double> METAL_DAMAGE = Map.of(
-            Material.QUARTZ, 1.0,
-            Material.COPPER_INGOT, 1.0,
-            Material.IRON_INGOT, 2.0,
-            Material.GOLD_INGOT, 3.0,
-            Material.NETHERITE_INGOT, 6.0
+    /** Multiplier of the configured Damage for each metal, with iron dealing the configured Damage. */
+    private static final Map<Material, Double> METAL_DAMAGE_MULTIPLIERS = Map.of(
+            Material.QUARTZ, 0.5,
+            Material.COPPER_INGOT, 0.5,
+            Material.IRON_INGOT, 1.0,
+            Material.GOLD_INGOT, 1.5,
+            Material.NETHERITE_INGOT, 3.0
     );
 
     private static final Map<Material, Particle.DustOptions> METAL_PARTICLES = Map.of(
@@ -97,6 +97,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
     private long cooldown;
     @Attribute(Attribute.DAMAGE)
     private double damage;
+    private double metalDamageMultiplier;
     @Attribute(Attribute.RANGE)
     private double range;
 
@@ -163,7 +164,8 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         burst.lastInstance = this;
 
         this.cooldown = AbilityConfig.getLong("MetalStrips.Cooldown");
-        this.damage = METAL_DAMAGE.getOrDefault(found, 2.0);
+        this.damage = AbilityConfig.getDouble("MetalStrips.Damage");
+        this.metalDamageMultiplier = METAL_DAMAGE_MULTIPLIERS.getOrDefault(found, 1.0);
         this.range = AbilityConfig.getDouble("MetalStrips.Range");
         this.speed = AbilityConfig.getDouble("MetalStrips.Speed");
         this.hitRadius = AbilityConfig.getDouble("MetalStrips.HitRadius");
@@ -282,7 +284,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
                     continue;
                 }
 
-                DamageHandler.damageEntity(entity, this.damage, this);
+                DamageHandler.damageEntity(entity, this.damage * this.metalDamageMultiplier, this);
 
                 entity.getWorld().playSound(entity.getLocation(), Sound.BLOCK_METAL_HIT, 1.1f, 0.7f);
                 entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 0.6f, 1.4f);
@@ -485,7 +487,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
      */
     private static Material findMetalMaterial(Player player) {
         for (ItemStack stack : player.getInventory().getContents()) {
-            if (Objects.nonNull(stack) && METAL_DAMAGE.containsKey(stack.getType())) {
+            if (Objects.nonNull(stack) && METAL_DAMAGE_MULTIPLIERS.containsKey(stack.getType())) {
                 return stack.getType();
             }
         }

@@ -105,7 +105,7 @@ public class RankCanBindHook implements CanBindHook {
         if (Objects.isNull(player)) {
             return Optional.of(false);
         }
-        // All rank-locked abilities are available in the arena, blood and flight are still blocked by their permissions
+        // All rank-locked abilities are available in the arena, flight is still blocked by its permission
         if (player.getWorld().getName().equalsIgnoreCase("arena")) {
             return Optional.empty();
         }

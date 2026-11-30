@@ -32,8 +32,6 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
     public enum Phase {CHARGING, READY, FLYING}
 
     private int sourceRange;
-    private static final long STAGE_1_MS = 500L;
-    private static final long STAGE_2_MS = 1000L;
     private long chargeDuration;
     private long readyDuration;
     private static final double GLAIVE_RADIUS = 0.60;
@@ -185,12 +183,13 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
 
         long elapsed = System.currentTimeMillis() - chargeStartTime;
 
-        if (!graniteApplied && elapsed >= STAGE_1_MS) {
+        // The block passes through each warmup stage evenly across the charge
+        if (!graniteApplied && elapsed >= chargeDuration / 3) {
             sourceBlock.setType(AranarthBendingUtils.LAVA_WARMUP_SEQUENCE[1]);
             graniteApplied = true;
             playTransitionSound(0.80f);
         }
-        if (!netherrackApplied && elapsed >= STAGE_2_MS) {
+        if (!netherrackApplied && elapsed >= chargeDuration * 2 / 3) {
             sourceBlock.setType(AranarthBendingUtils.LAVA_WARMUP_SEQUENCE[2]);
             netherrackApplied = true;
             playTransitionSound(0.95f);

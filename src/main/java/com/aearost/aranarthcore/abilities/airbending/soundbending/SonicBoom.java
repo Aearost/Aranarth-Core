@@ -30,8 +30,8 @@ public class SonicBoom extends SoundAbility implements AddonAbility {
     private long cooldown;
     @Attribute(Attribute.DAMAGE)
     private double maxDamage;
-
-    private final double minDamage;
+    @Attribute("MinDamage")
+    private double minDamage;
     private final double hitRadius;
     private final double travelSpeed; // blocks per tick
 

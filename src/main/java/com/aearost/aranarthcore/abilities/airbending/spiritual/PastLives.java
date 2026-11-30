@@ -42,6 +42,9 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class PastLives extends AvatarAbility implements AddonAbility, MultiAbility {
 
+    /** Cooldown that only blocks Roku's form after Fang is killed. */
+    private static final String ROKU_COOLDOWN = "PastLivesRoku";
+
     public enum AvatarForm {
         WAN("Wan", 0),
         SZETO("Szeto", 1),
@@ -233,6 +236,11 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
     public boolean onSlotChange(int newSlot) {
         if (state == State.SELECTING) {
             AvatarForm chosen = AvatarForm.fromHotbarIndex(newSlot);
+            if (chosen == AvatarForm.ROKU && bPlayer.isOnCooldown(ROKU_COOLDOWN)) {
+                long seconds = (bPlayer.getCooldown(ROKU_COOLDOWN) - System.currentTimeMillis()) / 1000 + 1;
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.astral_cooldown", "ability", "Roku", "seconds", seconds)));
+                return true;
+            }
             if (Objects.nonNull(chosen)) {
                 activateForm(chosen);
             }
@@ -759,7 +767,8 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
         fangInstances.remove(fangUUID);
         fangUUID = null;
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.past_lives_fang_fallen")));
-        bPlayer.addCooldown(getName(), rokuDeathCooldown);
+        bPlayer.addCooldown(this);
+        bPlayer.addCooldown(ROKU_COOLDOWN, rokuDeathCooldown);
         remove();
     }
 

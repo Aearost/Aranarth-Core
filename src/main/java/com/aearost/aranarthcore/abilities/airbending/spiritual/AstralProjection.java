@@ -46,6 +46,7 @@ import java.util.UUID;
 
 public class AstralProjection extends SpiritualAbility implements AddonAbility, MultiAbility {
 
+    @Attribute("MaxUses")
     private int maxUses;
     private long auraCooldown;
     private long screamCooldown;
@@ -100,9 +101,10 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         auraCooldown = AbilityConfig.getLong("AstralProjection.AuraCooldown");
         screamCooldown = AbilityConfig.getLong("AstralProjection.ScreamCooldown");
         possessCooldown = AbilityConfig.getLong("AstralProjection.PossessCooldown");
-        usesRemaining = maxUses;
 
         start();
+        // Set after start so a per-world MaxUses override is used
+        usesRemaining = maxUses;
     }
 
     @Override
@@ -434,6 +436,7 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         }
 
         bPlayer.addCooldown("Aura", auraCooldown);
+        endIfOutOfUses();
     }
 
     /**
@@ -477,6 +480,7 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         subAbilityDamaging.remove(player.getUniqueId());
 
         bPlayer.addCooldown("Scream", screamCooldown);
+        endIfOutOfUses();
     }
 
     /**
@@ -522,6 +526,7 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         }.runTaskTimer(AranarthCore.getInstance(), 0L, 1L);
 
         bPlayer.addCooldown("Possess", possessCooldown);
+        endIfOutOfUses();
     }
 
     /**
@@ -564,6 +569,15 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         usesRemaining--;
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.astral_uses_remaining", "current", usesRemaining, "max", maxUses)));
         return true;
+    }
+
+    /**
+     * Returns the player to their body as soon as the last sub-ability use has been spent.
+     */
+    private void endIfOutOfUses() {
+        if (usesRemaining <= 0) {
+            endAbility();
+        }
     }
 
     public int getUsesRemaining() {

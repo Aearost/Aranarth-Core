@@ -35,6 +35,11 @@ import java.util.UUID;
 
 public class BloodGrip extends BloodAbility implements AddonAbility {
 
+    /** Drag speed of a target whose heaviest armor is iron. */
+    private static final double IRON_DRAG_SPEED = 0.3;
+    /** Armor weight of a full set of iron armor. */
+    private static final double FULL_IRON_ARMOR_WEIGHT = 4.0;
+
     public enum Phase {CHARGING, CONTROLLING}
 
     private double flingStrength;
@@ -234,6 +239,10 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
      * Returns the drag speed for the target based on the heaviest armor tier worn.
      */
     private double computeDragSpeed(LivingEntity entity) {
+        if (isArenaPlayer(entity)) {
+            return IRON_DRAG_SPEED;
+        }
+
         ItemStack[] pieces;
         if (entity instanceof Player p) {
             pieces = p.getInventory().getArmorContents();
@@ -269,7 +278,7 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
         return switch (maxTier) {
             case 4 -> 0.1;
             case 3 -> 0.2;
-            case 2 -> 0.3;
+            case 2 -> IRON_DRAG_SPEED;
             case 1 -> 0.4;
             default -> 0.5;
         };
@@ -320,6 +329,14 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
     }
 
     /**
+     * Determines whether the entity is a player in the arena, where everyone is treated as wearing a full set of iron
+     * armor since arena kits have no armor.
+     */
+    private boolean isArenaPlayer(LivingEntity entity) {
+        return entity instanceof Player && entity.getWorld().getName().equalsIgnoreCase("arena");
+    }
+
+    /**
      * Returns the armor weight contribution of a single armor piece used to scale drag.
      */
     private double getArmorPieceWeight(ItemStack piece) {
@@ -346,6 +363,10 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
      * Returns the total armor weight for an entity across all four equipment slots.
      */
     private double getArmorWeight(LivingEntity entity) {
+        if (isArenaPlayer(entity)) {
+            return FULL_IRON_ARMOR_WEIGHT;
+        }
+
         double weight = 0;
         if (entity instanceof Player p) {
             for (ItemStack piece : p.getInventory().getArmorContents()) {

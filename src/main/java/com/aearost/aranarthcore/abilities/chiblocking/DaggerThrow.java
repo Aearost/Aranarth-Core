@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.SpecialArrowUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.ChiAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
@@ -34,6 +35,8 @@ import java.util.stream.Collectors;
 
 public class DaggerThrow extends ChiAbility implements AddonAbility {
 
+    /** Damage per dagger, or below 0 to deal the damage of the thrown arrow as if shot from a fully charged bow. */
+    @Attribute(Attribute.DAMAGE)
     private double damage;
     private int maxShots;
     private long shotCooldown;
@@ -193,10 +196,15 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
             return;
         }
 
-        entity.setNoDamageTicks(0);
-        DamageHandler.damageEntity(entity, damage, this);
+        double arrowDamage = damage < 0 ? SpecialArrowUtils.getFullBowDamage(arrow, entity) : damage;
         arrow.remove();
         arrows.remove(arrow);
+        if (arrowDamage <= 0) {
+            return;
+        }
+
+        entity.setNoDamageTicks(0);
+        DamageHandler.damageEntity(entity, arrowDamage, this);
     }
 
     @Override

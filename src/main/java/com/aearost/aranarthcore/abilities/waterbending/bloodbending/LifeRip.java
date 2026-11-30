@@ -57,6 +57,8 @@ public class LifeRip extends BloodAbility implements AddonAbility {
     private double range;
     @Attribute("CastDuration")
     private long castDuration;
+    @Attribute("CasterMaxHealthGain")
+    private double casterMaxHealthGain;
 
     private long castStartTime;
     private Player target;
@@ -79,6 +81,7 @@ public class LifeRip extends BloodAbility implements AddonAbility {
         this.cooldown = AbilityConfig.getLong("LifeRip.Cooldown");
         this.range = AbilityConfig.getDouble("LifeRip.Range");
         this.castDuration = AbilityConfig.getLong("LifeRip.Duration");
+        this.casterMaxHealthGain = AbilityConfig.getDouble("LifeRip.CasterMaxHealthGain");
 
         Player found = findTarget();
         if (Objects.isNull(found)) {
@@ -181,10 +184,10 @@ public class LifeRip extends BloodAbility implements AddonAbility {
 
         AttributeInstance casterAttr = player.getAttribute(MAX_HEALTH);
         if (Objects.nonNull(casterAttr)) {
-            casterAttr.setBaseValue(casterAttr.getBaseValue() + AbilityConfig.getDouble("LifeRip.CasterMaxHealthGain"));
+            casterAttr.setBaseValue(casterAttr.getBaseValue() + casterMaxHealthGain);
             double existingGain = player.getPersistentDataContainer()
                     .getOrDefault(CASTER_GAIN_KEY, PersistentDataType.DOUBLE, 0.0);
-            recordAmount(player, CASTER_GAIN_KEY, existingGain + AbilityConfig.getDouble("LifeRip.CasterMaxHealthGain"));
+            recordAmount(player, CASTER_GAIN_KEY, existingGain + casterMaxHealthGain);
             // Restore half of whatever health the target was missing as current health to the caster
             if (missingHP > 0.0) {
                 player.setHealth(Math.min(player.getHealth() + missingHP / 2.0, casterAttr.getValue()));

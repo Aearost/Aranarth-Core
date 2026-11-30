@@ -241,38 +241,20 @@ public class ArenaProtection implements Listener {
     }
 
     /**
-     * Reduces bending ability damage in the arena world using a tiered scale.
-     * Stores the capped value so it can be enforced in onBendingEntityDamageInArena.
-     * Damage is expressed in health points (2 HP = 1 heart).
+     * Handles locking in the damage of a bending ability in the arena world, after the arena's own values from
+     * world-bending.yml have been applied, so it can be enforced in onBendingEntityDamageInArena.
+     *
+     * @param e The event.
      */
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGH)
     public void onBendingDamageInArena(AbilityDamageEntityEvent e) {
         if (!e.getEntity().getWorld().getName().equalsIgnoreCase("arena")) {
             return;
         }
 
-        double hearts = e.getDamage() / 2.0;
-
-        double reducedHp;
-        if (hearts <= 0.5) {
-            reducedHp = e.getDamage(); // 0.5 hearts or less - keep as is
-        } else if (hearts <= 1.5) {
-            reducedHp = 2.0;       // cap at 1 heart
-        } else if (hearts <= 3.0) {
-            reducedHp = 3.0;       // cap at 1.5 hearts
-        } else if (hearts <= 6.0) {
-            reducedHp = 4.0;       // cap at 2 hearts
-        } else if (hearts <= 10.0) {
-            reducedHp = 5.0;       // cap at 2.5 hearts
-        } else {
-            reducedHp = 6.0;       // cap at 3 hearts (hard max)
-        }
-
-        // Store the intended cap - enforced at HIGHEST in onBendingEntityDamageInArena
-        // since another plugin inflates the damage event after LOWEST
-        pendingArenaCap = reducedHp;
+        // Enforced at HIGHEST in onBendingEntityDamageInArena since mcMMO inflates the damage event after LOWEST
+        pendingArenaCap = e.getDamage();
         pendingArenaCapTarget = e.getEntity().getUniqueId();
-        e.setDamage(reducedHp);
     }
 
     /**

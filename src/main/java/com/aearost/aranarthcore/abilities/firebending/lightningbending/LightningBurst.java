@@ -39,6 +39,7 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
     @Attribute(Attribute.CHARGE_DURATION)
     private long chargeUp;
     private double radius;
+    @Attribute(Attribute.DAMAGE)
     private double damage;
     private double stunChance;
     private long stunDuration;
