@@ -4,7 +4,6 @@ import com.aearost.aranarthcore.event.listener.grouped.ArenaProtection;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
-import com.aearost.aranarthcore.utils.McmmoBendingUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.MetalAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
@@ -212,8 +211,6 @@ public class MetalBlade extends MetalAbility implements AddonAbility {
 
         // No separate damage event follows this calculation, so the arena cap must not leak onto the weapon hit
         ArenaProtection.clearPendingArenaCap(entity.getUniqueId());
-        // The weapon hit is still a normal melee hit, so mcMMO keeps applying its skills to it
-        McmmoBendingUtils.clear(entity);
 
         if (bonusEvent.isCancelled()) {
             return false;

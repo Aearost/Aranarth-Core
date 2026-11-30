@@ -77,7 +77,6 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
-import com.aearost.aranarthcore.utils.McmmoBendingUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
 import com.aearost.aranarthcore.utils.WorldBendingUtils;
@@ -2771,26 +2770,6 @@ public class AranarthCoreBendingListener implements Listener {
         if (AranarthBendingUtils.isBendingBlockedAtLocation(caster, targetLocation)) {
             e.setCancelled(true);
         }
-    }
-
-    /**
-     * Handles marking the target of bending damage so mcMMO does not add skill bonuses such as Steel Arm Style to it.
-     *
-     * @param e The event.
-     */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBendingDamageIgnoredByMcmmo(AbilityDamageEntityEvent e) {
-        McmmoBendingUtils.ignoreNextDamage(e.getEntity());
-    }
-
-    /**
-     * Handles removing the mcMMO ignore mark once the bending damage event it was placed for has finished.
-     *
-     * @param e The event.
-     */
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onBendingDamageMcmmoMarkCleared(EntityDamageEvent e) {
-        McmmoBendingUtils.clear(e.getEntity());
     }
 
     // Rank-based choose-element cooldowns (ms): Peasant - Emperor
