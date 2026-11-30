@@ -14,6 +14,7 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PlotUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
+import com.destroystokyo.paper.event.block.BlockDestroyEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
@@ -316,6 +317,18 @@ public class CropListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPhysics(BlockPhysicsEvent e) {
+        if (Crops.isCropBlock(e.getBlock())) {
+            e.setCancelled(true);
+        }
+    }
+
+    /**
+     * Keeps a crop block from popping off when it cannot survive where it is, such as a wild onion's pitcher crop on grass.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onDestroy(BlockDestroyEvent e) {
         if (Crops.isCropBlock(e.getBlock())) {
             e.setCancelled(true);
         }

@@ -12,6 +12,7 @@ World & Events
 [~] Updated drop off locations of large arena to be 75 blocks lower
 [~] Fixed and overhauled the waterfall particle effects
 [-] Acorns no longer fall or drop in spawn or the shop islands
+[~] Wild crops no longer drop vanilla items like pitcher pods when a block next to them changes
 
 Bending & Abilities
 [+] Implemented per-world bending config control for most properties of abilities #304
