@@ -6,16 +6,6 @@
 
 # ==================== Fire - Lightning ====================
 
-Jolt:
-  Damage: 6.0
-  Cooldown: 4000
-  Range: 45.0
-  StunChance: 0.5
-  StunDuration: 1500
-  ChargeDuration: 500
-  Speed: 4.0
-  HitRadius: 0.8
-
 Discharge:
   Damage: 5.0
   Cooldown: 5000
@@ -25,30 +15,6 @@ Discharge:
   StunChance: 0.25
   StunDuration: 1000
   Knockback: 0.8
-
-LightningBurst:
-  Damage: 10.0
-  Cooldown: 11000
-  ChargeDuration: 1750
-  AvatarCooldown: 1000
-  AvatarChargeDuration: 750
-  Radius: 12.0
-  StunChance: 0.25
-  StunDuration: 1000
-
-Static:
-  Damage: 3.0
-  # Damage against non-player entities is multiplied by this value
-  NonPlayerDamageMultiplier: 2.0
-  Cooldown: 3500
-  Range: 7.0
-  Speed: 1.5
-  HitRadius: 0.8
-  BounceRadius: 5.0
-  MaxBounces: 6
-  BounceDelayTicks: 5
-  StunChance: 0.1
-  StunDuration: 500
 
 ElectricStrike:
   Damage: 12.0
@@ -60,6 +26,29 @@ ElectricStrike:
   AoeRadius: 3.5
   # Entities caught in the impact area (other than the one directly hit) take this fraction of the damage
   AoeDamageMultiplier: 0.5
+
+JetBolt:
+  Damage: 3.0
+  Cooldown: 9000
+  Range: 10.0
+  Duration: 4000
+  StrikeInterval: 500
+  MaxStrikesPerTarget: 2
+  StunChance: 0.75
+  StunDuration: 2000
+  FlightSpeed: 2.5
+  # Cooldown applied to FireJet once the flight ends
+  FireJetCooldown: 7000
+
+Jolt:
+  Damage: 6.0
+  Cooldown: 4000
+  Range: 45.0
+  StunChance: 0.5
+  StunDuration: 1500
+  ChargeDuration: 500
+  Speed: 4.0
+  HitRadius: 0.8
 
 Lightning:
   Damage: 10.0
@@ -84,18 +73,29 @@ Lightning:
   AllowOnFireJet: true
   ChainLightningRods: true
 
-JetBolt:
+LightningBurst:
+  Damage: 10.0
+  Cooldown: 11000
+  ChargeDuration: 1750
+  AvatarCooldown: 1000
+  AvatarChargeDuration: 750
+  Radius: 12.0
+  StunChance: 0.25
+  StunDuration: 1000
+
+Static:
   Damage: 3.0
-  Cooldown: 9000
-  Range: 10.0
-  Duration: 4000
-  StrikeInterval: 500
-  MaxStrikesPerTarget: 2
-  StunChance: 0.75
-  StunDuration: 2000
-  FlightSpeed: 2.5
-  # Cooldown applied to FireJet once the flight ends
-  FireJetCooldown: 7000
+  # Damage against non-player entities is multiplied by this value
+  NonPlayerDamageMultiplier: 2.0
+  Cooldown: 3500
+  Range: 7.0
+  Speed: 1.5
+  HitRadius: 0.8
+  BounceRadius: 5.0
+  MaxBounces: 6
+  BounceDelayTicks: 5
+  StunChance: 0.1
+  StunDuration: 500
 
 # ==================== Fire - Combustion ====================
 
@@ -168,21 +168,12 @@ AirBlastArrow:
 
 # ==================== Air - Sound ====================
 
-# Debuff applied by most Sound abilities on hit (20 ticks = 1 second)
-SoundDebuff:
-  SlownessDurationTicks: 60
-  DarknessDurationTicks: 40
-
-SonicBoom:
-  # Damage scales from MaxDamage at point-blank down to MinDamage at max range
-  MaxDamage: 12.0
-  MinDamage: 4.0
-  Cooldown: 6000
-  ChargeDuration: 1000
-  Range: 10.0
-  HitRadius: 2.5
-  # Blocks travelled per tick
-  Speed: 1.5
+Amplification:
+  Cooldown: 8000
+  ChargeDuration: 3000
+  # How long the amplification lasts - the multiplier decreases to 1x over this time
+  Duration: 7000
+  MaxMultiplier: 2.5
 
 DeafeningScream:
   # 12 damage = 6 hearts
@@ -195,6 +186,17 @@ DeafeningScream:
   SlownessDurationTicks: 150
   DarknessDurationTicks: 100
 
+SonicBoom:
+  # Damage scales from MaxDamage at point-blank down to MinDamage at max range
+  MaxDamage: 12.0
+  MinDamage: 4.0
+  Cooldown: 6000
+  ChargeDuration: 1000
+  Range: 10.0
+  HitRadius: 2.5
+  # Blocks travelled per tick
+  Speed: 1.5
+
 SonicClap:
   # Damage against players, multiplied by MobDamageMultiplier against mobs
   Damage: 2.0
@@ -205,13 +207,6 @@ SonicClap:
   Speed: 1.5
   HitRadiusHorizontal: 1.2
   HitRadiusVertical: 1.55
-
-Amplification:
-  Cooldown: 8000
-  ChargeDuration: 3000
-  # How long the amplification lasts - the multiplier decreases to 1x over this time
-  Duration: 7000
-  MaxMultiplier: 2.5
 
 SonicPulse:
   Cooldown: 6000
@@ -234,6 +229,11 @@ SonicPulse:
   RecoilHorizontal: 1.5
   RecoilVertical: 0.6
 
+# Debuff applied by most Sound abilities on hit (20 ticks = 1 second)
+SoundDebuff:
+  SlownessDurationTicks: 60
+  DarknessDurationTicks: 40
+
 # ==================== Air - Spiritual ====================
 
 AngeredSpirits:
@@ -249,6 +249,17 @@ AngeredSpirits:
   MinRange: 16.0
   MaxRange: 24.0
 
+AstralProjection:
+  Cooldown: 20000
+  Range: 50.0
+  Duration: 30000
+  ChargeDuration: 2500
+  # Number of sub-abilities that can be used per projection
+  MaxUses: 5
+  AuraCooldown: 8000
+  ScreamCooldown: 3000
+  PossessCooldown: 12000
+
 AstralShot:
   Damage: 7.0
   Cooldown: 8000
@@ -257,6 +268,12 @@ AstralShot:
   Speed: 2.0
   HitRadius: 1.5
   EffectDurationTicks: 60
+
+AvatarState:
+  # The Avatar State auto activates at or below this health if bound (6.0 = 3 hearts)
+  AutoActivateHealth: 6.0
+  # Health restored when auto activating (2.0 = 1 heart)
+  AutoActivateHealthBoost: 2.0
 
 EnergyBurst:
   # 10 damage = 5 hearts
@@ -281,23 +298,6 @@ LightOfRaava:
   WitherDurationTicks: 200
   RegenerationDurationTicks: 100
 
-AvatarState:
-  # The Avatar State auto activates at or below this health if bound (6.0 = 3 hearts)
-  AutoActivateHealth: 6.0
-  # Health restored when auto activating (2.0 = 1 heart)
-  AutoActivateHealthBoost: 2.0
-
-AstralProjection:
-  Cooldown: 20000
-  Range: 50.0
-  Duration: 30000
-  ChargeDuration: 2500
-  # Number of sub-abilities that can be used per projection
-  MaxUses: 5
-  AuraCooldown: 8000
-  ScreamCooldown: 3000
-  PossessCooldown: 12000
-
 PastLives:
   # 5 seconds
   Cooldown: 5000
@@ -316,6 +316,24 @@ PastLives:
   AangEndCooldown: 10000
 
 # ==================== Air - Combos ====================
+
+AirCrush:
+  # Damage when fully charged (5 hearts)
+  Damage: 10.0
+  # Damage when crushed instantly (1 heart), scaling up to Damage over ChargeTime
+  MinDamage: 2.0
+  Cooldown: 12000
+  # Max distance to the target, the charge is cancelled if the target moves further away
+  Range: 15.0
+  # How long sneak must be held for the crush to reach full damage
+  ChargeTime: 2000
+  # How long the streams of air take to fully form around the target
+  StreamFormTime: 1000
+  # Number of streams of air that wrap around the target
+  Streams: 4
+  # Distance of the streams from the target when they first form, tightening to InnerRadius once charged
+  OuterRadius: 1.6
+  InnerRadius: 0.7
 
 AirSnipe:
   Damage: 12.0
@@ -345,24 +363,6 @@ JetStream:
   ParticleLead: 9.0
   # How long the caster and carried entities stay protected from fall damage after release
   FallProtection: 5000
-
-AirCrush:
-  # Damage when fully charged (5 hearts)
-  Damage: 10.0
-  # Damage when crushed instantly (1 heart), scaling up to Damage over ChargeTime
-  MinDamage: 2.0
-  Cooldown: 12000
-  # Max distance to the target, the charge is cancelled if the target moves further away
-  Range: 15.0
-  # How long sneak must be held for the crush to reach full damage
-  ChargeTime: 2000
-  # How long the streams of air take to fully form around the target
-  StreamFormTime: 1000
-  # Number of streams of air that wrap around the target
-  Streams: 4
-  # Distance of the streams from the target when they first form, tightening to InnerRadius once charged
-  OuterRadius: 1.6
-  InnerRadius: 0.7
 
 # ==================== Water - Plant ====================
 
@@ -536,18 +536,19 @@ VineWhip:
 
 # ==================== Water - Healing ====================
 
-MendingWaters:
-  # Heal per shot in HP (2 = 1 heart), multiplied based on the caster's rank
-  BaseHeal: 2.0
-  Cooldown: 8000
-  Range: 16.0
+CorruptingHelix:
+  # HP drained every DamageInterval
+  Damage: 3.0
+  DamageInterval: 500
+  # Slowness increases by one level every SlownessInterval up to MaxSlowness
+  SlownessInterval: 1000
+  MaxSlowness: 4
+  Cooldown: 15000
+  Range: 15.0
   SourceRange: 5.0
-  Shots: 5
-  ShotCooldown: 200
-  ChargeDuration: 500
-  # Blocks travelled per tick
-  Speed: 1.5
-  HitRadius: 0.8
+  HitRadius: 0.6
+  WaterDuration: 4000
+  CorruptedDuration: 4000
 
 HealingHelix:
   # HP healed every HealInterval
@@ -563,19 +564,18 @@ HealingHelix:
   WaterDuration: 4000
   GoldenDuration: 4000
 
-CorruptingHelix:
-  # HP drained every DamageInterval
-  Damage: 3.0
-  DamageInterval: 500
-  # Slowness increases by one level every SlownessInterval up to MaxSlowness
-  SlownessInterval: 1000
-  MaxSlowness: 4
-  Cooldown: 15000
-  Range: 15.0
+MendingWaters:
+  # Heal per shot in HP (2 = 1 heart), multiplied based on the caster's rank
+  BaseHeal: 2.0
+  Cooldown: 8000
+  Range: 16.0
   SourceRange: 5.0
-  HitRadius: 0.6
-  WaterDuration: 4000
-  CorruptedDuration: 4000
+  Shots: 5
+  ShotCooldown: 200
+  ChargeDuration: 500
+  # Blocks travelled per tick
+  Speed: 1.5
+  HitRadius: 0.8
 
 # ==================== Water - Blood ====================
 
@@ -799,15 +799,6 @@ Burial:
   # Blocks travelled per second
   Speed: 16.0
 
-SandWave:
-  Damage: 6.0
-  Cooldown: 6000
-  Range: 16.0
-  Width: 5.0
-  Knockback: 1.5
-  # Time for the wave to travel its full range
-  Duration: 1500
-
 Sandstorm:
   # Damage starts at BaseDamage and increases by DamageIncrement each DamageInterval, up to MaxDamagePerInterval
   BaseDamage: 2.0
@@ -820,6 +811,15 @@ Sandstorm:
   MaxCastingDuration: 10000
   SelectSourceRange: 5.0
   SlownessUpgradeInterval: 1500
+
+SandWave:
+  Damage: 6.0
+  Cooldown: 6000
+  Range: 16.0
+  Width: 5.0
+  Knockback: 1.5
+  # Time for the wave to travel its full range
+  Duration: 1500
 
 # ==================== Earth - Combos ====================
 
@@ -859,20 +859,6 @@ MoltenBlast:
 
 # ==================== Chi ====================
 
-HighJump:
-  Cooldown: 1250
-  JumpCooldown: 1250
-  DoubleJumpCooldown: 2500
-  EvadeCooldown: 3000
-  EvadeDistance: 2.0
-  LungeCooldown: 5000
-  LungeDistance: 2.0
-  # Vertical velocity - 0.6 is about 2 blocks, 0.81 about 4 blocks, 1.0 about 5 blocks
-  JumpHeight: 0.81
-  DoubleJumpHeight: 1.0
-  EvadeHeight: 0.81
-  LungeHeight: 0.6
-
 DaggerThrow:
   # Damage per dagger, or -1 to deal the damage of the thrown arrow as if shot from a fully charged bow
   Damage: -1.0
@@ -890,3 +876,17 @@ DaggerVolley:
   # Cooldown applied per arrow fired
   CooldownPerArrow: 1000
   Speed: 2.5
+
+HighJump:
+  Cooldown: 1250
+  JumpCooldown: 1250
+  DoubleJumpCooldown: 2500
+  EvadeCooldown: 3000
+  EvadeDistance: 2.0
+  LungeCooldown: 5000
+  LungeDistance: 2.0
+  # Vertical velocity - 0.6 is about 2 blocks, 0.81 about 4 blocks, 1.0 about 5 blocks
+  JumpHeight: 0.81
+  DoubleJumpHeight: 1.0
+  EvadeHeight: 0.81
+  LungeHeight: 0.6

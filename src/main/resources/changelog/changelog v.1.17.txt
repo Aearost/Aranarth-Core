@@ -16,6 +16,7 @@ World & Events
 Bending & Abilities
 [+] Implemented per-world bending config control for most properties of abilities #304
 [+] Implemented the AirCrush combo for airbenders
+[~] Cleaned up the bundled abilities.yml by alphabetizing abilities within each section
 
 Dominion
 
