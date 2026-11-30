@@ -820,10 +820,14 @@ public class DominionProtectionListener implements Listener {
         if (e.getEntityType() == EntityType.ARMOR_STAND) {
             return;
         }
-        // Only prevent natural spawning of hostile mobs
+        // Only prevent natural spawning of hostile mobs, so mob spawners and trial spawners always bypass the flag
         boolean isNaturalSpawn = e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.NATURAL
                 || e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.JOCKEY;
         if (!isNaturalSpawn || e.getEntity().getSpawnCategory() != SpawnCategory.MONSTER) {
+            return;
+        }
+        // A jockey rider (e.g. the skeleton on a spider) belongs to its mount, which may have come from a spawner
+        if (e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.JOCKEY && isFromSpawner(e.getEntity().getVehicle())) {
             return;
         }
         // Only hostile mobs will make it this far - check per-outpost flag first, then dominion flag
@@ -839,6 +843,20 @@ public class DominionProtectionListener implements Listener {
                 e.setCancelled(true);
             }
         }
+    }
+
+    /**
+     * Checks whether the given entity was spawned by a mob spawner or trial spawner.
+     *
+     * @param entity The entity, may be null.
+     * @return True if the entity came from a mob spawner or trial spawner.
+     */
+    private boolean isFromSpawner(Entity entity) {
+        if (Objects.isNull(entity)) {
+            return false;
+        }
+        CreatureSpawnEvent.SpawnReason reason = entity.getEntitySpawnReason();
+        return reason == CreatureSpawnEvent.SpawnReason.SPAWNER || reason == CreatureSpawnEvent.SpawnReason.TRIAL_SPAWNER;
     }
 
     /**

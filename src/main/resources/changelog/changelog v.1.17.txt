@@ -21,6 +21,7 @@ Bending & Abilities
 [-] Bending damage is no longer modified by mcMMO
 
 Dominion
+[+] Skeleton riders on spider jockeys from mob spawners now spawn in Dominions and Outposts with Mob Spawning disabled
 
 Aranarthium, Items & Crafting
 [+] Added custom Aranarthium texture support with unique animations and particles
