@@ -35,6 +35,7 @@ import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalStrips;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.Burial;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.SandWave;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.Sandstorm;
+import com.aearost.aranarthcore.abilities.firebending.Illumination;
 import com.aearost.aranarthcore.abilities.firebending.combustion.Barrage;
 import com.aearost.aranarthcore.abilities.firebending.combustion.CombustiveStrike;
 import com.aearost.aranarthcore.abilities.firebending.combustion.JetFumes;
@@ -1369,6 +1370,13 @@ public class AranarthCoreBendingListener implements Listener {
         if (Objects.nonNull(bpTremorsense) && bpTremorsense.getBoundAbilityName().equalsIgnoreCase("tremorsense")
                 && bpTremorsense.isElementToggled(Element.EARTH)) {
             Tremorsense.activateSmokeReveal(player);
+            return;
+        }
+
+        // Illumination: sneak + left-click on an unbound slot lights the fire passive or makes it brighter
+        BendingPlayer bpIllumination = BendingPlayer.getBendingPlayer(player);
+        if (player.isSneaking() && Objects.nonNull(bpIllumination) && Illumination.isSlotFree(bpIllumination)) {
+            Illumination.onLeftClick(player);
             return;
         }
 

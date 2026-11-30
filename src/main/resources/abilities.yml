@@ -4,6 +4,24 @@
 # Run /ac reload to apply changes - abilities that are already active keep the values they were started with
 # This file is separate on each server, so keep it identical on Survival and SMP
 
+# ==================== Fire ====================
+
+Illumination:
+  # Only lights while the light level at the player's eyes is below this (sky light counts less at night)
+  DarkThreshold: 8
+  StartLightLevel: 6
+  LightPerClick: 3
+  # Light blocks go up to 15
+  MaxLightLevel: 15
+  # Without a left-click for this long, the light starts fading
+  RefreshWindow: 5000
+  # Time for each light level lost while idle
+  IdleFadeInterval: 1000
+  # Time for each light level lost after releasing sneak or entering a bright area
+  ReleaseFadeInterval: 100
+  # The light stays at the last open block until the hand is this far from it
+  AnchorRange: 5.0
+
 # ==================== Fire - Lightning ====================
 
 Discharge:

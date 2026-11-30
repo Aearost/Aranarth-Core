@@ -17,6 +17,7 @@ World & Events
 Bending & Abilities
 [+] Implemented per-world bending config control for most properties of abilities #304
 [+] Implemented the AirCrush combo for airbenders
+[+] Implemented the Illumination passive for Firebenders
 [~] Cleaned up the bundled abilities.yml by alphabetizing abilities within each section
 [-] Bending damage is no longer modified by mcMMO
 

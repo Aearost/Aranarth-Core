@@ -392,6 +392,7 @@ public class PermissionUtils {
 
         // All ability permissions are set to true so every ability is always visible
         perms.setPermission("bending.ability.waterarms", true);
+        perms.setPermission("bending.ability.illumination", true);
         perms.setPermission("bending.ability.firecomet", true);
         perms.setPermission("bending.ability.suffocate", true);
         perms.setPermission("bending.ability.LavaFlux", true);
