@@ -801,13 +801,21 @@ public class ChatGameUtils {
         String[] parts = word.split(" ");
         StringBuilder result = new StringBuilder();
         for (String part : parts) {
+            if (part.isEmpty()) {
+                continue;
+            }
+
+            // Keep a space between words so each word's capital marks its own word, not a letter mid-phrase
+            if (!result.isEmpty()) {
+                result.append(' ');
+            }
             // Capitalize the first letter before shuffling so it lands at whatever position the shuffle puts it
             String withCapital = Character.toUpperCase(part.charAt(0)) + (part.length() > 1 ? part.substring(1) : "");
             result.append(scramblePart(withCapital));
         }
         // Retry if the scramble is identical to the original joined word
         String joined = word.replaceAll("\\s+", "");
-        if (result.toString().equalsIgnoreCase(joined) && joined.length() > 1) {
+        if (result.toString().replaceAll("\\s+", "").equalsIgnoreCase(joined) && joined.length() > 1) {
             return scramble(word);
         }
         return result.toString();

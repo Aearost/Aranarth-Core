@@ -38,6 +38,7 @@ Chat, UI & Sounds
 [+] Added fruits and berries to the unscramble word list
 [+] Added Spoiler tag support to and from Discord and Minecraft
 [~] Merged all Survival world-only error messages into one shared message
+[~] Fixed chat unscrambler capitalization for multi-word answers like Polar Bear Dog and Badger Mole
 
 Quality of Life
 [+] Implemented presets for /randomizer
