@@ -48,6 +48,7 @@ Quality of Life
 [+] Added /home Bed to teleport to your bed spawn and reserved "bed" as a home name
 [+] Added a toggle button to the top of the /blacklist GUI
 [+] /countdown now prevents external damage to and from the duelers
+[+] Picked fruit and other seasonal produce now go directly into matching shulker box stacks again after the month changes
 
 Cross-server & Technical
 [~] Standardized Claude rules for code formatting and documentation

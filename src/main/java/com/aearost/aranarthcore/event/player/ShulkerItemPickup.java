@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.event.player;
 
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.CropUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Sound;
 import org.bukkit.block.ShulkerBox;
@@ -30,6 +31,11 @@ public class ShulkerItemPickup {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         if (AranarthUtils.getBlacklistMethod(player, aranarthPlayer, pickupItem) != -1) {
             return;
+        }
+
+        // An item that lay on the ground over a month change still carries the old seasonal lore
+        if (CropUtils.hasSeasonalLore(pickupItem)) {
+            CropUtils.updateSeedLore(pickupItem, player.getWorld());
         }
 
         int amountRemaining = pickupItem.getAmount();
@@ -62,6 +68,10 @@ public class ShulkerItemPickup {
                         }
 
                         Inventory shulkerInventory = shulker.getInventory();
+                        // After the month changes, its produce would no longer match the freshly picked up item
+                        if (CropUtils.hasSeasonalLore(pickupItem)) {
+                            CropUtils.refreshInventory(shulkerInventory, player.getWorld());
+                        }
 
                         // Cycle through all slots in slots that are shulker boxes
                         for (int shulkerSlot = 0; shulkerSlot < shulkerInventory
