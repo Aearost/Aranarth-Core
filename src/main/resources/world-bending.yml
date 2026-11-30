@@ -120,6 +120,8 @@ arena:
   # Damage is not an attribute, so it is scaled instead: 2.0 -> 1.0
   AirWheel:
     DamageMultiplier: 0.5
+  Combustion:
+    Damage: 4.0
   # Avatar State damage is not an attribute, so it is scaled instead: 10.0 -> 5.0
   EarthLine:
     AvatarStateDamageMultiplier: 0.5
@@ -128,6 +130,8 @@ arena:
   # Damage is not an attribute, so it is scaled instead: 4.0 -> 1.5
   FlameRush:
     DamageMultiplier: 0.375
+  IceCrawl:
+    Damage: 3.0
   IceDrill:
     Duration: 15000
     RegenDelay: 15000
@@ -188,6 +192,8 @@ arena:
   IceShards:
     Damage: 4.0
     DomeRadius: 6
+  Jolt:
+    Damage: 2.0
   LeafScythe:
     Damage: 3.0
   LifeRip:

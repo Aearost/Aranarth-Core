@@ -22,6 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Provides per-world overrides of bending ability attributes, loaded from world-bending.yml, so that a world such as the
@@ -109,13 +110,22 @@ public class WorldBendingUtils {
                 }
 
                 ConfigurationSection abilitySection = worldSection.getConfigurationSection(abilityName);
-                Map<String, AttributeCache> attributes = CoreAbility.getAttributeCache(ability);
-                if (Objects.isNull(abilitySection) || Objects.isNull(attributes)) {
+                if (Objects.isNull(abilitySection)) {
                     continue;
                 }
 
+                // Some abilities are made of several classes sharing one name (FireBlast and FireBlastCharged,
+                // Shockwave and Ripple), and an override applies to whichever of them is running
+                Set<String> attributeNames = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                for (CoreAbility loadedAbility : CoreAbility.getAbilities()) {
+                    Map<String, AttributeCache> attributes = CoreAbility.getAttributeCache(loadedAbility);
+                    if (Objects.nonNull(attributes) && loadedAbility.getName().equalsIgnoreCase(ability.getName())) {
+                        attributeNames.addAll(attributes.keySet());
+                    }
+                }
+
                 Set<String> declared = new HashSet<>();
-                for (String attribute : attributes.keySet()) {
+                for (String attribute : attributeNames) {
                     declared.add(attribute.toLowerCase(Locale.ROOT));
                 }
                 declared.add(DAMAGE_MULTIPLIER);
@@ -123,7 +133,7 @@ public class WorldBendingUtils {
                 for (String attributeName : abilitySection.getKeys(false)) {
                     if (!declared.contains(attributeName.toLowerCase(Locale.ROOT))) {
                         AranarthCore.getInstance().getLogger().warning(FILE_NAME + ": " + ability.getName() + " has no attribute '" + attributeName
-                                + "' (available: " + String.join(", ", attributes.keySet()) + ")");
+                                + "' (available: " + String.join(", ", attributeNames) + ")");
                     }
                 }
             }
