@@ -48,6 +48,7 @@ Aranarthium, Items & Crafting
 [+] Gunpowder can now be crafted from Sulfur, Charcoal and 2 Bone Meal
 
 Economy, Jobs & Quests
+[~] Login streak money rewards now grow exponentially, granting much more money at later dates
 
 Chat, UI & Sounds
 [+] Added fruits and berries to the unscramble word list

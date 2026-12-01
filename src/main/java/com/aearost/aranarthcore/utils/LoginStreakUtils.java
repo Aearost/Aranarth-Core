@@ -36,9 +36,10 @@ public class LoginStreakUtils {
     private static final ZoneId EST = ZoneId.of("America/New_York");
     private static final NumberFormat MONEY_FORMAT = NumberFormat.getInstance();
 
-    // Per-rank money anchors for the 24 money days (index 0 = day 1, index 23 = day 27)
+    /** Per-rank money reward on day 1, the first of the 24 money days. */
     private static final double[] START_AMOUNTS = {100, 175, 250, 375, 750, 1000, 1500, 2000, 2500};
-    private static final double[] END_AMOUNTS = {1000, 1750, 2500, 5000, 7500, 12500, 20000, 35000, 50000};
+    /** Per-rank money reward on day 27, the last of the 24 money days. */
+    private static final double[] END_AMOUNTS = {5000, 8750, 12500, 25000, 37500, 62500, 100000, 175000, 250000};
 
     static {
         MONEY_FORMAT.setGroupingUsed(true);
@@ -303,11 +304,17 @@ public class LoginStreakUtils {
 
     /**
      * Returns the money reward for the given money day and rank.
-     * Scales linearly from rank start to rank end amounts across the 24 money days.
+     * Grows exponentially from the rank's start to end amount across the 24 money days, so the early days rise slowly
+     * and the final days jump the most.
+     *
+     * @param day The streak day (1-28), which must not be a key day.
+     * @param rank The player's rank.
+     * @return The money reward.
      */
     public static double getMoneyReward(int day, int rank) {
         int index = getMoneyIndex(day);
-        double raw = START_AMOUNTS[rank] + (index / 23.0) * (END_AMOUNTS[rank] - START_AMOUNTS[rank]);
+        // Each money day multiplies the previous one by the same factor
+        double raw = START_AMOUNTS[rank] * Math.pow(END_AMOUNTS[rank] / START_AMOUNTS[rank], index / 23.0);
         return roundMoney((int) Math.round(raw));
     }
 
