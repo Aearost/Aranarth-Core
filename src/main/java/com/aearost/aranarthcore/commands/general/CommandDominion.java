@@ -383,55 +383,79 @@ public class CommandDominion implements CommandExecutor {
     }
 
     /**
-     * Provides the dominion name of the input name in the command arguments.
+     * Tells the player which Dominion the searched player is in and the rank they hold there.
      *
      * @param args The arguments of the command.
      * @param player The player who executed the command.
      */
     private static void getDominionWho(String[] args, Player player) {
         if (args.length == 1) {
-            Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-            if (Objects.nonNull(dominion)) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.you_are_in", "name", dominion.getName())));
-            } else {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
-            }
+            sendOwnDominionWho(player);
+            return;
+        }
+        if (args[1].isEmpty()) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "dominion who <player>")));
             return;
         }
 
-        if (!args[1].isEmpty()) {
-            UUID uuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[1]);
-            if (Objects.isNull(uuid)) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
-                return;
-            }
-
-            if (uuid.equals(player.getUniqueId())) {
-                Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-                if (Objects.nonNull(dominion)) {
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.you_are_in", "name", dominion.getName())));
-                } else {
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
-                }
-                return;
-            }
-
-            if (Objects.nonNull(uuid)) {
-                Dominion searchedPlayerDominion = DominionUtils.getPlayerDominion(uuid);
-                if (Objects.nonNull(searchedPlayerDominion)) {
-                    player.sendMessage(ChatUtils.chatMessage(
-                            Lang.getFor(player, "dominion.player_is_in", "player", AranarthUtils.getPlayer(uuid).getNickname(), "name",
-                                    searchedPlayerDominion.getName())));
-                } else {
-                    player.sendMessage(
-                            ChatUtils.chatMessage(Lang.getFor(player, "dominion.player_not_in", "player", AranarthUtils.getPlayer(uuid).getNickname())));
-                }
-            } else {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
-            }
-        } else {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "dominion who <player>")));
+        UUID uuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[1]);
+        if (Objects.isNull(uuid)) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
+            return;
         }
+        if (uuid.equals(player.getUniqueId())) {
+            sendOwnDominionWho(player);
+            return;
+        }
+
+        String nickname = AranarthUtils.getPlayer(uuid).getNickname();
+        Dominion searchedPlayerDominion = DominionUtils.getPlayerDominion(uuid);
+        if (Objects.isNull(searchedPlayerDominion)) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.player_not_in", "player", nickname)));
+            return;
+        }
+
+        DominionRank rank = getWhoRank(searchedPlayerDominion, uuid);
+        String key = rank == DominionRank.LEADER ? "dominion.player_is_leader" : "dominion.player_is_in";
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, key, "player", nickname, "rank", DominionUtils.getFormattedRankName(player, rank),
+                "name", searchedPlayerDominion.getName())));
+    }
+
+    /**
+     * Tells the player which Dominion they are in and the rank they hold there.
+     *
+     * @param player The player who executed the command.
+     */
+    private static void sendOwnDominionWho(Player player) {
+        Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
+        if (Objects.isNull(dominion)) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
+            return;
+        }
+
+        DominionRank rank = getWhoRank(dominion, player.getUniqueId());
+        String key = rank == DominionRank.LEADER ? "dominion.you_are_leader" : "dominion.you_are_in";
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, key, "rank", DominionUtils.getFormattedRankName(player, rank), "name",
+                dominion.getName())));
+    }
+
+    /**
+     * Provides the rank a member holds in their Dominion, treating the leader as LEADER and an unset rank as NEWCOMER.
+     *
+     * @param dominion The member's Dominion.
+     * @param uuid The UUID of the member.
+     * @return The member's rank.
+     */
+    private static DominionRank getWhoRank(Dominion dominion, UUID uuid) {
+        if (dominion.getLeader().equals(uuid)) {
+            return DominionRank.LEADER;
+        }
+
+        DominionRank rank = dominion.getMemberRank(uuid);
+        if (Objects.isNull(rank)) {
+            return DominionRank.NEWCOMER;
+        }
+        return rank;
     }
 
     /**

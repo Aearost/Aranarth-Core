@@ -26,6 +26,7 @@ Bending & Abilities
 
 Dominion
 [+] Skeleton riders on spider jockeys from mob spawners now spawn in Dominions and Outposts with Mob Spawning disabled
+[+] /d who now shows the player's rank in their Dominion
 
 Aranarthium, Items & Crafting
 [+] Added custom Aranarthium texture support with unique animations and particles
