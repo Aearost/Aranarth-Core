@@ -14,6 +14,8 @@ World & Events
 [-] Acorns no longer fall or drop in spawn or the shop islands
 [~] Wild crops no longer drop vanilla items like pitcher pods when a block next to them changes
 [~] Fixed Obscurvor phantoms spawning in the nether and the end, and around players wearing Fae Aranarthium
+[~] You no longer lose hunger in the spawn world
+[+] The arena now has its own health bar separate from Survival, in addition to its separate hunger bar
 
 Bending & Abilities
 [+] Implemented per-world bending config control for most properties of abilities #304

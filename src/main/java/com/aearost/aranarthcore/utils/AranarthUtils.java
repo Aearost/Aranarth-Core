@@ -691,7 +691,8 @@ public class AranarthUtils {
         if (currentWorld.startsWith("world")) {
             aranarthPlayer.setSurvivalInventory(ItemUtils.toBase64(player.getInventory()));
             if (destinationWorld.startsWith("arena")) {
-                // Capture food/saturation before the immediate DB write
+                // Capture health/food/saturation before the immediate DB write
+                aranarthPlayer.setSurvivalHealth(player.getHealth());
                 aranarthPlayer.setSurvivalFoodLevel(player.getFoodLevel());
                 aranarthPlayer.setSurvivalSaturation(player.getSaturation());
             }
@@ -704,6 +705,7 @@ public class AranarthUtils {
                     player.getInventory().setContents(ItemUtils.itemStackArrayFromBase64(aranarthPlayer.getArenaInventory()));
                     player.setFoodLevel(20);
                     player.setSaturation(0f);
+                    fillArenaHealth(player);
                     player.setGameMode(GameMode.SURVIVAL);
                     PermissionUtils.toggleArenaBendingPermissions(player, true);
                     PermissionUtils.updateSubElements(player);
@@ -713,6 +715,7 @@ public class AranarthUtils {
                 player.getInventory().clear();
                 player.setFoodLevel(20);
                 player.setSaturation(0f);
+                fillArenaHealth(player);
                 player.setGameMode(GameMode.SURVIVAL);
                 PermissionUtils.toggleArenaBendingPermissions(player, true);
                 PermissionUtils.updateSubElements(player);
@@ -746,6 +749,7 @@ public class AranarthUtils {
                 }
                 player.setFoodLevel(aranarthPlayer.getSurvivalFoodLevel());
                 player.setSaturation(aranarthPlayer.getSurvivalSaturation());
+                restoreSurvivalHealth(player, aranarthPlayer.getSurvivalHealth());
                 applyPotionEffects(player, aranarthPlayer.getSurvivalEffects());
                 player.setGameMode(GameMode.SURVIVAL);
                 PermissionUtils.evaluatePlayerPermissions(player);
@@ -791,6 +795,7 @@ public class AranarthUtils {
                     player.getInventory().setContents(ItemUtils.itemStackArrayFromBase64(aranarthPlayer.getArenaInventory()));
                     player.setFoodLevel(20);
                     player.setSaturation(0f);
+                    fillArenaHealth(player);
                     player.setGameMode(GameMode.SURVIVAL);
                     PermissionUtils.toggleArenaBendingPermissions(player, true);
                     PermissionUtils.updateSubElements(player);
@@ -800,6 +805,7 @@ public class AranarthUtils {
                 player.getInventory().clear();
                 player.setFoodLevel(20);
                 player.setSaturation(0f);
+                fillArenaHealth(player);
                 player.setGameMode(GameMode.SURVIVAL);
                 PermissionUtils.toggleArenaBendingPermissions(player, true);
                 PermissionUtils.updateSubElements(player);
@@ -816,6 +822,48 @@ public class AranarthUtils {
             return;
         }
         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+    }
+
+    /**
+     * Fills the player's health on entering the arena, as the arena keeps its own health bar separate from Survival.
+     * It is filled again a tick later, once the maximum health from the arena armor has been applied.
+     *
+     * @param player The player.
+     */
+    private static void fillArenaHealth(Player player) {
+        player.setHealth(getMaxHealth(player));
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            if (player.isOnline() && !player.isDead() && getInventoryGroup(player.getWorld().getName()).equals("arena")) {
+                player.setHealth(getMaxHealth(player));
+            }
+        });
+    }
+
+    /**
+     * Gives the player back the health they had in Survival before entering the arena. It is applied again a tick
+     * later, once the maximum health from the Survival armor has been applied, but never heals damage taken since.
+     *
+     * @param player The player.
+     * @param survivalHealth The health the player had in Survival.
+     */
+    private static void restoreSurvivalHealth(Player player, double survivalHealth) {
+        if (survivalHealth <= 0) {
+            return;
+        }
+
+        player.setHealth(Math.min(survivalHealth, getMaxHealth(player)));
+        double appliedHealth = player.getHealth();
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            boolean isUntouched = player.getHealth() == appliedHealth;
+            if (player.isOnline() && !player.isDead() && isUntouched && getInventoryGroup(player.getWorld().getName()).equals("world")) {
+                player.setHealth(Math.min(survivalHealth, getMaxHealth(player)));
+            }
+        });
+    }
+
+    private static double getMaxHealth(Player player) {
+        AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
+        return Objects.isNull(maxHealth) ? 20.0 : maxHealth.getValue();
     }
 
     /**

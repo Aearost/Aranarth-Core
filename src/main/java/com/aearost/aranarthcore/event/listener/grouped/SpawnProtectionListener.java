@@ -31,6 +31,7 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityPlaceEvent;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
@@ -341,6 +342,22 @@ public class SpawnProtectionListener implements Listener {
                 // Additionally prevents the target from being damaged, regardless of the source of damage
                 e.setCancelled(true);
             }
+        }
+    }
+
+    /**
+     * Prevents players from losing hunger in the spawn world, while still letting them eat to restore it.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onHungerDeplete(FoodLevelChangeEvent e) {
+        if (!(e.getEntity() instanceof Player player) || !player.getWorld().getName().equals("spawn")) {
+            return;
+        }
+
+        if (e.getFoodLevel() < player.getFoodLevel()) {
+            e.setCancelled(true);
         }
     }
 
