@@ -651,6 +651,29 @@ public class CropUtils {
         return isCropSeed(first.getType());
     }
 
+    /**
+     * Determines if both items are the same vanilla sweet berries or glow berries, ignoring whether their eat speed was
+     * already sped up.
+     *
+     * @param first The first item.
+     * @param second The second item.
+     * @return True if both items are the same berries once their eat speed is matched.
+     */
+    public static boolean isSameBerry(ItemStack first, ItemStack second) {
+        if (Objects.isNull(first) || Objects.isNull(second) || first.getType() != second.getType()) {
+            return false;
+        }
+        if (first.getType() != Material.SWEET_BERRIES && first.getType() != Material.GLOW_BERRIES) {
+            return false;
+        }
+
+        ItemStack firstClone = first.clone();
+        ItemStack secondClone = second.clone();
+        applyBerryEatSpeed(firstClone);
+        applyBerryEatSpeed(secondClone);
+        return firstClone.isSimilar(secondClone);
+    }
+
     public static void refreshInventory(Inventory inventory, World world) {
         ItemStack[] contents = inventory.getContents();
         for (int i = 0; i < contents.length; i++) {

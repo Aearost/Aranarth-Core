@@ -3343,8 +3343,9 @@ public class AranarthUtils {
             return -1;
         }
 
-        for (ItemStack is : blacklistedItems) {
-            if (is.isSimilar(item) || (CropUtils.isSameSeasonalItem(item, is))) {
+        for (ItemStack blacklistedItem : blacklistedItems) {
+            // Dropped berries are given a faster eat speed, so they no longer match a blacklisted stack that was not
+            if (blacklistedItem.isSimilar(item) || CropUtils.isSameSeasonalItem(item, blacklistedItem) || CropUtils.isSameBerry(item, blacklistedItem)) {
                 return aranarthPlayer.getBlacklistingMethod();
             }
         }
