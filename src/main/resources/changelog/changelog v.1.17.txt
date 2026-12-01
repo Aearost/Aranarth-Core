@@ -20,6 +20,7 @@ Bending & Abilities
 [+] Implemented the Illumination passive for Firebenders
 [~] Cleaned up the bundled abilities.yml by alphabetizing abilities within each section
 [-] Bending damage is no longer modified by mcMMO
+[~] AranarthCore now loads after ProjectAddons so its Sound sub-element always replaces ProjectAddons' version
 
 Dominion
 [+] Skeleton riders on spider jockeys from mob spawners now spawn in Dominions and Outposts with Mob Spawning disabled
