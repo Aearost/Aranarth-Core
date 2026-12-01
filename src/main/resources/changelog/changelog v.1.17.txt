@@ -45,6 +45,7 @@ Aranarthium, Items & Crafting
 [+] Netherite Elytra and other items no longer disappear when shift-clicked into or out of the Aranarthium Anvil
 [~] Fixed Essence of Lifesteal not healing on spear right-click lunges
 [~] Spear lunges no longer bypass pet hurt protection
+[+] Gunpowder can now be crafted from Sulfur, Charcoal and 2 Bone Meal
 
 Economy, Jobs & Quests
 

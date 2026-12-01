@@ -324,6 +324,7 @@ import com.aearost.aranarthcore.recipes.RecipeGlowInkSac;
 import com.aearost.aranarthcore.recipes.RecipeGlowstoneUncraft;
 import com.aearost.aranarthcore.recipes.RecipeGodApple;
 import com.aearost.aranarthcore.recipes.RecipeGreenDye;
+import com.aearost.aranarthcore.recipes.RecipeGunpowder;
 import com.aearost.aranarthcore.recipes.RecipeHomePad;
 import com.aearost.aranarthcore.recipes.RecipeHoneyBlockSugar;
 import com.aearost.aranarthcore.recipes.RecipeHoneyGlazedHam;
@@ -1776,6 +1777,7 @@ public class AranarthCore extends JavaPlugin {
         new RecipeFaeAranarthium(this);
         new RecipeGodApple(this);
         new RecipeGreenDye(this);
+        new RecipeGunpowder(this);
         new RecipeMushroomStew(this);
         new RecipeSawmill(this);
         new RecipeWoodToLog(this);
