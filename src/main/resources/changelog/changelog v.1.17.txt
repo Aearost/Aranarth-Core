@@ -49,6 +49,7 @@ Aranarthium, Items & Crafting
 
 Economy, Jobs & Quests
 [~] Login streak money rewards now grow exponentially, granting much more money at later dates
+[+] Opening a crate now tells you in chat that your key was used and which crate is rolling
 
 Chat, UI & Sounds
 [+] Added fruits and berries to the unscramble word list

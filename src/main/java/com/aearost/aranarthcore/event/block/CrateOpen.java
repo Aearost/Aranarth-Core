@@ -498,6 +498,7 @@ public class CrateOpen {
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
             aranarthPlayer.setCrateTypeBeingOpened(CrateType.VOTE);
             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.rolling", "type", Lang.key("crate.name_vote"))));
 
             player.getInventory().getItemInMainHand().setAmount(player.getInventory().getItemInMainHand().getAmount() - 1);
 
@@ -657,6 +658,7 @@ public class CrateOpen {
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
             aranarthPlayer.setCrateTypeBeingOpened(CrateType.RARE);
             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.rolling", "type", Lang.key("crate.name_rare"))));
 
             player.getInventory().getItemInMainHand().setAmount(player.getInventory().getItemInMainHand().getAmount() - 1);
 
@@ -816,6 +818,7 @@ public class CrateOpen {
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
             aranarthPlayer.setCrateTypeBeingOpened(CrateType.EPIC);
             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.rolling", "type", Lang.key("crate.name_epic"))));
             Lang.broadcast("crate.epic_broadcast", "player", aranarthPlayer.getNickname());
 
             player.getInventory().getItemInMainHand().setAmount(player.getInventory().getItemInMainHand().getAmount() - 1);
@@ -1078,6 +1081,7 @@ public class CrateOpen {
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
             aranarthPlayer.setCrateTypeBeingOpened(CrateType.GODLY);
             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.rolling", "type", Lang.key("crate.name_godly"))));
             Lang.broadcast("crate.godly_broadcast", "player", aranarthPlayer.getNickname());
 
             player.getInventory().getItemInMainHand().setAmount(player.getInventory().getItemInMainHand().getAmount() - 1);
