@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.event.player;
 
 import com.aearost.aranarthcore.gui.GuiEnhancedAranarthium;
+import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumBoots;
 import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumChestplate;
 import com.aearost.aranarthcore.items.aranarthium.armour.AquaticAranarthiumElytra;
@@ -133,6 +134,11 @@ public class AranarthiumArmourCraft {
                     // Picking up
                     if (slot == 0 || slot == 1) {
                         inventory.setItem(2, null);
+                        // Paper hands shift-clicks in a plugin-made anvil to a hidden vanilla anvil, which ignores these slots
+                        if (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY && GuiHolder.isGui(e.getView())) {
+                            e.setCancelled(true);
+                            moveOutOfGuiAnvil(player, inventory, slot);
+                        }
                     } else if (slot == 2) {
                         boolean armorInFirst = hasNetheriteArmour(inventory.getItem(0)) && hasEnhancedAranarthium(inventory.getItem(1)) &&
                                 Objects.nonNull(inventory.getItem(2));
@@ -198,9 +204,10 @@ public class AranarthiumArmourCraft {
                     ItemStack clickedItem = inventory.getItem(e.getSlot());
                     ItemStack first = e.getView().getTopInventory().getStorageContents()[0];
                     ItemStack second = e.getView().getTopInventory().getStorageContents()[1];
+                    boolean isGuiAnvil = GuiHolder.isGui(e.getView());
 
                     // Prevents aranarthium from disappearing when it is the only item in the anvil
-                    if (hasEnhancedAranarthium(clickedItem)) {
+                    if (!isGuiAnvil && hasEnhancedAranarthium(clickedItem)) {
                         if (hasEnhancedAranarthium(first)) {
                             if (clickedItem.isSimilar(first)) {
                                 int remainingSpace = first.getMaxStackSize() - first.getAmount();
@@ -227,9 +234,13 @@ public class AranarthiumArmourCraft {
                             }
                         } else if (hasEnhancedAranarthium(second)) {
                             if (clickedItem.isSimilar(second)) {
-                                if (second.getAmount() < 64) {
-                                    inventory.setItem(e.getSlot(), null);
-                                    second.setAmount(second.getAmount() + 1);
+                                int remainingSpace = second.getMaxStackSize() - second.getAmount();
+                                if (remainingSpace > 0) {
+                                    int movedAmount = Math.min(remainingSpace, clickedItem.getAmount());
+                                    second.setAmount(second.getAmount() + movedAmount);
+                                    clickedItem.setAmount(clickedItem.getAmount() - movedAmount);
+                                    inventory.setItem(e.getSlot(), clickedItem.getAmount() > 0 ? clickedItem : null);
+                                    e.setCancelled(true);
                                     return;
                                 } else {
                                     e.setCancelled(true);
@@ -274,27 +285,24 @@ public class AranarthiumArmourCraft {
                             ingot = first.clone();
                             armor = clickedItem.clone();
                         }
-                    } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals("Aranarthium Anvil")) {
-                        // Prevents non-Aranarthium items from being added to the Aranarthium Anvil
-                        if (!hasNetheriteArmour(e.getClickedInventory().getItem(e.getSlot()))
-                                && !hasEnhancedAranarthium(e.getClickedInventory().getItem(e.getSlot()))
-                                && !hasNetheriteIngot(e.getClickedInventory().getItem(e.getSlot()))) {
-                            e.setCancelled(true);
-                            return;
-                        }
-
-                        // Prevents loss of items when shift-clicking
-                        e.getView().getTopInventory().setItem(0, e.getClickedInventory().getItem(e.getSlot()));
                     }
 
                     // Yield the enhanced armor
-                    if (Objects.nonNull(armor) & Objects.nonNull(ingot)) {
+                    if (Objects.nonNull(armor) && Objects.nonNull(ingot)) {
                         // Determined before the inputs are removed so that a failure can never delete them
                         ItemStack result = determineArmourResult(armor, ingot);
+                        e.setCancelled(true);
                         e.getView().getTopInventory().clear();
                         inventory.clear(e.getSlot());
                         e.getCursor().setAmount(0);
                         new GuiEnhancedAranarthium(player, armor, ingot, result, isArmorFirst).openGui();
+                        return;
+                    }
+
+                    // Paper hands shift-clicks in a plugin-made anvil to a hidden vanilla anvil, which swallows the item
+                    if (isGuiAnvil) {
+                        e.setCancelled(true);
+                        moveIntoGuiAnvil(inventory, e.getSlot(), e.getView().getTopInventory());
                     }
                 }
             } else if (e.getClickedInventory().getType() == InventoryType.SMITHING) {
@@ -312,6 +320,65 @@ public class AranarthiumArmourCraft {
                 }
             }
         }
+    }
+
+    /**
+     * Moves the clicked stack from the player's inventory into the Aranarthium Anvil GUI's input slots, topping up
+     * matching stacks before filling an empty slot.
+     *
+     * @param playerInventory The player's inventory.
+     * @param slot The clicked slot in the player's inventory.
+     * @param anvil The Aranarthium Anvil GUI.
+     */
+    private void moveIntoGuiAnvil(Inventory playerInventory, int slot, Inventory anvil) {
+        ItemStack clickedItem = playerInventory.getItem(slot);
+        if (Objects.isNull(clickedItem)) {
+            return;
+        }
+        // Prevents non-Aranarthium items from being added to the Aranarthium Anvil
+        if (!hasNetheriteArmour(clickedItem) && !hasEnhancedAranarthium(clickedItem) && !hasNetheriteIngot(clickedItem)) {
+            return;
+        }
+
+        ItemStack remaining = clickedItem.clone();
+        for (int inputSlot = 0; inputSlot <= 1 && remaining.getAmount() > 0; inputSlot++) {
+            ItemStack input = anvil.getItem(inputSlot);
+            if (Objects.isNull(input) || !input.isSimilar(remaining)) {
+                continue;
+            }
+            int movedAmount = Math.min(input.getMaxStackSize() - input.getAmount(), remaining.getAmount());
+            if (movedAmount <= 0) {
+                continue;
+            }
+            input.setAmount(input.getAmount() + movedAmount);
+            anvil.setItem(inputSlot, input);
+            remaining.setAmount(remaining.getAmount() - movedAmount);
+        }
+        for (int inputSlot = 0; inputSlot <= 1 && remaining.getAmount() > 0; inputSlot++) {
+            if (Objects.isNull(anvil.getItem(inputSlot))) {
+                anvil.setItem(inputSlot, remaining.clone());
+                remaining.setAmount(0);
+            }
+        }
+
+        playerInventory.setItem(slot, remaining.getAmount() > 0 ? remaining : null);
+    }
+
+    /**
+     * Moves an input stack of the Aranarthium Anvil GUI into the player's inventory, keeping whatever does not fit.
+     *
+     * @param player The player.
+     * @param anvil The Aranarthium Anvil GUI.
+     * @param slot The clicked input slot.
+     */
+    private void moveOutOfGuiAnvil(Player player, Inventory anvil, int slot) {
+        ItemStack input = anvil.getItem(slot);
+        if (Objects.isNull(input)) {
+            return;
+        }
+
+        Map<Integer, ItemStack> leftover = player.getInventory().addItem(input.clone());
+        anvil.setItem(slot, leftover.isEmpty() ? null : leftover.values().iterator().next());
     }
 
     /**
