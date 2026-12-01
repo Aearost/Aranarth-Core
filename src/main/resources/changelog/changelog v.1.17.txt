@@ -16,6 +16,7 @@ World & Events
 [~] Fixed Obscurvor phantoms spawning in the nether and the end, and around players wearing Fae Aranarthium
 [~] You no longer lose hunger in the spawn world
 [+] The arena now has its own health bar separate from Survival, in addition to its separate hunger bar
+[~] Snow no longer replaces the grass of custom crops such as corn
 
 Bending & Abilities
 [+] Implemented per-world bending config control for most properties of abilities #304

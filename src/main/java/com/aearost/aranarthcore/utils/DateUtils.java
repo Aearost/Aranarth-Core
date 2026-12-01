@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.crops.Crops;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.enums.Weather;
 import com.aearost.aranarthcore.enums.WorldEvent;
@@ -1546,6 +1547,11 @@ public class DateUtils {
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                 for (Block above : toSnow) {
                     Block surfaceBlock = above.getRelative(BlockFace.DOWN);
+                    // Custom crops are built from grass, ferns and candles, which snow would otherwise replace
+                    if (Crops.isCropBlock(above) || Crops.isCropBlock(surfaceBlock)) {
+                        continue;
+                    }
+
                     // Places the snow or adds layer
                     if (above.getBlockData() instanceof Snow snow) {
                         if (snow.getLayers() < getMaxSnowLayersForMonth()) {
@@ -1566,6 +1572,8 @@ public class DateUtils {
 
                             if (block.getType().name().endsWith("LEAVES")) {
                                 continue;
+                            } else if (Crops.isCropBlock(block)) {
+                                break;
                             } else if (block.getType() != Material.AIR && block.getType() != Material.SHORT_GRASS && block.getType() != Material.FERN &&
                                     block.getType() != Material.SNOW && !block.getType().name().endsWith("_LOG")) {
                                 // Prevent from going underneath non-tree blocks
@@ -1619,6 +1627,10 @@ public class DateUtils {
 
                 // Remove both halves of tall grass/large fern and place snow at the lower half position
                 for (Block lowerHalf : tallGrassToSnow) {
+                    if (Crops.isCropBlock(lowerHalf)) {
+                        continue;
+                    }
+
                     lowerHalf.getRelative(BlockFace.UP).setType(Material.AIR);
                     lowerHalf.setType(Material.SNOW);
                 }
