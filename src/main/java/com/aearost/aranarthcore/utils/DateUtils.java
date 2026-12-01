@@ -2492,6 +2492,14 @@ public class DateUtils {
         for (Player player : Bukkit.getOnlinePlayers()) {
             Location loc = player.getLocation();
             String name = loc.getWorld().getName();
+            // Spawned directly, so PhantomPreSpawnEvent never fires and its dimension and Fae checks must be repeated here
+            if (loc.getWorld().getEnvironment() != World.Environment.NORMAL) {
+                continue;
+            }
+            if (AranarthUtils.isWearingArmorType(player, "fae")) {
+                continue;
+            }
+
             if (name.equals("world") || AranarthUtils.isSmpWorld(name) || name.equals("resource")) {
                 // Skip if the player is below sea level
                 if (loc.getBlockY() < loc.getWorld().getSeaLevel()) {

@@ -13,6 +13,7 @@ World & Events
 [~] Fixed and overhauled the waterfall particle effects
 [-] Acorns no longer fall or drop in spawn or the shop islands
 [~] Wild crops no longer drop vanilla items like pitcher pods when a block next to them changes
+[~] Fixed Obscurvor phantoms spawning in the nether and the end, and around players wearing Fae Aranarthium
 
 Bending & Abilities
 [+] Implemented per-world bending config control for most properties of abilities #304
