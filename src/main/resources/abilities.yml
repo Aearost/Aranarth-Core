@@ -702,6 +702,8 @@ Tremorsense:
   Radius: 50
   ExpandDuration: 5000
   Duration: 15000
+  # Minimum time between smoke reveals when spam-clicking
+  SmokeInterval: 500
 
 # ==================== Earth - Metal ====================
 

@@ -8,15 +8,20 @@ import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.projectkorra.projectkorra.BendingPlayer;
+import com.projectkorra.projectkorra.Element;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.CoreAbility;
 import com.projectkorra.projectkorra.ability.EarthAbility;
 import com.projectkorra.projectkorra.ability.ElementalAbility;
+import com.projectkorra.projectkorra.ability.PassiveAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
+import com.projectkorra.projectkorra.board.BendingBoardManager;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Server;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.Slab;
@@ -34,49 +39,48 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Tremorsense - Earth ability with two behaviors:
- * <p>
- * Passive (static management, no PK ability instance):
- * - In low light on earthbendable ground, shows a glowstone block clientside under the player.
- * - Call managePassiveGlow(Server) every few ticks from AranarthCore.
- * <p>
- * Left-click (static, no PK ability instance):
- * - Scans nearby ground for underground hollow spaces and emits smoke particles above them.
- * - Call activateSmokeReveal(Player) from the left-click handler.
- * <p>
- * Active (PK ability instance, sneak-triggered):
- * - Expands entity glow outward up to 50 blocks over 5 seconds.
- * - Only visible to the caster; only glows players where PvP is permitted.
- * - Ends on sneak release or after 15 seconds, then applies cooldown.
+ * Represents the Tremorsense earth passive, which lights the earth under the player's feet in dark areas, and on sneak +
+ * left-click with an unbound slot reveals hollow spaces underground and makes nearby entities glow for the player alone.
  */
-public class Tremorsense extends EarthAbility implements AddonAbility {
+public class Tremorsense extends EarthAbility implements AddonAbility, PassiveAbility {
 
-    // Passive glow block settings
-    static final byte LIGHT_THRESHOLD = 4;
+    /** The glowstone under the player's feet only shows below this light level. */
+    private static final byte LIGHT_THRESHOLD = 4;
+    /** Blocks the player may stray off earthbendable ground before the glowstone goes out. */
     private static final int STICKY_RANGE = 3;
     private static final int MAX_DEPTH = 5;
     private static final int SMOKE_RADIUS = 10;
+    private static final byte GLOWING_FLAG = 0x40;
+    /** Covers everyone who could hear the activation sound, as it is audible up to 16 blocks away. */
+    private static final double SOUND_STOP_RANGE = 32;
 
-    // Active entity glow settings
+    private static final Map<UUID, Tremorsense> activeInstances = new HashMap<>();
+    private static final Map<UUID, Block> passiveGlowBlocks = new HashMap<>();
+    /** Player UUID - time of their last smoke reveal, so spam-clicking only reveals once per {@code SmokeInterval}. */
+    private static final Map<UUID, Long> lastSmokeReveals = new HashMap<>();
+
+    private final Set<UUID> glowedEntities = new HashSet<>();
+
     private int radius;
     private long expandDuration;
     @Attribute(Attribute.DURATION)
     private long duration;
-
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
-
     private long startTime;
-    private final Set<UUID> glowedEntities = new HashSet<>();
 
-    private static final Map<UUID, Tremorsense> activeInstances = new HashMap<>();
-    private static final Map<UUID, Block> passiveGlowBlocks = new HashMap<>();
-
-    // Creates an active entity-glow instance
+    /**
+     * Starts sensing for the player, expanding the entity glow outward.
+     *
+     * @param player The player.
+     */
     public Tremorsense(Player player) {
         super(player);
 
-        if (!bPlayer.canBend(this)) {
+        if (Objects.isNull(bPlayer) || !bPlayer.canBendPassive(this) || !bPlayer.canUsePassive(this)) {
+            return;
+        }
+        if (!player.isSneaking()) {
             return;
         }
 
@@ -86,29 +90,85 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
         duration = AbilityConfig.getLong("Tremorsense.Duration");
         startTime = System.currentTimeMillis();
         activeInstances.put(player.getUniqueId(), this);
+        player.getWorld().playSound(player, Sound.BLOCK_BEACON_ACTIVATE, SoundCategory.PLAYERS, 1.0F, 0.5F);
         start();
     }
 
+    /**
+     * Reveals hollow spaces below the player at most once per {@code SmokeInterval} and starts the entity glow if it is
+     * not already running. Nothing happens while Tremorsense is on cooldown.
+     *
+     * @param player The player who left-clicked while sneaking.
+     */
+    public static void onLeftClick(Player player) {
+        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
+        CoreAbility abilityDef = CoreAbility.getAbility(Tremorsense.class);
+        if (Objects.isNull(bendingPlayer) || Objects.isNull(abilityDef) || !abilityDef.isEnabled()) {
+            return;
+        }
+        if (!bendingPlayer.canBendPassive(abilityDef) || !bendingPlayer.isElementToggled(Element.EARTH) || bendingPlayer.isChiBlocked()) {
+            return;
+        }
+        if (bendingPlayer.isOnCooldown(abilityDef)) {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        Long lastReveal = lastSmokeReveals.get(player.getUniqueId());
+        if (Objects.isNull(lastReveal) || now - lastReveal >= AbilityConfig.getLong("Tremorsense.SmokeInterval")) {
+            lastSmokeReveals.put(player.getUniqueId(), now);
+            activateSmokeReveal(player);
+        }
+
+        if (!activeInstances.containsKey(player.getUniqueId())) {
+            new Tremorsense(player);
+        }
+    }
+
+    /**
+     * Shows or hides Tremorsense in the extras section of the player's bending board. ProjectKorra only strikes out
+     * cooldowns of bound abilities, and a passive is never bound, so its cooldown would otherwise be invisible.
+     *
+     * @param player The player.
+     * @param onCooldown True to show Tremorsense as on cooldown, false to remove it.
+     */
+    public static void updateBoardCooldown(Player player, boolean onCooldown) {
+        BendingBoardManager.getBoard(player).ifPresent(board -> board.updateMisc("Tremorsense", Element.EARTH.getColor(), onCooldown));
+    }
+
+    /**
+     * Checks whether the player's held slot is free for Tremorsense, meaning nothing else is bound to it.
+     *
+     * @param bendingPlayer The player's bending data.
+     * @return True if the held slot has no ability bound, or has Tremorsense bound from before it became a passive.
+     */
+    public static boolean isSlotFree(BendingPlayer bendingPlayer) {
+        CoreAbility bound = bendingPlayer.getBoundAbility();
+        return Objects.isNull(bound) || bound instanceof Tremorsense;
+    }
+
+    /**
+     * Expands the entity glow outward over time, ending with the cooldown once sneak is released or the duration is up.
+     */
     @Override
     public void progress() {
-        if (!player.isOnline() || !player.isSneaking()) {
+        if (!player.isOnline() || player.isDead() || !player.isSneaking()) {
             endWithCooldown();
             return;
         }
-        if (!bPlayer.canBind(this) || bPlayer.isChiBlocked()) {
+        if (!bPlayer.canBendPassive(this) || !bPlayer.isElementToggled(Element.EARTH) || bPlayer.isChiBlocked()) {
             endWithCooldown();
             return;
         }
+
         long elapsed = System.currentTimeMillis() - startTime;
         if (elapsed >= duration) {
             endWithCooldown();
             return;
         }
 
-        double currentRadius = Math.min(radius,
-                (double) elapsed / expandDuration * radius);
-        double radiusSq = currentRadius * currentRadius;
-
+        double currentRadius = Math.min(radius, (double) elapsed / expandDuration * radius);
+        double radiusSquared = currentRadius * currentRadius;
         for (Entity entity : player.getNearbyEntities(currentRadius, currentRadius, currentRadius)) {
             if (!(entity instanceof LivingEntity)) {
                 continue;
@@ -116,12 +176,13 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
             if (glowedEntities.contains(entity.getUniqueId())) {
                 continue;
             }
-            if (entity.getLocation().distanceSquared(player.getLocation()) > radiusSq) {
+            if (entity.getLocation().distanceSquared(player.getLocation()) > radiusSquared) {
                 continue;
             }
             if (entity instanceof Player target && !DominionUtils.canAttackPlayer(player, target)) {
                 continue;
             }
+
             glowedEntities.add(entity.getUniqueId());
             sendGlowPacket(entity, true);
         }
@@ -136,6 +197,11 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
     public void remove() {
         super.remove();
         activeInstances.remove(player.getUniqueId());
+        // Cuts the activation sound short if sneak was released before it finished
+        for (Player nearby : player.getLocation().getNearbyPlayers(SOUND_STOP_RANGE)) {
+            nearby.stopSound(Sound.BLOCK_BEACON_ACTIVATE, SoundCategory.PLAYERS);
+        }
+        player.getWorld().playSound(player, Sound.BLOCK_BEACON_DEACTIVATE, SoundCategory.PLAYERS, 1.0F, 0.5F);
         for (UUID uuid : glowedEntities) {
             Entity entity = player.getServer().getEntity(uuid);
             if (Objects.nonNull(entity) && entity.isValid()) {
@@ -145,42 +211,54 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
         glowedEntities.clear();
     }
 
+    /**
+     * Shows or hides the glowing outline of the entity for the caster only.
+     *
+     * @param entity The entity.
+     * @param glow True to show the outline, false to hide it.
+     */
     private void sendGlowPacket(Entity entity, boolean glow) {
         byte flags = buildEntityFlags(entity);
         if (glow) {
-            flags |= 0x40;
+            flags |= GLOWING_FLAG;
         } else {
-            flags &= (byte) ~0x40;
+            flags &= (byte) ~GLOWING_FLAG;
         }
-        List<EntityData<?>> data = Collections.singletonList(
-                new EntityData<>(0, EntityDataTypes.BYTE, flags)
-        );
+
+        List<EntityData<?>> data = Collections.singletonList(new EntityData<>(0, EntityDataTypes.BYTE, flags));
         WrapperPlayServerEntityMetadata packet = new WrapperPlayServerEntityMetadata(entity.getEntityId(), data);
         PacketEvents.getAPI().getPlayerManager().sendPacket(player, packet);
     }
 
-    // Reconstructs entity flags byte so only the glow bit is changed
+    /**
+     * Rebuilds the entity's flags byte from its real state so that only the glow bit is changed.
+     *
+     * @param entity The entity.
+     * @return The entity's flags byte.
+     */
     private byte buildEntityFlags(Entity entity) {
         byte flags = 0;
         if (entity.getFireTicks() > 0) {
             flags |= 0x01;
         }
-        if (entity instanceof Player p) {
-            if (p.isSneaking()) {
+        if (entity instanceof Player targetPlayer) {
+            if (targetPlayer.isSneaking()) {
                 flags |= 0x02;
             }
-            if (p.isSprinting()) {
+            if (targetPlayer.isSprinting()) {
                 flags |= 0x08;
             }
         }
         if (entity.isGlowing()) {
-            flags |= 0x40;
+            flags |= GLOWING_FLAG;
         }
         return flags;
     }
 
     /**
      * Manages the client-side glowstone block shown under eligible players' feet in dark areas.
+     *
+     * @param server The server.
      */
     public static void managePassiveGlow(Server server) {
         CoreAbility abilityDef = CoreAbility.getAbility("Tremorsense");
@@ -190,7 +268,7 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
 
         for (Player player : server.getOnlinePlayers()) {
             BendingPlayer bPlayer = BendingPlayer.getBendingPlayer(player);
-            if (Objects.isNull(bPlayer) || !bPlayer.canBendIgnoreBinds(abilityDef) || !bPlayer.isTremorSensing() || bPlayer.isChiBlocked()) {
+            if (Objects.isNull(bPlayer) || !bPlayer.canBendPassive(abilityDef) || !bPlayer.isElementToggled(Element.EARTH) || bPlayer.isChiBlocked()) {
                 clearPassiveGlow(player);
                 continue;
             }
@@ -236,6 +314,8 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
 
     /**
      * Reverts the client-side glow block for a player and removes them from the map.
+     *
+     * @param player The player.
      */
     public static void clearPassiveGlow(Player player) {
         Block glow = passiveGlowBlocks.remove(player.getUniqueId());
@@ -246,44 +326,47 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
 
     /**
      * Scans nearby ground for underground hollow spaces and emits smoke particles above them.
+     *
+     * @param player The player.
      */
-    public static void activateSmokeReveal(Player player) {
+    private static void activateSmokeReveal(Player player) {
         Block base = player.getLocation().getBlock().getRelative(BlockFace.DOWN);
-        for (int i = -SMOKE_RADIUS; i <= SMOKE_RADIUS; i++) {
-            for (int j = -SMOKE_RADIUS; j <= SMOKE_RADIUS; j++) {
+        for (int offsetX = -SMOKE_RADIUS; offsetX <= SMOKE_RADIUS; offsetX++) {
+            for (int offsetZ = -SMOKE_RADIUS; offsetZ <= SMOKE_RADIUS; offsetZ++) {
                 boolean earth = false;
                 boolean foundAir = false;
                 Block smokeBlock = null;
 
-                for (int k = 0; k <= MAX_DEPTH; k++) {
-                    Block b = base.getRelative(BlockFace.EAST, i)
-                            .getRelative(BlockFace.NORTH, j)
-                            .getRelative(BlockFace.DOWN, k);
-                    if (EarthAbility.isEarthbendable(player, b) && !earth) {
+                for (int depth = 0; depth <= MAX_DEPTH; depth++) {
+                    Block block = base.getRelative(BlockFace.EAST, offsetX).getRelative(BlockFace.NORTH, offsetZ).getRelative(BlockFace.DOWN, depth);
+                    boolean earthbendable = EarthAbility.isEarthbendable(player, block);
+                    if (earthbendable && !earth) {
                         earth = true;
-                        smokeBlock = b;
-                    } else if (!EarthAbility.isEarthbendable(player, b) && earth) {
+                        smokeBlock = block;
+                    } else if (!earthbendable && earth) {
                         foundAir = true;
                         break;
-                    } else if (!EarthAbility.isEarthbendable(player, b) && !earth && !ElementalAbility.isAir(b.getType())) {
+                    } else if (!earthbendable && !ElementalAbility.isAir(block.getType())) {
                         break;
                     }
                 }
+
                 if (foundAir && Objects.nonNull(smokeBlock)) {
                     AranarthBendingUtils.spawnParticle(smokeBlock.getWorld(), Particle.LARGE_SMOKE,
-                            smokeBlock.getRelative(BlockFace.UP).getLocation().add(0.5, 0.5, 0.5),
-                            3, 0.3, 0.3, 0.3, 0);
+                            smokeBlock.getRelative(BlockFace.UP).getLocation().add(0.5, 0.5, 0.5), 3, 0.3, 0.3, 0.3, 0);
                 }
             }
         }
     }
 
-    public static boolean hasActiveInstance(UUID uuid) {
-        return activeInstances.containsKey(uuid);
+    @Override
+    public boolean isInstantiable() {
+        return false;
     }
 
-    public static Tremorsense getActiveInstance(UUID uuid) {
-        return activeInstances.get(uuid);
+    @Override
+    public boolean isProgressable() {
+        return true;
     }
 
     @Override
@@ -331,9 +414,9 @@ public class Tremorsense extends EarthAbility implements AddonAbility {
 
     @Override
     public String getDescription() {
-        return "Channel your awareness through the earth. In dark areas the ground glows " +
-                "beneath your feet. Left-click to reveal underground hollow spaces through " +
-                "rising smoke. Hold sneak to sense all enemies nearby, causing them to " +
-                "glow outward up to 50 blocks - visible only to you.";
+        return "Channel your awareness through the earth. In dark areas the ground glows beneath your feet. While sneaking, " +
+                "left-click with an unbound slot to reveal underground hollow spaces through rising smoke and sense all " +
+                "enemies nearby, causing them to glow outward up to 50 blocks - visible only to you. Sensing lasts while you " +
+                "hold sneak, and you can keep clicking to refresh the smoke. Once sensing ends, Tremorsense goes on cooldown.";
     }
 }

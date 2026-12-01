@@ -1045,10 +1045,6 @@ public class AranarthCoreBendingListener implements Listener {
                     EarthRush.markListenerTriggered(player.getUniqueId());
                     new EarthRush(player);
                     return;
-                } else if (abilityName.equalsIgnoreCase("tremorsense")) {
-                    if (!Tremorsense.hasActiveInstance(player.getUniqueId())) {
-                        new Tremorsense(player);
-                    }
                 } else if (abilityName.equalsIgnoreCase("earthtunnel") || abilityName.equalsIgnoreCase("collapse")) {
                     e.setCancelled(AranarthBendingUtils.preventAbilityNearDominion(player));
                 }
@@ -1365,18 +1361,24 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
 
-        // Tremorsense: left-click triggers the underground smoke reveal
+        // Tremorsense: sneak + left-click on an unbound slot reveals the smoke and starts the earth passive's entity glow.
+        // No return yet so an Avatar with Fire also lights Illumination with the same click
         BendingPlayer bpTremorsense = BendingPlayer.getBendingPlayer(player);
-        if (Objects.nonNull(bpTremorsense) && bpTremorsense.getBoundAbilityName().equalsIgnoreCase("tremorsense")
-                && bpTremorsense.isElementToggled(Element.EARTH)) {
-            Tremorsense.activateSmokeReveal(player);
-            return;
+        boolean tremorsenseClicked = player.isSneaking() && Objects.nonNull(bpTremorsense) && Tremorsense.isSlotFree(bpTremorsense);
+        if (tremorsenseClicked) {
+            Tremorsense.onLeftClick(player);
+            if (bpTremorsense.getElements().contains(Element.FIRE)) {
+                return;
+            }
         }
 
         // Illumination: sneak + left-click on an unbound slot lights the fire passive or makes it brighter
         BendingPlayer bpIllumination = BendingPlayer.getBendingPlayer(player);
         if (player.isSneaking() && Objects.nonNull(bpIllumination) && Illumination.isSlotFree(bpIllumination)) {
             Illumination.onLeftClick(player);
+            return;
+        }
+        if (tremorsenseClicked) {
             return;
         }
 
@@ -2792,6 +2794,23 @@ public class AranarthCoreBendingListener implements Listener {
             8L * 3600_000, // Rank 7: King     - 8h
             6L * 3600_000, // Rank 8: Emperor  - 6h
     };
+
+    /**
+     * Shows the Tremorsense passive on the bending board while it is on cooldown and removes it once the cooldown ends.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTremorsenseCooldown(PlayerCooldownChangeEvent e) {
+        if (!"Tremorsense".equals(e.getAbility())) {
+            return;
+        }
+        if (!(e.getPlayer() instanceof Player player)) {
+            return;
+        }
+
+        Tremorsense.updateBoardCooldown(player, e.getResult() == PlayerCooldownChangeEvent.Result.ADDED);
+    }
 
     /**
      * Scales the element-change cooldown down as the player's rank increases.
