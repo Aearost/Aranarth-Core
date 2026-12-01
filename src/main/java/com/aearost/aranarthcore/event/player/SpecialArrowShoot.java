@@ -21,6 +21,10 @@ public class SpecialArrowShoot {
 
     public void execute(EntityShootBowEvent e) {
         ItemStack arrowItem = e.getConsumable();
+        if (Objects.isNull(arrowItem)) {
+            return;
+        }
+
         if (e.getEntity() instanceof Player player) {
             // Apply the value to the projectile entity
             if (arrowItem.hasItemMeta()) {
@@ -38,20 +42,24 @@ public class SpecialArrowShoot {
                     }
 
                     // Manual arrow reduction if using a bow with infinity for special arrows
-                    if (e.getBow().containsEnchantment(Enchantment.INFINITY)) {
-                        for (int i = 0; i < player.getInventory().getContents().length; i++) {
-                            ItemStack item = player.getInventory().getContents()[i];
-                            if (Objects.isNull(item)) {
-                                continue;
-                            }
-
-                            if (item.getType().name().endsWith("ARROW")) {
-                                item.setAmount(item.getAmount() - 1);
-                                // Also allows the arrow to be picked up
-                                if (projectile instanceof Arrow arrow) {
-                                    arrow.setPickupStatus(AbstractArrow.PickupStatus.ALLOWED);
-                                    return;
+                    if (Objects.nonNull(e.getBow()) && e.getBow().containsEnchantment(Enchantment.INFINITY)) {
+                        // Vanilla takes from the off-hand before the rest of the inventory
+                        ItemStack offHand = player.getInventory().getItemInOffHand();
+                        ItemStack shotStack = offHand.isSimilar(arrowItem) ? offHand : null;
+                        if (Objects.isNull(shotStack)) {
+                            for (ItemStack item : player.getInventory().getStorageContents()) {
+                                if (Objects.nonNull(item) && item.isSimilar(arrowItem)) {
+                                    shotStack = item;
+                                    break;
                                 }
+                            }
+                        }
+
+                        if (Objects.nonNull(shotStack)) {
+                            shotStack.setAmount(shotStack.getAmount() - 1);
+                            // Also allows the arrow to be picked up
+                            if (projectile instanceof Arrow arrow) {
+                                arrow.setPickupStatus(AbstractArrow.PickupStatus.ALLOWED);
                             }
                         }
                     }

@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
 import static com.aearost.aranarthcore.objects.CustomKeys.QUIVER;
 
 /**
@@ -24,26 +25,42 @@ import static com.aearost.aranarthcore.objects.CustomKeys.QUIVER;
  */
 public class ArrowConsume {
 
+    /**
+     * Refills the shot arrow or firework rocket from the player's Quiver when the shot used it up.
+     *
+     * @param e The event.
+     */
     public void execute(EntityShootBowEvent e) {
         ItemStack bow = e.getBow();
-        if (Objects.nonNull(bow)) {
-            Map<Enchantment, Integer> enchantments = bow.getEnchantments();
-            boolean hasInfinity = false;
-            for (Enchantment enchantment : enchantments.keySet()) {
-                if (enchantment == Enchantment.INFINITY) {
-                    hasInfinity = true;
-                    break;
-                }
-            }
-
-            if (!hasInfinity) {
-                if (e.getProjectile() instanceof Arrow || e.getProjectile() instanceof SpectralArrow
-                        || e.getProjectile() instanceof Firework) {
-                    Player player = (Player) e.getEntity();
-                    replaceArrow(player, e.getConsumable());
-                }
-            }
+        ItemStack consumable = e.getConsumable();
+        if (Objects.isNull(bow) || Objects.isNull(consumable)) {
+            return;
         }
+        if (!(e.getProjectile() instanceof Arrow || e.getProjectile() instanceof SpectralArrow || e.getProjectile() instanceof Firework)) {
+            return;
+        }
+        if (!isConsumed(bow, consumable)) {
+            return;
+        }
+
+        replaceArrow((Player) e.getEntity(), consumable);
+    }
+
+    /**
+     * Determines whether shooting the item uses it up.
+     *
+     * @param bow The bow or crossbow that was fired.
+     * @param consumable The arrow or firework rocket that was fired.
+     * @return True if the shot item is used up.
+     */
+    private boolean isConsumed(ItemStack bow, ItemStack consumable) {
+        if (!bow.containsEnchantment(Enchantment.INFINITY)) {
+            return true;
+        }
+        if (consumable.getType() != Material.ARROW) {
+            return true;
+        }
+        return consumable.hasItemMeta() && consumable.getItemMeta().getPersistentDataContainer().has(ARROW);
     }
 
     /**

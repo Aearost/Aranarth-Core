@@ -21,8 +21,9 @@ public class EntityShootBowEventListener implements Listener {
     @EventHandler
     public void execute(EntityShootBowEvent e) {
         if (e.getEntity() instanceof Player) {
-            new ArrowConsume().execute(e);
+            // Special arrows shot with Infinity are removed manually, which must happen before the Quiver refill
             new SpecialArrowShoot().execute(e);
+            new ArrowConsume().execute(e);
         }
     }
 }

@@ -64,6 +64,7 @@ Quality of Life
 [+] /countdown now prevents external damage to and from the duelers
 [+] Picked fruit and other seasonal produce now go directly into matching shulker box stacks again after the month changes
 [+] Glow berries and sweet berries are now correctly avoided when blacklisted
+[~] Diamond and other custom arrows are now refilled from the Quiver when shot from a bow with Infinity
 
 Cross-server & Technical
 [~] Standardized Claude rules for code formatting and documentation
