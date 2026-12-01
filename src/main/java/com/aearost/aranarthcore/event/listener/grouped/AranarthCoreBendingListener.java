@@ -1362,14 +1362,12 @@ public class AranarthCoreBendingListener implements Listener {
         }
 
         // Tremorsense: sneak + left-click on an unbound slot reveals the smoke and starts the earth passive's entity glow.
-        // No return yet so an Avatar with Fire also lights Illumination with the same click
+        // It takes priority over Illumination, so an Avatar only lights Illumination while Earth is toggled off
         BendingPlayer bpTremorsense = BendingPlayer.getBendingPlayer(player);
         boolean tremorsenseClicked = player.isSneaking() && Objects.nonNull(bpTremorsense) && Tremorsense.isSlotFree(bpTremorsense);
-        if (tremorsenseClicked) {
+        if (tremorsenseClicked && bpTremorsense.isElementToggled(Element.EARTH)) {
             Tremorsense.onLeftClick(player);
-            if (bpTremorsense.getElements().contains(Element.FIRE)) {
-                return;
-            }
+            return;
         }
 
         // Illumination: sneak + left-click on an unbound slot lights the fire passive or makes it brighter
