@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.EnchantingUtils;
+import com.aearost.aranarthcore.utils.ItemUpgradeUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.gmail.nossr50.api.ExperienceAPI;
 import com.gmail.nossr50.events.skills.salvage.McMMOPlayerSalvageCheckEvent;
@@ -593,13 +594,16 @@ public class EnchantingListener implements Listener {
     }
 
     /**
-     * Clears the table-enchanted tag from grindstone results that no longer have any enchantments other than curses.
+     * Marks grindstone results of custom items whose enchantments were stripped, and clears the table-enchanted tag
+     * from results that no longer have any enchantments other than curses.
      *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPrepareGrindstone(PrepareGrindstoneEvent e) {
-        ItemStack result = e.getResult();
+        GrindstoneInventory grindstone = e.getInventory();
+        ItemStack result = ItemUpgradeUtils.markGround(e.getResult(), grindstone.getItem(0), grindstone.getItem(1));
+        e.setResult(result);
         if (!EnchantingUtils.isTableEnchanted(result)) {
             return;
         }

@@ -18,7 +18,7 @@ import java.util.Objects;
 
 /**
  * Allows the player to update every custom item in their inventory to its latest version, keeping its enchantments,
- * durability and essences.
+ * durability and essences, and raising any built-in enchantment to the template's level.
  */
 public class CommandItemUpgrade implements CommandExecutor {
 

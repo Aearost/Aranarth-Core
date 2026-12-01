@@ -20,17 +20,20 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import static com.aearost.aranarthcore.objects.CustomKeys.ENCHANTS_GROUND;
 import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_TYPE;
 
 /**
  * Handles rebuilding custom items made by an older version of the plugin from their current template, while keeping
- * everything the item gained since it was made (enchantments, durability, essences and stored tags).
+ * everything the item gained since it was made (enchantments, durability, essences and stored tags). Enchantments the
+ * template comes with are added or raised to the template's level.
  */
 public class ItemUpgradeUtils {
 
@@ -57,14 +60,22 @@ public class ItemUpgradeUtils {
             return null;
         }
         boolean isEssenceItem = resultMeta.getPersistentDataContainer().has(ESSENCE_TYPE);
+        Map<Enchantment, Integer> templateEnchants = new HashMap<>(resultMeta.getEnchants());
 
         // Keeps every tag the item gained (imbued XP, essences, counters) and adds any tag new to the template
         heldMeta.getPersistentDataContainer().copyTo(resultMeta.getPersistentDataContainer(), true);
 
-        // Only the item's own enchantments, so removing one at a grindstone and upgrading can never be repeated for XP
         resultMeta.removeEnchantments();
         for (Map.Entry<Enchantment, Integer> entry : heldMeta.getEnchants().entrySet()) {
             resultMeta.addEnchant(entry.getKey(), entry.getValue(), true);
+        }
+        // Grinding off the built-in enchantments and upgrading could otherwise be repeated for EXP
+        if (!heldMeta.getPersistentDataContainer().has(ENCHANTS_GROUND)) {
+            for (Map.Entry<Enchantment, Integer> entry : templateEnchants.entrySet()) {
+                if (resultMeta.getEnchantLevel(entry.getKey()) < entry.getValue()) {
+                    resultMeta.addEnchant(entry.getKey(), entry.getValue(), true);
+                }
+            }
         }
 
         if (heldMeta.hasDisplayName() && !isTemplateName(heldMeta.getDisplayName(), resultMeta)) {
@@ -84,6 +95,51 @@ public class ItemUpgradeUtils {
         }
         CropUtils.updateSeedLore(result, world);
         return result;
+    }
+
+    /**
+     * Marks the grindstone result of a custom item whose enchantments were stripped, so that /itemupgrade no longer
+     * restores the enchantments its template comes with.
+     *
+     * @param result The grindstone result.
+     * @param inputs The grindstone inputs.
+     * @return The marked result, or the same result if nothing was stripped from a custom item.
+     */
+    public static ItemStack markGround(ItemStack result, ItemStack... inputs) {
+        if (Objects.isNull(result) || result.getType() == Material.AIR || !result.hasItemMeta()) {
+            return result;
+        }
+        ItemMeta resultMeta = result.getItemMeta();
+        PersistentDataContainer resultContainer = resultMeta.getPersistentDataContainer();
+        if (resultContainer.isEmpty() || resultContainer.has(ENCHANTS_GROUND) || !hasStrippableEnchant(inputs)) {
+            return result;
+        }
+
+        ItemStack marked = result.clone();
+        ItemMeta markedMeta = marked.getItemMeta();
+        markedMeta.getPersistentDataContainer().set(ENCHANTS_GROUND, PersistentDataType.BYTE, (byte) 1);
+        marked.setItemMeta(markedMeta);
+        return marked;
+    }
+
+    /**
+     * Determines whether any of the items has an enchantment a grindstone removes.
+     *
+     * @param items The items.
+     * @return True if any item has an enchantment that is not a curse.
+     */
+    private static boolean hasStrippableEnchant(ItemStack... items) {
+        for (ItemStack item : items) {
+            if (Objects.isNull(item) || !item.hasItemMeta()) {
+                continue;
+            }
+            for (Enchantment enchantment : item.getItemMeta().getEnchants().keySet()) {
+                if (!enchantment.isCursed()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

@@ -60,4 +60,6 @@ public class CustomKeys {
     public static final NamespacedKey TABLE_ENCHANTED = new NamespacedKey(AranarthCore.getInstance(), "table_enchanted");
     public static final NamespacedKey PRODUCE = new NamespacedKey(AranarthCore.getInstance(), "produce");
     public static final NamespacedKey FRUIT_SAPLING = new NamespacedKey(AranarthCore.getInstance(), "fruit_sapling");
+    /** Set on a custom item once a grindstone strips its enchantments, so /itemupgrade never restores them for EXP. */
+    public static final NamespacedKey ENCHANTS_GROUND = new NamespacedKey(AranarthCore.getInstance(), "enchants_ground");
 }
