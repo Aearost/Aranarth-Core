@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -24,7 +25,7 @@ public class PetHurtPrevent {
 
     public void execute(EntityDamageEvent e) {
         Entity entity = e.getEntity();
-        if (isPlayerCausedDamage(e.getCause())) {
+        if (isPlayerCausedDamage(e)) {
             Tameable pet = (Tameable) entity;
             if (Objects.nonNull(pet.getOwner())) {
                 if (pet.getOwner() instanceof OfflinePlayer) {
@@ -68,9 +69,17 @@ public class PetHurtPrevent {
         }
     }
 
-    private boolean isPlayerCausedDamage(DamageCause cause) {
-        return (cause == DamageCause.ENTITY_ATTACK) || (cause == DamageCause.ENTITY_SWEEP_ATTACK)
-                || (cause == DamageCause.PROJECTILE);
+    /**
+     * Determines if the damage came from a melee attack, sweep, projectile or spear lunge.
+     *
+     * @param e The event.
+     * @return True if the damage was caused by an attack.
+     */
+    private boolean isPlayerCausedDamage(EntityDamageEvent e) {
+        DamageCause cause = e.getCause();
+        // Spear right-click lunges have no direct damager, so they arrive with a non-attack cause
+        return cause == DamageCause.ENTITY_ATTACK || cause == DamageCause.ENTITY_SWEEP_ATTACK
+                || cause == DamageCause.PROJECTILE || e.getDamageSource().getDamageType() == DamageType.SPEAR;
     }
 
     /**

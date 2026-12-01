@@ -38,6 +38,8 @@ Aranarthium, Items & Crafting
 [~] Scorched Aranarthium wearers are now immune to winter frostbite
 [~] Fixed over-leveled enchantments not scaling past vanilla levels as they were hardcoded levels
 [+] Netherite Elytra and other items no longer disappear when shift-clicked into or out of the Aranarthium Anvil
+[~] Fixed Essence of Lifesteal not healing on spear right-click lunges
+[~] Spear lunges no longer bypass pet hurt protection
 
 Economy, Jobs & Quests
 

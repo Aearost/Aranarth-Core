@@ -44,7 +44,7 @@ public class WeaponsExtraDamage {
 
     public void execute(EntityDamageEvent e) {
         Entity entity = e.getEntity();
-        if (isPlayerCausedDamage(e.getCause())) {
+        if (isPlayerCausedDamage(e)) {
             if (Objects.nonNull(e.getDamageSource().getCausingEntity())) {
                 if (e.getDamageSource().getCausingEntity() instanceof Player attacker) {
                     // Skip extra damage effects on tamed pets when the attacker is the owner and pethurt is disabled
@@ -166,9 +166,17 @@ public class WeaponsExtraDamage {
         }
     }
 
-    private boolean isPlayerCausedDamage(DamageCause cause) {
-        return (cause == DamageCause.ENTITY_ATTACK) || (cause == DamageCause.ENTITY_SWEEP_ATTACK)
-                || (cause == DamageCause.PROJECTILE);
+    /**
+     * Determines if the damage came from a melee attack, sweep, projectile or spear lunge.
+     *
+     * @param e The event.
+     * @return True if the damage was caused by an attack.
+     */
+    private boolean isPlayerCausedDamage(EntityDamageEvent e) {
+        DamageCause cause = e.getCause();
+        // Spear right-click lunges have no direct damager, so they arrive with a non-attack cause
+        return cause == DamageCause.ENTITY_ATTACK || cause == DamageCause.ENTITY_SWEEP_ATTACK
+                || cause == DamageCause.PROJECTILE || e.getDamageSource().getDamageType() == DamageType.SPEAR;
     }
 
     private void playAquaticTridentSound(Player attacker) {
