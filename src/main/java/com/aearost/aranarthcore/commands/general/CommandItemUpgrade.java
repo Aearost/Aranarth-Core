@@ -3,20 +3,22 @@ package com.aearost.aranarthcore.commands.general;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.ItemUpgradeUtils;
 import com.aearost.aranarthcore.utils.Lang;
-import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
 /**
- * Allows the player to update their held custom item to its latest version, keeping its enchantments, durability and
- * essences.
+ * Allows the player to update every custom item in their inventory to its latest version, keeping its enchantments,
+ * durability and essences.
  */
 public class CommandItemUpgrade implements CommandExecutor {
 
@@ -38,39 +40,51 @@ public class CommandItemUpgrade implements CommandExecutor {
             return true;
         }
 
-        ItemStack heldItem = player.getInventory().getItemInMainHand();
-        if (heldItem.getType() == Material.AIR) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.not_holding_item")));
-            return true;
+        PlayerInventory inventory = player.getInventory();
+        // Covers the storage, armor and off hand slots
+        ItemStack[] contents = inventory.getContents();
+        List<ItemStack> overflowItems = new ArrayList<>();
+        ItemStack lastUpgradedItem = null;
+        int upgradedCount = 0;
+        for (int slot = 0; slot < contents.length; slot++) {
+            ItemStack item = contents[slot];
+            ItemStack upgradedItem = ItemUpgradeUtils.upgrade(item, player.getWorld());
+            if (Objects.isNull(upgradedItem) || upgradedItem.isSimilar(item)) {
+                continue;
+            }
+
+            // A template with a smaller stack size splits the stack instead of leaving an oversized one in the slot
+            int overflow = upgradedItem.getAmount() - upgradedItem.getMaxStackSize();
+            if (overflow > 0) {
+                upgradedItem.setAmount(upgradedItem.getMaxStackSize());
+                ItemStack overflowItem = upgradedItem.clone();
+                overflowItem.setAmount(overflow);
+                overflowItems.add(overflowItem);
+            }
+            inventory.setItem(slot, upgradedItem);
+            lastUpgradedItem = upgradedItem;
+            upgradedCount++;
         }
-        ItemStack upgradedItem = ItemUpgradeUtils.upgrade(heldItem, player.getWorld());
-        if (Objects.isNull(upgradedItem)) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "itemupgrade.not_custom")));
-            return true;
-        }
-        if (upgradedItem.isSimilar(heldItem)) {
+
+        if (Objects.isNull(lastUpgradedItem)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "itemupgrade.already_current")));
             return true;
         }
 
-        // A template with a smaller stack size splits the stack instead of leaving an oversized one in the hand
-        int overflow = upgradedItem.getAmount() - upgradedItem.getMaxStackSize();
-        ItemStack overflowItem = null;
-        if (overflow > 0) {
-            upgradedItem.setAmount(upgradedItem.getMaxStackSize());
-            overflowItem = upgradedItem.clone();
-            overflowItem.setAmount(overflow);
-        }
-        player.getInventory().setItemInMainHand(upgradedItem);
-        if (Objects.nonNull(overflowItem)) {
-            Map<Integer, ItemStack> remainder = player.getInventory().addItem(overflowItem);
+        // Overflow is only added once every slot is upgraded, so it never merges into a stack that is still outdated
+        for (ItemStack overflowItem : overflowItems) {
+            Map<Integer, ItemStack> remainder = inventory.addItem(overflowItem);
             for (ItemStack leftover : remainder.values()) {
                 player.getWorld().dropItemNaturally(player.getLocation(), leftover);
             }
         }
 
-        ItemMeta meta = upgradedItem.getItemMeta();
-        String itemName = Objects.nonNull(meta) && meta.hasDisplayName() ? meta.getDisplayName() : ChatUtils.getFormattedItemName(upgradedItem.getType().name());
+        if (upgradedCount > 1) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "itemupgrade.success_multiple", "count", String.valueOf(upgradedCount))));
+            return true;
+        }
+        ItemMeta meta = lastUpgradedItem.getItemMeta();
+        String itemName = Objects.nonNull(meta) && meta.hasDisplayName() ? meta.getDisplayName() : ChatUtils.getFormattedItemName(lastUpgradedItem.getType().name());
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "itemupgrade.success", "item", itemName)));
         return true;
     }
