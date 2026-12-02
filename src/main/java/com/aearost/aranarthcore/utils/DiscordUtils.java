@@ -44,17 +44,13 @@ import java.util.stream.Collectors;
 public class DiscordUtils {
 
     private static final TextChannel punishmentHistoryChannelId = DiscordSRV.getPlugin().getDestinationTextChannelForGameChannelName("punishment");
-    private static final TextChannel roleChangesChannel = DiscordSRV.getPlugin().getDestinationTextChannelForGameChannelName("roles");
+    private static final TextChannel rolesAndLoreChannel = DiscordSRV.getPlugin().getDestinationTextChannelForGameChannelName("roles");
     private static final TextChannel serverChatChannel = DiscordSRV.getPlugin().getDestinationTextChannelForGameChannelName("chat");
     private static final TextChannel notifications = DiscordSRV.getPlugin().getDestinationTextChannelForGameChannelName("notifications");
     private static final TextChannel dominions = DiscordSRV.getPlugin().getDestinationTextChannelForGameChannelName("dominions");
 
     private static TextChannel getBoostsChannel() {
         return DiscordSRV.getPlugin().getJda().getTextChannelById("1516249987795779604");
-    }
-
-    private static TextChannel getWorldEventsChannel() {
-        return DiscordSRV.getPlugin().getJda().getTextChannelById("1544900849107730435");
     }
 
     private static String discordRole(String key) {
@@ -207,7 +203,7 @@ public class DiscordUtils {
 
     /**
      * Updates the player's in-game rank accordingly in Discord's roles.
-     * Updates #server-chat and #role-changes in Discord.
+     * Updates #server-chat and #roles-and-lore in Discord.
      *
      * @param player The player whose rank is changing.
      * @param newRankNum The player's new rank number.
@@ -268,7 +264,7 @@ public class DiscordUtils {
                         .setColor(Color.LIGHT_GRAY);
 
                 serverChatChannel.sendMessageEmbeds(embed.build()).queue();
-                roleChangesChannel.sendMessageEmbeds(embed.build()).queue(message -> {
+                rolesAndLoreChannel.sendMessageEmbeds(embed.build()).queue(message -> {
                     message.addReaction("\uD83C\uDF89").queue();
                     message.addReaction("❤").queue();
                 });
@@ -278,7 +274,7 @@ public class DiscordUtils {
 
     /**
      * Updates the player's Saint rank accordingly in Discord's roles.
-     * Only manually updates #role-changes, as the other updates are from donationNotification().
+     * Only manually updates #roles-and-lore, as the other updates are from donationNotification().
      *
      * @param player The player whose Saint rank is changing.
      * @param newRankNum The player's new Saint rank number.
@@ -325,7 +321,7 @@ public class DiscordUtils {
                 EmbedBuilder embed = new EmbedBuilder()
                         .setAuthor(player.getName() + " has become " + saintRankName + "!", null, url)
                         .setColor(Color.MAGENTA);
-                roleChangesChannel.sendMessageEmbeds(embed.build()).queue(message -> {
+                rolesAndLoreChannel.sendMessageEmbeds(embed.build()).queue(message -> {
                     message.addReaction("⚜").queue();
                     message.addReaction("\uD83D\uDC9C").queue();
                 });
@@ -335,7 +331,7 @@ public class DiscordUtils {
 
     /**
      * Updates the player's Architect rank accordingly in Discord's roles.
-     * Updates #server-chat, #role-changes, and #notifications in Discord.
+     * Updates #server-chat, #roles-and-lore, and #notifications in Discord.
      *
      * @param player The player whose Architect rank is changing.
      * @param newRankNum The player's new Architect rank number.
@@ -369,7 +365,7 @@ public class DiscordUtils {
                         .setAuthor(player.getName() + " has become an Architect!", null, url)
                         .setColor(Color.YELLOW);
                 serverChatChannel.sendMessageEmbeds(embed.build()).queue();
-                roleChangesChannel.sendMessageEmbeds(embed.build()).queue();
+                rolesAndLoreChannel.sendMessageEmbeds(embed.build()).queue();
                 notifications.sendMessageEmbeds(embed.build()).queue();
                 // Server owner's Discord User ID
                 notifications.sendMessage("<@" + ownerUserId() + ">").queue();
@@ -379,7 +375,7 @@ public class DiscordUtils {
 
     /**
      * Updates the player's Council rank accordingly in Discord's roles.
-     * Updates #server-chat, #role-changes, and #notifications in Discord.
+     * Updates #server-chat, #roles-and-lore, and #notifications in Discord.
      *
      * @param player The player whose Council rank is changing.
      * @param newRankNum The player's new Council rank number.
@@ -452,7 +448,7 @@ public class DiscordUtils {
                         .setAuthor(player.getName() + " has become " + rankName + "!", null, url)
                         .setColor(Color.YELLOW);
                 serverChatChannel.sendMessageEmbeds(embed.build()).queue();
-                roleChangesChannel.sendMessageEmbeds(embed.build()).queue();
+                rolesAndLoreChannel.sendMessageEmbeds(embed.build()).queue();
                 notifications.sendMessageEmbeds(embed.build()).queue();
                 // Server owner's Discord User ID
                 notifications.sendMessage("<@" + ownerUserId() + ">").queue();
@@ -671,7 +667,7 @@ public class DiscordUtils {
 
     /**
      * Adds a message in Discord to reflect changes to the Avatar.
-     * Updates #server-chat, #role-changes, and #notifications in Discord.
+     * Updates #server-chat, #roles-and-lore, and #notifications in Discord.
      *
      * @param isNewAvatar Confirmation whether the message is for a new avatar, and if not, a deceased one.
      */
@@ -704,7 +700,7 @@ public class DiscordUtils {
                 guild.addRoleToMember(playerDiscordId, role).queue(null, unlinkIfUnknownMember(avatar.getUuid()));
             }
             serverChatChannel.sendMessageEmbeds(embed.build()).queue(null, onSendFailure);
-            roleChangesChannel.sendMessageEmbeds(embed.build()).queue(null, onSendFailure);
+            rolesAndLoreChannel.sendMessageEmbeds(embed.build()).queue(null, onSendFailure);
             notifications.sendMessageEmbeds(embed.build()).queue(null, onSendFailure);
         } else {
             // If the avatar has deceased
@@ -715,7 +711,7 @@ public class DiscordUtils {
                 guild.removeRoleFromMember(playerDiscordId, role).queue(null, unlinkIfUnknownMember(avatar.getUuid()));
             }
             serverChatChannel.sendMessageEmbeds(embed.build()).queue(null, onSendFailure);
-            roleChangesChannel.sendMessageEmbeds(embed.build()).queue(null, onSendFailure);
+            rolesAndLoreChannel.sendMessageEmbeds(embed.build()).queue(null, onSendFailure);
         }
         AvatarUtils.logInfo("Posted the " + (isNewAvatar ? "new Avatar" : "end of the reign") + " to Discord for " + username);
     }
@@ -860,7 +856,7 @@ public class DiscordUtils {
 
     /**
      * Sends a notification when a player donates.
-     * Updates both #notifications and #role-changes in Discord.
+     * Updates both #notifications and #roles-and-lore in Discord.
      *
      * @param message The message to be sent.
      * @param uuid The UUID of the player who donated.
@@ -942,6 +938,7 @@ public class DiscordUtils {
 
     /**
      * Sends a Discord announcement when a world event begins or ends.
+     * Updates #server-chat and #roles-and-lore in Discord.
      *
      * @param event The world event.
      * @param intensity 0=Weak, 1=Normal, 2=Strong
@@ -969,7 +966,7 @@ public class DiscordUtils {
         embed.setColor(color);
 
         if (AranarthCore.isPublicServer()) {
-            getWorldEventsChannel().sendMessageEmbeds(embed.build()).queue();
+            rolesAndLoreChannel.sendMessageEmbeds(embed.build()).queue();
         }
         serverChatChannel.sendMessageEmbeds(embed.build()).queue();
     }
