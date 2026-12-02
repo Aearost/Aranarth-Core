@@ -400,6 +400,24 @@ public class DateUtils {
     }
 
     /**
+     * Provides the lang key announcing that the sky has cleared. While the Aquinvor bonus is active it names the
+     * rainbow, which glimmers in the moonlight at night instead of shining in the sun.
+     *
+     * @param plainKey The key to use when the Aquinvor bonus is not active.
+     * @return The lang key of the clear sky message.
+     */
+    public static String getClearSkyKey(String plainKey) {
+        if (!AranarthUtils.isRainbowActive()) {
+            return plainKey;
+        }
+
+        // The main world's time is synced to every weather world on both servers
+        long time = Bukkit.getWorlds().getFirst().getTime();
+        boolean isNight = time >= 13000 && time < 23000;
+        return isNight ? "weather.rainbow_night" : "weather.rainbow";
+    }
+
+    /**
      * Plays a bright ascending chime arpeggio for a player when the sky clears.
      * Notes ascend C4 - E4 - G4 - C5 - E5 with accelerating gaps, evoking sunlight breaking through.
      *
@@ -2422,7 +2440,7 @@ public class DateUtils {
                     }
                 }
             }
-            messageKey = AranarthUtils.isRainbowActive() ? "weather.rainbow" : "weather.storm_subsided";
+            messageKey = getClearSkyKey("weather.storm_subsided");
         }
         for (Player player : Bukkit.getOnlinePlayers()) {
             String playerWorld = player.getWorld().getName();

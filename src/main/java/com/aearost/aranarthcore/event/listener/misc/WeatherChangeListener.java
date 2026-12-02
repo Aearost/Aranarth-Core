@@ -114,7 +114,7 @@ public class WeatherChangeListener implements Listener {
                         NetworkManager.getInstance().publishSyncWeather("CLEAR", delay, false, 0, delay);
                     }
 
-                    String clearKey = AranarthUtils.isRainbowActive() ? "weather.rainbow" : "weather.clear";
+                    String clearKey = DateUtils.getClearSkyKey("weather.clear");
                     for (Player player : Bukkit.getOnlinePlayers()) {
                         String worldName = player.getWorld().getName();
                         if (worldName.equals("arena") || worldName.startsWith("creative")) {

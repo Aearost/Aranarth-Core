@@ -2844,7 +2844,7 @@ public class NetworkManager {
                     if (ap.isWeatherMessageDisabled()) {
                         continue;
                     }
-                    String clearKey = AranarthUtils.isRainbowActive() ? "weather.rainbow" : "weather.clear";
+                    String clearKey = DateUtils.getClearSkyKey("weather.clear");
                     p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, clearKey)));
                     if (!isNewDay) {
                         int wVol = ap.getWeatherSoundVolume();

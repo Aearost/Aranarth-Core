@@ -62,7 +62,7 @@ public class CommandWeather {
                     NetworkManager.getInstance().publishSyncWeather("CLEAR", delay, false, 0, delay - 100);
                 }
 
-                String clearKey = AranarthUtils.isRainbowActive() ? "weather.rainbow" : "weather.clear";
+                String clearKey = DateUtils.getClearSkyKey("weather.clear");
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     String pWorld = p.getWorld().getName();
                     if (pWorld.equals("arena") || pWorld.startsWith("creative")) {
