@@ -142,7 +142,7 @@ public class GuiReaperClick {
 
     /**
      * Removes the Reaper Inventory from the database, and only runs onClaimed if this server is the one
-     * that removed it.
+     * that removed it and the player is still online in a Survival world.
      */
     private void claim(Player player, long deathTime, String[] record, Runnable onClaimed, Runnable onAlreadyClaimed) {
         ReaperManager.remove(player.getUniqueId());
@@ -153,13 +153,18 @@ public class GuiReaperClick {
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             boolean claimed = DatabaseManager.getInstance().claimReaperInventory(player.getUniqueId(), deathTime);
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
-                if (claimed && player.isOnline()) {
+                // The player can change worlds while the database answers, so the Survival check is repeated here
+                boolean inSurvivalWorld = player.isOnline() && AranarthUtils.isSurvivalWorld(player.getWorld().getName());
+                if (claimed && inSurvivalWorld) {
                     onClaimed.run();
                 } else {
                     onAlreadyClaimed.run();
                     if (claimed) {
-                        // The player left before the items could be handed over, so put the Reaper Inventory back
+                        // The items could not be handed over, so put the Reaper Inventory back
                         restore(player, record);
+                        if (player.isOnline()) {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.survival_only")));
+                        }
                     } else if (player.isOnline()) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "reaper.no_inventory")));
                     }

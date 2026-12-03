@@ -51,6 +51,7 @@ Aranarthium, Items & Crafting
 [~] Fixed Essence of Lifesteal not healing on spear right-click lunges
 [~] Spear lunges no longer bypass pet hurt protection
 [+] Gunpowder can now be crafted from Sulfur, Charcoal and 2 Bone Meal
+[~] Reaper Inventories can no longer be claimed if the player leaves the Survival worlds while the claim is being processed
 
 Economy, Jobs & Quests
 [~] Login streak money rewards now grow exponentially, granting much more money at later dates
