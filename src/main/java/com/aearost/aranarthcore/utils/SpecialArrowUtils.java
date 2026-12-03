@@ -155,12 +155,23 @@ public class SpecialArrowUtils {
      * @return The damage, or 0 when the arrow type never deals damage.
      */
     public static double getFullBowDamage(AbstractArrow arrow, Entity target) {
-        int damage = (int) Math.ceil(arrow.getDamage() * FULL_BOW_SPEED);
-        // A fully charged bow always shoots a critical arrow, which adds up to half its damage plus 1
-        damage += random.nextInt(damage / 2 + 2);
+        int damage = getFullBowDamage(arrow.getDamage());
 
         String arrowType = arrow.getPersistentDataContainer().get(CustomKeys.ARROW, PersistentDataType.STRING);
         return applyArrowTypeDamage(arrowType, target, damage);
+    }
+
+    /**
+     * Provides the damage of an arrow with the given base damage shot from a fully charged bow, before any arrow type
+     * effect.
+     *
+     * @param baseDamage The base damage of the arrow (2 for a plain arrow).
+     * @return The damage.
+     */
+    public static int getFullBowDamage(double baseDamage) {
+        int damage = (int) Math.ceil(baseDamage * FULL_BOW_SPEED);
+        // A fully charged bow always shoots a critical arrow, which adds up to half its damage plus 1
+        return damage + random.nextInt(damage / 2 + 2);
     }
 
     /**

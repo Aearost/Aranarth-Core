@@ -159,10 +159,6 @@ public class RelicUtils {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Identity
-    // -------------------------------------------------------------------------
-
     /**
      * Determines if the item is a relic.
      *
@@ -274,10 +270,6 @@ public class RelicUtils {
         return Collections.unmodifiableCollection(relics.values());
     }
 
-    // -------------------------------------------------------------------------
-    // Creation
-    // -------------------------------------------------------------------------
-
     /**
      * Creates a new relic instance owned by the player, saves it and provides its item.
      *
@@ -292,10 +284,6 @@ public class RelicUtils {
         AranarthCore.getInstance().getLogger().info("Created relic " + relic.getId() + " (" + type.getId() + ") for " + ownerUuid);
         return RelicItemFactory.createItem(relic);
     }
-
-    // -------------------------------------------------------------------------
-    // Inventory scan: holders, transfers, duplicates, lore
-    // -------------------------------------------------------------------------
 
     /**
      * Scans the inventories of every online player once a second to track who holds each relic, run the ownership
@@ -708,10 +696,6 @@ public class RelicUtils {
         });
     }
 
-    // -------------------------------------------------------------------------
-    // Death drops
-    // -------------------------------------------------------------------------
-
     /**
      * Takes every relic out of a dying player's inventory, cursor, crafting grid and the shulker boxes and bundles in it,
      * so they are dropped even with Soulbound or keepInventory and are never captured by the Reaper.
@@ -828,10 +812,6 @@ public class RelicUtils {
             setSlot(player, slot, stripRelics(item, id -> true, taken, new int[]{Integer.MAX_VALUE}));
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Item entities and destruction
-    // -------------------------------------------------------------------------
 
     /**
      * Marks a relic as dropped when an item entity of it spawns, such as a player dropping it or a shulker box spilling.
@@ -955,10 +935,6 @@ public class RelicUtils {
                 + " was destroyed: " + cause.getId());
     }
 
-    // -------------------------------------------------------------------------
-    // Network
-    // -------------------------------------------------------------------------
-
     /**
      * Replaces this server's copy of a relic with the state sent by the other server.
      *
@@ -1039,10 +1015,6 @@ public class RelicUtils {
                     Lang.getDefault(relic.getType().getNameKey()), "id", relic.getId())));
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Mission progress
-    // -------------------------------------------------------------------------
 
     /**
      * Provides the player's mission progress towards the relic type, creating empty progress if there is none yet.
@@ -1156,10 +1128,6 @@ public class RelicUtils {
             writer.execute(write);
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Containers
-    // -------------------------------------------------------------------------
 
     /**
      * Provides every item directly held by a shulker box or bundle.

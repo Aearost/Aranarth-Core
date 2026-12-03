@@ -600,10 +600,6 @@ public class CustomTrees {
         return trees.t;
     }
 
-    // ------------------------------------------------------------
-    // Helpers
-    // ------------------------------------------------------------
-
     private int between(int min, int max) {
         return min + r.nextInt(max - min + 1);
     }
@@ -1173,10 +1169,6 @@ public class CustomTrees {
         return (int) Math.max(0, Math.min(3, Math.round(autumnStage() + r.nextGaussian() * 0.45)));
     }
 
-    // ------------------------------------------------------------
-    // Oak
-    // ------------------------------------------------------------
-
     /**
      * #1 Spreading Oak - a small, simple tree: a short single trunk with a few stubby limbs, each ending in a leaf
      * cluster, that together form a modest rounded crown.
@@ -1337,10 +1329,6 @@ public class CustomTrees {
         // A core of leaves fills the middle of the crown
         t.blob(cx, forkY + (crownTop - forkY) * 0.55, cz, 4.0 * scale, (crownTop - forkY) * 0.55, 4.0 * scale, 0.35);
     }
-
-    // ------------------------------------------------------------
-    // Birch
-    // ------------------------------------------------------------
 
     /**
      * #4 Silver Birch - a tall, slender and slightly leaning trunk, with a full but airy crown made of tufts spiralling
@@ -1617,10 +1605,6 @@ public class CustomTrees {
         t.blob(top[0], y + height + 1, top[1], 2.1, 2.0, 2.1, 0.2);
     }
 
-    // ------------------------------------------------------------
-    // Poplar
-    // ------------------------------------------------------------
-
     /**
      * Starts a poplar, with dark poplar wood and leaves of a single colour picked from the season: green in spring and
      * summer, then yellow, orange and red as autumn goes on.
@@ -1782,10 +1766,6 @@ public class CustomTrees {
         // Leaves are thinned at random, breaking up any smooth, rounded edges
         fluff(0.15);
     }
-
-    // ------------------------------------------------------------
-    // Spruce
-    // ------------------------------------------------------------
 
     /**
      * Grows a flat spray of needles out from the trunk that curves downwards towards its tip.
@@ -1992,10 +1972,6 @@ public class CustomTrees {
         }
         t.blob(top[0], top[1] + 0.5, top[2], 2.4, 1.4, 2.4, 0.3);
     }
-
-    // ------------------------------------------------------------
-    // Jungle
-    // ------------------------------------------------------------
 
     /**
      * #9 Jungle Emergent - a towering 2x2 trunk braced by curved buttress roots that climb its base and dig deep into the
@@ -2398,10 +2374,6 @@ public class CustomTrees {
         return height;
     }
 
-    // ------------------------------------------------------------
-    // Acacia
-    // ------------------------------------------------------------
-
     /**
      * #12 Savanna Umbrella - a short trunk splitting into angled limbs, each holding a wide, flat canopy.
      */
@@ -2672,10 +2644,6 @@ public class CustomTrees {
             baobabCrown(ex, stemTop, ez, stemRadius, 3, 0.35, 0.8, 2.0, 3.2);
         }
     }
-
-    // ------------------------------------------------------------
-    // Dark Oak and Pale Oak
-    // ------------------------------------------------------------
 
     /**
      * Starts a dark oak or a pale oak.
@@ -3180,10 +3148,6 @@ public class CustomTrees {
         t.log(x, y, z + 1, Axis.Y);
         t.log(x + 1, y, z + 1, Axis.Y);
     }
-
-    // ------------------------------------------------------------
-    // Cherry, Mangrove and Azalea
-    // ------------------------------------------------------------
 
     /**
      * Grows a cherry limb that rises steeply before arching outwards, ending in a fluffy cluster of blossoms.
@@ -3748,10 +3712,6 @@ public class CustomTrees {
         groundCover(x, y, z, 4.2 * scale, 0.42, Material.MOSS_CARPET, false);
     }
 
-    // ------------------------------------------------------------
-    // Nether fungi
-    // ------------------------------------------------------------
-
     /**
      * #19 Crimson Colossus - grown from a 2x2 of fungi. A thick 2x2 stem that swells out and blends into a great domed cap
      * with a drooping skirt, glowing shroomlights beneath, and weeping vines hanging inside the dome.
@@ -4124,10 +4084,6 @@ public class CustomTrees {
         }
     }
 
-    // ------------------------------------------------------------
-    // Giant mushrooms
-    // ------------------------------------------------------------
-
     /**
      * Starts a giant mushroom with a stem of mushroom stem blocks.
      *
@@ -4467,10 +4423,6 @@ public class CustomTrees {
         return height >= 6 ? 1.0 : 0;
     }
 
-    // ------------------------------------------------------------
-    // Rare trees - shared helpers
-    // ------------------------------------------------------------
-
     /**
      * The direction the wind blows towards, so that every windswept tree leans the same way. East.
      */
@@ -4797,10 +4749,6 @@ public class CustomTrees {
         }
     }
 
-    // ------------------------------------------------------------
-    // Rare trees - Acacia
-    // ------------------------------------------------------------
-
     /**
      * #49 Dragonblood Tree - grown from a 2x2 of saplings. A stout trunk that forks again and again into upturned branches
      * whose tips all stop at about the same height, holding a dense canopy like an umbrella blown inside out, closed all
@@ -5066,10 +5014,6 @@ public class CustomTrees {
         t.branch(top[0], top[1], top[2], top[0], crownY, top[2]);
         t.blob(top[0], crownY + 1.0, top[2], minReach * 0.6 + 1, 1.3, minReach * 0.6 + 1, 0.3);
     }
-
-    // ------------------------------------------------------------
-    // Rare trees - Jungle
-    // ------------------------------------------------------------
 
     /**
      * #50 Coconut Palm - grown from a single sapling. A slender, ringed trunk that curves out to one side, topped by a crown
@@ -5424,10 +5368,6 @@ public class CustomTrees {
         groundCover(x, y, z, 3.0, 0.4, Material.FERN, true);
         groundCover(x, y, z, 2.5, 0.4, Material.MOSS_CARPET, false);
     }
-
-    // ------------------------------------------------------------
-    // Rare trees - Spruce
-    // ------------------------------------------------------------
 
     /**
      * #54 Giant Sequoia - grown from a 5x5 of saplings. An enormous reddish trunk with a flared base and wide surface
@@ -5918,10 +5858,6 @@ public class CustomTrees {
         groundSoil(cx, y, cz, 3.0, 0.8, Material.SOUL_SOIL);
     }
 
-    // ------------------------------------------------------------
-    // Rare trees - Oak, Birch, Poplar and Cherry
-    // ------------------------------------------------------------
-
     /**
      * #57 Windswept Hawthorn - grown from a single sapling. A trunk bent hard over by the wind with its crown combed into
      * a flat wedge pointing downwind. They all lean roughly east, like a natural compass, each a little differently.
@@ -6203,10 +6139,6 @@ public class CustomTrees {
         }
     }
 
-    // ------------------------------------------------------------
-    // Rare trees - Dark Oak and Pale Oak
-    // ------------------------------------------------------------
-
     /**
      * #66 Witch Tree - grown from a single sapling. A crooked, leaning trunk with long hooked branches reaching out like
      * fingers and only a few small clumps of leaves, its roots gripping the ground, with mushrooms and cobwebs in its forks.
@@ -6332,10 +6264,6 @@ public class CustomTrees {
             fruitMoss(between(12, 18), 0.7);
         }
     }
-
-    // ------------------------------------------------------------
-    // Rare trees - Nether fungi
-    // ------------------------------------------------------------
 
     /**
      * #75 Flame Helix - grown from a single crimson fungus. The corkscrew Crimson Helix that a lone crimson fungus grows
@@ -6589,10 +6517,6 @@ public class CustomTrees {
             }
         }
     }
-
-    // ------------------------------------------------------------
-    // Rare trees - The End
-    // ------------------------------------------------------------
 
     /**
      * #80 Lantern Lily - grown from a 2x2 of pale oak saplings. A giant bundle of lily of the valley: two to five pale

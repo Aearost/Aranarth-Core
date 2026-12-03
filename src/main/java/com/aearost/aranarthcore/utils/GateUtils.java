@@ -138,10 +138,6 @@ public class GateUtils {
     private static final Set<UUID> modifyingGateSet = new HashSet<>();
     private static final Map<UUID, Integer> modifyTimeoutTaskIds = new HashMap<>();
 
-    // -------------------------------------------------------------------------
-    // Public API
-    // -------------------------------------------------------------------------
-
     public static boolean isGateMaterial(Material type) {
         return WOODEN_GATE_MATERIALS.contains(type)
                 || METAL_GATE_MATERIALS.contains(type)

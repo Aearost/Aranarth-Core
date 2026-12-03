@@ -19,18 +19,65 @@ Ownership:
 
 Fans:
   Durability: 250
+  # Durability used each time the ability on the fans' slot starts with the buff
+  DurabilityPerUse: 1
+  # The ability bound to the fans' slot gets the buff of its element, only while the off-hand is free for the twin fan
+  Buffs:
+    # Airbending: Range is multiplied by this
+    AirRangeMultiplier: 1.25
+    # Waterbending: the cooldown is multiplied by this
+    WaterCooldownMultiplier: 0.75
+    # Earthbending: damage dealt is multiplied by this
+    EarthDamageMultiplier: 1.25
+    # Firebending: FireTicks is multiplied by this. Abilities without FireTicks double the burn of what they hit instead
+    FireTicksMultiplier: 2.0
+    # The longest burn (in ticks) the doubled burn of abilities without FireTicks can reach
+    FireMaxBurnTicks: 200
+    # Chiblocking: added to ChiBlockChance, in percentage points
+    ChiBlockChanceBonus: 25
   # Mission: join or create a Dominion (players already in one get it on their next login)
 
 Knives:
   Durability: 500
   # How many knives a full set of Knives holds
   MaxKnives: 32
+  # One knife comes back this often, also while the Knives are stored or their holder is offline
+  RefillSeconds: 10
+  # Damage of one thrown knife. Knives count as bending, so this is multiplied by the thrower's rank bending multiplier:
+  # 6.0 is 3 hearts at Peasant, 7.5 hearts at Emperor. While the Knives are held, DaggerThrow and DaggerVolley throw these
+  # knives instead of arrows: each deals the ability's damage, and the first hit of a throw or volley on a target adds this
+  Damage: 6.0
+  # A knife that hits the head (see Mission.HeadshotMargin) deals its damage times this
+  HeadshotMultiplier: 3.0
+  # A headshot also blinds the target for this long (50 = 2.5 seconds, 0 turns it off)
+  HeadshotBlindnessTicks: 50
+  # Blocks a thrown knife flies each tick, and how much it drops each tick
+  ThrowSpeed: 2.0
+  Gravity: 0.03
+  # How wide a knife is when checking what it hits
+  HitRadius: 0.15
+  # A thrown knife disappears after this long in the air, or this long after sticking into a block (600 = 30 seconds)
+  LifetimeTicks: 100
+  StuckTicks: 600
+  # Time between two throws (2 ticks = 100ms)
+  ThrowCooldownTicks: 2
+  # Sneak + right-click throws this many knives at once, this many degrees apart
+  FanKnives: 5
+  FanSpreadDegrees: 10.0
+  # Every hit knocks the target back this hard. A target that hits a wall within PinWallTicks of the hit is pinned to it:
+  # unable to walk or jump for PinTicks
+  PinKnockback: 0.4
+  PinWallTicks: 10
+  PinTicks: 20
+  # After a pin ends, the target cannot be pinned again for this long
+  PinImmunityTicks: 40
   Mission:
     # Kills where the killing blow is a headshot
-    HeadshotKills: 100
+    HeadshotKills: 250
     # A player killed this way counts as this many kills
     PlayerWorth: 5
-    # A projectile counts as a headshot when it hits above the target's eye-line minus this many blocks
+    # A hit on a player or upright mob counts as a headshot when it lands above their eye-line minus this many blocks (less
+    # on small mobs). Mobs that carry their head at the front (pigs, cows, wolves) must be hit high on the front instead
     HeadshotMargin: 0.25
 
 Glider:

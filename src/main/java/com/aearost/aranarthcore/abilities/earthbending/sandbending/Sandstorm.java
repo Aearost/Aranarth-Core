@@ -96,10 +96,6 @@ public class Sandstorm extends SandAbility implements AddonAbility {
         start();
     }
 
-    // -------------------------------------------------------------------------
-    // Public control methods
-    // -------------------------------------------------------------------------
-
     public void startCasting() {
         if (phase != Phase.SELECTED) {
             return;
@@ -158,10 +154,6 @@ public class Sandstorm extends SandAbility implements AddonAbility {
         );
     }
 
-    // -------------------------------------------------------------------------
-    // Phase: CASTING
-    // -------------------------------------------------------------------------
-
     private void progressCasting() {
         if (!player.isSneaking()) {
             startCollapsing();
@@ -199,10 +191,6 @@ public class Sandstorm extends SandAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Phase: COLLAPSING
-    // -------------------------------------------------------------------------
-
     private void startCollapsing() {
         phase = Phase.COLLAPSING;
         collapseStartTime = System.currentTimeMillis();
@@ -219,10 +207,6 @@ public class Sandstorm extends SandAbility implements AddonAbility {
         double fadeFactor = 1.0 - (elapsed / (double) COLLAPSE_DURATION);
         spawnDomeParticles(fadeFactor);
     }
-
-    // -------------------------------------------------------------------------
-    // Particles
-    // -------------------------------------------------------------------------
 
     private void spawnFeetParticles() {
         World world = player.getWorld();
@@ -291,10 +275,6 @@ public class Sandstorm extends SandAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Entity tracking - slowness & damage
-    // -------------------------------------------------------------------------
-
     /**
      * Called every tick during CASTING and COLLAPSING.
      */
@@ -354,10 +334,6 @@ public class Sandstorm extends SandAbility implements AddonAbility {
         world.playSound(loc, Sound.ENTITY_BREEZE_IDLE_GROUND, 0.50f, 0.68f + random.nextFloat() * 0.22f);
         world.playSound(loc, Sound.ENTITY_BREEZE_IDLE_GROUND, 0.35f, 0.52f + random.nextFloat() * 0.30f);
     }
-
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
 
     private boolean hasSolidBlockBetween(Location from, Location to) {
         Vector dir = to.toVector().subtract(from.toVector());

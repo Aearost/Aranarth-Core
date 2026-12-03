@@ -95,10 +95,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         start();
     }
 
-    // -------------------------------------------------------------------------
-    // PK tick
-    // -------------------------------------------------------------------------
-
     @Override
     public void progress() {
         switch (phase) {
@@ -108,10 +104,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
             case RETRACTING -> progressRetracting();
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Phase: SELECTING
-    // -------------------------------------------------------------------------
 
     private void progressSelecting() {
         if (!player.isSneaking()) {
@@ -207,10 +199,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         startRetracting();
     }
 
-    // -------------------------------------------------------------------------
-    // Phase: EXTENDING
-    // -------------------------------------------------------------------------
-
     private void progressExtending() {
         if (!player.isSneaking()) {
             startRetracting();
@@ -276,10 +264,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Phase: HOLDING
-    // -------------------------------------------------------------------------
-
     private void progressHolding() {
         if (!player.isSneaking()) {
             startRetracting();
@@ -289,10 +273,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
             startRetracting();
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Phase: RETRACTING
-    // -------------------------------------------------------------------------
 
     private void startRetracting() {
         retractionStartTime = System.currentTimeMillis();
@@ -357,10 +337,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Cleanup helpers
-    // -------------------------------------------------------------------------
-
     /**
      * Restores all placed blocks and the source block, and unregisters this instance.
      * Safe to call multiple times (idempotent after the first call).
@@ -399,10 +375,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         remove();
     }
 
-    // -------------------------------------------------------------------------
-    // Utility
-    // -------------------------------------------------------------------------
-
     private boolean isValidPlantSource(Block block) {
         Material mat = block.getType();
         return mat != Material.WATER
@@ -429,10 +401,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // Static registry
-    // -------------------------------------------------------------------------
-
     public static boolean hasActiveInstance(UUID uuid) {
         return activeInstances.containsKey(uuid);
     }
@@ -444,10 +412,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
     public Phase getPhase() {
         return phase;
     }
-
-    // -------------------------------------------------------------------------
-    // PK ability interface
-    // -------------------------------------------------------------------------
 
     @Override
     public boolean isSneakAbility() {

@@ -38,9 +38,12 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.KnivesRelicUtils;
+import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
@@ -67,12 +70,25 @@ public class PlayerInteractEventListener implements Listener {
      */
     @EventHandler
     public void onPlayerInteract(PlayerInteractEvent e) {
+        // A relic twin can never be put into a block, such as a decorated pot or a shelf
+        if (RelicTwinUtils.isOffHandTwinUse(e.getPlayer(), e.getHand())) {
+            e.setCancelled(true);
+            return;
+        }
         new FaeMushroomEat().execute(e);
 
         // Must run before any block interaction so the Essence never opens or uses the clicked block
         if (EssenceTransfer.isTransferAttempt(e)) {
             new EssenceTransfer().execute(e);
             return;
+        }
+
+        // Throwing knives is the only thing a right-click with Mai's Knives does
+        if (KnivesRelicUtils.isKnives(e.getItem())) {
+            KnivesRelicUtils.handleInteract(e);
+            if (e.useItemInHand() == Event.Result.DENY) {
+                return;
+            }
         }
 
         if (Objects.nonNull(e.getItem())) {

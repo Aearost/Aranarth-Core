@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Avatar;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
+import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -71,12 +72,14 @@ public class PlayerRespawnEventListener implements Listener {
     }
 
     /**
-     * Takes the relics out of a dying player's inventory before Soulbound, keepInventory or the Reaper can keep them.
+     * Takes the relics and relic twins out of a dying player's inventory before Soulbound, keepInventory or the Reaper can
+     * keep them.
      *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.LOW)
     public void onPlayerDeathTakeRelics(PlayerDeathEvent e) {
+        RelicTwinUtils.handleDeath(e);
         RelicUtils.takeDeathDrops(e);
     }
 

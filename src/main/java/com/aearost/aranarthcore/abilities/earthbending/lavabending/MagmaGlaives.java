@@ -47,10 +47,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
     private static final double HEIGHT_OFFSET = 0.50;
     private static final int PASSIVE_SOUND_INTERVAL = 16;
 
-    // -------------------------------------------------------------------------
-    // Lava colour palette - dark red at center, bright orange at tips
-    // -------------------------------------------------------------------------
-
+    /** The lava palette, from this dark red at the center to bright orange at the tips. */
     private static final Particle.DustOptions LAVA_DEEP_RED = new Particle.DustOptions(Color.fromRGB(140, 10, 0), 1.1f);
     private static final Particle.DustOptions LAVA_RED = new Particle.DustOptions(Color.fromRGB(195, 30, 0), 1.0f);
     private static final Particle.DustOptions LAVA_ORANGE_RED = new Particle.DustOptions(Color.fromRGB(220, 65, 10), 0.9f);
@@ -84,10 +81,6 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
     private final Set<UUID> hitEntities = new HashSet<>();
     private static final Map<UUID, MagmaGlaives> activeInstances = new HashMap<>();
     private final Random random = new Random();
-
-    // -------------------------------------------------------------------------
-    // Inner class - flying glaive
-    // -------------------------------------------------------------------------
 
     private static class FlyingGlaive {
 

@@ -104,6 +104,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.ProduceTradeUtils;
+import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.TradeManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -173,6 +174,10 @@ public class InventoryClickEventListener implements Listener {
      */
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent e) {
+        RelicTwinUtils.handleInventoryDrag(e);
+        if (e.isCancelled()) {
+            return;
+        }
         if (e.getView().getTopInventory() instanceof MerchantInventory merchant) {
             ProduceTradeUtils.refreshPaymentLater(merchant);
         }
@@ -206,6 +211,10 @@ public class InventoryClickEventListener implements Listener {
         }
         // Done first so GUI clicks that return early still count as activity
         new AfkCancelByInteract().execute(player);
+        // A relic twin can never be moved, so no other handler may see a click on one
+        if (RelicTwinUtils.handleInventoryClick(e)) {
+            return;
+        }
         if (isGui && e.getView().getType() == InventoryType.CHEST) {
             if (GuiHolder.of(e.getView().getTopInventory()).getData() instanceof GuiUser.HubData hubData) {
                 GuiUser.handleClick(e, hubData);

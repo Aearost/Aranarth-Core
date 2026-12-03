@@ -86,10 +86,6 @@ public class NetworkTabManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Public API
-    // -------------------------------------------------------------------------
-
     /**
      * Adds a remote player's tab entry to every currently online local player.
      */
@@ -384,10 +380,6 @@ public class NetworkTabManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Reflection helpers
-    // -------------------------------------------------------------------------
-
     /**
      * Creates a com.mojang.authlib.GameProfile via Paper's PlayerProfile API, optionally adding
      * the skin texture property so the client renders the correct player head in the tab list.
@@ -610,10 +602,6 @@ public class NetworkTabManager {
             AranarthCore.getInstance().getLogger().log(Level.WARNING, "sendPacket failed for " + viewer.getName(), ex);
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Display name builder
-    // -------------------------------------------------------------------------
 
     /**
      * Builds a §-formatted display name for a remote player, mirroring the local tab format:

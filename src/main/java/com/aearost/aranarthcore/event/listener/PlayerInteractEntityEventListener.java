@@ -15,6 +15,7 @@ import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.PetInventoryUtils;
 import com.aearost.aranarthcore.utils.ProduceTradeUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
+import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.Camel;
@@ -48,6 +49,11 @@ public class PlayerInteractEntityEventListener implements Listener {
      */
     @EventHandler
     public void onPlayerInteract(PlayerInteractEntityEvent e) {
+        // A relic twin can never be given to an entity, such as an item frame or an allay
+        if (RelicTwinUtils.isOffHandTwinUse(e.getPlayer(), e.getHand())) {
+            e.setCancelled(true);
+            return;
+        }
         if (Objects.nonNull(e.getRightClicked())) {
             if (DefenderUtils.isDefender(e.getRightClicked().getUniqueId())) {
                 new DefenderInteract().execute(e);

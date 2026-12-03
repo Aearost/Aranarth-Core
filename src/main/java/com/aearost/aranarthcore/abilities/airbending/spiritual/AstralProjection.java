@@ -332,10 +332,6 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         clearArmorFromPdc(player);
     }
 
-    // -------------------------------------------------------------------------
-    // Armor helpers
-    // -------------------------------------------------------------------------
-
     /**
      * Equips the player's armor on the mannequin.
      */
@@ -396,10 +392,6 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.astral_armor_restored")));
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Sub-ability activation - triggered by the listener on left-click per slot
-    // -------------------------------------------------------------------------
 
     /**
      * Slot 0: Emit a disorienting aura (Slowness II + Nausea) in a 5-block radius.
@@ -557,10 +549,6 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // Use and cooldown helpers
-    // -------------------------------------------------------------------------
-
     private boolean consumeUse() {
         if (usesRemaining <= 0) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.astral_no_uses")));
@@ -596,10 +584,6 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         return !bPlayer.isOnCooldown("Possess");
     }
 
-    // -------------------------------------------------------------------------
-    // Static access
-    // -------------------------------------------------------------------------
-
     public static boolean isProjecting(UUID uuid) {
         return activeProjections.containsKey(uuid);
     }
@@ -624,10 +608,6 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
     public static void endAllProjections() {
         new ArrayList<>(activeProjections.values()).forEach(AstralProjection::endAbility);
     }
-
-    // -------------------------------------------------------------------------
-    // PK ability interface
-    // -------------------------------------------------------------------------
 
     @Override
     public boolean isSneakAbility() {

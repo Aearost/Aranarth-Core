@@ -209,6 +209,7 @@ import com.aearost.aranarthcore.event.listener.PlayerItemDamageEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerItemHeldEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerMoveEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerShearEntityEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerSwapHandItemsEventListener;
 import com.aearost.aranarthcore.event.listener.ProjectileHitEventListener;
 import com.aearost.aranarthcore.event.listener.ProjectileLaunchEventListener;
 import com.aearost.aranarthcore.event.listener.RaidFinishEventListener;
@@ -394,6 +395,7 @@ import com.aearost.aranarthcore.utils.HeadsDatabaseManager;
 import com.aearost.aranarthcore.utils.InteractiveChatManager;
 import com.aearost.aranarthcore.utils.ItemUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
+import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.LangManager;
 import com.aearost.aranarthcore.utils.MarketUtils;
@@ -404,6 +406,7 @@ import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PetRallyUtils;
 import com.aearost.aranarthcore.utils.PlotUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
+import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.ResourceWorldUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
@@ -1513,6 +1516,8 @@ public class AranarthCore extends JavaPlugin {
         QuestUtils.initialize(this);
         BrewRecipeUtils.initialize(this);
         RelicUtils.initialize(this);
+        RelicTwinUtils.initialize(this);
+        KnivesRelicUtils.initialize(this);
         MobHeadUtils.initialize(this);
         HeadsDatabaseManager.initialize(this);
         CouponUtils.initialize(getDataFolder());
@@ -1618,6 +1623,7 @@ public class AranarthCore extends JavaPlugin {
         new ItemSpawnEventListener(this);
         new EntityRemoveEventListener(this);
         new RaidFinishEventListener(this);
+        new PlayerSwapHandItemsEventListener(this);
         new LootGenerateEventListener(this);
         new WrenchEnchantListener(this);
         new EnchanterLockoutListener(this);
@@ -2217,6 +2223,9 @@ public class AranarthCore extends JavaPlugin {
         DuelUtils.clearAllDuels();
         SitUtils.standUpAll();
         PetRallyUtils.endAllRallies();
+        // Relic twins are display-only, so they are taken away before the inventories are saved
+        RelicTwinUtils.disable();
+        KnivesRelicUtils.disable();
         saveAll();
 
         EchoArmourUtils.disable();

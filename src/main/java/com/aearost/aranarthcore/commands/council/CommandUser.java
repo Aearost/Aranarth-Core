@@ -123,10 +123,6 @@ public class CommandUser {
         return true;
     }
 
-    // -------------------------------------------------------------------------
-    // Location, inventory and ender chest
-    // -------------------------------------------------------------------------
-
     private static void showLocation(Player player, String username) {
         CommandWhereIs.onCommand(player, new String[]{"whereis", username});
         if (player.hasPermission("aranarth.whereis") && player.hasPermission("aranarth.admintp")) {
@@ -240,10 +236,6 @@ public class CommandUser {
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "user.not_online", "player", username)));
     }
 
-    // -------------------------------------------------------------------------
-    // Punishment history
-    // -------------------------------------------------------------------------
-
     private static void showHistory(Player player, UUID targetUuid, String username, int page) {
         if (!player.hasPermission("aranarth.punishments")) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
@@ -334,10 +326,6 @@ public class CommandUser {
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "punishment.removed", "number", String.valueOf(index + 1), "player", nickname)));
         showHistory(player, targetUuid, username, 1);
     }
-
-    // -------------------------------------------------------------------------
-    // Issuing punishments
-    // -------------------------------------------------------------------------
 
     private static boolean canIssue(Player player) {
         return player.hasPermission("aranarth.warn") || player.hasPermission("aranarth.mute") || player.hasPermission("aranarth.ban");
@@ -497,10 +485,6 @@ public class CommandUser {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Lifting mutes and bans
-    // -------------------------------------------------------------------------
-
     /**
      * Asks for the reason for lifting the mute or ban, or lifts it once the reason was confirmed.
      */
@@ -540,10 +524,6 @@ public class CommandUser {
             CommandUnban.onCommand(player, commandArgs.toArray(new String[0]));
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Chat input
-    // -------------------------------------------------------------------------
 
     private static void promptReason(Player player, UUID targetUuid, String username, Input input) {
         Draft draft = getDraft(player, targetUuid, username);
@@ -622,10 +602,6 @@ public class CommandUser {
         drafts.remove(uuid);
         awaitingInput.remove(uuid);
     }
-
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
 
     /**
      * Sends a summary with buttons to confirm it, re-enter the reason, or go back.

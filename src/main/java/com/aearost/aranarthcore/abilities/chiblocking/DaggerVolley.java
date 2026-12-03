@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.SpecialArrowUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.ChiAbility;
@@ -84,27 +85,43 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
         int stage = STAGE_MAP.getOrDefault(player.getUniqueId(), 0);
         int arrowCount = ARROW_COUNTS[stage];
 
-        List<ItemStack> typeOrder = buildArrowTypeOrder();
-        if (typeOrder.isEmpty()) {
-            return false;
-        }
+        // Held Mai's Knives supply the whole volley instead of arrows, each knife counting as several daggers
+        int heldKnives = KnivesRelicUtils.getSuppliableKnives(player);
+        UUID knifeVolleyId = null;
+        int toFire;
+        List<ItemStack> arrowTemplates = null;
+        if (heldKnives > 0) {
+            toFire = Math.min(arrowCount, heldKnives * KnivesRelicUtils.DAGGERS_PER_KNIFE);
+            int knivesNeeded = (toFire + KnivesRelicUtils.DAGGERS_PER_KNIFE - 1) / KnivesRelicUtils.DAGGERS_PER_KNIFE;
+            int knivesTaken = KnivesRelicUtils.takeDaggerKnives(player, knivesNeeded);
+            toFire = Math.min(toFire, knivesTaken * KnivesRelicUtils.DAGGERS_PER_KNIFE);
+            if (toFire == 0) {
+                return false;
+            }
+            knifeVolleyId = UUID.randomUUID();
+        } else {
+            List<ItemStack> typeOrder = buildArrowTypeOrder();
+            if (typeOrder.isEmpty()) {
+                return false;
+            }
 
-        int totalAvailable = 0;
-        for (ItemStack template : typeOrder) {
-            totalAvailable += countInventoryArrows(template) + countQuiverArrows(template);
-        }
+            int totalAvailable = 0;
+            for (ItemStack template : typeOrder) {
+                totalAvailable += countInventoryArrows(template) + countQuiverArrows(template);
+            }
 
-        int toFire = Math.min(arrowCount, totalAvailable);
-        if (toFire == 0) {
-            return false;
+            toFire = Math.min(arrowCount, totalAvailable);
+            if (toFire == 0) {
+                return false;
+            }
+
+            // Snapshot per-arrow templates before consuming so counts are accurate
+            arrowTemplates = assignArrowTemplates(typeOrder, toFire);
+            consumeArrowsMultiType(typeOrder, toFire);
         }
 
         this.cooldown = toFire * AbilityConfig.getLong("DaggerVolley.CooldownPerArrow");
         STAGE_MAP.put(player.getUniqueId(), (stage + 1) % ARROW_COUNTS.length);
-
-        // Snapshot per-arrow templates before consuming so counts are accurate
-        List<ItemStack> arrowTemplates = assignArrowTemplates(typeOrder, toFire);
-        consumeArrowsMultiType(typeOrder, toFire);
 
         Location eyeLoc = player.getEyeLocation();
         Vector forward = eyeLoc.getDirection().normalize();
@@ -121,12 +138,6 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
         ThreadLocalRandom rng = ThreadLocalRandom.current();
 
         for (int i = 0; i < toFire; i++) {
-            ItemStack template = arrowTemplates.get(i);
-            String arrowType = Objects.nonNull(template.getItemMeta())
-                    ? template.getItemMeta().getPersistentDataContainer()
-                    .get(CustomKeys.ARROW, PersistentDataType.STRING)
-                    : null;
-
             double arrowDamage = rng.nextBoolean() ? maxDamage : minDamage;
 
             // Random point inside a disk
@@ -143,6 +154,17 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
                             rng.nextDouble(-NOISE, NOISE),
                             rng.nextDouble(-NOISE, NOISE)));
 
+            float pitch = 1.5F + rng.nextFloat() * 0.5F;
+            player.getWorld().playSound(eyeLoc, Sound.ENTITY_BREEZE_LAND, 1.0F, pitch);
+            if (Objects.nonNull(knifeVolleyId)) {
+                KnivesRelicUtils.throwDaggerKnife(player, velocity, knifeVolleyId, this, arrowDamage);
+                continue;
+            }
+
+            ItemStack template = arrowTemplates.get(i);
+            String arrowType = Objects.nonNull(template.getItemMeta())
+                    ? template.getItemMeta().getPersistentDataContainer().get(CustomKeys.ARROW, PersistentDataType.STRING)
+                    : null;
             AbstractArrow arrow = launchTypedArrow(template);
             arrow.setVelocity(velocity);
             arrow.setPickupStatus(AbstractArrow.PickupStatus.ALLOWED);
@@ -154,9 +176,6 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
             }
 
             arrows.add(arrow);
-
-            float pitch = 1.5F + rng.nextFloat() * 0.5F;
-            player.getWorld().playSound(eyeLoc, Sound.ENTITY_BREEZE_LAND, 1.0F, pitch);
         }
 
         return true;

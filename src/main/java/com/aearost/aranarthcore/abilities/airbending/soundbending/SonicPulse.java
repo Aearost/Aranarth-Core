@@ -128,10 +128,6 @@ public class SonicPulse extends SoundAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Pulse lifecycle
-    // -------------------------------------------------------------------------
-
     private void emitPulse(int pulseIndex) {
         double t = (numPulses == 1) ? 0.0 : (double) pulseIndex / (numPulses - 1);
 
@@ -188,10 +184,6 @@ public class SonicPulse extends SoundAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Rendering
-    // -------------------------------------------------------------------------
-
     private void spawnHaloRing(Pulse pulse) {
         Location center = pulse.location;
         Vector forward = pulse.direction;
@@ -213,10 +205,6 @@ public class SonicPulse extends SoundAbility implements AddonAbility {
             AranarthBendingUtils.spawnParticle(point.getWorld(), Particle.DUST, point, 1, 0, 0, 0, 0, PULSE_DUST);
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Collision and effects
-    // -------------------------------------------------------------------------
 
     private void checkCollisions(Pulse pulse) {
         for (LivingEntity entity : pulse.location.getWorld().getLivingEntities()) {
@@ -265,10 +253,6 @@ public class SonicPulse extends SoundAbility implements AddonAbility {
         entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.9f, 1.6f);
     }
 
-    // -------------------------------------------------------------------------
-    // Inner class
-    // -------------------------------------------------------------------------
-
     private static class Pulse {
 
         Location location;
@@ -298,10 +282,6 @@ public class SonicPulse extends SoundAbility implements AddonAbility {
             this.consumed = false;
         }
     }
-
-    // -------------------------------------------------------------------------
-    // AddonAbility / CoreAbility boilerplate
-    // -------------------------------------------------------------------------
 
     @Override
     public long getCooldown() {

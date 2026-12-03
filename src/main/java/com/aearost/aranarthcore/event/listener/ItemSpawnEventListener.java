@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.block.EssenceMagnetismBlockBreak;
 import com.aearost.aranarthcore.event.block.TrialChamberLuck;
 import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -28,6 +29,11 @@ public class ItemSpawnEventListener implements Listener {
 
     @EventHandler
     public void onItemSpawn(ItemSpawnEvent e) {
+        RelicTwinUtils.handleItemSpawn(e);
+        if (e.isCancelled()) {
+            return;
+        }
+
         // Dropped sweet berries and glow berries are eaten twice as fast, like every other berry
         ItemStack berries = e.getEntity().getItemStack();
         if (berries.getType() == Material.SWEET_BERRIES || berries.getType() == Material.GLOW_BERRIES) {

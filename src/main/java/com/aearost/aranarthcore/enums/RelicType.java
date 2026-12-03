@@ -83,6 +83,16 @@ public enum RelicType {
     }
 
     /**
+     * Determines if the relic is held as a pair: while it is in the selected slot, a display-only twin is shown in the
+     * empty off-hand, and its powers only work with that twin.
+     *
+     * @return True if the relic has an off-hand twin.
+     */
+    public boolean hasTwin() {
+        return this == FANS;
+    }
+
+    /**
      * Provides the lang key of the relic's display name.
      *
      * @return The lang key.

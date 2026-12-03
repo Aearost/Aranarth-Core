@@ -9,6 +9,7 @@ import com.aearost.aranarthcore.event.player.CombatLog;
 import com.aearost.aranarthcore.event.player.FaunivorExtraAttackDamage;
 import com.aearost.aranarthcore.event.player.InvisibilityBreakOnDamage;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Villager;
@@ -56,5 +57,16 @@ public class EntityDamageByEntityEventListener implements Listener {
     public void onEntityDamageEntityEarly(EntityDamageByEntityEvent e) {
         // ProjectKorra chiblocks on the hit, so the target's chi must be read before it does
         RelicMissionUtils.watchMeleeChiblock(e);
+    }
+
+    /**
+     * Handles the logic that must only see an entity being damaged by another entity once the damage is certain to go
+     * through.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEntityDamageEntityMonitor(EntityDamageByEntityEvent e) {
+        KnivesRelicUtils.handleDamageMonitor(e);
     }
 }

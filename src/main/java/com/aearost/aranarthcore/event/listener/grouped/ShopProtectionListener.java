@@ -260,10 +260,6 @@ public class ShopProtectionListener implements Listener {
         e.setCancelled(true);
     }
 
-    // -----------------------------------------------------------------------
-    // No fire spreading
-    // -----------------------------------------------------------------------
-
     @EventHandler
     public void onFireCreate(BlockIgniteEvent e) {
         if (!isShopsWorld(e.getBlock().getLocation())) {

@@ -62,6 +62,14 @@ public class RelicMissionUtils {
     private static final Color UNLOCK_COLOR = new Color(85, 255, 85);
     /** How long a recorded headshot stays valid, in ticks. The killing blow lands in the same tick as its damage. */
     private static final int HEADSHOT_TICKS = 1;
+    /** A mob at least this many times taller than it is wide carries its head on top, otherwise at the front. */
+    private static final double UPRIGHT_RATIO = 1.9;
+    /** The most of an upright mob's height its headshot margin can cover. */
+    private static final double UPRIGHT_HEAD_SHARE = 0.2;
+    /** How far below the eyes a front-headed mob's head reaches, as a share of its height. */
+    private static final double FRONT_HEAD_SHARE = 0.35;
+    /** How far ahead of its centre a hit on a front-headed mob must land, as a share of its width. */
+    private static final double FRONT_SHARE = 0.2;
     private static final double SECONDS_PER_MINUTE = 60.0;
     private static final long JOIN_DELAY_TICKS = 60L;
 
@@ -69,10 +77,6 @@ public class RelicMissionUtils {
     private static final Map<UUID, Headshot> lastHeadshots = new HashMap<>();
     /** Players whose chi state is being watched this tick, so one punch is never counted twice. */
     private static final Set<UUID> watchedChiTargets = new HashSet<>();
-
-    // -------------------------------------------------------------------------
-    // Targets
-    // -------------------------------------------------------------------------
 
     /**
      * Provides how much progress unlocks the relic type.
@@ -91,10 +95,6 @@ public class RelicMissionUtils {
             case MASK -> RelicConfig.getDouble("Mask.Mission.NightSneakBlocks");
         };
     }
-
-    // -------------------------------------------------------------------------
-    // Mission counters
-    // -------------------------------------------------------------------------
 
     /**
      * Counts a second of play during Seiko's Comet towards the Sword for every player in a relic world who is not AFK.
@@ -129,30 +129,79 @@ public class RelicMissionUtils {
             return;
         }
         if (!(projectile.getShooter() instanceof Player shooter) || shooter.equals(victim) || victim instanceof ArmorStand
-                || !isHeadshot(projectile, victim)) {
+                || !isProjectileHeadshot(projectile, victim)) {
             lastHeadshots.remove(victim.getUniqueId());
             return;
         }
 
-        lastHeadshots.put(victim.getUniqueId(), new Headshot(shooter.getUniqueId(), Bukkit.getCurrentTick()));
+        lastHeadshots.put(victim.getUniqueId(), new Headshot(shooter.getUniqueId(), Bukkit.getCurrentTick(), false));
     }
 
     /**
-     * Determines if the projectile hits the victim at or above its eye-line, less the configured margin. The projectile
-     * has not moved into the victim yet, so its path is traced into the victim's hitbox to find the real hit point.
+     * Records whether a knife thrown from Mai's Knives hit its target in the head, so a kill by it counts towards the
+     * Knives. Must be called before the knife's damage, as a lethal hit kills the target during it.
+     *
+     * @param thrower The player who threw the knife.
+     * @param victim The entity it hit.
+     * @param isHeadshot True if it hit the head.
      */
-    private static boolean isHeadshot(Projectile projectile, LivingEntity victim) {
+    public static void recordKnifeHit(Player thrower, LivingEntity victim, boolean isHeadshot) {
+        if (!isHeadshot || victim instanceof ArmorStand) {
+            lastHeadshots.remove(victim.getUniqueId());
+            return;
+        }
+        lastHeadshots.put(victim.getUniqueId(), new Headshot(thrower.getUniqueId(), Bukkit.getCurrentTick(), true));
+    }
+
+    /**
+     * Determines if the projectile hits the victim's head. The projectile has not moved into the victim yet, so its path
+     * is traced into the victim's hitbox to find the real hit point.
+     *
+     * @param projectile The projectile.
+     * @param victim The entity it hits.
+     * @return True if it is a headshot.
+     */
+    public static boolean isProjectileHeadshot(Projectile projectile, LivingEntity victim) {
         Location start = projectile.getLocation();
         Vector velocity = projectile.getVelocity();
-        double hitY = start.getY();
+        Vector hitPosition = start.toVector();
         if (velocity.lengthSquared() > 0) {
             BoundingBox box = victim.getBoundingBox().clone().expand(0.2);
             RayTraceResult result = box.rayTrace(start.toVector(), velocity.clone().normalize(), velocity.length() + 2);
             if (Objects.nonNull(result)) {
-                hitY = result.getHitPosition().getY();
+                hitPosition = result.getHitPosition();
             }
         }
-        return hitY >= victim.getEyeLocation().getY() - RelicConfig.getDouble("Knives.Mission.HeadshotMargin");
+        return isHeadHit(victim, hitPosition);
+    }
+
+    /**
+     * Determines if a hit at the given point lands on the victim's head. Upright mobs and players carry their head on top,
+     * so a hit at or above their eye-line, less the margin, counts. Mobs about as wide as they are tall (pigs, cows,
+     * wolves, spiders) carry it at the front, so the hit must also land on the front of their body.
+     *
+     * @param victim The entity that was hit.
+     * @param hitPosition Where it was hit.
+     * @return True if it is a headshot.
+     */
+    public static boolean isHeadHit(LivingEntity victim, Vector hitPosition) {
+        double height = victim.getHeight();
+        double width = victim.getWidth();
+        boolean isUpright = height >= width * UPRIGHT_RATIO;
+        // Small heads get a margin in line with their size, and front heads reach further down the face
+        double margin = isUpright ? Math.min(RelicConfig.getDouble("Knives.Mission.HeadshotMargin"), height * UPRIGHT_HEAD_SHARE)
+                : height * FRONT_HEAD_SHARE;
+        if (hitPosition.getY() < victim.getEyeLocation().getY() - margin) {
+            return false;
+        }
+        if (isUpright) {
+            return true;
+        }
+
+        double yaw = Math.toRadians(victim.getBodyYaw());
+        Location location = victim.getLocation();
+        double ahead = (hitPosition.getX() - location.getX()) * -Math.sin(yaw) + (hitPosition.getZ() - location.getZ()) * Math.cos(yaw);
+        return ahead >= width * FRONT_SHARE;
     }
 
     /**
@@ -169,9 +218,13 @@ public class RelicMissionUtils {
         if (victim instanceof Player && PlayerRespawnEventListener.isDuplicateDeath(victim.getUniqueId())) {
             return;
         }
-        // The headshot must be the killing blow, not an earlier hit
+        // The headshot must be the killing blow, not an earlier hit. A knife from the Knives has no projectile entity, as
+        // the thrower deals its damage themselves
         EntityDamageEvent lastDamage = victim.getLastDamageCause();
-        if (!(lastDamage instanceof EntityDamageByEntityEvent byEntity) || !(byEntity.getDamager() instanceof Projectile)) {
+        if (!(lastDamage instanceof EntityDamageByEntityEvent byEntity)) {
+            return;
+        }
+        if (!(byEntity.getDamager() instanceof Projectile) && !isKnifeKill(headshot, byEntity)) {
             return;
         }
         Player shooter = Bukkit.getPlayer(headshot.shooterUuid());
@@ -181,6 +234,15 @@ public class RelicMissionUtils {
 
         double worth = victim instanceof Player ? RelicConfig.getDouble("Knives.Mission.PlayerWorth") : 1;
         addProgress(shooter, RelicType.KNIVES, worth);
+    }
+
+    /**
+     * Determines if a knife headshot was the killing blow: a knife deals its damage as its thrower in the same tick.
+     */
+    private static boolean isKnifeKill(Headshot headshot, EntityDamageByEntityEvent killingBlow) {
+        Entity cause = killingBlow.getDamageSource().getCausingEntity();
+        return headshot.isKnife() && headshot.tick() == Bukkit.getCurrentTick() && Objects.nonNull(cause)
+                && headshot.shooterUuid().equals(cause.getUniqueId());
     }
 
     /**
@@ -364,10 +426,6 @@ public class RelicMissionUtils {
         return !player.getWorld().getName().startsWith("creative") && !CreativeSwapUtils.isSwapped(player.getUniqueId());
     }
 
-    // -------------------------------------------------------------------------
-    // Unlocks
-    // -------------------------------------------------------------------------
-
     /**
      * Adds to the player's mission progress, unlocking the relic once the target is reached.
      *
@@ -482,10 +540,6 @@ public class RelicMissionUtils {
         }
         return new ClaimResult(claimed, remaining, shouldRetry);
     }
-
-    // -------------------------------------------------------------------------
-    // Admin actions
-    // -------------------------------------------------------------------------
 
     /**
      * Runs a /relic admin action sent by the other server for a player online here.
@@ -614,7 +668,8 @@ public class RelicMissionUtils {
      *
      * @param shooterUuid The player who shot it.
      * @param tick The server tick it hit on.
+     * @param isKnife True if a knife of Mai's Knives hit, which deals its damage as the thrower rather than as a projectile.
      */
-    private record Headshot(UUID shooterUuid, int tick) {
+    private record Headshot(UUID shooterUuid, int tick, boolean isKnife) {
     }
 }

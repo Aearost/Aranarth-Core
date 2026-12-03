@@ -45,10 +45,6 @@ public class LoginStreakUtils {
         MONEY_FORMAT.setGroupingUsed(true);
     }
 
-    // -------------------------------------------------------------------------
-    // Core state helpers
-    // -------------------------------------------------------------------------
-
     private static long getTodayEpochDay() {
         return LocalDate.now(EST).toEpochDay();
     }
@@ -86,10 +82,6 @@ public class LoginStreakUtils {
         locallyModified.add(uuid);
     }
 
-    // -------------------------------------------------------------------------
-    // Streak validation
-    // -------------------------------------------------------------------------
-
     /**
      * Checks whether the player missed a day and resets their streak if so.
      */
@@ -123,10 +115,6 @@ public class LoginStreakUtils {
     public static boolean canClaim(UUID uuid) {
         return getLastClaimEpochDay(uuid) != getTodayEpochDay();
     }
-
-    // -------------------------------------------------------------------------
-    // Claiming
-    // -------------------------------------------------------------------------
 
     /**
      * Claims the current streak day reward for the player.
@@ -298,10 +286,6 @@ public class LoginStreakUtils {
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "streak.reward_item", "day", day, "item", keyColor + countStr + keyName)));
     }
 
-    // -------------------------------------------------------------------------
-    // Reward calculations
-    // -------------------------------------------------------------------------
-
     /**
      * Returns the money reward for the given money day and rank.
      * Grows exponentially from the rank's start to end amount across the 24 money days, so the early days rise slowly
@@ -389,10 +373,6 @@ public class LoginStreakUtils {
             };
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Persistence support
-    // -------------------------------------------------------------------------
 
     public static HashMap<UUID, Integer> getCurrentStreakDayMap() {
         return currentStreakDay;

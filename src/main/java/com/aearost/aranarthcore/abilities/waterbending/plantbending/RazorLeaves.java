@@ -104,10 +104,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         start();
     }
 
-    // -------------------------------------------------------------------------
-    // PK tick
-    // -------------------------------------------------------------------------
-
     @Override
     public void progress() {
         // Check the player is within leash range of the source
@@ -132,10 +128,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Sneak / Re-source
-    // -------------------------------------------------------------------------
-
     /**
      * Called by the listener when the player taps sneak while RazorLeaves is active.
      * In SOURCED phase: tries to swap to a new source block.
@@ -155,10 +147,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         sourceBlock = found;
         activateSourceBlock();
     }
-
-    // -------------------------------------------------------------------------
-    // Left-click / Firing
-    // -------------------------------------------------------------------------
 
     /**
      * Called by the listener when the player left-clicks while RazorLeaves is active.
@@ -184,10 +172,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         float pitch = 0.8F + ThreadLocalRandom.current().nextFloat() * (1.1F - 0.8F);
         sourceLocation.getWorld().playSound(sourceLocation, Sound.ENTITY_BREEZE_LAND, 2.0f, pitch);
     }
-
-    // -------------------------------------------------------------------------
-    // Projectile tick
-    // -------------------------------------------------------------------------
 
     /**
      * Advances a leaf projectile by one tick's worth of movement.
@@ -234,10 +218,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         return false;
     }
 
-    // -------------------------------------------------------------------------
-    // Source block helpers
-    // -------------------------------------------------------------------------
-
     private void activateSourceBlock() {
         sourceOriginalData = sourceBlock.getBlockData().clone();
         Leaves leafData = (Leaves) Material.OAK_LEAVES.createBlockData();
@@ -260,10 +240,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
             sourceBlock = null;
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Cleanup / end
-    // -------------------------------------------------------------------------
 
     /**
      * Ends the ability and applies the cooldown. Called when all leaves are consumed,
@@ -293,10 +269,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         remove();
     }
 
-    // -------------------------------------------------------------------------
-    // Utility
-    // -------------------------------------------------------------------------
-
     private boolean isValidPlantSource(Block block) {
         Material mat = block.getType();
         return mat != Material.WATER
@@ -317,10 +289,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // Static registry
-    // -------------------------------------------------------------------------
-
     public static boolean hasActiveInstance(UUID uuid) {
         return activeInstances.containsKey(uuid);
     }
@@ -332,10 +300,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
     public Phase getPhase() {
         return phase;
     }
-
-    // -------------------------------------------------------------------------
-    // PK ability interface
-    // -------------------------------------------------------------------------
 
     @Override
     public boolean isSneakAbility() {

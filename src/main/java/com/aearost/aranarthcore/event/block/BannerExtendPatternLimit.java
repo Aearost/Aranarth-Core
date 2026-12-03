@@ -46,10 +46,6 @@ public class BannerExtendPatternLimit {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Slot 0 - banner input
-    // -------------------------------------------------------------------------
-
     private void handleBannerSlot(InventoryClickEvent e) {
         ItemStack current = e.getCurrentItem();
         ItemStack cursor = e.getCursor();
@@ -112,10 +108,6 @@ public class BannerExtendPatternLimit {
         Player player = (Player) e.getWhoClicked();
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> restoreToPlayer(player));
     }
-
-    // -------------------------------------------------------------------------
-    // Slot 3 - result
-    // -------------------------------------------------------------------------
 
     /**
      * Player is taking the loom result.
@@ -226,10 +218,6 @@ public class BannerExtendPatternLimit {
             }
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
 
     /**
      * Searches the player's cursor then their inventory for a banner that has the PDC key

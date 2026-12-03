@@ -36,10 +36,6 @@ public class ShopIslandUtils {
     // Large number of columns per row before wrapping (effectively unlimited for any normal use)
     static final int GRID_ROW_WIDTH = 1000;
 
-    // -----------------------------------------------------------------------
-    // Grid positioning
-    // -----------------------------------------------------------------------
-
     /**
      * Returns the [centerX, centerZ] coordinates in the shops world for the given island index.
      * Islands are laid out in a row-major grid, each GRID_SIZE apart.
@@ -54,10 +50,6 @@ public class ShopIslandUtils {
         int centerZ = row * GRID_SIZE + GRID_SIZE / 2;
         return new int[]{centerX, centerZ};
     }
-
-    // -----------------------------------------------------------------------
-    // Island generation
-    // -----------------------------------------------------------------------
 
     /**
      * Generates a natural-looking floating shop island centered at the given coordinates.
@@ -177,10 +169,6 @@ public class ShopIslandUtils {
         }
     }
 
-    // -----------------------------------------------------------------------
-    // Boundary checks
-    // -----------------------------------------------------------------------
-
     /**
      * Returns whether the given location is within the build boundary (+/-25 blocks from island center).
      *
@@ -209,10 +197,6 @@ public class ShopIslandUtils {
         int dz = Math.abs(location.getBlockZ() - centerZ);
         return dx <= PLOT_HALF && dz <= PLOT_HALF;
     }
-
-    // -----------------------------------------------------------------------
-    // Island ownership lookup
-    // -----------------------------------------------------------------------
 
     /**
      * Finds the UUID of the shop island owner whose grid cell contains the given location.
@@ -302,10 +286,6 @@ public class ShopIslandUtils {
         return Objects.isNull(center) || isWithinBuildBoundary(location, center[0], center[1]);
     }
 
-    // -----------------------------------------------------------------------
-    // Biome setting
-    // -----------------------------------------------------------------------
-
     /**
      * Sets the biome for the full 250x250 grid cell belonging to the given island center.
      * Iterates in 4-block steps (the biome section resolution) across the entire X/Z cell
@@ -330,10 +310,6 @@ public class ShopIslandUtils {
             }
         }
     }
-
-    // -----------------------------------------------------------------------
-    // Noise helpers  (hash-based value noise with smooth interpolation)
-    // -----------------------------------------------------------------------
 
     /**
      * Returns a pseudo-random float in [-1, 1] for a given integer grid cell and seed.

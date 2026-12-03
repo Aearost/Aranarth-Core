@@ -4069,10 +4069,6 @@ public class PersistenceUtils {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Quest State Persistence
-    // -------------------------------------------------------------------------
-
     public static void loadGodlyKeys() {
         String currentPath = System.getProperty("user.dir");
         String filePath = currentPath + File.separator + "plugins" + File.separator + "AranarthCore"
@@ -4131,10 +4127,6 @@ public class PersistenceUtils {
                     PersistenceUtils::syncVotesToDatabase);
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Quest Progress Persistence
-    // -------------------------------------------------------------------------
 
     /**
      * Loads reset timestamps from quest_state.txt.
@@ -9723,10 +9715,6 @@ public class PersistenceUtils {
             loadGates();
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Job Data (MySQL only - shared across servers)
-    // -------------------------------------------------------------------------
 
     /**
      * Loads the Creative plots from MySQL.

@@ -111,6 +111,9 @@ The shared settings live in `.editorconfig` and `.idea/codeStyles/Project.xml`, 
 - Comment the why and the non-obvious, not the what. No commented-out code, no issue numbers, past bugs or who
   changed something. `//` only, no `/* */` block comments. Section labels in long methods are fine when they help
   scanning.
+- **No banner comments:** never put section labels or dashed banners (`// ------` / `// Title` / `// ------`) between
+  class members. The Javadoc and member order give a class its structure. A note about a group of members goes in the
+  Javadoc of the first one; a nested class's description goes in its class Javadoc.
 
 ## Code structure
 

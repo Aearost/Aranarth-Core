@@ -72,6 +72,9 @@ public class AranarthBendingUtils {
             Color.fromRGB(220, 200, 30),   // Yellow - Nausea
     };
 
+    /** Bending damage multiplier per rank, from Peasant (rank 0) to Emperor (rank 8). */
+    private static final double[] RANK_DAMAGE_MULTIPLIERS = {1.0, 1.05, 1.15, 1.3, 1.5, 1.75, 2.0, 2.25, 2.5};
+
     /**
      * Matching potion effects for each entry in the spirit colors.
      */
@@ -875,5 +878,20 @@ public class AranarthBendingUtils {
      */
     public static void playLightningbendingParticle(Location location, double offsetX, double offsetY, double offsetZ) {
         spawnParticle(location.getWorld(), Particle.DUST, location, 1, offsetX, offsetY, offsetZ, 0, LIGHTNING_PARTICLE_DUST, true);
+    }
+
+    /**
+     * Provides the bending damage multiplier of the player's rank, from 1x at Peasant up to 2.5x at Emperor. Damage that
+     * is treated like bending, such as the knives of Mai's Knives, scales with it too.
+     *
+     * @param player The player.
+     * @return The multiplier, 1 if the player has no data.
+     */
+    public static double getRankDamageMultiplier(Player player) {
+        AranarthPlayer aranarthPlayer = AranarthUtils.getAranarthPlayers().get(player.getUniqueId());
+        if (Objects.isNull(aranarthPlayer) || aranarthPlayer.getRank() <= 0) {
+            return 1.0;
+        }
+        return RANK_DAMAGE_MULTIPLIERS[Math.min(aranarthPlayer.getRank(), RANK_DAMAGE_MULTIPLIERS.length - 1)];
     }
 }

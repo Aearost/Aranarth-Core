@@ -102,10 +102,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         start();
     }
 
-    // -------------------------------------------------------------------------
-    // PK tick
-    // -------------------------------------------------------------------------
-
     @Override
     public void progress() {
         if (player.isDead() || !player.isOnline()) {
@@ -149,10 +145,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Burst firing
-    // -------------------------------------------------------------------------
-
     private void fireBurst() {
         Location origin = player.getEyeLocation();
         Vector direction = origin.getDirection().normalize();
@@ -160,10 +152,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         burstsQueued++;
         origin.getWorld().playSound(origin, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1.5f, 0.01f);
     }
-
-    // -------------------------------------------------------------------------
-    // Burst tick
-    // -------------------------------------------------------------------------
 
     /**
      * Advances a burst by one tick's worth of movement.
@@ -214,10 +202,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         return false;
     }
 
-    // -------------------------------------------------------------------------
-    // Ring particle effect
-    // -------------------------------------------------------------------------
-
     private void spawnBurstRing(Location center, Vector direction) {
         Vector up = new Vector(0, 1, 0);
         Vector perp1;
@@ -243,10 +227,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
             AranarthBendingUtils.spawnParticle(center.getWorld(), Particle.FIREWORK, spawnLoc, 0, vel.getX(), vel.getY(), vel.getZ(), 0.12);
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Explosion
-    // -------------------------------------------------------------------------
 
     private void createExplosion(Location center) {
         AranarthBendingUtils.spawnParticle(center.getWorld(), Particle.FLAME, center, 8, 0.6, 0.6, 0.6, 0.3);
@@ -300,10 +280,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Misfire
-    // -------------------------------------------------------------------------
-
     private void triggerMisfire() {
         misfired = true;
         bursts.clear();
@@ -331,10 +307,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         finishAbility();
     }
 
-    // -------------------------------------------------------------------------
-    // Cleanup / end
-    // -------------------------------------------------------------------------
-
     private void finishAbility() {
         cleanup();
         bPlayer.addCooldown(this);
@@ -346,10 +318,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         bursts.clear();
     }
 
-    // -------------------------------------------------------------------------
-    // Utility
-    // -------------------------------------------------------------------------
-
     private LivingEntity findNearbyLivingEntity(Location loc, double radius) {
         for (Entity entity : loc.getWorld().getNearbyEntities(loc, radius, radius, radius)) {
             if (entity instanceof LivingEntity target && !target.equals(player)) {
@@ -358,10 +326,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // Static registry
-    // -------------------------------------------------------------------------
 
     public static boolean hasActiveInstance(UUID uuid) {
         return activeInstances.containsKey(uuid);
@@ -374,10 +338,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
     public Phase getPhase() {
         return phase;
     }
-
-    // -------------------------------------------------------------------------
-    // PK ability interface
-    // -------------------------------------------------------------------------
 
     @Override
     public boolean isSneakAbility() {

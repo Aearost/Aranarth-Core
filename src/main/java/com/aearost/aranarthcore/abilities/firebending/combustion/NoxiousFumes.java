@@ -105,11 +105,9 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         chargeTimestamps.remove(uuid);
     }
 
-    // -------------------------------------------------------------------------
-    // Inner class: SmokeTraveler
-    // A smoke blob in flight between two points.
-    // -------------------------------------------------------------------------
-
+    /**
+     * Represents a smoke blob in flight between two points.
+     */
     private static class SmokeTraveler {
 
         Location position;
@@ -128,11 +126,9 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Inner class: SmokePuff
-    // A settled smoke cloud at a fixed location that lingers for its lifespan.
-    // -------------------------------------------------------------------------
-
+    /**
+     * Represents a settled smoke cloud at a fixed location that lingers for its lifespan.
+     */
     private static class SmokePuff {
 
         final Location center;
@@ -158,10 +154,6 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
             return 0.5 + 0.5 * Math.min(1.0, getAge() / 1000.0);
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Constructor
-    // -------------------------------------------------------------------------
 
     public NoxiousFumes(Player player) {
         super(player);
@@ -202,10 +194,6 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         start();
     }
 
-    // -------------------------------------------------------------------------
-    // Public control methods (called by the listener)
-    // -------------------------------------------------------------------------
-
     /**
      * Transitions from READY to CHANNELING when the player left-clicks.
      */
@@ -238,10 +226,6 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         }
         // If already DISPERSING, do nothing - let it finish naturally.
     }
-
-    // -------------------------------------------------------------------------
-    // Progress
-    // -------------------------------------------------------------------------
 
     @Override
     public void progress() {
@@ -341,10 +325,6 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         tickEffects();
     }
 
-    // -------------------------------------------------------------------------
-    // Source line (source block - left hand, drawn every tick)
-    // -------------------------------------------------------------------------
-
     /**
      * Draws a line of smoke particles from each source to the player's left hand.
      *
@@ -384,10 +364,6 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Outgoing smoke traveler logic (right hand to target, settles into puffs)
-    // -------------------------------------------------------------------------
-
     private void launchTraveler() {
         Location handLoc = getRightHandLocation();
         Location target = getTargetLocation();
@@ -424,10 +400,6 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         });
     }
 
-    // -------------------------------------------------------------------------
-    // Smoke puff rendering
-    // -------------------------------------------------------------------------
-
     private void tickPuffs() {
         puffs.removeIf(SmokePuff::isExpired);
         for (SmokePuff puff : puffs) {
@@ -459,10 +431,6 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
             }
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Effect application
-    // -------------------------------------------------------------------------
 
     /**
      * Tracks every living entity currently inside any active puff and applies
@@ -533,10 +501,6 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         entityLastEffectTime.keySet().retainAll(inFumes);
         entityHitCounts.keySet().retainAll(inFumes);
     }
-
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
 
     /**
      * Consumes the source when the ability goes on cooldown.
@@ -729,10 +693,6 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         return best;
     }
 
-    // -------------------------------------------------------------------------
-    // Static registry
-    // -------------------------------------------------------------------------
-
     public static boolean hasActiveInstance(UUID uuid) {
         return activeInstances.containsKey(uuid);
     }
@@ -740,10 +700,6 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
     public static NoxiousFumes getActiveInstance(UUID uuid) {
         return activeInstances.get(uuid);
     }
-
-    // -------------------------------------------------------------------------
-    // PK ability interface
-    // -------------------------------------------------------------------------
 
     @Override
     public void remove() {

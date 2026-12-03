@@ -74,12 +74,10 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
     private final List<Shard> shards = new ArrayList<>();
     private final Set<UUID> hitEntities = new HashSet<>();
 
-    // -----------------------------------------------------------------------
-    // Shard - wraps a BlockDisplay with a manually-tracked velocity.
-    // BlockDisplay entities are purely visual; they can never trigger
-    // EntityChangeBlockEvent or place any block in the world.
-    // -----------------------------------------------------------------------
-
+    /**
+     * Represents one shard: a BlockDisplay with a manually tracked velocity. Display entities are purely visual, so a
+     * shard can never trigger EntityChangeBlockEvent or place a block.
+     */
     private static final class Shard {
 
         final BlockDisplay display;
@@ -148,10 +146,6 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         }
     }
 
-    // -----------------------------------------------------------------------
-    // Water source detection
-    // -----------------------------------------------------------------------
-
     /**
      * Counts water source blocks (level 0, not flowing) within {@code radius} blocks
      * of {@code centre}, stopping as soon as {@code limit} is reached for performance.
@@ -176,10 +170,6 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         }
         return count;
     }
-
-    // -----------------------------------------------------------------------
-    // Water displacement
-    // -----------------------------------------------------------------------
 
     /**
      * Scans the interior of the dome sphere every tick and removes any water block
@@ -207,10 +197,6 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         }
     }
 
-    // -----------------------------------------------------------------------
-    // Dome target generation
-    // -----------------------------------------------------------------------
-
     private void generateDomeTargets() {
         List<Vector> positions = new ArrayList<>();
         int r = this.domeRadius;
@@ -228,10 +214,6 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         this.domeTargets.addAll(positions);
     }
 
-    // -----------------------------------------------------------------------
-    // progress() - called every tick by PK
-    // -----------------------------------------------------------------------
-
     @Override
     public void progress() {
         if (this.player.isDead() || !this.player.isOnline()) {
@@ -244,10 +226,6 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
             this.progressFiring();
         }
     }
-
-    // -----------------------------------------------------------------------
-    // Charging phase
-    // -----------------------------------------------------------------------
 
     private void progressCharging() {
         if (!this.player.isSneaking()) {
@@ -321,10 +299,6 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         }
     }
 
-    // -----------------------------------------------------------------------
-    // Dome block helpers
-    // -----------------------------------------------------------------------
-
     /**
      * Places a water block at the target position as a TempBlock so PK tracks
      * and reverts it automatically, and so isTempBlock() can guard event handlers.
@@ -361,10 +335,6 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         }
         this.domeBlocks.clear();
     }
-
-    // -----------------------------------------------------------------------
-    // Firing
-    // -----------------------------------------------------------------------
 
     public void fire() {
         if (this.phase != Phase.CHARGING) {
@@ -427,10 +397,6 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
             this.shards.add(new Shard(bd, vel));
         }
     }
-
-    // -----------------------------------------------------------------------
-    // Firing phase
-    // -----------------------------------------------------------------------
 
     private void progressFiring() {
         if (this.player.getInventory().getHeldItemSlot() != this.heldSlot) {
@@ -506,10 +472,6 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         }
     }
 
-    // -----------------------------------------------------------------------
-    // Shattering helpers
-    // -----------------------------------------------------------------------
-
     private void shatterShard(Shard shard, Location loc) {
         if (!shard.display.isDead()) {
             shard.display.remove();
@@ -538,10 +500,6 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         this.shards.clear();
     }
 
-    // -----------------------------------------------------------------------
-    // Lifecycle
-    // -----------------------------------------------------------------------
-
     @Override
     public void remove() {
         super.remove();
@@ -554,10 +512,6 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
         }
         this.shards.clear();
     }
-
-    // -----------------------------------------------------------------------
-    // Static helpers
-    // -----------------------------------------------------------------------
 
     public boolean isCharging() {
         return this.phase == Phase.CHARGING;
@@ -574,10 +528,6 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
     public static Iterable<IceShards> getActiveInstances() {
         return ACTIVE_INSTANCES.values();
     }
-
-    // -----------------------------------------------------------------------
-    // CoreAbility / AddonAbility boilerplate
-    // -----------------------------------------------------------------------
 
     @Override
     public boolean isSneakAbility() {
@@ -622,10 +572,6 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
     public String getVersion() {
         return "1.0";
     }
-
-    // -----------------------------------------------------------------------
-    // ComboAbility
-    // -----------------------------------------------------------------------
 
     @Override
     public Object createNewComboInstance(Player player) {

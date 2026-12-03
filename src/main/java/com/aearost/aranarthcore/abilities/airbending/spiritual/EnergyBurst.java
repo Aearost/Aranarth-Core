@@ -112,10 +112,6 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
         activeInstances.put(player.getUniqueId(), this);
     }
 
-    // -------------------------------------------------------------------------
-    // Progress / state machine
-    // -------------------------------------------------------------------------
-
     @Override
     public void progress() {
         if (player.isDead() || !player.isOnline()) {
@@ -177,10 +173,6 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
         spawnBurstParticles();
     }
 
-    // -------------------------------------------------------------------------
-    // Damage / effect application
-    // -------------------------------------------------------------------------
-
     private void applyBurstEffects(double damageAmount) {
         Location center = player.getLocation().add(0, 1, 0);
         for (LivingEntity entity : player.getWorld().getLivingEntities()) {
@@ -201,10 +193,6 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
             entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_VEX_HURT, 1.0f, 1.0f);
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Particle helpers
-    // -------------------------------------------------------------------------
 
     private void spawnChargeCompleteBurst() {
         Location center = player.getLocation().add(0, 1.0, 0);
@@ -282,20 +270,12 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
         return new Vector(sinPhi * Math.cos(theta), cosPhi, sinPhi * Math.sin(theta));
     }
 
-    // -------------------------------------------------------------------------
-    // Called by the listener on slot change
-    // -------------------------------------------------------------------------
-
     public void onSlotChange() {
         if (state == State.BURSTING) {
             bPlayer.addCooldown(this);
         }
         remove();
     }
-
-    // -------------------------------------------------------------------------
-    // Lifecycle / registry
-    // -------------------------------------------------------------------------
 
     @Override
     public void remove() {

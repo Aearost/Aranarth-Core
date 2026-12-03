@@ -38,6 +38,8 @@ Aranarthium, Items & Crafting
 [+] Added custom Aranarthium texture support with unique animations and particles
 [+] Added Echo Aranarthium armour, which provides buffs involving sound and sonar
 [+] Added the Avatar relic system
+[+] Implemented the relic of Kyoshi's Fans
+[+] Implemented the relic of Mai's Knives
 [+] Added /toggle aranarthium to toggle custom particles from Aranarthium armor
 [+] Made all Aranarthium armour particles follow /particles
 [~] Fixed mcMMO Salvage downgrading over-leveled enchantments to their vanilla max level
@@ -78,6 +80,7 @@ Cross-server & Technical
 [+] Added functionality to support hover text previews in IntelliJ for text literals
 [+] Added /ac schemtransfer to transfer schematics between servers
 [~] Fixed /r and /msg failing after the other player switched servers
+[-] Removed all banner comments between class members and disallowed them in the code style rules
 
 Miscellaneous
 - World events are now announced in the renamed #roles-and-lore channel, and the World Events role is now the Roles and Lore role

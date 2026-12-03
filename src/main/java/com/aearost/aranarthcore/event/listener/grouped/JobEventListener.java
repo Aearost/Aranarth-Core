@@ -186,10 +186,6 @@ public class JobEventListener implements Listener {
         return DominionUtils.hasPermission(player, dominion, permission);
     }
 
-    // -------------------------------------------------------------------------
-    // MINER
-    // -------------------------------------------------------------------------
-
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onBlockBreakMiner(BlockBreakEvent e) {
         Player player = e.getPlayer();
@@ -350,10 +346,6 @@ public class JobEventListener implements Listener {
         return false;
     }
 
-    // -------------------------------------------------------------------------
-    // BUILDER
-    // -------------------------------------------------------------------------
-
     @EventHandler(ignoreCancelled = true)
     public void onBlockPlace(BlockPlaceEvent e) {
         Player player = e.getPlayer();
@@ -434,10 +426,6 @@ public class JobEventListener implements Listener {
                 && mat != Material.JIGSAW;
     }
 
-    // -------------------------------------------------------------------------
-    // FARMER - PlayerInteract (honey)
-    // -------------------------------------------------------------------------
-
     @EventHandler(ignoreCancelled = true)
     public void onPlayerInteract(PlayerInteractEvent e) {
         Player player = e.getPlayer();
@@ -489,10 +477,6 @@ public class JobEventListener implements Listener {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // FARMER - Animal husbandry (milking, mushroom stew)
-    // -------------------------------------------------------------------------
-
     @EventHandler(ignoreCancelled = true)
     public void onPlayerInteractEntityFarmer(PlayerInteractEntityEvent e) {
         Player player = e.getPlayer();
@@ -541,10 +525,6 @@ public class JobEventListener implements Listener {
         JobUtils.awardJob(player, JobType.FARMER, pay);
     }
 
-    // -------------------------------------------------------------------------
-    // FARMER - Shearing (sheep, mooshroom)
-    // -------------------------------------------------------------------------
-
     @EventHandler(ignoreCancelled = true)
     public void onPlayerShearFarmer(PlayerShearEntityEvent e) {
         Player player = e.getPlayer();
@@ -579,10 +559,6 @@ public class JobEventListener implements Listener {
 
         JobUtils.awardJob(player, JobType.FARMER, pay);
     }
-
-    // -------------------------------------------------------------------------
-    // FARMER / HUNTER - Entity Death
-    // -------------------------------------------------------------------------
 
     @EventHandler
     public void onEntityDeath(EntityDeathEvent e) {
@@ -684,10 +660,6 @@ public class JobEventListener implements Listener {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // HUNTER - Fishing
-    // -------------------------------------------------------------------------
-
     @EventHandler
     public void onPlayerFish(PlayerFishEvent e) {
         if (e.getState() != PlayerFishEvent.State.CAUGHT_FISH) {
@@ -729,10 +701,6 @@ public class JobEventListener implements Listener {
                 || mat == Material.SADDLE
                 || mat == Material.NAME_TAG;
     }
-
-    // -------------------------------------------------------------------------
-    // LUMBERJACK - Crafting
-    // -------------------------------------------------------------------------
 
     @EventHandler
     public void onCraftItem(CraftItemEvent e) {
@@ -886,10 +854,6 @@ public class JobEventListener implements Listener {
                 || name.startsWith("CRIMSON") || name.startsWith("WARPED");
     }
 
-    // -------------------------------------------------------------------------
-    // ALCHEMIST - Smithing table, Grindstone, Anvil (InventoryClickEvent)
-    // -------------------------------------------------------------------------
-
     @EventHandler
     public void onInventoryClickSmith(InventoryClickEvent e) {
         if (!(e.getWhoClicked() instanceof Player player)) {
@@ -944,10 +908,6 @@ public class JobEventListener implements Listener {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // ALCHEMIST - Enchanting table
-    // -------------------------------------------------------------------------
-
     @EventHandler
     public void onEnchantItem(EnchantItemEvent e) {
         Player player = e.getEnchanter();
@@ -963,10 +923,6 @@ public class JobEventListener implements Listener {
 
         JobUtils.awardJob(player, JobType.ALCHEMIST, 24.00);
     }
-
-    // -------------------------------------------------------------------------
-    // ALCHEMIST - Brewing stand tracking
-    // -------------------------------------------------------------------------
 
     @EventHandler
     public void onInventoryOpen(InventoryOpenEvent e) {
@@ -1026,10 +982,6 @@ public class JobEventListener implements Listener {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // ALCHEMIST - BreweryX brewed alcohol
-    // -------------------------------------------------------------------------
-
     @EventHandler
     public void onBrewModify(BrewModifyEvent e) {
         if (e.getType() != BrewModifyEvent.Type.FILL) {
@@ -1051,10 +1003,6 @@ public class JobEventListener implements Listener {
 
         JobUtils.awardJob(player, JobType.ALCHEMIST, 48.00);
     }
-
-    // -------------------------------------------------------------------------
-    // ALCHEMIST - Using potions (drinking, throwing splash and lingering)
-    // -------------------------------------------------------------------------
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onPotionDrink(PlayerItemConsumeEvent e) {
@@ -1112,10 +1060,6 @@ public class JobEventListener implements Listener {
         PotionType baseType = meta.getBasePotionType();
         return Objects.nonNull(baseType) && !baseType.getPotionEffects().isEmpty();
     }
-
-    // -------------------------------------------------------------------------
-    // EXPLORER - Travel
-    // -------------------------------------------------------------------------
 
     @EventHandler
     public void onPlayerMove(PlayerMoveEvent e) {
@@ -1241,10 +1185,6 @@ public class JobEventListener implements Listener {
         double dz = a.getZ() - b.getZ();
         return dx * dx + dz * dz;
     }
-
-    // -------------------------------------------------------------------------
-    // EXPLORER - Chest opening
-    // -------------------------------------------------------------------------
 
     @EventHandler
     public void onInventoryOpenExplorer(InventoryOpenEvent e) {

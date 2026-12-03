@@ -56,6 +56,7 @@ import com.aearost.aranarthcore.utils.PunishmentUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.utils.RelicConfig;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
+import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.ResourceWorldUtils;
 import com.aearost.aranarthcore.utils.SchematicUtils;
@@ -125,10 +126,6 @@ import java.util.logging.Level;
  */
 public class NetworkManager {
 
-    // -------------------------------------------------------------------------
-    // Singleton
-    // -------------------------------------------------------------------------
-
     public static final String CH_CHAT = "aranarth:chat";
     public static final String CH_CHAT_INTERACTIVE = "aranarth:chat_interactive";
     public static final String CH_JOIN = "aranarth:join";
@@ -136,9 +133,6 @@ public class NetworkManager {
     public static final String CH_QUIT = "aranarth:quit";
     public static final String CH_TP_REQUEST = "aranarth:tp_request";
 
-    // -------------------------------------------------------------------------
-    // Channel names  (kept identical for compatibility)
-    // -------------------------------------------------------------------------
     public static final String CH_TP_ACCEPT = "aranarth:tp_accept";
     public static final String CH_TP_DENY = "aranarth:tp_deny";
     public static final String CH_TRANSFER = "aranarth:transfer";
@@ -255,9 +249,6 @@ public class NetworkManager {
      */
     private final Map<UUID, Long> fallbackLandings = new ConcurrentHashMap<>();
 
-    // -------------------------------------------------------------------------
-    // State
-    // -------------------------------------------------------------------------
     /**
      * Players that are currently mid-transfer to another server.
      * Used to suppress the quit message/sound on the outgoing server.
@@ -363,10 +354,6 @@ public class NetworkManager {
     public static NetworkManager getInstance() {
         return instance;
     }
-
-    // -------------------------------------------------------------------------
-    // Constructor / lifecycle
-    // -------------------------------------------------------------------------
 
     public static boolean isActive() {
         return Objects.nonNull(instance);
@@ -603,10 +590,6 @@ public class NetworkManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Subscriber dispatch
-    // -------------------------------------------------------------------------
-
     private void pollAndDispatch() {
         try {
             List<DatabaseManager.MessageRow> rows = db.pollMessages(lastProcessedMessageId, thisServer);
@@ -628,10 +611,6 @@ public class NetworkManager {
             AranarthCore.getInstance().getLogger().warning("Polling error: " + e.getMessage());
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Publishers
-    // -------------------------------------------------------------------------
 
     private void doShutdown() {
         if (Objects.nonNull(pollingTask)) {
@@ -1808,10 +1787,6 @@ public class NetworkManager {
         publish(CH_MAIL_NOTIFY, json);
     }
 
-    // -------------------------------------------------------------------------
-    // Pending teleport queue (MySQL-backed, survives reconnects)
-    // -------------------------------------------------------------------------
-
     /**
      * Stores a pending teleport for {@code uuid} to be executed when they arrive on this server. TTL 5 minutes.
      */
@@ -1859,10 +1834,6 @@ public class NetworkManager {
             }
         });
     }
-
-    // -------------------------------------------------------------------------
-    // Return location (saved when player transfers to SMP, restored on /survival)
-    // -------------------------------------------------------------------------
 
     /**
      * Saves the player's current survival location before they transfer to SMP. TTL 1 hour.
@@ -2012,10 +1983,6 @@ public class NetworkManager {
     public String consumeCrossServerBack(UUID uuid) {
         return crossServerBackLocations.remove(uuid);
     }
-
-    // -------------------------------------------------------------------------
-    // Server transfer (BungeeCord plugin messaging)
-    // -------------------------------------------------------------------------
 
     /**
      * Marks a player as being transferred to another server so the quit listener
@@ -2182,6 +2149,8 @@ public class NetworkManager {
         InvisibilityListener.restoreArmorBeforeLeaving(player, player.getWorld().getName());
         // The survival inventory is the one handed off, never the creative one
         CreativeSwapUtils.restoreBeforeLeaving(player);
+        // A relic twin is display-only and must never travel with the inventory
+        RelicTwinUtils.removeTwins(player);
         // Nothing may change between serialization and the player leaving this server
         lockPlayer(uuid);
 
@@ -2324,6 +2293,7 @@ public class NetworkManager {
         // NOTE: transferringPlayers is NOT set here - see saveInventoryAndTransfer for rationale.
         TradeManager.handleQuit(player);
         player.closeInventory();
+        RelicTwinUtils.removeTwins(player);
         lockPlayer(uuid);
 
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
@@ -2373,10 +2343,6 @@ public class NetworkManager {
         });
     }
 
-    // -------------------------------------------------------------------------
-    // Cross-server TP context (in-memory)
-    // -------------------------------------------------------------------------
-
     public void storeCrossServerTpContext(UUID localPlayerUuid, CrossServerTpContext ctx) {
         long now = System.currentTimeMillis();
         pendingCrossServerRequests.values().removeIf(c -> now - c.createdAt() > AranarthPlayer.TELEPORT_REQUEST_TTL_MS);
@@ -2398,10 +2364,6 @@ public class NetworkManager {
     public void clearCrossServerTpContext(UUID localPlayerUuid) {
         pendingCrossServerRequests.remove(localPlayerUuid);
     }
-
-    // -------------------------------------------------------------------------
-    // Remote roster access
-    // -------------------------------------------------------------------------
 
     /**
      * Returns all players currently on OTHER servers.
@@ -2457,10 +2419,6 @@ public class NetworkManager {
             AranarthCore.getInstance().getLogger().warning("Failed to sync roster from MySQL: " + e.getMessage());
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Handlers (run on main thread)
-    // -------------------------------------------------------------------------
 
     private void handleChat(JsonObject json) {
         String originServer = json.get("server").getAsString();
@@ -5342,10 +5300,6 @@ public class NetworkManager {
         ChatGameUtils.processRemoteClaim(AranarthCore.getInstance(), playerUUID, playerNickname, elapsedSeconds);
     }
 
-    // -------------------------------------------------------------------------
-    // Internal publish helper
-    // -------------------------------------------------------------------------
-
     /**
      * Received on the server that holds the sentinel entities.
      * Captures their attributes, removes them, and publishes spawn data back to the player's server.
@@ -5579,10 +5533,6 @@ public class NetworkManager {
         });
     }
 
-    // -------------------------------------------------------------------------
-    // Trade - publishers
-    // -------------------------------------------------------------------------
-
     /**
      * Sent by A's server when A invites B who is on another server.
      */
@@ -5701,10 +5651,6 @@ public class NetworkManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Trade - handlers
-    // -------------------------------------------------------------------------
-
     private void handleTradeInvite(JsonObject json) {
         if (json.get("server").getAsString().equals(thisServer)) {
             return;
@@ -5821,10 +5767,6 @@ public class NetworkManager {
             }
         });
     }
-
-    // -------------------------------------------------------------------------
-    // Punishments
-    // -------------------------------------------------------------------------
 
     /**
      * Sends a ban, unban, mute, unmute or warning to the other server so it applies it immediately.

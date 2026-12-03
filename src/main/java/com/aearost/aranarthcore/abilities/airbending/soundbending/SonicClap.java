@@ -117,10 +117,6 @@ public class SonicClap extends SoundAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Sound
-    // -------------------------------------------------------------------------
-
     private static void playClapSound(Location loc) {
         // Thicker initial cracking sound
         loc.getWorld().playSound(loc, Sound.BLOCK_NOTE_BLOCK_SNARE, 2.0f, 0.60f);

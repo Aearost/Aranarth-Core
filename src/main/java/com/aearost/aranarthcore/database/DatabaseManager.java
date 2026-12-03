@@ -40,10 +40,6 @@ import java.util.regex.Pattern;
  */
 public class DatabaseManager {
 
-    // -------------------------------------------------------------------------
-    // Singleton
-    // -------------------------------------------------------------------------
-
     private static DatabaseManager instance;
 
     public static DatabaseManager getInstance() {
@@ -74,10 +70,6 @@ public class DatabaseManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Message row record
-    // -------------------------------------------------------------------------
-
     public static class MessageRow {
 
         public final long id;
@@ -90,10 +82,6 @@ public class DatabaseManager {
             this.payload = payload;
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Last location record
-    // -------------------------------------------------------------------------
 
     public static class LastLocation {
 
@@ -113,15 +101,7 @@ public class DatabaseManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // State
-    // -------------------------------------------------------------------------
-
     private final HikariDataSource dataSource;
-
-    // -------------------------------------------------------------------------
-    // Constructor
-    // -------------------------------------------------------------------------
 
     private DatabaseManager(String host, int port, String database, String username, String password) {
         HikariConfig config = new HikariConfig();
@@ -204,10 +184,6 @@ public class DatabaseManager {
     public Connection getConnection() throws SQLException {
         return dataSource.getConnection();
     }
-
-    // -------------------------------------------------------------------------
-    // Schema creation
-    // -------------------------------------------------------------------------
 
     private void createTables() {
         String[] ddl = {
@@ -610,10 +586,6 @@ public class DatabaseManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Schema migrations
-    // -------------------------------------------------------------------------
-
     private void migrateSchema() {
         String[] migrations = {
                 "ALTER TABLE aranarth_players ADD COLUMN IF NOT EXISTS raw_data LONGTEXT",
@@ -667,10 +639,6 @@ public class DatabaseManager {
             return rs.next();
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Bulk-load methods (DB-primary loading on startup)
-    // -------------------------------------------------------------------------
 
     /**
      * Returns uuid - raw pipe-delimited player row.
@@ -1309,10 +1277,6 @@ public class DatabaseManager {
         return result;
     }
 
-    // -------------------------------------------------------------------------
-    // Cross-server messaging
-    // -------------------------------------------------------------------------
-
     public void publishMessage(String channel, String payloadJson, String originServer) {
         String sql = "INSERT INTO network_messages (channel, payload, origin_server) VALUES (?, ?, ?)";
         try (Connection conn = dataSource.getConnection();
@@ -1376,10 +1340,6 @@ public class DatabaseManager {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to cleanup messages: " + e.getMessage());
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Roster methods
-    // -------------------------------------------------------------------------
 
     public void upsertRosterEntry(UUID uuid, String username, String nickname, String server,
             int rank, int councilRank, int saintRank, int architectRank, boolean vanished,
@@ -1524,10 +1484,6 @@ public class DatabaseManager {
         return roster;
     }
 
-    // -------------------------------------------------------------------------
-    // aranarth_players
-    // -------------------------------------------------------------------------
-
     public void saveAranarthPlayer(UUID uuid, String username, String dataJson) {
         String sql = """
                 INSERT INTO aranarth_players (uuid, username, data_json)
@@ -1563,10 +1519,6 @@ public class DatabaseManager {
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // player_kill_death
-    // -------------------------------------------------------------------------
 
     /**
      * Saves kill/death data for a player. The data map uses worldPrefix strings as keys
@@ -1616,10 +1568,6 @@ public class DatabaseManager {
         }
         return data;
     }
-
-    // -------------------------------------------------------------------------
-    // player_votes
-    // -------------------------------------------------------------------------
 
     public void saveVoteData(UUID uuid, int voteCount, int voteKeys, int rareKeys, int epicKeys, int godlyKeys) {
         String sql = """
@@ -1689,10 +1637,6 @@ public class DatabaseManager {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // player_quest_data
-    // -------------------------------------------------------------------------
-
     public void saveQuestData(UUID uuid, String questStateJson, String questProgressJson) {
         String sql = """
                 INSERT INTO player_quest_data (uuid, quest_state_json, quest_progress_json)
@@ -1729,10 +1673,6 @@ public class DatabaseManager {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // player_login_streaks
-    // -------------------------------------------------------------------------
-
     public void saveLoginStreak(UUID uuid, String dataJson) {
         String sql = """
                 INSERT INTO player_login_streaks (uuid, data_json)
@@ -1764,10 +1704,6 @@ public class DatabaseManager {
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // player_mail  (stored as one JSON blob per recipient)
-    // -------------------------------------------------------------------------
 
     public void saveAllMail(UUID recipientUuid, String dataJson) {
         // Delete existing rows for this recipient then insert a single blob row
@@ -1808,10 +1744,6 @@ public class DatabaseManager {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // player_mounts
-    // -------------------------------------------------------------------------
-
     public void saveMountData(UUID uuid, String dataJson) {
         String sql = """
                 INSERT INTO player_mounts (uuid, data_json)
@@ -1843,10 +1775,6 @@ public class DatabaseManager {
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // server_punishments  (single row per player, JSON blob)
-    // -------------------------------------------------------------------------
 
     public void savePunishments(UUID uuid, String dataJson) {
         String sql = """
@@ -1927,10 +1855,6 @@ public class DatabaseManager {
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // server_boosts  (single row, id=1)
-    // -------------------------------------------------------------------------
 
     public void saveBoosts(String dataJson) {
         String sql = """
@@ -2056,10 +1980,6 @@ public class DatabaseManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // network_temp_data  (pending teleports + return locations)
-    // -------------------------------------------------------------------------
-
     /**
      * Saves a temp data row that expires after the given time.
      *
@@ -2127,10 +2047,6 @@ public class DatabaseManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // server_date  (singleton row, id=1)
-    // -------------------------------------------------------------------------
-
     public void saveServerDate(String dataJson) {
         String sql = "INSERT INTO server_date (id, data_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)";
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -2153,10 +2069,6 @@ public class DatabaseManager {
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // server_homepads  (singleton row, id=1)
-    // -------------------------------------------------------------------------
 
     public void saveHomepads(String dataJson) {
         String sql = "INSERT INTO server_homepads (id, data_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)";
@@ -2181,10 +2093,6 @@ public class DatabaseManager {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // server_warps  (singleton row, id=1)
-    // -------------------------------------------------------------------------
-
     public void saveWarps(String dataJson) {
         String sql = "INSERT INTO server_warps (id, data_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)";
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -2207,10 +2115,6 @@ public class DatabaseManager {
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // server_locked_containers  (singleton row, id=1)
-    // -------------------------------------------------------------------------
 
     public void saveLockedContainers(String dataJson) {
         String sql = "INSERT INTO server_locked_containers (id, data_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)";
@@ -2235,10 +2139,6 @@ public class DatabaseManager {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // server_gates  (singleton row, id=1)
-    // -------------------------------------------------------------------------
-
     public void saveGates(String dataJson) {
         String sql = "INSERT INTO server_gates (id, data_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)";
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -2262,10 +2162,6 @@ public class DatabaseManager {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // server_avatars  (singleton row, id=1)
-    // -------------------------------------------------------------------------
-
     public void saveAvatars(String dataJson) {
         String sql = "INSERT INTO server_avatars (id, data_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)";
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -2288,10 +2184,6 @@ public class DatabaseManager {
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // server_dominions  (per-dominion raw pipe-delimited rows)
-    // -------------------------------------------------------------------------
 
     public void saveDominion(UUID id, String rawData) {
         String sql = "INSERT INTO server_dominions (id, raw_data) VALUES (?, ?) ON DUPLICATE KEY UPDATE raw_data=VALUES(raw_data)";
@@ -3108,10 +3000,6 @@ public class DatabaseManager {
         return 0;
     }
 
-    // -------------------------------------------------------------------------
-    // server_original_players
-    // -------------------------------------------------------------------------
-
     /**
      * Returns all UUIDs in the original players table.
      */
@@ -3194,10 +3082,6 @@ public class DatabaseManager {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // Brew unlocks (shared across servers)
-    // -------------------------------------------------------------------------
-
     /**
      * Loads all brew unlocks for all players from MySQL.
      */
@@ -3252,10 +3136,6 @@ public class DatabaseManager {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to bulk-save brew unlocks for " + uuid + ": " + e.getMessage());
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Avatar relics (shared across servers)
-    // -------------------------------------------------------------------------
 
     /**
      * Loads every relic instance, destroyed ones included.
@@ -3479,10 +3359,6 @@ public class DatabaseManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // player_jobs
-    // -------------------------------------------------------------------------
-
     public void saveJobData(UUID uuid, String json) {
         String sql = """
                 INSERT INTO player_jobs (uuid, job_data_json)
@@ -3572,10 +3448,6 @@ public class DatabaseManager {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // player_blacklist_presets
-    // -------------------------------------------------------------------------
-
     public void saveBlacklistPresets(UUID uuid, int activePresetIndex, String presetDataJson) {
         String sql = """
                 INSERT INTO player_blacklist_presets (uuid, active_preset_index, preset_data_json)
@@ -3611,10 +3483,6 @@ public class DatabaseManager {
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // player_reaper
-    // -------------------------------------------------------------------------
 
     public void upsertReaperInventory(UUID uuid, String dropsB64, long deathTime, String deathWorld, double deathX, double deathY, double deathZ,
             String deathServer) {

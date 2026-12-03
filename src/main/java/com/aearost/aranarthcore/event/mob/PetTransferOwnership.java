@@ -41,10 +41,6 @@ public class PetTransferOwnership {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Tameable branch (Horses, Wolves, Cats, etc.)
-    // -------------------------------------------------------------------------
-
     private void transferTameable(PlayerInteractEntityEvent e, Player player,
             AranarthPlayer aranarthPlayer, Tameable tameable) {
         if (tameable.isTamed()) {
@@ -69,10 +65,6 @@ public class PetTransferOwnership {
         aranarthPlayer.setPetTransferUuid(null);
         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
     }
-
-    // -------------------------------------------------------------------------
-    // AranarthMount branch (Sniffers and future non-tamed mounts)
-    // -------------------------------------------------------------------------
 
     private void transferMountOwner(PlayerInteractEntityEvent e, Player player,
             AranarthPlayer aranarthPlayer, LivingEntity entity) {

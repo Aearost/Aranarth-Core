@@ -11,13 +11,16 @@ import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CreativeSwapUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
+import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.ItemUtils;
+import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.LoginStreakUtils;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.utils.RandomizerUtils;
+import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.TabLayoutUtils;
 import com.aearost.aranarthcore.utils.TradeManager;
@@ -73,6 +76,10 @@ public class PlayerServerQuitListener implements Listener {
         TradeManager.handleQuit(player);
         CommandUser.clear(player.getUniqueId());
         RelicUtils.handleQuit(player.getUniqueId());
+        // The twin is display-only, so it is taken away before the inventory snapshot below
+        RelicTwinUtils.removeTwins(player);
+        FansRelicUtils.handleQuit(player);
+        KnivesRelicUtils.handleQuit(player);
         RandomizerUtils.clearAwaitingPresetName(player.getUniqueId());
         // Anyone still editing this player's ender chest would be changing a copy that was already saved
         for (Player viewer : Bukkit.getOnlinePlayers()) {

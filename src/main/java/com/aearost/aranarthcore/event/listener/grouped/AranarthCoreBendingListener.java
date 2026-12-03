@@ -77,6 +77,7 @@ import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
@@ -229,6 +230,47 @@ public class AranarthCoreBendingListener implements Listener {
     @EventHandler
     public void onAbilityRecalculateAttribute(AbilityRecalculateAttributeEvent e) {
         WorldBendingUtils.applyOverride(e);
+        FansRelicUtils.applyAttributeBuff(e);
+    }
+
+    /**
+     * Handles marking an ability started from the slot of Kyoshi's Fans as buffed.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFansAbilityStart(AbilityStartEvent e) {
+        FansRelicUtils.handleAbilityStart(e);
+    }
+
+    /**
+     * Handles shortening the cooldown of a waterbending ability bound to the slot of Kyoshi's Fans.
+     *
+     * @param e The event.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onFansCooldown(PlayerCooldownChangeEvent e) {
+        FansRelicUtils.applyCooldownBuff(e);
+    }
+
+    /**
+     * Handles raising the damage of an earthbending ability buffed by Kyoshi's Fans.
+     *
+     * @param e The event.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onFansAbilityDamage(AbilityDamageEntityEvent e) {
+        FansRelicUtils.applyDamageBuff(e);
+    }
+
+    /**
+     * Handles doubling the burn of what a firebending ability buffed by Kyoshi's Fans hits.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFansAbilityBurn(AbilityDamageEntityEvent e) {
+        FansRelicUtils.applyBurnBuff(e);
     }
 
     /**
@@ -2439,8 +2481,6 @@ public class AranarthCoreBendingListener implements Listener {
         MetalStrips.removeTrackedItem(e.getItem(), player.getUniqueId());
     }
 
-    private static final double[] RANK_DAMAGE_MULTIPLIERS = {1.0, 1.05, 1.15, 1.3, 1.5, 1.75, 2.0, 2.25, 2.5};
-
     /**
      * Scales bending damage based on the caster's rank.
      * Peasant (rank 0) deals 1x damage, scaling up to 2.5x at Emperor (rank 8).
@@ -2451,23 +2491,15 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
 
-        Player p = e.getAbility().getPlayer();
-        if (Objects.isNull(p)) {
+        Player player = e.getAbility().getPlayer();
+        if (Objects.isNull(player)) {
             return;
         }
 
-        AranarthPlayer ap = AranarthUtils.getAranarthPlayers().get(p.getUniqueId());
-        if (Objects.isNull(ap)) {
-            return;
+        double multiplier = AranarthBendingUtils.getRankDamageMultiplier(player);
+        if (multiplier != 1.0) {
+            e.setDamage(e.getDamage() * multiplier);
         }
-
-        int rank = ap.getRank();
-        if (rank <= 0) {
-            return;
-        }
-
-        double multiplier = RANK_DAMAGE_MULTIPLIERS[Math.min(rank, RANK_DAMAGE_MULTIPLIERS.length - 1)];
-        e.setDamage(e.getDamage() * multiplier);
     }
 
     /**

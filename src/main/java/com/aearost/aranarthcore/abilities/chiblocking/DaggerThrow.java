@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.SpecialArrowUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.ChiAbility;
@@ -30,6 +31,7 @@ import org.bukkit.util.Vector;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
@@ -82,8 +84,10 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
     }
 
     private void shootArrow() {
-        ItemStack template = consumeArrow();
-        if (Objects.isNull(template)) {
+        // Held Mai's Knives throw their own knives before any arrow is used
+        boolean isKnife = KnivesRelicUtils.takeDaggerKnives(player, 1) > 0;
+        ItemStack template = isKnife ? null : consumeArrow();
+        if (!isKnife && Objects.isNull(template)) {
             bPlayer.addCooldown(this);
             remove();
             return;
@@ -95,6 +99,12 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
 
         Location eyeLoc = player.getEyeLocation();
         Vector velocity = eyeLoc.getDirection().normalize().multiply(4.0);
+        float pitch = 1.5F + ThreadLocalRandom.current().nextFloat() * 0.5F;
+        player.getWorld().playSound(eyeLoc, Sound.ENTITY_BREEZE_LAND, 1.0F, pitch);
+        if (isKnife) {
+            KnivesRelicUtils.throwDaggerKnife(player, velocity, UUID.randomUUID(), this, damage);
+            return;
+        }
 
         AbstractArrow arrow = launchTypedArrow(template);
         arrow.setVelocity(velocity);
@@ -109,9 +119,6 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
         }
 
         arrows.add(arrow);
-
-        float pitch = 1.5F + ThreadLocalRandom.current().nextFloat() * 0.5F;
-        player.getWorld().playSound(eyeLoc, Sound.ENTITY_BREEZE_LAND, 1.0F, pitch);
     }
 
     /**

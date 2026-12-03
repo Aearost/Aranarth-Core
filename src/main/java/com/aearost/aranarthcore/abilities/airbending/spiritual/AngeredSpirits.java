@@ -376,10 +376,6 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
         activeProjectiles.clear();
     }
 
-    // -------------------------------------------------------------------------
-    // Static registry
-    // -------------------------------------------------------------------------
-
     public static boolean hasActiveInstance(UUID uuid) {
         return activeInstances.containsKey(uuid);
     }
@@ -387,10 +383,6 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
     public static AngeredSpirits getActiveInstance(UUID uuid) {
         return activeInstances.get(uuid);
     }
-
-    // -------------------------------------------------------------------------
-    // PK ability interface
-    // -------------------------------------------------------------------------
 
     @Override
     public boolean isSneakAbility() {
@@ -451,8 +443,6 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
                 "Once charged, release sneak and unleash the spirits one at a time, each applying a different negative potion effect.\n" +
                 ChatUtils.translateToColor("&fUsage: Sneak (Hold) > Sneak (Release) > Left-click (4 times)");
     }
-
-    // -----------------------------------------------------------------------------------------------------------------
 
     private class SpiritProjectile {
 
