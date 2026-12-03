@@ -511,6 +511,7 @@ public class PermissionUtils {
         perms.setPermission("aranarth.quests", true);
         perms.setPermission("aranarth.ranks", true);
         perms.setPermission("aranarth.rankup", true);
+        perms.setPermission("aranarth.relic", true);
         perms.setPermission("aranarth.reply", true);
         perms.setPermission("aranarth.resource", true);
         perms.setPermission("aranarth.rules", true);
@@ -614,6 +615,7 @@ public class PermissionUtils {
         perms.setPermission("aranarth.interactivechat", false);
         perms.setPermission("aranarth.invswap", false);
         perms.setPermission("aranarth.jobs.admin", false);
+        perms.setPermission("aranarth.relic.admin", false);
         perms.setPermission("aranarth.mount.harness", false);
         perms.setPermission("aranarth.og", false);
         perms.setPermission("aranarth.plot.spawn", false);
@@ -1434,6 +1436,7 @@ public class PermissionUtils {
             perms.setPermission("aranarth.enchant", true);
             perms.setPermission("aranarth.invswap", true);
             perms.setPermission("aranarth.jobs.admin", true);
+            perms.setPermission("aranarth.relic.admin", true);
             perms.setPermission("aranarth.og", true);
             perms.setPermission("aranarth.plot.spawn", true);
             perms.setPermission("aranarth.questnpc", true);

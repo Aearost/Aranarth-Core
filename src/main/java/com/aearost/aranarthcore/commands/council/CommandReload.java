@@ -9,6 +9,7 @@ import com.aearost.aranarthcore.utils.CouponUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MarketUtils;
 import com.aearost.aranarthcore.utils.PermissionUtils;
+import com.aearost.aranarthcore.utils.RelicConfig;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import com.aearost.aranarthcore.utils.WorldBendingUtils;
 import org.bukkit.Bukkit;
@@ -34,6 +35,8 @@ public class CommandReload {
         sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "reload.config")));
         AbilityConfig.load(plugin);
         sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "reload.abilities")));
+        RelicConfig.load(plugin);
+        sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "reload.relics")));
         WorldBendingUtils.load(plugin);
         sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "reload.world_bending")));
 

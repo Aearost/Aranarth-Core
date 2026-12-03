@@ -1,8 +1,13 @@
 package com.aearost.aranarthcore.database;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.RelicDestroyCause;
+import com.aearost.aranarthcore.enums.RelicStatus;
+import com.aearost.aranarthcore.enums.RelicType;
 import com.aearost.aranarthcore.network.NetworkPlayer;
 import com.aearost.aranarthcore.objects.Coupon;
+import com.aearost.aranarthcore.objects.Relic;
+import com.aearost.aranarthcore.objects.RelicProgress;
 import com.aearost.aranarthcore.objects.TradeMarketData;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
@@ -13,6 +18,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -556,6 +562,32 @@ public class DatabaseManager {
                 discount INT NOT NULL,
                 code VARCHAR(64) NOT NULL UNIQUE,
                 INDEX idx_discount (discount, id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+                """
+            CREATE TABLE IF NOT EXISTS relic_instances (
+                id VARCHAR(36) PRIMARY KEY,
+                type VARCHAR(16) NOT NULL,
+                owner_uuid VARCHAR(36) NOT NULL,
+                first_owner_uuid VARCHAR(36) NOT NULL,
+                obtained_at BIGINT NOT NULL,
+                lock_until BIGINT NOT NULL DEFAULT 0,
+                holder_uuid VARCHAR(36) NULL DEFAULT NULL,
+                holder_server VARCHAR(16) NULL DEFAULT NULL,
+                status VARCHAR(16) NOT NULL,
+                destroyed_cause VARCHAR(16) NULL DEFAULT NULL,
+                destroyed_at BIGINT NOT NULL DEFAULT 0,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+                """
+            CREATE TABLE IF NOT EXISTS player_relic_progress (
+                uuid VARCHAR(36) NOT NULL,
+                type VARCHAR(16) NOT NULL,
+                progress DOUBLE NOT NULL DEFAULT 0,
+                unlocked_at BIGINT NOT NULL DEFAULT 0,
+                claimed_at BIGINT NOT NULL DEFAULT 0,
+                PRIMARY KEY (uuid, type)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """
         };
@@ -3212,6 +3244,171 @@ public class DatabaseManager {
             ps.executeBatch();
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to bulk-save brew unlocks for " + uuid + ": " + e.getMessage());
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Avatar relics (shared across servers)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Loads every relic instance, destroyed ones included.
+     *
+     * @return The relic instances.
+     */
+    public List<Relic> loadAllRelics() {
+        String sql = "SELECT * FROM relic_instances";
+        List<Relic> relics = new ArrayList<>();
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Relic relic = readRelic(rs);
+                if (Objects.nonNull(relic)) {
+                    relics.add(relic);
+                }
+            }
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load relics: " + e.getMessage());
+        }
+        return relics;
+    }
+
+    /**
+     * Loads a single relic instance. Errors are thrown rather than logged, so a failed query is never mistaken for a
+     * relic that does not exist.
+     *
+     * @param id The relic id.
+     * @return The relic, or null if it does not exist.
+     * @throws SQLException If the query failed.
+     */
+    public Relic loadRelic(UUID id) throws SQLException {
+        String sql = "SELECT * FROM relic_instances WHERE id = ?";
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, id.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return readRelic(rs);
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Inserts or updates a relic instance.
+     *
+     * @param relic The relic.
+     */
+    public void saveRelic(Relic relic) {
+        String sql = """
+                INSERT INTO relic_instances (id, type, owner_uuid, first_owner_uuid, obtained_at, lock_until, holder_uuid,
+                holder_server, status, destroyed_cause, destroyed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE owner_uuid=VALUES(owner_uuid), lock_until=VALUES(lock_until), holder_uuid=VALUES(holder_uuid),
+                holder_server=VALUES(holder_server), status=VALUES(status), destroyed_cause=VALUES(destroyed_cause),
+                destroyed_at=VALUES(destroyed_at)
+                """;
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, relic.getId().toString());
+            ps.setString(2, relic.getType().getId());
+            ps.setString(3, relic.getOwnerUuid().toString());
+            ps.setString(4, relic.getFirstOwnerUuid().toString());
+            ps.setLong(5, relic.getObtainedAt());
+            ps.setLong(6, relic.getLockUntil());
+            ps.setString(7, Objects.isNull(relic.getHolderUuid()) ? null : relic.getHolderUuid().toString());
+            ps.setString(8, relic.getHolderServer());
+            ps.setString(9, relic.getStatus().getId());
+            ps.setString(10, Objects.isNull(relic.getDestroyedCause()) ? null : relic.getDestroyedCause().getId());
+            ps.setLong(11, relic.getDestroyedAt());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save relic " + relic.getId() + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Reads the relic in the current row of the result set.
+     */
+    private Relic readRelic(ResultSet rs) throws SQLException {
+        RelicType type = RelicType.fromId(rs.getString("type"));
+        if (Objects.isNull(type)) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Skipped relic " + rs.getString("id") + " of unknown type " + rs.getString("type"));
+            return null;
+        }
+
+        Relic relic = new Relic(UUID.fromString(rs.getString("id")), type, UUID.fromString(rs.getString("owner_uuid")),
+                UUID.fromString(rs.getString("first_owner_uuid")), rs.getLong("obtained_at"));
+        relic.setLockUntil(rs.getLong("lock_until"));
+        String holder = rs.getString("holder_uuid");
+        if (Objects.nonNull(holder)) {
+            relic.setHolderUuid(UUID.fromString(holder));
+        }
+        relic.setHolderServer(rs.getString("holder_server"));
+        relic.setStatus(RelicStatus.fromId(rs.getString("status")));
+        relic.setDestroyedCause(RelicDestroyCause.fromId(rs.getString("destroyed_cause")));
+        relic.setDestroyedAt(rs.getLong("destroyed_at"));
+        return relic;
+    }
+
+    /**
+     * Loads every player's relic mission progress.
+     *
+     * @return The progress entries.
+     */
+    public List<RelicProgress> loadAllRelicProgress() {
+        String sql = "SELECT uuid, type, progress, unlocked_at, claimed_at FROM player_relic_progress";
+        List<RelicProgress> entries = new ArrayList<>();
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                RelicType type = RelicType.fromId(rs.getString("type"));
+                if (Objects.isNull(type)) {
+                    continue;
+                }
+                RelicProgress relicProgress = new RelicProgress(UUID.fromString(rs.getString("uuid")), type);
+                relicProgress.setProgress(rs.getDouble("progress"));
+                relicProgress.setUnlockedAt(rs.getLong("unlocked_at"));
+                relicProgress.setClaimedAt(rs.getLong("claimed_at"));
+                entries.add(relicProgress);
+            }
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load relic progress: " + e.getMessage());
+        }
+        return entries;
+    }
+
+    /**
+     * Inserts or updates the relic mission progress entries in one batch.
+     *
+     * @param entries The progress entries.
+     */
+    public void saveRelicProgress(Collection<RelicProgress> entries) {
+        if (entries.isEmpty()) {
+            return;
+        }
+
+        String sql = """
+                INSERT INTO player_relic_progress (uuid, type, progress, unlocked_at, claimed_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE progress=VALUES(progress), unlocked_at=VALUES(unlocked_at), claimed_at=VALUES(claimed_at)
+                """;
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (RelicProgress entry : entries) {
+                ps.setString(1, entry.getUuid().toString());
+                ps.setString(2, entry.getType().getId());
+                ps.setDouble(3, entry.getProgress());
+                ps.setLong(4, entry.getUnlockedAt());
+                ps.setLong(5, entry.getClaimedAt());
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save relic progress: " + e.getMessage());
         }
     }
 

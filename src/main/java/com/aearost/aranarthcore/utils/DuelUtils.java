@@ -125,6 +125,16 @@ public class DuelUtils {
     }
 
     /**
+     * Determines if the player is in a 1v1.
+     *
+     * @param uuid The player's UUID.
+     * @return True if the player has a 1v1 partner.
+     */
+    public static boolean isInDuel(UUID uuid) {
+        return partners.containsKey(uuid);
+    }
+
+    /**
      * Checks whether the two players may hurt or affect each other, which is never the case across a 1v1.
      *
      * @param first The first player's UUID.

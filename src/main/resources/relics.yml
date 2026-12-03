@@ -1,0 +1,71 @@
+# AranarthCore Avatar relic values
+# All durations are in milliseconds unless the key says otherwise (Seconds, Minutes, Ticks: 20 ticks = 1 second)
+# All distances are in blocks, and 2 damage = 1 heart
+# Run /ac reload to apply changes - relic items already in the world keep their stats until they are recreated
+# This file is separate on each server, so keep it identical on Survival and SMP
+
+# ==================== Ownership ====================
+
+Ownership:
+  # How long another player must keep a relic in their inventory to become its owner
+  TransferSeconds: 60
+  # After an ownership change, nobody else can become the owner for this long
+  LockMinutes: 180
+  # Mission progress is buffered in memory and written to the database this often
+  ProgressFlushSeconds: 60
+
+# ==================== Relics ====================
+# AttackDamage and AttackSpeed are the totals shown on the item (a fist is 1 damage, a sword swings at 1.6)
+
+Fans:
+  Durability: 250
+
+Knives:
+  Durability: 500
+  Mission:
+    # Kills where the killing blow is a headshot
+    HeadshotKills: 100
+    # A player killed this way counts as this many kills
+    PlayerWorth: 5
+
+Glider:
+  # Each second of gliding uses 1 durability, like an Elytra
+  Durability: 432
+  AttackDamage: 4.0
+  AttackSpeed: 1.6
+  # Built-in attack knockback, equal to the levels of the Knockback enchantment
+  Knockback: 3.0
+  Mission:
+    ElytraBlocks: 50000
+
+Sword:
+  Durability: 2031
+  AttackDamage: 9.0
+  AttackSpeed: 1.6
+  Mission:
+    # Minutes played in total during any stage of Seiko's Comet
+    CometMinutes: 60
+
+Glove:
+  Durability: 250
+  AttackDamage: 5.0
+  AttackSpeed: 1.6
+  Mission:
+    Chiblocks: 250
+    # A chiblocked player counts as this many chiblocks
+    PlayerWorth: 10
+
+HookSwords:
+  Durability: 250
+  AttackDamage: 6.0
+  AttackSpeed: 1.6
+  Mission:
+    RaidsWon: 5
+
+Mask:
+  Durability: 165
+  Armor: 2.0
+  ArmorToughness: 0.0
+  Mission:
+    # Blocks sneaked at night
+    NightSneakBlocks: 5000

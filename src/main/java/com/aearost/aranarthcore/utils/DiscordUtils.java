@@ -1017,6 +1017,21 @@ public class DiscordUtils {
     }
 
     /**
+     * Announces a relic unlock, ownership transfer or destruction in #roles-and-lore.
+     *
+     * @param message The message, which may contain color codes.
+     * @param color The color of the Discord message.
+     */
+    public static void relicMessage(String message, Color color) {
+        String plainMessage = ChatUtils.stripColorFormatting(message).replaceAll("&[a-z0-9]", "");
+        EmbedBuilder embed = new EmbedBuilder();
+        embed.setTitle(plainMessage).setColor(color);
+        if (AranarthCore.isPublicServer()) {
+            rolesAndLoreChannel.sendMessageEmbeds(embed.build()).queue();
+        }
+    }
+
+    /**
      * Handles sending messages to the dominions relations channel.
      *
      * @param dominion The Dominion involved with the message that will show its leader's head in the message.

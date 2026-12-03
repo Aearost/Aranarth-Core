@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Avatar;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
+import com.aearost.aranarthcore.utils.RelicUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -67,6 +68,26 @@ public class PlayerRespawnEventListener implements Listener {
             e.setKeepInventory(true);
             e.setKeepLevel(true);
         }
+    }
+
+    /**
+     * Takes the relics out of a dying player's inventory before Soulbound, keepInventory or the Reaper can keep them.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onPlayerDeathTakeRelics(PlayerDeathEvent e) {
+        RelicUtils.takeDeathDrops(e);
+    }
+
+    /**
+     * Drops the relics taken from a dying player at their death location.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerDeathDropRelics(PlayerDeathEvent e) {
+        RelicUtils.dropDeathDrops(e);
     }
 
     /**

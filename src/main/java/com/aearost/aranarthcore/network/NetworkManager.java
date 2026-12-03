@@ -28,6 +28,8 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.Outpost;
 import com.aearost.aranarthcore.objects.Perk;
 import com.aearost.aranarthcore.objects.Punishment;
+import com.aearost.aranarthcore.objects.Relic;
+import com.aearost.aranarthcore.objects.RelicProgress;
 import com.aearost.aranarthcore.objects.Sentinel;
 import com.aearost.aranarthcore.objects.Shop;
 import com.aearost.aranarthcore.utils.AbilityConfig;
@@ -52,6 +54,8 @@ import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PlotUtils;
 import com.aearost.aranarthcore.utils.PunishmentUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
+import com.aearost.aranarthcore.utils.RelicConfig;
+import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.ResourceWorldUtils;
 import com.aearost.aranarthcore.utils.SchematicUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
@@ -223,6 +227,8 @@ public class NetworkManager {
     public static final String CH_SHOP_STOCK = "aranarth:shop_stock";
     public static final String CH_SCHEM_TRANSFER = "aranarth:schem_transfer";
     public static final String CH_SCHEM_TRANSFER_RESULT = "aranarth:schem_transfer_result";
+    public static final String CH_RELIC_UPDATE = "aranarth:relic_update";
+    public static final String CH_RELIC_PROGRESS = "aranarth:relic_progress";
     // Temp-data key prefixes
     private static final String KEY_SCHEM_TRANSFER = "schem_transfer:";
     private static final int SCHEM_TRANSFER_TTL_SECONDS = 300;
@@ -751,6 +757,8 @@ public class NetworkManager {
             case CH_SHOP_STOCK -> handleShopStock(json);
             case CH_SCHEM_TRANSFER -> handleSchematicTransfer(json);
             case CH_SCHEM_TRANSFER_RESULT -> handleSchematicTransferResult(json);
+            case CH_RELIC_UPDATE -> handleRelicUpdate(json);
+            case CH_RELIC_PROGRESS -> handleRelicProgress(json);
         }
     }
 
@@ -1147,6 +1155,30 @@ public class NetworkManager {
         json.addProperty("uuid", uuid.toString());
         json.addProperty("recipeId", recipeId);
         publish(CH_BREW_UNLOCK, json);
+    }
+
+    /**
+     * Sends the full state of a relic to the other servers so their caches stay in sync. The DB write is handled by
+     * the originating server.
+     *
+     * @param relic The relic that changed.
+     */
+    public void publishRelicUpdate(Relic relic) {
+        JsonObject json = relic.toJson();
+        json.addProperty("server", thisServer);
+        publish(CH_RELIC_UPDATE, json);
+    }
+
+    /**
+     * Sends a player's relic mission progress to the other servers so their caches stay in sync. The DB write is
+     * handled by the originating server.
+     *
+     * @param relicProgress The progress that changed.
+     */
+    public void publishRelicProgress(RelicProgress relicProgress) {
+        JsonObject json = relicProgress.toJson();
+        json.addProperty("server", thisServer);
+        publish(CH_RELIC_PROGRESS, json);
     }
 
     /**
@@ -3276,6 +3308,7 @@ public class NetworkManager {
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             AranarthCore.getInstance().reloadConfig();
             AbilityConfig.load(AranarthCore.getInstance());
+            RelicConfig.load(AranarthCore.getInstance());
             WorldBendingUtils.load(AranarthCore.getInstance());
             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), CouponUtils::importCoupons);
         });
@@ -3390,6 +3423,28 @@ public class NetworkManager {
         UUID uuid = UUID.fromString(json.get("uuid").getAsString());
         String recipeId = json.get("recipeId").getAsString();
         BrewRecipeUtils.applyRemoteUnlock(uuid, recipeId);
+    }
+
+    private void handleRelicUpdate(JsonObject json) {
+        String originServer = json.get("server").getAsString();
+        if (originServer.equals(thisServer)) {
+            return;
+        }
+        Relic relic = Relic.fromJson(json);
+        if (Objects.nonNull(relic)) {
+            RelicUtils.applyRemoteUpdate(relic);
+        }
+    }
+
+    private void handleRelicProgress(JsonObject json) {
+        String originServer = json.get("server").getAsString();
+        if (originServer.equals(thisServer)) {
+            return;
+        }
+        RelicProgress relicProgress = RelicProgress.fromJson(json);
+        if (Objects.nonNull(relicProgress)) {
+            RelicUtils.applyRemoteProgress(relicProgress);
+        }
     }
 
     private void handleBalanceAdjust(JsonObject json) {

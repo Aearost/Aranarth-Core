@@ -183,6 +183,7 @@ import com.aearost.aranarthcore.event.listener.EntityDamageByEntityEventListener
 import com.aearost.aranarthcore.event.listener.EntityDamageEventListener;
 import com.aearost.aranarthcore.event.listener.EntityDeathEventListener;
 import com.aearost.aranarthcore.event.listener.EntityPickupItemEventListener;
+import com.aearost.aranarthcore.event.listener.EntityRemoveEventListener;
 import com.aearost.aranarthcore.event.listener.EntityShootBowEventListener;
 import com.aearost.aranarthcore.event.listener.EntitySpawnEventListener;
 import com.aearost.aranarthcore.event.listener.EntityTameEventListener;
@@ -400,6 +401,7 @@ import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PetRallyUtils;
 import com.aearost.aranarthcore.utils.PlotUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
+import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.ResourceWorldUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
@@ -1507,6 +1509,7 @@ public class AranarthCore extends JavaPlugin {
         }
         QuestUtils.initialize(this);
         BrewRecipeUtils.initialize(this);
+        RelicUtils.initialize(this);
         MobHeadUtils.initialize(this);
         HeadsDatabaseManager.initialize(this);
         CouponUtils.initialize(getDataFolder());
@@ -1610,6 +1613,7 @@ public class AranarthCore extends JavaPlugin {
         new PlayerItemDamageEventListener(this);
         new PlayerItemHeldEventListener(this);
         new ItemSpawnEventListener(this);
+        new EntityRemoveEventListener(this);
         new LootGenerateEventListener(this);
         new WrenchEnchantListener(this);
         new EnchanterLockoutListener(this);
@@ -2211,6 +2215,7 @@ public class AranarthCore extends JavaPlugin {
 
         EchoArmourUtils.disable();
         AranarthiumEffectsUtils.disable();
+        RelicUtils.disable();
         if (Objects.nonNull(squaremapIntegration)) {
             squaremapIntegration.disable();
         }

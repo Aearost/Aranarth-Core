@@ -35,6 +35,8 @@ import static com.aearost.aranarthcore.objects.CustomKeys.HONEY_GLAZED_HAM;
 import static com.aearost.aranarthcore.objects.CustomKeys.NETHERITE_ITEM;
 import static com.aearost.aranarthcore.objects.CustomKeys.PRODUCE;
 import static com.aearost.aranarthcore.objects.CustomKeys.QUIVER;
+import static com.aearost.aranarthcore.objects.CustomKeys.RELIC_TWIN;
+import static com.aearost.aranarthcore.objects.CustomKeys.RELIC_TYPE;
 import static com.aearost.aranarthcore.objects.CustomKeys.SUGARCANE_BLOCK;
 import static com.aearost.aranarthcore.objects.CustomKeys.WRENCH;
 
@@ -48,8 +50,14 @@ public class CustomItemUtils {
     }
 
     private static final Map<NamespacedKey, Set<Station>> USAGES = new LinkedHashMap<>();
+    /** Custom items that are never combined with a copy of themselves, in a crafting grid, anvil or grindstone. */
+    private static final Set<NamespacedKey> NEVER_COMBINED = Set.of(RELIC_TYPE, RELIC_TWIN);
 
     static {
+        // Relics are enchanted, renamed and repaired with their raw material like normal weapons, but are never an ingredient
+        USAGES.put(RELIC_TYPE, EnumSet.of(Station.ANVIL, Station.GRINDSTONE));
+        // The display-only off-hand twin of the Fans and Hook Swords is used nowhere
+        USAGES.put(RELIC_TWIN, EnumSet.noneOf(Station.class));
         // Aranarthium armour can be enchanted, renamed, repaired and disenchanted
         USAGES.put(ARMOR_TYPE, EnumSet.of(Station.ANVIL, Station.GRINDSTONE));
         // Netherite Elytra are forged into Aranarthium Elytra in an anvil
@@ -184,6 +192,18 @@ public class CustomItemUtils {
     }
 
     /**
+     * Determines if both items are the same custom item and may be combined with each other, such as to repair them.
+     * Relics never are, as each one is a tracked instance that combining would delete.
+     *
+     * @param first The first item.
+     * @param second The second item.
+     * @return True if the items may be combined.
+     */
+    public static boolean isCombinable(ItemStack first, ItemStack second) {
+        return isSameCustomItem(first, second) && !NEVER_COMBINED.contains(getIdentityKey(first));
+    }
+
+    /**
      * Provides the max durability of the item, accounting for custom max durability.
      *
      * @param item The item.
@@ -209,7 +229,7 @@ public class CustomItemUtils {
      * @return The repaired item, or null if the items cannot be repaired together.
      */
     public static ItemStack createRepairResult(ItemStack first, ItemStack second) {
-        if (!isSameCustomItem(first, second)) {
+        if (!isCombinable(first, second)) {
             return null;
         }
         int maxDurability = getMaxDurability(first);

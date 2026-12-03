@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.player.DurabilityDecreaseWarning;
 import com.aearost.aranarthcore.event.player.EssenceResilienceProtect;
 import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
+import com.aearost.aranarthcore.utils.RelicUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -31,8 +32,14 @@ public class PlayerItemDamageEventListener implements Listener {
         new DurabilityDecreaseWarning().execute(e);
     }
 
+    /**
+     * Destroys a relic that broke and refills the slot of any other broken item.
+     *
+     * @param e The event.
+     */
     @EventHandler
     public void onItemBreak(PlayerItemBreakEvent e) {
+        RelicUtils.handleItemBreak(e);
         new PlayerAutoReplenishSlot().execute(e, plugin);
     }
 }

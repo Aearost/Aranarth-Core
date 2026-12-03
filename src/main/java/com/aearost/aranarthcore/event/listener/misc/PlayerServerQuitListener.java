@@ -18,6 +18,7 @@ import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.utils.RandomizerUtils;
+import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.TabLayoutUtils;
 import com.aearost.aranarthcore.utils.TradeManager;
 import com.aearost.aranarthcore.voice.VoiceChatManager;
@@ -71,6 +72,7 @@ public class PlayerServerQuitListener implements Listener {
         // Cancel any active trade when a player disconnects
         TradeManager.handleQuit(player);
         CommandUser.clear(player.getUniqueId());
+        RelicUtils.handleQuit(player.getUniqueId());
         RandomizerUtils.clearAwaitingPresetName(player.getUniqueId());
         // Anyone still editing this player's ender chest would be changing a copy that was already saved
         for (Player viewer : Bukkit.getOnlinePlayers()) {

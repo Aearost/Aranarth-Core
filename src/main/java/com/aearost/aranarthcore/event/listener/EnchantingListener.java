@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.EnchantingUtils;
 import com.aearost.aranarthcore.utils.ItemUpgradeUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.RelicUtils;
 import com.gmail.nossr50.api.ExperienceAPI;
 import com.gmail.nossr50.events.skills.salvage.McMMOPlayerSalvageCheckEvent;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -107,6 +108,12 @@ public class EnchantingListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEnchantItem(EnchantItemEvent e) {
+        // Relics only take their allowed enchantments, which the anvil enforces
+        if (RelicUtils.isRelic(e.getItem())) {
+            e.setCancelled(true);
+            return;
+        }
+
         Player player = e.getEnchanter();
         UUID uuid = player.getUniqueId();
 
@@ -244,6 +251,11 @@ public class EnchantingListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPrepareEnchant(PrepareItemEnchantEvent e) {
+        if (RelicUtils.isRelic(e.getItem())) {
+            e.setCancelled(true);
+            return;
+        }
+
         Player player = e.getEnchanter();
         UUID uuid = player.getUniqueId();
         EnchantingInventory inventory = (EnchantingInventory) e.getInventory();

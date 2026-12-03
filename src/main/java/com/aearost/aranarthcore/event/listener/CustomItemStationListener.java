@@ -1,10 +1,12 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.event.crafting.RelicAnvilPrepare;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CustomItemUtils;
 import com.aearost.aranarthcore.utils.CustomItemUtils.Station;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.RelicUtils;
 import com.destroystokyo.paper.event.inventory.PrepareResultEvent;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
@@ -52,6 +54,10 @@ public class CustomItemStationListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPrepareAnvil(PrepareAnvilEvent e) {
         AnvilInventory anvil = e.getInventory();
+        if (RelicUtils.isRelic(anvil.getItem(0)) || RelicUtils.containsRelic(anvil.getItem(1))) {
+            new RelicAnvilPrepare().execute(e);
+            return;
+        }
         if (!isAnvilAllowed(anvil.getItem(0), anvil.getItem(1))) {
             clearResult(e, e.getView().getPlayer());
         }
@@ -192,8 +198,12 @@ public class CustomItemStationListener implements Listener {
         if (!CustomItemUtils.isAllowed(left, Station.ANVIL) || !CustomItemUtils.isAllowed(right, Station.ANVIL)) {
             return false;
         }
+        // A relic is never an ingredient, not even for another relic
+        if (RelicUtils.containsRelic(right)) {
+            return false;
+        }
         if (CustomItemUtils.isCustomItem(right)) {
-            return CustomItemUtils.isSameCustomItem(left, right) || ARANARTHIUM_INGOT.equals(CustomItemUtils.getIdentityKey(right));
+            return CustomItemUtils.isCombinable(left, right) || ARANARTHIUM_INGOT.equals(CustomItemUtils.getIdentityKey(right));
         }
         return true;
     }
@@ -209,7 +219,7 @@ public class CustomItemStationListener implements Listener {
             return true;
         }
         if (CustomItemUtils.isCustomItem(first) || CustomItemUtils.isCustomItem(second)) {
-            return CustomItemUtils.isSameCustomItem(first, second);
+            return CustomItemUtils.isCombinable(first, second);
         }
         return true;
     }
