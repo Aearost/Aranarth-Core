@@ -55,6 +55,7 @@ import com.aearost.aranarthcore.utils.PlotUtils;
 import com.aearost.aranarthcore.utils.PunishmentUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.utils.RelicConfig;
+import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.ResourceWorldUtils;
 import com.aearost.aranarthcore.utils.SchematicUtils;
@@ -229,6 +230,7 @@ public class NetworkManager {
     public static final String CH_SCHEM_TRANSFER_RESULT = "aranarth:schem_transfer_result";
     public static final String CH_RELIC_UPDATE = "aranarth:relic_update";
     public static final String CH_RELIC_PROGRESS = "aranarth:relic_progress";
+    public static final String CH_RELIC_ADMIN = "aranarth:relic_admin";
     // Temp-data key prefixes
     private static final String KEY_SCHEM_TRANSFER = "schem_transfer:";
     private static final int SCHEM_TRANSFER_TTL_SECONDS = 300;
@@ -759,6 +761,7 @@ public class NetworkManager {
             case CH_SCHEM_TRANSFER_RESULT -> handleSchematicTransferResult(json);
             case CH_RELIC_UPDATE -> handleRelicUpdate(json);
             case CH_RELIC_PROGRESS -> handleRelicProgress(json);
+            case CH_RELIC_ADMIN -> handleRelicAdmin(json);
         }
     }
 
@@ -1174,11 +1177,33 @@ public class NetworkManager {
      * handled by the originating server.
      *
      * @param relicProgress The progress that changed.
+     * @param isForced True if the progress was lowered by an admin, so the other servers replace theirs instead of
+     *         keeping whichever is further along.
      */
-    public void publishRelicProgress(RelicProgress relicProgress) {
+    public void publishRelicProgress(RelicProgress relicProgress, boolean isForced) {
         JsonObject json = relicProgress.toJson();
         json.addProperty("server", thisServer);
+        json.addProperty("forced", isForced);
         publish(CH_RELIC_PROGRESS, json);
+    }
+
+    /**
+     * Asks the server where the target player is online to run a /relic admin action on them. The permission and input
+     * of the command must already be validated by the origin server.
+     *
+     * @param action The admin action, such as {@code give}.
+     * @param targetUuid The player the action is for.
+     * @param argument The action's argument, such as the relic type id, or an empty string.
+     * @param adminName The name of the admin who ran the command.
+     */
+    public void publishRelicAdmin(String action, UUID targetUuid, String argument, String adminName) {
+        JsonObject json = new JsonObject();
+        json.addProperty("server", thisServer);
+        json.addProperty("action", action);
+        json.addProperty("targetUuid", targetUuid.toString());
+        json.addProperty("argument", argument);
+        json.addProperty("admin", adminName);
+        publish(CH_RELIC_ADMIN, json);
     }
 
     /**
@@ -3443,8 +3468,29 @@ public class NetworkManager {
         }
         RelicProgress relicProgress = RelicProgress.fromJson(json);
         if (Objects.nonNull(relicProgress)) {
-            RelicUtils.applyRemoteProgress(relicProgress);
+            boolean isForced = json.has("forced") && json.get("forced").getAsBoolean();
+            RelicUtils.applyRemoteProgress(relicProgress, isForced);
         }
+    }
+
+    private void handleRelicAdmin(JsonObject json) {
+        String originServer = json.get("server").getAsString();
+        if (originServer.equals(thisServer)) {
+            return;
+        }
+        UUID targetUuid = UUID.fromString(json.get("targetUuid").getAsString());
+        String action = json.get("action").getAsString();
+        String argument = json.get("argument").getAsString();
+        String adminName = json.get("admin").getAsString();
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            Player target = Bukkit.getPlayer(targetUuid);
+            if (Objects.isNull(target)) {
+                AranarthCore.getInstance().getLogger().warning("[RELIC] Could not run /relic " + action + " " + argument + " from "
+                        + adminName + " as " + targetUuid + " is not online here");
+                return;
+            }
+            RelicMissionUtils.runRemoteAdminAction(action, target, argument, adminName);
+        });
     }
 
     private void handleBalanceAdjust(JsonObject json) {

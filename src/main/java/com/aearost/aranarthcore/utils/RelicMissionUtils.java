@@ -1,0 +1,620 @@
+package com.aearost.aranarthcore.utils;
+
+import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.database.DatabaseManager;
+import com.aearost.aranarthcore.enums.RelicType;
+import com.aearost.aranarthcore.enums.WorldEvent;
+import com.aearost.aranarthcore.event.listener.grouped.PlayerRespawnEventListener;
+import com.aearost.aranarthcore.items.relic.RelicItemFactory;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.objects.RelicProgress;
+import com.projectkorra.projectkorra.BendingPlayer;
+import com.projectkorra.projectkorra.Element;
+import com.projectkorra.projectkorra.ability.Ability;
+import com.projectkorra.projectkorra.chiblocking.QuickStrike;
+import com.projectkorra.projectkorra.chiblocking.SwiftKick;
+import com.projectkorra.projectkorra.chiblocking.passive.ChiPassive;
+import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.raid.RaidFinishEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
+
+import java.awt.Color;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+
+import static com.aearost.aranarthcore.objects.CustomKeys.RELIC_KNIVES;
+import static com.aearost.aranarthcore.objects.CustomKeys.RELIC_KNIFE_REFILL;
+
+/**
+ * Handles the unlock missions of the Avatar relics: counting progress for all seven, delivering unlocks to /claim and the
+ * /relic admin actions that change unlocks or hand out relics.
+ */
+public class RelicMissionUtils {
+
+    private static final Color UNLOCK_COLOR = new Color(85, 255, 85);
+    /** How long a recorded headshot stays valid, in ticks. The killing blow lands in the same tick as its damage. */
+    private static final int HEADSHOT_TICKS = 1;
+    private static final double SECONDS_PER_MINUTE = 60.0;
+    private static final long JOIN_DELAY_TICKS = 60L;
+
+    /** Victim UUID - the last projectile headshot it took. */
+    private static final Map<UUID, Headshot> lastHeadshots = new HashMap<>();
+    /** Players whose chi state is being watched this tick, so one punch is never counted twice. */
+    private static final Set<UUID> watchedChiTargets = new HashSet<>();
+
+    // -------------------------------------------------------------------------
+    // Targets
+    // -------------------------------------------------------------------------
+
+    /**
+     * Provides how much progress unlocks the relic type.
+     *
+     * @param type The relic type.
+     * @return The target, 1 for the Fans whose mission is done in one step.
+     */
+    public static double getTarget(RelicType type) {
+        return switch (type) {
+            case FANS -> 1;
+            case KNIVES -> RelicConfig.getDouble("Knives.Mission.HeadshotKills");
+            case GLIDER -> RelicConfig.getDouble("Glider.Mission.ElytraBlocks");
+            case SWORD -> RelicConfig.getDouble("Sword.Mission.CometMinutes");
+            case GLOVE -> RelicConfig.getDouble("Glove.Mission.Chiblocks");
+            case HOOKS -> RelicConfig.getDouble("HookSwords.Mission.RaidsWon");
+            case MASK -> RelicConfig.getDouble("Mask.Mission.NightSneakBlocks");
+        };
+    }
+
+    // -------------------------------------------------------------------------
+    // Mission counters
+    // -------------------------------------------------------------------------
+
+    /**
+     * Counts a second of play during Seiko's Comet towards the Sword for every player in a relic world who is not AFK.
+     * Called once a second by the relic scan.
+     */
+    public static void tick() {
+        int currentTick = Bukkit.getCurrentTick();
+        lastHeadshots.values().removeIf(headshot -> currentTick - headshot.tick() > HEADSHOT_TICKS);
+        if (AranarthUtils.getActiveWorldEvent() != WorldEvent.SEIKOS_COMET) {
+            return;
+        }
+
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (!isCounting(player) || !RelicUtils.isRelicWorld(player.getWorld().getName())) {
+                continue;
+            }
+            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+            if (Objects.isNull(aranarthPlayer) || AranarthUtils.isAfk(aranarthPlayer)) {
+                continue;
+            }
+            addProgress(player, RelicType.SWORD, 1 / SECONDS_PER_MINUTE);
+        }
+    }
+
+    /**
+     * Records whether a projectile shot by a player hit its target in the head, so a kill by it counts towards the Knives.
+     *
+     * @param e The event.
+     */
+    public static void handleProjectileDamage(EntityDamageByEntityEvent e) {
+        if (e.isCancelled() || !(e.getDamager() instanceof Projectile projectile) || !(e.getEntity() instanceof LivingEntity victim)) {
+            return;
+        }
+        if (!(projectile.getShooter() instanceof Player shooter) || shooter.equals(victim) || victim instanceof ArmorStand
+                || !isHeadshot(projectile, victim)) {
+            lastHeadshots.remove(victim.getUniqueId());
+            return;
+        }
+
+        lastHeadshots.put(victim.getUniqueId(), new Headshot(shooter.getUniqueId(), Bukkit.getCurrentTick()));
+    }
+
+    /**
+     * Determines if the projectile hits the victim at or above its eye-line, less the configured margin. The projectile
+     * has not moved into the victim yet, so its path is traced into the victim's hitbox to find the real hit point.
+     */
+    private static boolean isHeadshot(Projectile projectile, LivingEntity victim) {
+        Location start = projectile.getLocation();
+        Vector velocity = projectile.getVelocity();
+        double hitY = start.getY();
+        if (velocity.lengthSquared() > 0) {
+            BoundingBox box = victim.getBoundingBox().clone().expand(0.2);
+            RayTraceResult result = box.rayTrace(start.toVector(), velocity.clone().normalize(), velocity.length() + 2);
+            if (Objects.nonNull(result)) {
+                hitY = result.getHitPosition().getY();
+            }
+        }
+        return hitY >= victim.getEyeLocation().getY() - RelicConfig.getDouble("Knives.Mission.HeadshotMargin");
+    }
+
+    /**
+     * Counts a kill towards the shooter's Knives when its killing blow was a headshot. A player counts as several kills.
+     *
+     * @param e The event.
+     */
+    public static void handleEntityDeath(EntityDeathEvent e) {
+        LivingEntity victim = e.getEntity();
+        Headshot headshot = lastHeadshots.remove(victim.getUniqueId());
+        if (Objects.isNull(headshot) || Bukkit.getCurrentTick() - headshot.tick() > HEADSHOT_TICKS) {
+            return;
+        }
+        if (victim instanceof Player && PlayerRespawnEventListener.isDuplicateDeath(victim.getUniqueId())) {
+            return;
+        }
+        // The headshot must be the killing blow, not an earlier hit
+        EntityDamageEvent lastDamage = victim.getLastDamageCause();
+        if (!(lastDamage instanceof EntityDamageByEntityEvent byEntity) || !(byEntity.getDamager() instanceof Projectile)) {
+            return;
+        }
+        Player shooter = Bukkit.getPlayer(headshot.shooterUuid());
+        if (Objects.isNull(shooter) || !isCounting(shooter)) {
+            return;
+        }
+
+        double worth = victim instanceof Player ? RelicConfig.getDouble("Knives.Mission.PlayerWorth") : 1;
+        addProgress(shooter, RelicType.KNIVES, worth);
+    }
+
+    /**
+     * Starts watching a player hit by a chiblocker, as the chiblock itself happens later in the hit. Must run before
+     * ProjectKorra handles the hit.
+     *
+     * @param e The event.
+     */
+    public static void watchMeleeChiblock(EntityDamageByEntityEvent e) {
+        if (e.getDamager() instanceof Player attacker) {
+            watchChiblock(attacker, e.getEntity());
+        }
+    }
+
+    /**
+     * Counts Chi ability hits towards the Glove: a player hit by one is watched for a chiblock, and a mob counts when the
+     * ability's chiblock chance roll succeeds, as ProjectKorra cannot chiblock mobs.
+     *
+     * @param e The event.
+     */
+    public static void handleChiAbilityDamage(AbilityDamageEntityEvent e) {
+        Ability ability = e.getAbility();
+        Player attacker = e.getSource();
+        if (Objects.isNull(ability) || Objects.isNull(attacker) || !isChiElement(ability.getElement())) {
+            return;
+        }
+        if (e.getEntity() instanceof Player) {
+            watchChiblock(attacker, e.getEntity());
+            return;
+        }
+        if (!(e.getEntity() instanceof LivingEntity) || e.getEntity() instanceof ArmorStand || !isCounting(attacker)) {
+            return;
+        }
+
+        double chance = ChiPassive.getChance();
+        if (ability instanceof QuickStrike quickStrike) {
+            chance += quickStrike.getBlockChance();
+        } else if (ability instanceof SwiftKick swiftKick) {
+            chance += swiftKick.getBlockChance();
+        }
+        if (Math.random() < chance / 100.0) {
+            addProgress(attacker, RelicType.GLOVE, 1);
+        }
+    }
+
+    private static boolean isChiElement(Element element) {
+        if (element == Element.CHI) {
+            return true;
+        }
+        return element instanceof Element.SubElement subElement && subElement.getParentElement() == Element.CHI;
+    }
+
+    /**
+     * Checks one tick later whether the hit chiblocked the player, counting it towards the attacker's Glove if it did.
+     */
+    private static void watchChiblock(Player attacker, Entity target) {
+        if (!(target instanceof Player victim) || victim.equals(attacker) || !isCounting(attacker)) {
+            return;
+        }
+        BendingPlayer attackerBender = BendingPlayer.getBendingPlayer(attacker);
+        BendingPlayer victimBender = BendingPlayer.getBendingPlayer(victim);
+        if (Objects.isNull(attackerBender) || Objects.isNull(victimBender) || !attackerBender.hasElement(Element.CHI)
+                || victimBender.isChiBlocked() || !watchedChiTargets.add(victim.getUniqueId())) {
+            return;
+        }
+
+        UUID attackerUuid = attacker.getUniqueId();
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            watchedChiTargets.remove(victim.getUniqueId());
+            Player onlineAttacker = Bukkit.getPlayer(attackerUuid);
+            if (Objects.isNull(onlineAttacker) || !victim.isOnline() || !victimBender.isChiBlocked()) {
+                return;
+            }
+            addProgress(onlineAttacker, RelicType.GLOVE, RelicConfig.getDouble("Glove.Mission.PlayerWorth"));
+        });
+    }
+
+    /**
+     * Counts blocks glided with an Elytra towards the Glider, and blocks sneaked at night towards the Mask.
+     *
+     * @param e The event.
+     */
+    public static void handleMove(PlayerMoveEvent e) {
+        Player player = e.getPlayer();
+        Location to = e.getTo();
+        boolean isGliding = player.isGliding();
+        boolean isSneaking = player.isSneaking();
+        if (e.isCancelled() || (!isGliding && !isSneaking)) {
+            return;
+        }
+        if (Objects.isNull(to) || !Objects.equals(to.getWorld(), e.getFrom().getWorld()) || !RelicUtils.isRelicWorld(to.getWorld().getName())
+                || !isCounting(player)) {
+            return;
+        }
+
+        if (isGliding) {
+            if (isWearingElytra(player)) {
+                double distance = Math.min(to.distance(e.getFrom()), RelicConfig.getDouble("Glider.Mission.MaxBlocksPerMove"));
+                addProgress(player, RelicType.GLIDER, distance);
+            }
+            return;
+        }
+
+        World world = to.getWorld();
+        long time = world.getTime();
+        if (world.getEnvironment() != World.Environment.NORMAL || time < RelicConfig.getLong("Mask.Mission.NightStart")
+                || time > RelicConfig.getLong("Mask.Mission.NightEnd")) {
+            return;
+        }
+        // Being carried or floated along must not count as sneaking
+        if (!player.isOnGround() || player.isInWater() || player.isInsideVehicle() || player.isFlying()) {
+            return;
+        }
+        double dx = to.getX() - e.getFrom().getX();
+        double dz = to.getZ() - e.getFrom().getZ();
+        double distance = Math.min(Math.sqrt(dx * dx + dz * dz), RelicConfig.getDouble("Mask.Mission.MaxBlocksPerMove"));
+        if (distance > 0) {
+            addProgress(player, RelicType.MASK, distance);
+        }
+    }
+
+    private static boolean isWearingElytra(Player player) {
+        ItemStack chest = player.getInventory().getChestplate();
+        if (Objects.isNull(chest) || chest.isEmpty()) {
+            return false;
+        }
+        return chest.getType() == Material.ELYTRA || chest.hasData(DataComponentTypes.GLIDER);
+    }
+
+    /**
+     * Counts a won raid towards the Hook Swords of every winner.
+     *
+     * @param e The event.
+     */
+    public static void handleRaidFinish(RaidFinishEvent e) {
+        if (!RelicUtils.isRelicWorld(e.getWorld().getName())) {
+            return;
+        }
+        for (Player winner : e.getWinners()) {
+            if (isCounting(winner)) {
+                addProgress(winner, RelicType.HOOKS, 1);
+            }
+        }
+    }
+
+    /**
+     * Completes the Fans mission for a player who just joined or created a Dominion.
+     *
+     * @param player The player.
+     */
+    public static void handleDominionJoin(Player player) {
+        completeMission(player, RelicType.FANS, true);
+    }
+
+    /**
+     * Gives the Fans to a player who was already in a Dominion before relics existed, shortly after they join so the
+     * message is not lost among the join messages.
+     *
+     * @param player The player who joined.
+     */
+    public static void handleJoin(Player player) {
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
+            UUID uuid = player.getUniqueId();
+            if (!player.isOnline() || Objects.isNull(DominionUtils.getPlayerDominion(uuid))) {
+                return;
+            }
+            // Not announced, as every Dominion member would trigger it on their first login after the release
+            completeMission(player, RelicType.FANS, false);
+        }, JOIN_DELAY_TICKS);
+    }
+
+    /**
+     * Determines if the player's actions count towards relic missions: they must be in Survival or Adventure mode and not
+     * in a creative world.
+     */
+    private static boolean isCounting(Player player) {
+        GameMode gameMode = player.getGameMode();
+        if (gameMode != GameMode.SURVIVAL && gameMode != GameMode.ADVENTURE) {
+            return false;
+        }
+        return !player.getWorld().getName().startsWith("creative") && !CreativeSwapUtils.isSwapped(player.getUniqueId());
+    }
+
+    // -------------------------------------------------------------------------
+    // Unlocks
+    // -------------------------------------------------------------------------
+
+    /**
+     * Adds to the player's mission progress, unlocking the relic once the target is reached.
+     *
+     * @param player The player.
+     * @param type The relic type.
+     * @param amount The amount to add.
+     */
+    public static void addProgress(Player player, RelicType type, double amount) {
+        RelicProgress relicProgress = RelicUtils.getProgress(player.getUniqueId(), type);
+        if (relicProgress.isUnlocked()) {
+            return;
+        }
+
+        RelicUtils.addProgress(player.getUniqueId(), type, amount);
+        if (relicProgress.getProgress() >= getTarget(type)) {
+            completeMission(player, type, true);
+        }
+    }
+
+    /**
+     * Unlocks the relic for the player and tells them to take it from /claim. Each relic type is unlocked once per player,
+     * ever.
+     *
+     * @param player The player.
+     * @param type The relic type.
+     * @param isAnnounced True to announce the unlock on both servers and Discord.
+     * @return True if the relic was unlocked now, false if it already was.
+     */
+    public static boolean completeMission(Player player, RelicType type, boolean isAnnounced) {
+        UUID uuid = player.getUniqueId();
+        RelicProgress relicProgress = RelicUtils.getProgress(uuid, type);
+        if (relicProgress.isUnlocked()) {
+            return false;
+        }
+
+        relicProgress.setProgress(Math.max(relicProgress.getProgress(), getTarget(type)));
+        relicProgress.setUnlockedAt(System.currentTimeMillis());
+        relicProgress.setClaimedAt(0);
+        RelicUtils.saveProgress(relicProgress);
+
+        String nickname = AranarthUtils.getNickname(player);
+        if (isAnnounced) {
+            Lang.broadcast("relic.unlocked", "player", nickname, "relic", Lang.key(type.getNameKey()));
+            DiscordUtils.relicMessage(Lang.getDefault("relic.unlocked", "player", nickname, "relic", Lang.getDefault(type.getNameKey())), UNLOCK_COLOR);
+        }
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "relic.unlocked_claim", "relic", Lang.getFor(player, type.getNameKey()))));
+        AranarthUtils.playPingSound(player);
+        AranarthCore.getInstance().getLogger().info(player.getName() + " unlocked the relic " + type.getId());
+        return true;
+    }
+
+    /**
+     * Provides how many unlocked relics are waiting in the player's /claim.
+     *
+     * @param uuid The player's UUID.
+     * @return The number of unclaimed unlocks.
+     */
+    public static int getWaitingCount(UUID uuid) {
+        int waiting = 0;
+        for (RelicType type : RelicType.values()) {
+            RelicProgress relicProgress = RelicUtils.getProgress(uuid, type);
+            if (relicProgress.isUnlocked() && !relicProgress.isClaimed()) {
+                waiting++;
+            }
+        }
+        return waiting;
+    }
+
+    /**
+     * Gives the player every unlocked relic waiting in their /claim that fits in their inventory. The database marks each
+     * claim first, so the same unlock can never be claimed twice, even on both servers at once.
+     *
+     * @param player The player.
+     * @return What was claimed and what is still waiting.
+     */
+    public static ClaimResult claimRelics(Player player) {
+        UUID uuid = player.getUniqueId();
+        List<RelicType> claimed = new ArrayList<>();
+        int remaining = 0;
+        boolean shouldRetry = false;
+        for (RelicType type : RelicType.values()) {
+            RelicProgress relicProgress = RelicUtils.getProgress(uuid, type);
+            if (!relicProgress.isUnlocked() || relicProgress.isClaimed()) {
+                continue;
+            }
+            PlayerInventory inventory = player.getInventory();
+            if (inventory.firstEmpty() == -1) {
+                remaining++;
+                continue;
+            }
+
+            long now = System.currentTimeMillis();
+            if (DatabaseManager.isActive()) {
+                try {
+                    if (!DatabaseManager.getInstance().claimRelicUnlock(uuid, type, now)) {
+                        // Either the unlock is still being written, or the other server already claimed it
+                        shouldRetry = true;
+                        continue;
+                    }
+                } catch (SQLException e) {
+                    AranarthCore.getInstance().getLogger().warning("[DB] Failed to claim relic " + type.getId() + " for " + player.getName()
+                            + ": " + e.getMessage());
+                    shouldRetry = true;
+                    continue;
+                }
+            }
+
+            relicProgress.setClaimedAt(now);
+            RelicUtils.saveProgress(relicProgress);
+            inventory.addItem(RelicUtils.createRelic(type, uuid));
+            claimed.add(type);
+        }
+        return new ClaimResult(claimed, remaining, shouldRetry);
+    }
+
+    // -------------------------------------------------------------------------
+    // Admin actions
+    // -------------------------------------------------------------------------
+
+    /**
+     * Runs a /relic admin action sent by the other server for a player online here.
+     *
+     * @param action The action: {@code give}, {@code refill}, {@code unlock} or {@code progress}.
+     * @param target The player online on this server.
+     * @param argument The relic type id, or {@code type:value} for {@code progress}.
+     * @param adminName The admin who ran the command.
+     */
+    public static void runRemoteAdminAction(String action, Player target, String argument, String adminName) {
+        AranarthCore.getInstance().getLogger().info("[RELIC] " + adminName + " ran /relic " + action + " " + argument + " on " + target.getName());
+        if (action.equals("refill")) {
+            refillKnives(target);
+            return;
+        }
+
+        String[] parts = argument.split(":");
+        RelicType type = RelicType.fromId(parts[0]);
+        if (Objects.isNull(type)) {
+            return;
+        }
+        switch (action) {
+            case "give" -> giveRelic(target, type);
+            case "unlock" -> completeMission(target, type, false);
+            case "progress" -> setProgress(target.getUniqueId(), type, Double.parseDouble(parts[1]));
+            default -> AranarthCore.getInstance().getLogger().warning("[RELIC] Unknown admin action " + action);
+        }
+    }
+
+    /**
+     * Creates a new relic owned by the player and puts it in their inventory.
+     *
+     * @param target The player.
+     * @param type The relic type.
+     * @return True if it was given, false if their inventory is full or not available on this server.
+     */
+    public static boolean giveRelic(Player target, RelicType type) {
+        if (!RelicUtils.isInventoryAvailable(target) || target.getInventory().firstEmpty() == -1) {
+            AranarthCore.getInstance().getLogger().warning("[RELIC] Could not give " + type.getId() + " to " + target.getName()
+                    + " as their inventory is full or not available");
+            return false;
+        }
+
+        target.getInventory().addItem(RelicUtils.createRelic(type, target.getUniqueId()));
+        target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "relic.admin_received", "relic", Lang.getFor(target, type.getNameKey()))));
+        return true;
+    }
+
+    /**
+     * Fills every set of Knives in the player's inventory back up to the full number of knives.
+     *
+     * @param target The player.
+     * @return How many sets of Knives were refilled.
+     */
+    public static int refillKnives(Player target) {
+        int maxKnives = RelicConfig.getInt("Knives.MaxKnives");
+        int refilled = 0;
+        ItemStack[] contents = target.getInventory().getContents();
+        for (int slot = 0; slot < contents.length; slot++) {
+            ItemStack item = contents[slot];
+            if (RelicUtils.getRelicType(item) != RelicType.KNIVES || !RelicUtils.isRelic(item)) {
+                continue;
+            }
+            ItemStack refilledItem = item.clone();
+            ItemMeta meta = refilledItem.getItemMeta();
+            meta.getPersistentDataContainer().set(RELIC_KNIVES, PersistentDataType.INTEGER, maxKnives);
+            meta.getPersistentDataContainer().remove(RELIC_KNIFE_REFILL);
+            refilledItem.setItemMeta(meta);
+            RelicItemFactory.setState(refilledItem, RelicItemFactory.getKnivesState(maxKnives));
+            target.getInventory().setItem(slot, refilledItem);
+            refilled++;
+        }
+        return refilled;
+    }
+
+    /**
+     * Sets a player's mission progress, unlocking the relic if it reaches the target. Lowering it does not take back an
+     * unlock; use {@link #resetUnlock} for that.
+     *
+     * @param uuid The player's UUID.
+     * @param type The relic type.
+     * @param value The new progress.
+     */
+    public static void setProgress(UUID uuid, RelicType type, double value) {
+        RelicProgress relicProgress = RelicUtils.getProgress(uuid, type);
+        relicProgress.setProgress(Math.max(0, value));
+        Player online = Bukkit.getPlayer(uuid);
+        if (value >= getTarget(type) && !relicProgress.isUnlocked() && Objects.nonNull(online)) {
+            completeMission(online, type, false);
+            return;
+        }
+        if (value >= getTarget(type) && !relicProgress.isUnlocked()) {
+            relicProgress.setUnlockedAt(System.currentTimeMillis());
+            relicProgress.setClaimedAt(0);
+        }
+        RelicUtils.overwriteProgress(relicProgress);
+    }
+
+    /**
+     * Takes back a player's unlock and progress for the relic type, so they can do the mission again. Relics they already
+     * claimed are not touched.
+     *
+     * @param uuid The player's UUID.
+     * @param type The relic type.
+     */
+    public static void resetUnlock(UUID uuid, RelicType type) {
+        RelicProgress relicProgress = RelicUtils.getProgress(uuid, type);
+        relicProgress.setProgress(0);
+        relicProgress.setUnlockedAt(0);
+        relicProgress.setClaimedAt(0);
+        RelicUtils.overwriteProgress(relicProgress);
+    }
+
+    /**
+     * Stores the outcome of claiming relics.
+     *
+     * @param claimed The relic types that were claimed.
+     * @param remaining How many are still waiting because the inventory is full.
+     * @param shouldRetry True if some could not be claimed yet and the player should try again shortly.
+     */
+    public record ClaimResult(List<RelicType> claimed, int remaining, boolean shouldRetry) {
+    }
+
+    /**
+     * Stores a projectile headshot.
+     *
+     * @param shooterUuid The player who shot it.
+     * @param tick The server tick it hit on.
+     */
+    private record Headshot(UUID shooterUuid, int tick) {
+    }
+}

@@ -23,6 +23,7 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.OutpostUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
+import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -289,6 +290,7 @@ public class CommandDominion implements CommandExecutor {
                                     onlinePlayer.playSound(onlinePlayer, Sound.ENTITY_PLAYER_LEVELUP, 1.2F, 1.5F);
                                 }
                                 DiscordUtils.dominionMessage(dominion, AranarthUtils.getNickname(player) + " has founded " + dominionName, Color.GREEN);
+                                RelicMissionUtils.handleDominionJoin(player);
                             } else {
                                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.must_be_gameplay_world")));
                             }
@@ -577,6 +579,7 @@ public class CommandDominion implements CommandExecutor {
                     onlinePlayer.playSound(onlinePlayer, Sound.ENTITY_PLAYER_LEVELUP, 1F, 1.2F);
                 }
             }
+            RelicMissionUtils.handleDominionJoin(player);
         } else {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_invitation")));
         }

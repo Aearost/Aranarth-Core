@@ -18,6 +18,8 @@ public class Relic {
     private final UUID firstOwnerUuid;
     private final long obtainedAt;
     private UUID ownerUuid;
+    /** When the current owner became the owner (epoch ms), the claim time until the relic changes hands. */
+    private long ownedSince;
     /** When the ownership lock ends (epoch ms). Nobody can become the owner before then. */
     private long lockUntil;
     /** The last player whose inventory held the relic, or null if nobody has held it yet. */
@@ -27,6 +29,10 @@ public class Relic {
     private RelicStatus status;
     private RelicDestroyCause destroyedCause;
     private long destroyedAt;
+    /** The name the item was given in an anvil, as Adventure JSON, or null if it keeps the relic's name. */
+    private String customName;
+    /** The item's enchantments as {@code key:level} pairs joined by commas, or null if it has none. */
+    private String enchantments;
 
     /**
      * Creates a relic instance.
@@ -43,6 +49,7 @@ public class Relic {
         this.ownerUuid = ownerUuid;
         this.firstOwnerUuid = firstOwnerUuid;
         this.obtainedAt = obtainedAt;
+        this.ownedSince = obtainedAt;
         this.status = RelicStatus.STORED;
     }
 
@@ -72,6 +79,7 @@ public class Relic {
         json.addProperty("firstOwner", firstOwnerUuid.toString());
         json.addProperty("obtainedAt", obtainedAt);
         json.addProperty("lockUntil", lockUntil);
+        json.addProperty("ownedSince", ownedSince);
         if (Objects.nonNull(holderUuid)) {
             json.addProperty("holder", holderUuid.toString());
         }
@@ -83,6 +91,12 @@ public class Relic {
             json.addProperty("destroyedCause", destroyedCause.getId());
         }
         json.addProperty("destroyedAt", destroyedAt);
+        if (Objects.nonNull(customName)) {
+            json.addProperty("customName", customName);
+        }
+        if (Objects.nonNull(enchantments)) {
+            json.addProperty("enchantments", enchantments);
+        }
         return json;
     }
 
@@ -101,6 +115,9 @@ public class Relic {
         Relic relic = new Relic(UUID.fromString(json.get("id").getAsString()), type, UUID.fromString(json.get("owner").getAsString()),
                 UUID.fromString(json.get("firstOwner").getAsString()), json.get("obtainedAt").getAsLong());
         relic.setLockUntil(json.get("lockUntil").getAsLong());
+        if (json.has("ownedSince")) {
+            relic.setOwnedSince(json.get("ownedSince").getAsLong());
+        }
         if (json.has("holder")) {
             relic.setHolderUuid(UUID.fromString(json.get("holder").getAsString()));
         }
@@ -112,6 +129,12 @@ public class Relic {
             relic.setDestroyedCause(RelicDestroyCause.fromId(json.get("destroyedCause").getAsString()));
         }
         relic.setDestroyedAt(json.get("destroyedAt").getAsLong());
+        if (json.has("customName")) {
+            relic.setCustomName(json.get("customName").getAsString());
+        }
+        if (json.has("enchantments")) {
+            relic.setEnchantments(json.get("enchantments").getAsString());
+        }
         return relic;
     }
 
@@ -137,6 +160,14 @@ public class Relic {
 
     public void setOwnerUuid(UUID ownerUuid) {
         this.ownerUuid = ownerUuid;
+    }
+
+    public long getOwnedSince() {
+        return ownedSince;
+    }
+
+    public void setOwnedSince(long ownedSince) {
+        this.ownedSince = ownedSince;
     }
 
     public long getLockUntil() {
@@ -185,5 +216,21 @@ public class Relic {
 
     public void setDestroyedAt(long destroyedAt) {
         this.destroyedAt = destroyedAt;
+    }
+
+    public String getCustomName() {
+        return customName;
+    }
+
+    public void setCustomName(String customName) {
+        this.customName = customName;
+    }
+
+    public String getEnchantments() {
+        return enchantments;
+    }
+
+    public void setEnchantments(String enchantments) {
+        this.enchantments = enchantments;
     }
 }

@@ -73,15 +73,6 @@ public enum RelicDestroyCause {
         return "relic.destroyed_" + id;
     }
 
-    /**
-     * Provides the lang key of the short cause shown in /relic.
-     *
-     * @return The lang key.
-     */
-    public String getCauseKey() {
-        return "relic.cause_" + id;
-    }
-
     public String getId() {
         return id;
     }

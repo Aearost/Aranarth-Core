@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.event.player.HomepadStep;
 import com.aearost.aranarthcore.event.player.PlayerTeleportCancelByMove;
 import com.aearost.aranarthcore.event.player.SpawnChangeLocation;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -38,6 +39,7 @@ public class PlayerMoveEventListener implements Listener {
 
         new AfkCancelByMove().execute(e);
         new PlayerTeleportCancelByMove().execute(e);
+        RelicMissionUtils.handleMove(e);
 
         Player player = e.getPlayer();
         if (AranarthUtils.isWearingArmorType(player, "elven")) {

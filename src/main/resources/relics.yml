@@ -19,14 +19,19 @@ Ownership:
 
 Fans:
   Durability: 250
+  # Mission: join or create a Dominion (players already in one get it on their next login)
 
 Knives:
   Durability: 500
+  # How many knives a full set of Knives holds
+  MaxKnives: 32
   Mission:
     # Kills where the killing blow is a headshot
     HeadshotKills: 100
     # A player killed this way counts as this many kills
     PlayerWorth: 5
+    # A projectile counts as a headshot when it hits above the target's eye-line minus this many blocks
+    HeadshotMargin: 0.25
 
 Glider:
   # Each second of gliding uses 1 durability, like an Elytra
@@ -37,6 +42,8 @@ Glider:
   Knockback: 3.0
   Mission:
     ElytraBlocks: 50000
+    # The most blocks a single movement may count for, so teleports and lag spikes add nothing
+    MaxBlocksPerMove: 5.0
 
 Sword:
   Durability: 2031
@@ -67,5 +74,10 @@ Mask:
   Armor: 2.0
   ArmorToughness: 0.0
   Mission:
-    # Blocks sneaked at night
+    # Blocks sneaked at night, on the ground and out of water
     NightSneakBlocks: 5000
+    # The most blocks a single movement may count for, so ice, streams and lag spikes add little
+    MaxBlocksPerMove: 0.4
+    # Night is from this world time until NightEnd
+    NightStart: 13000
+    NightEnd: 23000

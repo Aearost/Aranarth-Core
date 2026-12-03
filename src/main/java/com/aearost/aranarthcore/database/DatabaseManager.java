@@ -572,11 +572,14 @@ public class DatabaseManager {
                 first_owner_uuid VARCHAR(36) NOT NULL,
                 obtained_at BIGINT NOT NULL,
                 lock_until BIGINT NOT NULL DEFAULT 0,
+                owned_since BIGINT NOT NULL DEFAULT 0,
                 holder_uuid VARCHAR(36) NULL DEFAULT NULL,
                 holder_server VARCHAR(16) NULL DEFAULT NULL,
                 status VARCHAR(16) NOT NULL,
                 destroyed_cause VARCHAR(16) NULL DEFAULT NULL,
                 destroyed_at BIGINT NOT NULL DEFAULT 0,
+                custom_name TEXT NULL DEFAULT NULL,
+                enchantments VARCHAR(1024) NULL DEFAULT NULL,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """,
@@ -614,6 +617,9 @@ public class DatabaseManager {
     private void migrateSchema() {
         String[] migrations = {
                 "ALTER TABLE aranarth_players ADD COLUMN IF NOT EXISTS raw_data LONGTEXT",
+                "ALTER TABLE relic_instances ADD COLUMN IF NOT EXISTS owned_since BIGINT NOT NULL DEFAULT 0",
+                "ALTER TABLE relic_instances ADD COLUMN IF NOT EXISTS custom_name TEXT NULL DEFAULT NULL",
+                "ALTER TABLE relic_instances ADD COLUMN IF NOT EXISTS enchantments VARCHAR(1024) NULL DEFAULT NULL",
                 "ALTER TABLE player_votes ADD COLUMN IF NOT EXISTS history_json MEDIUMTEXT",
                 "ALTER TABLE network_roster MODIFY COLUMN nickname VARCHAR(1000) DEFAULT ''",
                 "ALTER TABLE player_chat_game_guesses ADD COLUMN IF NOT EXISTS total_earnings DOUBLE NOT NULL DEFAULT 0",
@@ -3304,11 +3310,12 @@ public class DatabaseManager {
     public void saveRelic(Relic relic) {
         String sql = """
                 INSERT INTO relic_instances (id, type, owner_uuid, first_owner_uuid, obtained_at, lock_until, holder_uuid,
-                holder_server, status, destroyed_cause, destroyed_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE owner_uuid=VALUES(owner_uuid), lock_until=VALUES(lock_until), holder_uuid=VALUES(holder_uuid),
+                holder_server, status, destroyed_cause, destroyed_at, owned_since, custom_name, enchantments)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE owner_uuid=VALUES(owner_uuid), lock_until=VALUES(lock_until), owned_since=VALUES(owned_since),
+                holder_uuid=VALUES(holder_uuid),
                 holder_server=VALUES(holder_server), status=VALUES(status), destroyed_cause=VALUES(destroyed_cause),
-                destroyed_at=VALUES(destroyed_at)
+                destroyed_at=VALUES(destroyed_at), custom_name=VALUES(custom_name), enchantments=VALUES(enchantments)
                 """;
         try (Connection conn = dataSource.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -3323,6 +3330,9 @@ public class DatabaseManager {
             ps.setString(9, relic.getStatus().getId());
             ps.setString(10, Objects.isNull(relic.getDestroyedCause()) ? null : relic.getDestroyedCause().getId());
             ps.setLong(11, relic.getDestroyedAt());
+            ps.setLong(12, relic.getOwnedSince());
+            ps.setString(13, relic.getCustomName());
+            ps.setString(14, relic.getEnchantments());
             ps.executeUpdate();
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to save relic " + relic.getId() + ": " + e.getMessage());
@@ -3342,6 +3352,11 @@ public class DatabaseManager {
         Relic relic = new Relic(UUID.fromString(rs.getString("id")), type, UUID.fromString(rs.getString("owner_uuid")),
                 UUID.fromString(rs.getString("first_owner_uuid")), rs.getLong("obtained_at"));
         relic.setLockUntil(rs.getLong("lock_until"));
+        // Relics saved before the column existed have 0, so they keep their claim time
+        long ownedSince = rs.getLong("owned_since");
+        if (ownedSince > 0) {
+            relic.setOwnedSince(ownedSince);
+        }
         String holder = rs.getString("holder_uuid");
         if (Objects.nonNull(holder)) {
             relic.setHolderUuid(UUID.fromString(holder));
@@ -3350,6 +3365,8 @@ public class DatabaseManager {
         relic.setStatus(RelicStatus.fromId(rs.getString("status")));
         relic.setDestroyedCause(RelicDestroyCause.fromId(rs.getString("destroyed_cause")));
         relic.setDestroyedAt(rs.getLong("destroyed_at"));
+        relic.setCustomName(rs.getString("custom_name"));
+        relic.setEnchantments(rs.getString("enchantments"));
         return relic;
     }
 
@@ -3382,7 +3399,9 @@ public class DatabaseManager {
     }
 
     /**
-     * Inserts or updates the relic mission progress entries in one batch.
+     * Inserts or updates the relic mission progress entries in one batch. Progress, unlocks and claims only ever move
+     * forward here, so a late write from the other server can never undo a claim; use {@link #overwriteRelicProgress}
+     * to lower them.
      *
      * @param entries The progress entries.
      */
@@ -3394,7 +3413,9 @@ public class DatabaseManager {
         String sql = """
                 INSERT INTO player_relic_progress (uuid, type, progress, unlocked_at, claimed_at)
                 VALUES (?, ?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE progress=VALUES(progress), unlocked_at=VALUES(unlocked_at), claimed_at=VALUES(claimed_at)
+                ON DUPLICATE KEY UPDATE progress=GREATEST(progress, VALUES(progress)),
+                    unlocked_at=IF(unlocked_at > 0, unlocked_at, VALUES(unlocked_at)),
+                    claimed_at=IF(claimed_at > 0, claimed_at, VALUES(claimed_at))
                 """;
         try (Connection conn = dataSource.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -3409,6 +3430,52 @@ public class DatabaseManager {
             ps.executeBatch();
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to save relic progress: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Writes the relic mission progress exactly as given, even if it is lower than what is stored. Used by the admin
+     * commands that reset or set progress.
+     *
+     * @param relicProgress The progress.
+     */
+    public void overwriteRelicProgress(RelicProgress relicProgress) {
+        String sql = """
+                INSERT INTO player_relic_progress (uuid, type, progress, unlocked_at, claimed_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE progress=VALUES(progress), unlocked_at=VALUES(unlocked_at), claimed_at=VALUES(claimed_at)
+                """;
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, relicProgress.getUuid().toString());
+            ps.setString(2, relicProgress.getType().getId());
+            ps.setDouble(3, relicProgress.getProgress());
+            ps.setLong(4, relicProgress.getUnlockedAt());
+            ps.setLong(5, relicProgress.getClaimedAt());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to overwrite relic progress: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Marks an unlocked relic as claimed, only if it is unlocked and not claimed yet. Both servers share the row, so
+     * exactly one claim can ever succeed.
+     *
+     * @param uuid The player's UUID.
+     * @param type The relic type.
+     * @param claimedAt When it is claimed (epoch ms).
+     * @return True if this call claimed it.
+     * @throws SQLException If the database could not be reached.
+     */
+    public boolean claimRelicUnlock(UUID uuid, RelicType type, long claimedAt) throws SQLException {
+        String sql = "UPDATE player_relic_progress SET claimed_at = ? WHERE uuid = ? AND type = ? AND unlocked_at > 0 AND claimed_at = 0";
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, claimedAt);
+            ps.setString(2, uuid.toString());
+            ps.setString(3, type.getId());
+            return ps.executeUpdate() == 1;
         }
     }
 

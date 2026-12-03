@@ -9,6 +9,7 @@ import com.aearost.aranarthcore.event.player.CombatLog;
 import com.aearost.aranarthcore.event.player.FaunivorExtraAttackDamage;
 import com.aearost.aranarthcore.event.player.InvisibilityBreakOnDamage;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
@@ -43,5 +44,17 @@ public class EntityDamageByEntityEventListener implements Listener {
         // Regardless of world
         new InvisibilityBreakOnDamage().execute(e);
         new CombatLog().execute(e);
+        RelicMissionUtils.handleProjectileDamage(e);
+    }
+
+    /**
+     * Handles the logic that must see an entity being damaged by another entity before any other plugin changes it.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onEntityDamageEntityEarly(EntityDamageByEntityEvent e) {
+        // ProjectKorra chiblocks on the hit, so the target's chi must be read before it does
+        RelicMissionUtils.watchMeleeChiblock(e);
     }
 }

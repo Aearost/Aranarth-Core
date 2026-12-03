@@ -52,6 +52,7 @@ import com.aearost.aranarthcore.event.player.GuiQuestsClick;
 import com.aearost.aranarthcore.event.player.GuiQuiverClick;
 import com.aearost.aranarthcore.event.player.GuiRandomizerClick;
 import com.aearost.aranarthcore.event.player.GuiRanksClick;
+import com.aearost.aranarthcore.event.player.GuiRelicsClick;
 import com.aearost.aranarthcore.event.player.GuiRankupClick;
 import com.aearost.aranarthcore.event.player.GuiReaperClick;
 import com.aearost.aranarthcore.event.player.GuiRecipeViewClick;
@@ -95,6 +96,7 @@ import com.aearost.aranarthcore.gui.GuiMcstats;
 import com.aearost.aranarthcore.gui.GuiRandomizer;
 import com.aearost.aranarthcore.gui.GuiRecipeView;
 import com.aearost.aranarthcore.gui.GuiRecipes;
+import com.aearost.aranarthcore.gui.GuiRelics;
 import com.aearost.aranarthcore.gui.GuiUser;
 import com.aearost.aranarthcore.gui.GuiVoteTop;
 import com.aearost.aranarthcore.objects.CustomKeys;
@@ -207,6 +209,8 @@ public class InventoryClickEventListener implements Listener {
         if (isGui && e.getView().getType() == InventoryType.CHEST) {
             if (GuiHolder.of(e.getView().getTopInventory()).getData() instanceof GuiUser.HubData hubData) {
                 GuiUser.handleClick(e, hubData);
+            } else if (GuiHolder.of(e.getView().getTopInventory()).getData() instanceof GuiRelics.Screen) {
+                new GuiRelicsClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.wrench.title"))) {
                 new GuiWrenchClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.teleport.title"))) {

@@ -192,7 +192,7 @@ public class QuestRewardUtils {
     }
 
     /**
-     * Gives the reward items, sending crate keys to /keyclaim outside the survival worlds.
+     * Gives the reward items, sending crate keys to /claim outside the survival worlds.
      *
      * @return Whether the items could be given. Items other than keys can only be claimed in a survival world.
      */

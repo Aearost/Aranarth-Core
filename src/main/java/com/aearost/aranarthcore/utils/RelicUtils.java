@@ -16,10 +16,13 @@ import com.google.gson.JsonObject;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.BundleContents;
 import io.papermc.paper.datacomponent.item.ItemContainerContents;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -31,6 +34,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -328,6 +332,7 @@ public class RelicUtils {
 
             SeenRelic kept = copies.size() > 1 ? resolveDuplicates(relic, copies) : copies.getFirst();
             updateHolder(relic, kept.player());
+            rememberItem(relic, kept.item());
             updateTransferTimer(relic, kept.player(), now);
             if (!kept.isNested()) {
                 refreshItem(relic, kept);
@@ -355,6 +360,49 @@ public class RelicUtils {
         heldAtLastScan.clear();
         heldAtLastScan.putAll(heldNow);
         transferTimers.keySet().removeIf(id -> !heldNow.containsKey(id));
+        RelicMissionUtils.tick();
+    }
+
+    /**
+     * Stores the item's custom name and enchantments on the relic, so {@code /relic} can show the exact item even after
+     * it is lost.
+     */
+    private static void rememberItem(Relic relic, ItemStack item) {
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.isNull(meta)) {
+            return;
+        }
+
+        String customName = null;
+        String relicName = ChatUtils.translateToColor(Lang.getDefault(relic.getType().getNameKey()));
+        Component displayName = meta.displayName();
+        if (Objects.nonNull(displayName) && !meta.getDisplayName().equals(relicName)) {
+            customName = GsonComponentSerializer.gson().serialize(displayName);
+        }
+        List<String> enchantmentPairs = new ArrayList<>();
+        for (Map.Entry<Enchantment, Integer> entry : meta.getEnchants().entrySet()) {
+            enchantmentPairs.add(entry.getKey().getKey() + ":" + entry.getValue());
+        }
+        Collections.sort(enchantmentPairs);
+        String enchantments = enchantmentPairs.isEmpty() ? null : String.join(",", enchantmentPairs);
+        if (Objects.equals(customName, relic.getCustomName()) && Objects.equals(enchantments, relic.getEnchantments())) {
+            return;
+        }
+
+        relic.setCustomName(customName);
+        relic.setEnchantments(enchantments);
+        persist(relic);
+    }
+
+    /**
+     * Determines if the player's inventory may receive or give up relics on this server right now. It may not while their
+     * survival inventory is swapped out for creative or is being handed over to the other server.
+     *
+     * @param player The player.
+     * @return True if relics may be added to or taken from their inventory.
+     */
+    public static boolean isInventoryAvailable(Player player) {
+        return !isInventoryUnavailable(player);
     }
 
     /**
@@ -534,6 +582,7 @@ public class RelicUtils {
     public static void transferOwnership(Relic relic, OfflinePlayer newOwner) {
         UUID previousOwner = relic.getOwnerUuid();
         relic.setOwnerUuid(newOwner.getUniqueId());
+        relic.setOwnedSince(System.currentTimeMillis());
         relic.setLockUntil(System.currentTimeMillis() + RelicConfig.getLong("Ownership.LockMinutes") * 60_000L);
         persist(relic);
 
@@ -544,6 +593,63 @@ public class RelicUtils {
                 Lang.getDefault(relic.getType().getNameKey()), "owner", previousOwnerName), TRANSFER_COLOR);
         AranarthCore.getInstance().getLogger().info("Relic " + relic.getId() + " (" + relic.getType().getId() + ") now belongs to "
                 + newOwner.getName() + " (was " + previousOwner + ")");
+    }
+
+    /**
+     * Makes the player the owner of the relic without a broadcast or a new lock, used by {@code /relic setowner}.
+     *
+     * @param relic The relic.
+     * @param ownerUuid The new owner.
+     */
+    public static void setOwner(Relic relic, UUID ownerUuid) {
+        relic.setOwnerUuid(ownerUuid);
+        relic.setOwnedSince(System.currentTimeMillis());
+        persist(relic);
+    }
+
+    /**
+     * Provides the living relic whose id is the given text or starts with it.
+     *
+     * @param idText The full relic id, or at least its first 4 characters.
+     * @return The relic, or null if none or more than one relic matches.
+     */
+    public static Relic findRelic(String idText) {
+        String lowerId = idText.toLowerCase();
+        if (lowerId.length() < 4) {
+            return null;
+        }
+        Relic found = null;
+        for (Relic relic : relics.values()) {
+            if (!relic.getId().toString().startsWith(lowerId)) {
+                continue;
+            }
+            if (Objects.nonNull(found)) {
+                return null;
+            }
+            found = relic;
+        }
+        return found;
+    }
+
+    /**
+     * Takes the first relic of the type out of the player's inventory, not counting shulker boxes and bundles.
+     *
+     * @param player The player.
+     * @param type The relic type.
+     * @return The relic item that was taken, or null if they hold none of that type.
+     */
+    public static ItemStack takeRelic(Player player, RelicType type) {
+        PlayerInventory inventory = player.getInventory();
+        ItemStack[] contents = inventory.getContents();
+        for (int slot = 0; slot < contents.length; slot++) {
+            if (isRelic(contents[slot]) && getRelicType(contents[slot]) == type) {
+                ItemStack taken = contents[slot].clone();
+                inventory.setItem(slot, null);
+                heldAtLastScan.remove(getRelicId(taken));
+                return taken;
+            }
+        }
+        return null;
     }
 
     /**
@@ -871,11 +977,16 @@ public class RelicUtils {
      * server has not written yet is kept if it is further along.
      *
      * @param remote The progress sent by the other server.
+     * @param isForced True if an admin lowered it, so it replaces this server's copy.
      */
-    public static void applyRemoteProgress(RelicProgress remote) {
+    public static void applyRemoteProgress(RelicProgress remote, boolean isForced) {
         Map<RelicType, RelicProgress> entries = progressByPlayer.computeIfAbsent(remote.getUuid(), uuid -> new HashMap<>());
         RelicProgress local = entries.get(remote.getType());
-        if (Objects.isNull(local) || !dirtyProgress.contains(local)) {
+        if (isForced && Objects.nonNull(local)) {
+            // The buffered copy would otherwise be written later and undo the admin's change
+            dirtyProgress.remove(local);
+        }
+        if (Objects.isNull(local) || isForced || !dirtyProgress.contains(local)) {
             entries.put(remote.getType(), remote);
             return;
         }
@@ -950,13 +1061,11 @@ public class RelicUtils {
      * @param uuid The player's UUID.
      * @param type The relic type.
      * @param amount The amount to add.
-     * @return The progress after the change.
      */
-    public static RelicProgress addProgress(UUID uuid, RelicType type, double amount) {
+    public static void addProgress(UUID uuid, RelicType type, double amount) {
         RelicProgress relicProgress = getProgress(uuid, type);
         relicProgress.setProgress(relicProgress.getProgress() + amount);
         dirtyProgress.add(relicProgress);
-        return relicProgress;
     }
 
     /**
@@ -967,6 +1076,30 @@ public class RelicUtils {
     public static void saveProgress(RelicProgress relicProgress) {
         dirtyProgress.remove(relicProgress);
         writeProgress(List.of(relicProgress), false);
+    }
+
+    /**
+     * Writes the progress exactly as it is, even if it went down, and makes the other servers replace their copy.
+     * Used by the admin commands that reset or set progress.
+     *
+     * @param relicProgress The progress.
+     */
+    public static void overwriteProgress(RelicProgress relicProgress) {
+        dirtyProgress.remove(relicProgress);
+        if (NetworkManager.isActive()) {
+            NetworkManager.getInstance().publishRelicProgress(relicProgress, true);
+        }
+        if (!DatabaseManager.isActive()) {
+            return;
+        }
+
+        RelicProgress snapshot = RelicProgress.fromJson(relicProgress.toJson());
+        Runnable write = () -> DatabaseManager.getInstance().overwriteRelicProgress(snapshot);
+        if (Objects.isNull(writer) || writer.isShutdown()) {
+            write.run();
+        } else {
+            writer.execute(write);
+        }
     }
 
     /**
@@ -1005,7 +1138,7 @@ public class RelicUtils {
         }
         if (NetworkManager.isActive()) {
             for (RelicProgress relicProgress : entries) {
-                NetworkManager.getInstance().publishRelicProgress(relicProgress);
+                NetworkManager.getInstance().publishRelicProgress(relicProgress, false);
             }
         }
         if (!DatabaseManager.isActive()) {

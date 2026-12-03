@@ -891,7 +891,7 @@ public class QuestUtils {
         }
 
         if (quest.hasItemReward()) {
-            // Item rewards can only be claimed in a survival world, though crate keys are sent to /keyclaim
+            // Item rewards can only be claimed in a survival world, though crate keys are sent to /claim
             if (!QuestRewardUtils.giveItems(player, quest)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.survival_only")));
                 return false;

@@ -168,7 +168,7 @@ public class CommandGive {
                                 sender.sendMessage(ChatUtils.chatMessage(
                                         Lang.getFor(sender, "give.success", "player", player.getName(), "amount", String.valueOf(quantity), "item", itemName)));
                             }
-                            // Persist immediately so /keyclaim can see the keys even if the player
+                            // Persist immediately so /claim can see the keys even if the player
                             // switches servers before the next periodic save.
                             UUID pendingUuid = player.getUniqueId();
                             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),

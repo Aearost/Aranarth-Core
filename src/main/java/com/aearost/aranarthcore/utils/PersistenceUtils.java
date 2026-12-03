@@ -5516,7 +5516,7 @@ public class PersistenceUtils {
 
         // Only iterate players who have votes - key counts are intentionally excluded from
         // this periodic sync. Pending key counts are exclusively written by
-        // syncVoteKeysForPlayerToDatabase (called on vote receipt and after /keyclaim),
+        // syncVoteKeysForPlayerToDatabase (called on vote receipt and after /claim),
         // which is the authoritative source. Writing in-memory key counts here would race
         // against a claim on the other server and silently restore claimed keys in the DB.
         for (UUID uuid : inMemoryCounts.keySet()) {
@@ -5569,7 +5569,7 @@ public class PersistenceUtils {
 
     /**
      * Immediately persists the current pending key counts for a single player to MySQL.
-     * Called after a vote is received or after /keyclaim processes keys so that the other
+     * Called after a vote is received or after /claim processes keys so that the other
      * server sees an up-to-date state without waiting for the 30-minute save cycle.
      * Must be called from an async thread.
      */
@@ -5629,7 +5629,7 @@ public class PersistenceUtils {
 
     /**
      * Reads the pending key counts for a single player from MySQL and updates the in-memory maps.
-     * Called at the start of /keyclaim so the command always operates on authoritative DB state,
+     * Called at the start of /claim so the command always operates on authoritative DB state,
      * regardless of which server processed the vote.
      * May be called synchronously (blocks the calling thread briefly for the DB query).
      */

@@ -78,6 +78,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
 import com.aearost.aranarthcore.utils.WorldBendingUtils;
@@ -2778,6 +2779,16 @@ public class AranarthCoreBendingListener implements Listener {
         if (AranarthBendingUtils.isBendingBlockedAtLocation(caster, targetLocation)) {
             e.setCancelled(true);
         }
+    }
+
+    /**
+     * Handles Chi ability hits that count towards the Equalist Shock Glove's chiblock mission.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onChiAbilityDamageForRelic(AbilityDamageEntityEvent e) {
+        RelicMissionUtils.handleChiAbilityDamage(e);
     }
 
     // Rank-based choose-element cooldowns (ms): Peasant - Emperor

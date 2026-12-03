@@ -29,6 +29,7 @@ import com.aearost.aranarthcore.utils.MailUtils;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PunishmentUtils;
+import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.projectkorra.projectkorra.BendingPlayer;
@@ -280,6 +281,10 @@ public class PlayerServerJoinListener implements Listener {
             String keyWord = pendingKeys == 1 ? Lang.getFor(player, "motd.pending_key") : Lang.getFor(player, "motd.pending_keys_plural");
             player.sendMessage("  " + Lang.getFor(player, "motd.pending_keys", "count", String.valueOf(pendingKeys), "keys", keyWord));
         }
+        int waitingRelics = RelicMissionUtils.getWaitingCount(uuid);
+        if (waitingRelics > 0) {
+            player.sendMessage("  " + Lang.getFor(player, "motd.pending_relics", "count", waitingRelics));
+        }
 
         player.sendMessage(Lang.getFor(player, "motd.divider"));
         player.sendMessage("");
@@ -301,6 +306,7 @@ public class PlayerServerJoinListener implements Listener {
     public void onPlayerJoin(PlayerJoinEvent e) {
         Player player = e.getPlayer();
 
+        RelicMissionUtils.handleJoin(player);
         // Migrate any pre-#420 Incantation items in the player's inventory to Essences.
         AranarthUtils.migrateInventoryEssences(player.getInventory());
         // Give old Aranarthium pieces (including worn ones) their set's new worn look.

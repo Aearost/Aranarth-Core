@@ -278,7 +278,7 @@ public class LoginStreakUtils {
         String countStr = count == 1 ? "" : count + "x ";
         UUID uuid = player.getUniqueId();
 
-        // Player has a separate inventory than survival, so the keys are queued for /keyclaim instead
+        // Player has a separate inventory than survival, so the keys are queued for /claim instead
         if (!AranarthUtils.isSurvivalWorld(player.getWorld().getName())) {
             AranarthUtils.addPendingKey(uuid, key, count);
             if (DatabaseManager.isActive()) {

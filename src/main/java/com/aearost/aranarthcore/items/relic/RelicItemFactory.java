@@ -19,7 +19,9 @@ import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
@@ -124,6 +126,79 @@ public class RelicItemFactory {
                     "relic_glider_knockback"), RelicConfig.getDouble("Glider.Knockback"), AttributeModifier.Operation.ADD_NUMBER,
                     type.getSlotGroup()));
         }
+    }
+
+    /**
+     * Creates an item that looks like a relic but is not one: it has no relic id, so it is never tracked, never treated
+     * as a relic by any rule and cannot be turned into one. Used for the icons of the {@code /relic} GUI.
+     *
+     * @param type The relic type it shows.
+     * @param name The colored display name.
+     * @param lore The colored lore lines.
+     * @return The display item.
+     */
+    public static ItemStack createDisplayItem(RelicType type, String name, List<String> lore) {
+        ItemStack item = new ItemStack(type.getBaseMaterial(), 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.isNull(meta)) {
+            return item;
+        }
+
+        meta.setItemModel(new NamespacedKey(AranarthCore.getInstance(), "relic_" + type.getId()));
+        CustomModelDataComponent modelData = meta.getCustomModelDataComponent();
+        modelData.setStrings(List.of(type.getDefaultState()));
+        meta.setCustomModelDataComponent(modelData);
+        meta.setDisplayName(name);
+        meta.setLore(lore);
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    /**
+     * Builds the lines that describe a relic type's stats, as shown in the {@code /relic} GUI.
+     *
+     * @param type The relic type.
+     * @param viewer The player reading them.
+     * @return The colored lines.
+     */
+    public static List<String> buildStatLines(RelicType type, Player viewer) {
+        String section = type.getConfigSection();
+        List<String> lines = new ArrayList<>();
+        if (type == RelicType.MASK) {
+            lines.add(ChatUtils.translateToColor(Lang.getFor(viewer, "relic.gui_armor", "value", formatStat(RelicConfig.getDouble(section + ".Armor")))));
+        } else if (type == RelicType.FANS || type == RelicType.KNIVES) {
+            lines.add(ChatUtils.translateToColor(Lang.getFor(viewer, "relic.gui_bending_tool")));
+        } else {
+            lines.add(ChatUtils.translateToColor(Lang.getFor(viewer, "relic.gui_stats_weapon", "damage",
+                    formatStat(RelicConfig.getDouble(section + ".AttackDamage")), "speed", formatStat(RelicConfig.getDouble(section + ".AttackSpeed")))));
+        }
+        return lines;
+    }
+
+    private static String formatStat(double value) {
+        return value == Math.floor(value) ? String.valueOf((long) value) : String.valueOf(value);
+    }
+
+    /**
+     * Provides the model state of the Knives for the number of knives left: three knives, two, one or an empty sheath.
+     *
+     * @param knives The knives left.
+     * @return The state.
+     */
+    public static String getKnivesState(int knives) {
+        int maxKnives = Math.max(1, RelicConfig.getInt("Knives.MaxKnives"));
+        if (knives <= 0) {
+            return "empty";
+        }
+        // Thirds of a full set, so the default 32 gives 1-10, 11-21 and 22-32
+        if (knives * 3 > maxKnives * 2) {
+            return "3";
+        }
+        if (knives * 3 > maxKnives) {
+            return "2";
+        }
+        return "1";
     }
 
     /**

@@ -106,7 +106,7 @@ public class VotifierListener implements Listener {
                     return;
                 }
                 // Player is truly offline - store as pending and immediately persist
-                // to DB so that /keyclaim on any server picks it up without waiting 30 minutes.
+                // to DB so that /claim on any server picks it up without waiting 30 minutes.
                 AranarthUtils.addPendingVoteKeys(uuid, 1);
                 AranarthCore.getInstance().getLogger().info("[VOTE] " + username + " is offline - storing pending key and syncing to DB");
                 if (DatabaseManager.isActive()) {

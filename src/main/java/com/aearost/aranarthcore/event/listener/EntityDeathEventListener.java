@@ -24,6 +24,7 @@ import com.aearost.aranarthcore.event.player.PlayerReaperCapture;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
+import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.EntityType;
@@ -94,5 +95,6 @@ public class EntityDeathEventListener implements Listener {
         }
 
         new WraithDeath().execute(e);
+        RelicMissionUtils.handleEntityDeath(e);
     }
 }
