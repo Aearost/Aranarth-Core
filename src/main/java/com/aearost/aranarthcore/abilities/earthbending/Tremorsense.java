@@ -112,6 +112,9 @@ public class Tremorsense extends EarthAbility implements AddonAbility, PassiveAb
         if (bendingPlayer.isOnCooldown(abilityDef)) {
             return;
         }
+        if (!isStandingOnEarth(player)) {
+            return;
+        }
 
         long now = System.currentTimeMillis();
         Long lastReveal = lastSmokeReveals.get(player.getUniqueId());
@@ -123,6 +126,18 @@ public class Tremorsense extends EarthAbility implements AddonAbility, PassiveAb
         if (!activeInstances.containsKey(player.getUniqueId())) {
             new Tremorsense(player);
         }
+    }
+
+    /**
+     * Checks whether the player is standing on an earthbendable block. The block is sampled just below the feet so
+     * that partial blocks such as slabs are read as the block actually stood on.
+     *
+     * @param player The player.
+     * @return True if the block directly under the player's feet is earthbendable.
+     */
+    private static boolean isStandingOnEarth(Player player) {
+        Block standBlock = player.getLocation().subtract(0, 0.1, 0).getBlock();
+        return EarthAbility.isEarthbendable(player, standBlock);
     }
 
     /**
@@ -414,8 +429,8 @@ public class Tremorsense extends EarthAbility implements AddonAbility, PassiveAb
 
     @Override
     public String getDescription() {
-        return "Channel your awareness through the earth. In dark areas the ground glows beneath your feet. While sneaking, " +
-                "left-click with an unbound slot to reveal underground hollow spaces through rising smoke and sense all " +
+        return "Channel your awareness through the earth. In dark areas the ground glows beneath your feet. While sneaking " +
+                "on earthbendable ground, left-click with an unbound slot to reveal underground hollow spaces through rising smoke and sense all " +
                 "enemies nearby, causing them to glow outward up to 50 blocks - visible only to you. Sensing lasts while you " +
                 "hold sneak, and you can keep clicking to refresh the smoke. Once sensing ends, Tremorsense goes on cooldown.";
     }
