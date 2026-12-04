@@ -339,8 +339,11 @@ public class JobUtils {
     }
 
     /**
-     * Awards the Farmer job pay for a harvested crop block.
-     * Called from CropHarvest (which cancels the BlockBreakEvent before JobEventListener sees it).
+     * Awards the Farmer job pay for a harvested crop block. Called by the harvest handlers that cancel the event or pick
+     * by right-click, so JobEventListener never sees the harvest.
+     *
+     * @param player The player who harvested it.
+     * @param cropType The type of the crop block.
      */
     public static void awardFarmerCropHarvest(Player player, Material cropType) {
         double pay = switch (cropType) {

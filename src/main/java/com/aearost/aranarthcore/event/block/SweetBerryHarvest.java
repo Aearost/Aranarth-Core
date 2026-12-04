@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -94,6 +95,11 @@ public class SweetBerryHarvest {
             ItemStack berries = new ItemStack(Material.SWEET_BERRIES, finalAmount);
             CropUtils.updateSeedLore(berries, block.getWorld());
             block.getWorld().dropItemNaturally(block.getLocation(), berries);
+
+            // Only a fully grown bush pays, the same as breaking one, so bone meal cannot pay out at every stage
+            if (bush.getAge() >= bush.getMaximumAge()) {
+                JobUtils.awardFarmerCropHarvest(player, Material.SWEET_BERRY_BUSH);
+            }
 
             // Reset bush to age 1 (vanilla post-harvest state)
             bush.setAge(1);

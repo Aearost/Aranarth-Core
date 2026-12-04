@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -18,7 +19,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.Objects;
 
 /**
- * Tracks quest progress when a player harvests glow berries from cave vines.
+ * Handles a player picking glow berries from cave vines, paying Farmers and tracking quest progress.
  */
 public class CaveVineHarvest {
 
@@ -66,6 +67,7 @@ public class CaveVineHarvest {
         block.setBlockData(vine);
 
         block.getWorld().playSound(block.getLocation(), Sound.BLOCK_CAVE_VINES_PICK_BERRIES, 1.0F, 1.0F);
+        JobUtils.awardFarmerCropHarvest(player, block.getType());
         QuestUtils.progress(player, QuestTrigger.HARVEST, "CAVE_VINES", 1);
     }
 }
