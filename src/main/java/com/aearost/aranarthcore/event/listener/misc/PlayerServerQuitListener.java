@@ -12,6 +12,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CreativeSwapUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
+import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.ItemUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -78,6 +79,8 @@ public class PlayerServerQuitListener implements Listener {
         RelicUtils.handleQuit(player.getUniqueId());
         // The twin is display-only, so it is taken away before the inventory snapshot below
         RelicTwinUtils.removeTwins(player);
+        // An open Glider is folded for the same reason
+        GliderRelicUtils.handleQuit(player);
         FansRelicUtils.handleQuit(player);
         KnivesRelicUtils.handleQuit(player);
         RandomizerUtils.clearAwaitingPresetName(player.getUniqueId());

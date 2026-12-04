@@ -87,6 +87,11 @@ public class RelicConfig {
         return config.getInt(path);
     }
 
+    public static boolean getBoolean(String path) {
+        checkPath(path);
+        return config.getBoolean(path);
+    }
+
     /**
      * Logs a single warning for a path that exists in neither the server's relics.yml nor the bundled copy.
      */

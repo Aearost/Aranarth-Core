@@ -9,8 +9,10 @@ import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RelicConfig;
 import com.aearost.aranarthcore.utils.RelicUtils;
+import com.aearost.aranarthcore.utils.SwordRelicUtils;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Repairable;
+import io.papermc.paper.datacomponent.item.Weapon;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.set.RegistrySet;
 import org.bukkit.Bukkit;
@@ -72,7 +74,7 @@ public class RelicItemFactory {
         meta.setItemModel(new NamespacedKey(AranarthCore.getInstance(), "relic_" + type.getId()));
         meta.getPersistentDataContainer().set(RELIC_TYPE, PersistentDataType.STRING, type.getId());
         meta.getPersistentDataContainer().set(RELIC_ID, PersistentDataType.STRING, relic.getId().toString());
-        applyState(meta, type.getDefaultState());
+        applyState(meta, getInitialState(type));
         meta.setDisplayName(ChatUtils.translateToColor(Lang.getDefault(type.getNameKey())));
         if (meta instanceof Damageable damageable) {
             damageable.setMaxDamage(RelicConfig.getInt(type.getConfigSection() + ".Durability"));
@@ -93,6 +95,10 @@ public class RelicItemFactory {
         item.unsetData(DataComponentTypes.DAMAGE_RESISTANT);
         item.setData(DataComponentTypes.REPAIRABLE, Repairable.repairable(
                 RegistrySet.keySetFromValues(RegistryKey.ITEM, List.of(type.getRepairMaterial().asItemType()))));
+        // A stick is not a weapon, so the staff is given one point of wear per hit like a sword
+        if (type == RelicType.GLIDER) {
+            item.setData(DataComponentTypes.WEAPON, Weapon.weapon().itemDamagePerAttack(1).build());
+        }
         return item;
     }
 
@@ -129,6 +135,20 @@ public class RelicItemFactory {
     }
 
     /**
+     * Provides the model state a new relic item of the type starts in: the Sword starts with its comet edge while Seiko's
+     * Comet is active.
+     *
+     * @param type The relic type.
+     * @return The state.
+     */
+    public static String getInitialState(RelicType type) {
+        if (type == RelicType.SWORD) {
+            return SwordRelicUtils.getCurrentState();
+        }
+        return type.getDefaultState();
+    }
+
+    /**
      * Creates an item that looks like a relic but is not one: it has no relic id, so it is never tracked, never treated
      * as a relic by any rule and cannot be turned into one. Used for the icons of the {@code /relic} GUI.
      *
@@ -146,7 +166,7 @@ public class RelicItemFactory {
 
         meta.setItemModel(new NamespacedKey(AranarthCore.getInstance(), "relic_" + type.getId()));
         CustomModelDataComponent modelData = meta.getCustomModelDataComponent();
-        modelData.setStrings(List.of(type.getDefaultState()));
+        modelData.setStrings(List.of(getInitialState(type)));
         meta.setCustomModelDataComponent(modelData);
         meta.setDisplayName(name);
         meta.setLore(lore);

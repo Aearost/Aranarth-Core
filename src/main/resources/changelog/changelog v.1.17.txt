@@ -40,6 +40,8 @@ Aranarthium, Items & Crafting
 [+] Added the Avatar relic system
 [+] Implemented the relic of Kyoshi's Fans
 [+] Implemented the relic of Mai's Knives
+[+] Implemented the relic of Aang's Glider
+[+] Implemented the relic of Sokka's Meteorite Sword
 [+] Added /toggle aranarthium to toggle custom particles from Aranarthium armor
 [+] Made all Aranarthium armour particles follow /particles
 [~] Fixed mcMMO Salvage downgrading over-leveled enchantments to their vanilla max level

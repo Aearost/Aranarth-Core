@@ -87,6 +87,26 @@ Glider:
   AttackSpeed: 1.6
   # Built-in attack knockback, equal to the levels of the Knockback enchantment
   Knockback: 3.0
+  # Hold the Glider and press jump in the air to glide, no Elytra needed (only while the chest piece cannot glide by itself).
+  # It also opens by itself after falling this many blocks with it held (0 turns that off)
+  AutoOpenFallDistance: 4.0
+  # Durability used each second of gliding. Like an Elytra, the Glider stops gliding at 1 durability instead of breaking
+  DurabilityPerSecond: 1
+  # Being hit by a player, mob or projectile folds the Glider, and it cannot open again for HitCooldownTicks
+  EndOnHit: true
+  HitCooldownTicks: 40
+  # The open glider shown above the back of a gliding player
+  Wings:
+    # How far along the body (from the feet towards the head) and how far above the back the glider sits
+    Forward: 0.9
+    Up: 0.2
+    Scale: 0.85
+    # Degrees the nose is raised, so the tail leans down towards the heels
+    Tilt: 4.0
+    # The wings are drawn this many ticks of movement ahead, so they keep up with fast gliders
+    LeadTicks: 1.0
+    # Whether the gliding player sees the wings too. In first person the resource pack lifts them overhead, in F5 they sit on the back
+    ShowToSelf: true
   Mission:
     ElytraBlocks: 50000
     # The most blocks a single movement may count for, so teleports and lag spikes add nothing
@@ -95,7 +115,8 @@ Glider:
 Sword:
   Durability: 2031
   AttackDamage: 9.0
-  AttackSpeed: 1.6
+  # Faster than a normal sword (1.6, a 0.625s recharge): 2.0 recharges in 0.5s
+  AttackSpeed: 2.0
   Mission:
     # Minutes played in total during any stage of Seiko's Comet
     CometMinutes: 60

@@ -348,6 +348,15 @@ public class RelicUtils {
         heldAtLastScan.putAll(heldNow);
         transferTimers.keySet().removeIf(id -> !heldNow.containsKey(id));
         RelicMissionUtils.tick();
+
+        // Model states that follow the world rather than the holder
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (skippedPlayers.contains(player.getUniqueId())) {
+                continue;
+            }
+            GliderRelicUtils.refreshItems(player);
+            SwordRelicUtils.refreshItems(player);
+        }
     }
 
     /**
@@ -651,7 +660,7 @@ public class RelicUtils {
         ItemStack item = copy.item().clone();
         RelicItemFactory.applyLore(item, lore);
         if (!RelicItemFactory.hasState(item)) {
-            RelicItemFactory.setState(item, relic.getType().getDefaultState());
+            RelicItemFactory.setState(item, RelicItemFactory.getInitialState(relic.getType()));
         }
         setSlot(copy.player(), copy.slot(), item);
         appliedLore.put(relic.getId(), lore);

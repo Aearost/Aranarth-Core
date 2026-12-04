@@ -78,6 +78,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
+import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
@@ -155,6 +156,7 @@ import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInputEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
@@ -1963,6 +1965,26 @@ public class AranarthCoreBendingListener implements Listener {
         if (!e.isGliding() && JetStream.isGliding(e.getEntity().getUniqueId())) {
             e.setCancelled(true);
         }
+    }
+
+    /**
+     * Handles keeping a player gliding on Aang's Glider in the air without an Elytra.
+     *
+     * @param e The event.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onGliderGlideToggle(EntityToggleGlideEvent e) {
+        GliderRelicUtils.handleGlideToggle(e);
+    }
+
+    /**
+     * Handles opening Aang's Glider when its holder presses jump in the air.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onGliderJump(PlayerInputEvent e) {
+        GliderRelicUtils.handleInput(e);
     }
 
     /**

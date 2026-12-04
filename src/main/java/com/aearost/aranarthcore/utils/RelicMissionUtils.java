@@ -15,11 +15,9 @@ import com.projectkorra.projectkorra.chiblocking.QuickStrike;
 import com.projectkorra.projectkorra.chiblocking.SwiftKick;
 import com.projectkorra.projectkorra.chiblocking.passive.ChiPassive;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
-import io.papermc.paper.datacomponent.DataComponentTypes;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
@@ -339,7 +337,8 @@ public class RelicMissionUtils {
         }
 
         if (isGliding) {
-            if (isWearingElytra(player)) {
+            // A worn-out Elytra cannot glide, so a player wearing one is carried by the Glider relic and must not count
+            if (GliderRelicUtils.isChestGliding(player)) {
                 double distance = Math.min(to.distance(e.getFrom()), RelicConfig.getDouble("Glider.Mission.MaxBlocksPerMove"));
                 addProgress(player, RelicType.GLIDER, distance);
             }
@@ -362,14 +361,6 @@ public class RelicMissionUtils {
         if (distance > 0) {
             addProgress(player, RelicType.MASK, distance);
         }
-    }
-
-    private static boolean isWearingElytra(Player player) {
-        ItemStack chest = player.getInventory().getChestplate();
-        if (Objects.isNull(chest) || chest.isEmpty()) {
-            return false;
-        }
-        return chest.getType() == Material.ELYTRA || chest.hasData(DataComponentTypes.GLIDER);
     }
 
     /**

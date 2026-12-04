@@ -391,6 +391,7 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.DuelUtils;
 import com.aearost.aranarthcore.utils.EchoArmourUtils;
 import com.aearost.aranarthcore.utils.FireParticleRegistry;
+import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HeadsDatabaseManager;
 import com.aearost.aranarthcore.utils.InteractiveChatManager;
 import com.aearost.aranarthcore.utils.ItemUtils;
@@ -1518,6 +1519,7 @@ public class AranarthCore extends JavaPlugin {
         RelicUtils.initialize(this);
         RelicTwinUtils.initialize(this);
         KnivesRelicUtils.initialize(this);
+        GliderRelicUtils.initialize(this);
         MobHeadUtils.initialize(this);
         HeadsDatabaseManager.initialize(this);
         CouponUtils.initialize(getDataFolder());
@@ -2226,6 +2228,7 @@ public class AranarthCore extends JavaPlugin {
         // Relic twins are display-only, so they are taken away before the inventories are saved
         RelicTwinUtils.disable();
         KnivesRelicUtils.disable();
+        GliderRelicUtils.disable();
         saveAll();
 
         EchoArmourUtils.disable();
