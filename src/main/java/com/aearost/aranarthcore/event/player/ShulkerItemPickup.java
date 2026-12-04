@@ -1,14 +1,13 @@
 package com.aearost.aranarthcore.event.player;
 
+import com.aearost.aranarthcore.gui.GuiShulker;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
-import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Sound;
 import org.bukkit.block.ShulkerBox;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityPickupItemEvent;
-import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BlockStateMeta;
@@ -57,8 +56,7 @@ public class ShulkerItemPickup {
                             return;
                         }
 
-                        if (player.getOpenInventory().getTitle().equals(Lang.getFor(player, "gui.shulker.title")) &&
-                                player.getOpenInventory().getType() == InventoryType.CHEST) {
+                        if (GuiShulker.isOpen(player.getOpenInventory())) {
                             e.setCancelled(true);
                             return;
                         }

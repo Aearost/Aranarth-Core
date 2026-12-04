@@ -6,7 +6,6 @@ import com.aearost.aranarthcore.enums.RelicDestroyCause;
 import com.aearost.aranarthcore.enums.RelicStatus;
 import com.aearost.aranarthcore.enums.RelicType;
 import com.aearost.aranarthcore.event.listener.grouped.PlayerRespawnEventListener;
-import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.gui.GuiShulker;
 import com.aearost.aranarthcore.items.relic.RelicItemFactory;
 import com.aearost.aranarthcore.network.NetworkManager;
@@ -414,8 +413,7 @@ public class RelicUtils {
      * discard its changes on close.
      */
     private static boolean isHeldShulkerOpen(Player player) {
-        GuiHolder holder = GuiHolder.of(player.getOpenInventory().getTopInventory());
-        return Objects.nonNull(holder) && holder.getData() instanceof GuiShulker.OpenedShulker;
+        return GuiShulker.isOpen(player.getOpenInventory());
     }
 
     /**

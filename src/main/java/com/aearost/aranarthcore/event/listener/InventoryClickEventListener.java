@@ -91,6 +91,7 @@ import com.aearost.aranarthcore.gui.GuiDominionResourcesPreview;
 import com.aearost.aranarthcore.gui.GuiHeadExchange;
 import com.aearost.aranarthcore.gui.GuiHeads;
 import com.aearost.aranarthcore.gui.GuiHolder;
+import com.aearost.aranarthcore.gui.GuiShulker;
 import com.aearost.aranarthcore.gui.GuiMarketValue;
 import com.aearost.aranarthcore.gui.GuiMcstats;
 import com.aearost.aranarthcore.gui.GuiRandomizer;
@@ -245,7 +246,7 @@ public class InventoryClickEventListener implements Listener {
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).startsWith(Lang.getFor(player, "gui.potions.title_add").split("\\(")[0].trim())) {
                 new GuiPotionPreventNonPotionAdd().execute(e);
                 new GuiPotionAdd().execute(e);
-            } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.shulker.title"))) {
+            } else if (GuiShulker.isOpen(e.getView())) {
                 new GuiShulkerPreventDrop().execute(e);
                 new ShulkerPreventSlotSwitch().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, GuiAranarth.TITLE_KEY))) {

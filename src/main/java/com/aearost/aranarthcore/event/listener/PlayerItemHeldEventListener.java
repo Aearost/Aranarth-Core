@@ -1,16 +1,15 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.gui.GuiShulker;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
-import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 
 /**
@@ -26,8 +25,7 @@ public class PlayerItemHeldEventListener implements Listener {
     public void onPlayerItemHeld(PlayerItemHeldEvent e) {
         Player player = e.getPlayer();
         // Prevents scrolling while in a held shulker box causing duplication bug
-        if (player.getOpenInventory().getTitle().equals(Lang.getFor(player, "gui.shulker.title"))
-                && player.getOpenInventory().getType() == InventoryType.CHEST) {
+        if (GuiShulker.isOpen(player.getOpenInventory())) {
             e.setCancelled(true);
         }
     }
