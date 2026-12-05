@@ -122,9 +122,20 @@ Sword:
     CometMinutes: 60
 
 Glove:
+  # Each punch uses 1 durability, like a sword
   Durability: 250
   AttackDamage: 5.0
   AttackSpeed: 1.6
+  # The Equalist Gauntlet (its section keeps the old name). Hold right-click for ChargeTicks to charge it (13 = 0.66
+  # seconds); letting go drains the charge at the same rate. A punch at full charge stuns a player at PlayerStunChance
+  # and a mob at MobStunChance, and always empties the charge, so the next charge can start at once
+  ChargeTicks: 13
+  PlayerStunChance: 0.25
+  MobStunChance: 0.75
+  # A stunned target cannot walk, jump, attack or bend for StunTicks (a mob's AI pauses), but still falls. After the stun
+  # it cannot be stunned again for StunImmunityTicks
+  StunTicks: 20
+  StunImmunityTicks: 60
   Mission:
     Chiblocks: 250
     # A chiblocked player counts as this many chiblocks
@@ -133,7 +144,30 @@ Glove:
 HookSwords:
   Durability: 250
   AttackDamage: 6.0
+  # Each sword swings on its own at AttackSpeed, its cooldown shown on its slot: left-click swings the off-hand sword and
+  # right-click the main-hand one (villagers, pets and mounts keep their right-click unless they are after you), so
+  # alternating them swings twice as often
   AttackSpeed: 1.6
+  # Right-click a block above your eyes to hook it with the main-hand sword (left-click for the off-hand one) and hang
+  # beneath it until you sneak (sneak + left-click still mines). While hanging, only the other sword can catch next, on a
+  # block within Reach of the latest hook, so a cliff is climbed hand over hand; jump to climb onto the top once it is in
+  # reach, or click the top of a block to be pulled onto it. Speed is how fast the hooks pull you, in blocks per tick.
+  # Taking damage knocks you off, and the hooks cannot catch again for KnockOffCooldownTicks
+  Hook:
+    Reach: 2.5
+    Speed: 0.5
+    CooldownTicks: 10
+    KnockOffCooldownTicks: 20
+  # Sneak + right-click a player or mob within Range to yank it towards you, where you could attack it. Knockback
+  # resistance weakens the pull like a knockback
+  Pull:
+    Range: 5.0
+    Strength: 1.1
+    Lift: 0.35
+    CooldownTicks: 200
+  # Walk or jump into a log or leaves to climb it like a ladder (blocks per tick); sneak to hold on
+  Climb:
+    Speed: 0.2
   Mission:
     RaidsWon: 5
 

@@ -14,6 +14,7 @@ import com.aearost.aranarthcore.event.world.FireDamageIncrease;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
+import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Arrow;
@@ -91,8 +92,14 @@ public class EntityDamageEventListener implements Listener {
         }
     }
 
+    /**
+     * Handles damage that is certain to be dealt, once every other handler has had its say.
+     *
+     * @param e The event.
+     */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityDamageMonitor(EntityDamageEvent e) {
         new PetAutoEat().execute(e);
+        HookSwordsRelicUtils.handleDamage(e);
     }
 }

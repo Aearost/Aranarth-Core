@@ -33,8 +33,9 @@ import java.util.Objects;
 import static com.aearost.aranarthcore.objects.CustomKeys.RELIC_TWIN;
 
 /**
- * Handles the display-only twin of the relics held as a pair (Kyoshi's Fans): it is put in the empty off-hand while the
- * relic is in the selected slot, can never be moved, dropped or kept, and is deleted anywhere else it is found.
+ * Handles the display-only twin of the relics held as a pair (Kyoshi's Fans, Jet's Hook Swords): it is put in the empty
+ * off-hand while the relic is in the selected slot, can never be moved, dropped or kept, and is deleted anywhere else it
+ * is found.
  */
 public class RelicTwinUtils {
 
@@ -46,6 +47,8 @@ public class RelicTwinUtils {
     private static final String TWIN_STATE = "twin";
     /** The model state of the twin of closed Fans. */
     private static final String TWIN_CLOSED_STATE = "twin_closed";
+    /** The model state of a twin that shows nothing, such as the twin of Hook Swords whose off-hand sword is hooked. */
+    private static final String TWIN_HIDDEN_STATE = "twin_linked";
 
     private static BukkitTask syncTask;
     private static int syncCount;
@@ -126,6 +129,9 @@ public class RelicTwinUtils {
         meta.setDisplayName(ChatUtils.translateToColor(Lang.getDefault(type.getNameKey())));
         meta.setLore(List.of(ChatUtils.translateToColor(Lang.getDefault("relic.twin_lore"))));
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
+        if (type == RelicType.HOOKS) {
+            HookSwordsRelicUtils.applyTwinCooldownGroup(meta);
+        }
         item.setItemMeta(meta);
         return item;
     }
@@ -156,13 +162,13 @@ public class RelicTwinUtils {
      */
     private static void sync(Player player, boolean isFullScan) {
         FansRelicUtils.syncFold(player);
+        HookSwordsRelicUtils.syncFastSwing(player);
         PlayerInventory inventory = player.getInventory();
         ItemStack offHand = inventory.getItemInOffHand();
         boolean isOffHandTwin = isTwin(offHand);
         RelicType wanted = getWantedTwin(player);
         if (Objects.nonNull(wanted)) {
-            // The twin of closed Fans folds shut with them
-            String state = FansRelicUtils.isClosed(inventory.getItemInMainHand()) ? TWIN_CLOSED_STATE : TWIN_STATE;
+            String state = chooseTwinState(player, inventory.getItemInMainHand());
             boolean isWrongTwin = isOffHandTwin && (getTwinType(offHand) != wanted || !state.equals(getTwinState(offHand)));
             if (offHand.isEmpty() || isWrongTwin) {
                 inventory.setItemInOffHand(createTwin(wanted, state));
@@ -177,6 +183,20 @@ public class RelicTwinUtils {
         if (isFullScan) {
             removeStrayTwins(player);
         }
+    }
+
+    /**
+     * Provides the model state the twin of the held relic shows: the twin of closed Fans folds shut with them, and the twin
+     * of Hook Swords hides while its sword is hooked into a block.
+     */
+    private static String chooseTwinState(Player player, ItemStack mainHand) {
+        if (FansRelicUtils.isClosed(mainHand)) {
+            return TWIN_CLOSED_STATE;
+        }
+        if (HookSwordsRelicUtils.isHookSwords(mainHand) && HookSwordsRelicUtils.isOffHandHooked(player)) {
+            return TWIN_HIDDEN_STATE;
+        }
+        return TWIN_STATE;
     }
 
     /**

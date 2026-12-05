@@ -10,6 +10,8 @@ import com.aearost.aranarthcore.event.player.FaunivorExtraAttackDamage;
 import com.aearost.aranarthcore.event.player.InvisibilityBreakOnDamage;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
+import com.aearost.aranarthcore.utils.GauntletRelicUtils;
+import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import org.bukkit.Bukkit;
@@ -56,6 +58,16 @@ public class EntityDamageByEntityEventListener implements Listener {
      */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onEntityDamageEntityEarly(EntityDamageByEntityEvent e) {
+        // A target stunned by the Equalist Gauntlet cannot attack, which no other handler needs to see
+        GauntletRelicUtils.handleStunnedAttack(e);
+        if (e.isCancelled()) {
+            return;
+        }
+        // A left-click with Jet's Hook Swords is a swing of the off-hand sword, which has its own cooldown
+        HookSwordsRelicUtils.handleAttack(e);
+        if (e.isCancelled()) {
+            return;
+        }
         // ProjectKorra chiblocks on the hit, so the target's chi must be read before it does
         RelicMissionUtils.watchMeleeChiblock(e);
     }
@@ -70,5 +82,7 @@ public class EntityDamageByEntityEventListener implements Listener {
     public void onEntityDamageEntityMonitor(EntityDamageByEntityEvent e) {
         KnivesRelicUtils.handleDamageMonitor(e);
         GliderRelicUtils.handleHit(e);
+        GauntletRelicUtils.handleHit(e);
+        HookSwordsRelicUtils.handleHitMonitor(e);
     }
 }

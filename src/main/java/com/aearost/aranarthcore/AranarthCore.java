@@ -198,6 +198,7 @@ import com.aearost.aranarthcore.event.listener.InventoryOpenEventListener;
 import com.aearost.aranarthcore.event.listener.ItemSpawnEventListener;
 import com.aearost.aranarthcore.event.listener.LootGenerateEventListener;
 import com.aearost.aranarthcore.event.listener.OverLeveledAnvilListener;
+import com.aearost.aranarthcore.event.listener.PlayerArmSwingEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerCommandPreprocessEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerCommandSendEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerDropItemEventListener;
@@ -392,7 +393,9 @@ import com.aearost.aranarthcore.utils.DuelUtils;
 import com.aearost.aranarthcore.utils.EchoArmourUtils;
 import com.aearost.aranarthcore.utils.FireParticleRegistry;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
+import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.HeadsDatabaseManager;
+import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.InteractiveChatManager;
 import com.aearost.aranarthcore.utils.ItemUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
@@ -1520,6 +1523,8 @@ public class AranarthCore extends JavaPlugin {
         RelicTwinUtils.initialize(this);
         KnivesRelicUtils.initialize(this);
         GliderRelicUtils.initialize(this);
+        GauntletRelicUtils.initialize(this);
+        HookSwordsRelicUtils.initialize(this);
         MobHeadUtils.initialize(this);
         HeadsDatabaseManager.initialize(this);
         CouponUtils.initialize(getDataFolder());
@@ -1594,6 +1599,7 @@ public class AranarthCore extends JavaPlugin {
         new InventoryOpenEventListener(this);
         new PlayerInteractEventListener(this);
         new PlayerInteractEntityEventListener(this);
+        new PlayerArmSwingEventListener(this);
         new PlayerShearEntityEventListener(this);
         new PlayerMoveEventListener(this);
         new ElvenDoubleJumpListener(this);
@@ -2229,6 +2235,8 @@ public class AranarthCore extends JavaPlugin {
         RelicTwinUtils.disable();
         KnivesRelicUtils.disable();
         GliderRelicUtils.disable();
+        GauntletRelicUtils.disable();
+        HookSwordsRelicUtils.disable();
         saveAll();
 
         EchoArmourUtils.disable();

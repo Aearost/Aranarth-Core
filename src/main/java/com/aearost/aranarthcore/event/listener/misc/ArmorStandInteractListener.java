@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -88,10 +89,12 @@ public class ArmorStandInteractListener implements Listener {
 
     /**
      * Re-applies the locked state (canMove=false, gravity=false) for any armor stand
-     * that has the locked PDC key when its chunk is loaded after a server restart.
+     * that has the locked PDC key when its chunk is loaded after a server restart, and wakes mobs a Gauntlet stun left
+     * frozen.
      */
     @EventHandler
     public void onEntitiesLoad(EntitiesLoadEvent e) {
+        GauntletRelicUtils.handleEntitiesLoad(e.getEntities());
         for (Entity entity : e.getEntities()) {
             if (!(entity instanceof ArmorStand armorStand)) {
                 continue;

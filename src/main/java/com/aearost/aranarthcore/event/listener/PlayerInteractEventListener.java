@@ -38,6 +38,8 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.GauntletRelicUtils;
+import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import org.bukkit.Bukkit;
@@ -75,6 +77,12 @@ public class PlayerInteractEventListener implements Listener {
             e.setCancelled(true);
             return;
         }
+        // A player stunned by the Equalist Gauntlet can only eat and drink
+        if (GauntletRelicUtils.handleStunnedInteract(e)) {
+            return;
+        }
+        // Holding right-click with the Equalist Gauntlet charges it
+        GauntletRelicUtils.handleInteract(e);
         new FaeMushroomEat().execute(e);
 
         // Must run before any block interaction so the Essence never opens or uses the clicked block
@@ -86,6 +94,13 @@ public class PlayerInteractEventListener implements Listener {
         // Throwing knives is the only thing a right-click with Mai's Knives does
         if (KnivesRelicUtils.isKnives(e.getItem())) {
             KnivesRelicUtils.handleInteract(e);
+            if (e.useItemInHand() == Event.Result.DENY) {
+                return;
+            }
+        }
+        // The grapple and the hook pull of Jet's Hook Swords
+        if (HookSwordsRelicUtils.isHookSwords(e.getItem())) {
+            HookSwordsRelicUtils.handleInteract(e);
             if (e.useItemInHand() == Event.Result.DENY) {
                 return;
             }

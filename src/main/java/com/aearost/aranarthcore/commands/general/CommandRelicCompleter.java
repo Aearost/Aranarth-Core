@@ -63,7 +63,7 @@ public class CommandRelicCompleter implements TabCompleter {
         if (args.length == 3 && !subcommand.equals("refill")) {
             List<String> typeIds = new ArrayList<>();
             for (RelicType type : RelicType.values()) {
-                typeIds.add(type.getId());
+                typeIds.add(type.getCommandName());
             }
             return filter(typeIds, args[2]);
         }

@@ -42,6 +42,8 @@ Aranarthium, Items & Crafting
 [+] Implemented the relic of Mai's Knives
 [+] Implemented the relic of Aang's Glider
 [+] Implemented the relic of Sokka's Meteorite Sword
+[+] Implemented the relic of Jet's Hook Swords
+[+] Implemented the relic of the Equalist's Gauntlet
 [+] Added /toggle aranarthium to toggle custom particles from Aranarthium armor
 [+] Made all Aranarthium armour particles follow /particles
 [~] Fixed mcMMO Salvage downgrading over-leveled enchantments to their vanilla max level

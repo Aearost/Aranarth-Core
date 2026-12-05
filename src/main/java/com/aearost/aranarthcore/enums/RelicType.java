@@ -21,7 +21,7 @@ public enum RelicType {
     SWORD("sword", "Sword", "normal", Material.NETHERITE_SWORD, Material.NETHERITE_SCRAP, EquipmentSlotGroup.MAINHAND,
             Set.of(Enchantment.SHARPNESS, Enchantment.SMITE, Enchantment.BANE_OF_ARTHROPODS, Enchantment.KNOCKBACK,
             Enchantment.FIRE_ASPECT, Enchantment.LOOTING, Enchantment.SWEEPING_EDGE, Enchantment.UNBREAKING)),
-    GLOVE("glove", "Glove", "ready", Material.LEATHER, Material.LEATHER, EquipmentSlotGroup.MAINHAND,
+    GAUNTLET("glove", "Glove", "charging", Material.LEATHER, Material.LEATHER, EquipmentSlotGroup.MAINHAND,
             Set.of(Enchantment.UNBREAKING)),
     HOOKS("hooks", "HookSwords", "normal", Material.IRON_SWORD, Material.IRON_INGOT, EquipmentSlotGroup.MAINHAND,
             Set.of(Enchantment.UNBREAKING, Enchantment.SHARPNESS, Enchantment.SMITE, Enchantment.BANE_OF_ARTHROPODS,
@@ -55,21 +55,31 @@ public enum RelicType {
     }
 
     /**
-     * Provides the relic type with the given persisted id.
+     * Provides the relic type with the given persisted id or command name.
      *
-     * @param id The persisted id, such as {@code fans}.
-     * @return The relic type, or null if no relic type has that id.
+     * @param id The persisted id, such as {@code fans}, or the name typed in commands, such as {@code gauntlet}.
+     * @return The relic type, or null if no relic type has that id or name.
      */
     public static RelicType fromId(String id) {
         if (Objects.isNull(id)) {
             return null;
         }
         for (RelicType type : values()) {
-            if (type.id.equalsIgnoreCase(id)) {
+            if (type.id.equalsIgnoreCase(id) || type.getCommandName().equalsIgnoreCase(id)) {
                 return type;
             }
         }
         return null;
+    }
+
+    /**
+     * Provides the name typed for the relic in commands. It is the persisted id, except for the Gauntlet, whose id stays
+     * {@code glove} from before it was renamed.
+     *
+     * @return The command name.
+     */
+    public String getCommandName() {
+        return this == GAUNTLET ? "gauntlet" : id;
     }
 
     /**
@@ -89,7 +99,7 @@ public enum RelicType {
      * @return True if the relic has an off-hand twin.
      */
     public boolean hasTwin() {
-        return this == FANS;
+        return this == FANS || this == HOOKS;
     }
 
     /**

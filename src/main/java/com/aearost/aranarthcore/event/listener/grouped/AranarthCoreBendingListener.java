@@ -79,6 +79,7 @@ import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
+import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
@@ -233,6 +234,16 @@ public class AranarthCoreBendingListener implements Listener {
     public void onAbilityRecalculateAttribute(AbilityRecalculateAttributeEvent e) {
         WorldBendingUtils.applyOverride(e);
         FansRelicUtils.applyAttributeBuff(e);
+    }
+
+    /**
+     * Handles preventing a player stunned by the Equalist Gauntlet from bending.
+     *
+     * @param e The event.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onGauntletStunnedAbilityStart(AbilityStartEvent e) {
+        GauntletRelicUtils.handleAbilityStart(e);
     }
 
     /**
@@ -2836,7 +2847,7 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
-     * Handles Chi ability hits that count towards the Equalist Shock Glove's chiblock mission.
+     * Handles Chi ability hits that count towards the Equalist Gauntlet's chiblock mission.
      *
      * @param e The event.
      */

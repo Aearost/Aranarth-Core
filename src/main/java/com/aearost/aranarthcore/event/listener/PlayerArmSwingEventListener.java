@@ -1,0 +1,34 @@
+package com.aearost.aranarthcore.event.listener;
+
+import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
+import io.papermc.paper.event.player.PlayerArmSwingEvent;
+import org.bukkit.Bukkit;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+
+/**
+ * Centralizes all logic to be called when a player swings an arm.
+ */
+public class PlayerArmSwingEventListener implements Listener {
+
+    /**
+     * Registers the listener.
+     *
+     * @param plugin The plugin.
+     */
+    public PlayerArmSwingEventListener(AranarthCore plugin) {
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
+
+    /**
+     * Handles a player swinging an arm, such as on a left-click.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onPlayerArmSwing(PlayerArmSwingEvent e) {
+        // A left-click with Jet's Hook Swords swings the off-hand sword, so the off-hand arm swings instead
+        HookSwordsRelicUtils.handleArmSwing(e);
+    }
+}

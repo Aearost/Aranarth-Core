@@ -356,6 +356,8 @@ public class RelicUtils {
             }
             GliderRelicUtils.refreshItems(player);
             SwordRelicUtils.refreshItems(player);
+            GauntletRelicUtils.refreshItems(player);
+            HookSwordsRelicUtils.refreshItems(player);
         }
     }
 

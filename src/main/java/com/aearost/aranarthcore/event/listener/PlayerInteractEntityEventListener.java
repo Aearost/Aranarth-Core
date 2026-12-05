@@ -12,6 +12,8 @@ import com.aearost.aranarthcore.event.player.DefenderInteract;
 import com.aearost.aranarthcore.event.player.QuestNpcInteract;
 import com.aearost.aranarthcore.gui.GuiPetFood;
 import com.aearost.aranarthcore.utils.DefenderUtils;
+import com.aearost.aranarthcore.utils.GauntletRelicUtils;
+import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.PetInventoryUtils;
 import com.aearost.aranarthcore.utils.ProduceTradeUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
@@ -52,6 +54,12 @@ public class PlayerInteractEntityEventListener implements Listener {
         // A relic twin can never be given to an entity, such as an item frame or an allay
         if (RelicTwinUtils.isOffHandTwinUse(e.getPlayer(), e.getHand())) {
             e.setCancelled(true);
+            return;
+        }
+        // Holding right-click with the Equalist Gauntlet charges it, even while looking at the target
+        GauntletRelicUtils.handleInteractEntity(e);
+        // Right-click with Jet's Hook Swords swings the main-hand sword at a foe, and sneak + right-click pulls the entity
+        if (HookSwordsRelicUtils.handleInteractEntity(e)) {
             return;
         }
         if (Objects.nonNull(e.getRightClicked())) {

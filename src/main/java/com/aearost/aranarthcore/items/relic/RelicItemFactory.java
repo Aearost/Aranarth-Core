@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.enums.RelicType;
 import com.aearost.aranarthcore.objects.Relic;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RelicConfig;
@@ -95,9 +96,12 @@ public class RelicItemFactory {
         item.unsetData(DataComponentTypes.DAMAGE_RESISTANT);
         item.setData(DataComponentTypes.REPAIRABLE, Repairable.repairable(
                 RegistrySet.keySetFromValues(RegistryKey.ITEM, List.of(type.getRepairMaterial().asItemType()))));
-        // A stick is not a weapon, so the staff is given one point of wear per hit like a sword
-        if (type == RelicType.GLIDER) {
+        // A stick or leather is not a weapon, so the staff and the Gauntlet are given one point of wear per hit like a sword
+        if (type == RelicType.GLIDER || type == RelicType.GAUNTLET) {
             item.setData(DataComponentTypes.WEAPON, Weapon.weapon().itemDamagePerAttack(1).build());
+        }
+        if (type == RelicType.HOOKS) {
+            HookSwordsRelicUtils.applyRelicComponents(item);
         }
         return item;
     }

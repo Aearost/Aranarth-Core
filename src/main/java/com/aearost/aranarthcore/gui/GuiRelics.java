@@ -356,7 +356,7 @@ public class GuiRelics {
     private static long getPlayerWorth(RelicType type) {
         return switch (type) {
             case KNIVES -> (long) RelicConfig.getDouble("Knives.Mission.PlayerWorth");
-            case GLOVE -> (long) RelicConfig.getDouble("Glove.Mission.PlayerWorth");
+            case GAUNTLET -> (long) RelicConfig.getDouble("Glove.Mission.PlayerWorth");
             default -> 1;
         };
     }

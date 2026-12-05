@@ -93,7 +93,7 @@ public class CommandRelic implements CommandExecutor {
             return;
         }
 
-        log(sender, "destroyed relic " + relic.getId() + " (" + relic.getType().getId() + ")");
+        log(sender, "destroyed relic " + relic.getId() + " (" + relic.getType().getCommandName() + ")");
         RelicUtils.destroy(relic, RelicDestroyCause.ADMIN);
     }
 
@@ -114,7 +114,7 @@ public class CommandRelic implements CommandExecutor {
         }
 
         RelicUtils.setOwner(relic, ownerUuid);
-        log(sender, "set the owner of relic " + relic.getId() + " (" + relic.getType().getId() + ") to " + args[2]);
+        log(sender, "set the owner of relic " + relic.getId() + " (" + relic.getType().getCommandName() + ") to " + args[2]);
         sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "relic.admin_done")));
     }
 

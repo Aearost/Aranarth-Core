@@ -88,7 +88,7 @@ public class RelicMissionUtils {
             case KNIVES -> RelicConfig.getDouble("Knives.Mission.HeadshotKills");
             case GLIDER -> RelicConfig.getDouble("Glider.Mission.ElytraBlocks");
             case SWORD -> RelicConfig.getDouble("Sword.Mission.CometMinutes");
-            case GLOVE -> RelicConfig.getDouble("Glove.Mission.Chiblocks");
+            case GAUNTLET -> RelicConfig.getDouble("Glove.Mission.Chiblocks");
             case HOOKS -> RelicConfig.getDouble("HookSwords.Mission.RaidsWon");
             case MASK -> RelicConfig.getDouble("Mask.Mission.NightSneakBlocks");
         };
@@ -256,7 +256,7 @@ public class RelicMissionUtils {
     }
 
     /**
-     * Counts Chi ability hits towards the Glove: a player hit by one is watched for a chiblock, and a mob counts when the
+     * Counts Chi ability hits towards the Gauntlet: a player hit by one is watched for a chiblock, and a mob counts when the
      * ability's chiblock chance roll succeeds, as ProjectKorra cannot chiblock mobs.
      *
      * @param e The event.
@@ -282,7 +282,7 @@ public class RelicMissionUtils {
             chance += swiftKick.getBlockChance();
         }
         if (Math.random() < chance / 100.0) {
-            addProgress(attacker, RelicType.GLOVE, 1);
+            addProgress(attacker, RelicType.GAUNTLET, 1);
         }
     }
 
@@ -294,7 +294,7 @@ public class RelicMissionUtils {
     }
 
     /**
-     * Checks one tick later whether the hit chiblocked the player, counting it towards the attacker's Glove if it did.
+     * Checks one tick later whether the hit chiblocked the player, counting it towards the attacker's Gauntlet if it did.
      */
     private static void watchChiblock(Player attacker, Entity target) {
         if (!(target instanceof Player victim) || victim.equals(attacker) || !isCounting(attacker)) {
@@ -314,7 +314,7 @@ public class RelicMissionUtils {
             if (Objects.isNull(onlineAttacker) || !victim.isOnline() || !victimBender.isChiBlocked()) {
                 return;
             }
-            addProgress(onlineAttacker, RelicType.GLOVE, RelicConfig.getDouble("Glove.Mission.PlayerWorth"));
+            addProgress(onlineAttacker, RelicType.GAUNTLET, RelicConfig.getDouble("Glove.Mission.PlayerWorth"));
         });
     }
 
