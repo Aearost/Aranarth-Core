@@ -38,7 +38,7 @@ PairSwing:
 
 Fans:
   # Each hit uses 1 durability, like a sword
-  Durability: 250
+  Durability: 500
   # Durability used each time the ability on the fans' slot starts with the buff
   DurabilityPerUse: 1
   # Iron sword damage. Each fan swings on its own at AttackSpeed (1.25 = 0.8 seconds), its cooldown shown on its slot:
