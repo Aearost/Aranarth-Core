@@ -14,6 +14,7 @@ import com.aearost.aranarthcore.gui.GuiPetFood;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
+import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.PetInventoryUtils;
@@ -60,6 +61,8 @@ public class PlayerInteractEntityEventListener implements Listener {
         }
         // Holding right-click with the Equalist Gauntlet charges it, even while looking at the target
         GauntletRelicUtils.handleInteractEntity(e);
+        // Holding right-click with Aang's Glider keeps it open, even while looking at an entity
+        GliderRelicUtils.handleInteractEntity(e);
         // Right-click with Jet's Hook Swords swings the main-hand sword at a foe, and sneak + right-click pulls the entity
         if (HookSwordsRelicUtils.handleInteractEntity(e)) {
             return;

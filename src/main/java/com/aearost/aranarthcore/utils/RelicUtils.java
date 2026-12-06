@@ -77,6 +77,11 @@ import static com.aearost.aranarthcore.objects.CustomKeys.RELIC_TYPE;
  */
 public class RelicUtils {
 
+    /**
+     * A held right-click repeats every 4 ticks, so the player still holds it while their last right-click is at most this
+     * many ticks old.
+     */
+    public static final int HOLD_WINDOW_TICKS = 5;
     private static final long SCAN_INTERVAL_TICKS = 20L;
     private static final long LOOKUP_RETRY_TICKS = 20L * 60;
     /** How deep shulker boxes and bundles are searched for relics. */
@@ -740,12 +745,14 @@ public class RelicUtils {
     }
 
     /**
-     * Rewrites the relic item's lore when the owner or lock changed, and gives it a model state if it has none.
+     * Rewrites the relic item's lore when the owner or lock changed, gives it a model state if it has none and makes it
+     * wear down if it cannot.
      */
     private static void refreshItem(Relic relic, SeenRelic copy) {
         List<String> lore = RelicItemFactory.buildLore(relic);
         boolean isLoreCurrent = lore.equals(appliedLore.get(relic.getId()));
-        if (isLoreCurrent && RelicItemFactory.hasState(copy.item())) {
+        boolean isMissingDamage = RelicItemFactory.isMissingDamage(copy.item());
+        if (isLoreCurrent && RelicItemFactory.hasState(copy.item()) && !isMissingDamage) {
             return;
         }
 
@@ -753,6 +760,9 @@ public class RelicUtils {
         RelicItemFactory.applyLore(item, lore);
         if (!RelicItemFactory.hasState(item)) {
             RelicItemFactory.setState(item, RelicItemFactory.getInitialState(relic.getType()));
+        }
+        if (isMissingDamage) {
+            item.setData(DataComponentTypes.DAMAGE, 0);
         }
         setSlot(copy.player(), copy.slot(), item);
         appliedLore.put(relic.getId(), lore);

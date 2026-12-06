@@ -2000,7 +2000,7 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
-     * Handles opening Aang's Glider when its holder presses jump in the air.
+     * Handles noting a jump, so Aang's Glider opens once its holder is in the air and holds right-click.
      *
      * @param e The event.
      */

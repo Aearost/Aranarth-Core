@@ -61,11 +61,6 @@ public class GauntletRelicUtils {
     public static final String READY_STATE = "ready";
     /** The model state of a Gauntlet that is not fully charged, its default: the stone is dim. */
     public static final String CHARGING_STATE = "charging";
-    /**
-     * A held right-click repeats every 4 ticks, so the player still holds it while their last right-click is at most this
-     * many ticks old.
-     */
-    private static final int HOLD_WINDOW_TICKS = 5;
     /** The chance each tick of charging that the charging buzz plays, as with Lightning. */
     private static final double CHARGE_SOUND_CHANCE = 0.2;
     /** The sparks on a stunned target play every this many ticks. */
@@ -385,7 +380,7 @@ public class GauntletRelicUtils {
 
         int maxCharge = RelicConfig.getInt("Glove.ChargeTicks");
         Integer lastRightClick = lastRightClickTicks.get(uuid);
-        boolean isHolding = canUsePowers(player) && Objects.nonNull(lastRightClick) && currentTick - lastRightClick <= HOLD_WINDOW_TICKS;
+        boolean isHolding = canUsePowers(player) && Objects.nonNull(lastRightClick) && currentTick - lastRightClick <= RelicUtils.HOLD_WINDOW_TICKS;
         if (!isHolding) {
             mustRelease.remove(uuid);
         } else if (mustRelease.contains(uuid)) {

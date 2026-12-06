@@ -16,9 +16,13 @@ import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.event.Event;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityToggleGlideEvent;
 import org.bukkit.event.player.PlayerInputEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -35,15 +39,17 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Handles the powers of Aang's Glider: gliding without an Elytra while it is held (rockets boost it like an Elytra), its
- * durability while gliding, and the open glider shown above the back of a gliding player.
+ * Handles the powers of Aang's Glider: gliding without an Elytra while its holder is in the air after a jump and holds
+ * right-click, its durability while gliding, and the open glider shown above the back of a gliding player.
  */
 public class GliderRelicUtils {
 
@@ -59,6 +65,10 @@ public class GliderRelicUtils {
     private static final Map<UUID, Glide> glides = new HashMap<>();
     /** Player UUID - the server tick from which a player hit out of the air may open the Glider again. */
     private static final Map<UUID, Integer> reopenTicks = new HashMap<>();
+    /** Player UUID - the server tick of their last right-click with the Glider. */
+    private static final Map<UUID, Integer> lastRightClickTicks = new HashMap<>();
+    /** Players who pressed jump since they last stood on the ground, so holding right-click opens the Glider. */
+    private static final Set<UUID> jumpers = new HashSet<>();
     private static BukkitTask tickTask;
 
     /**
@@ -90,6 +100,8 @@ public class GliderRelicUtils {
             }
         }
         reopenTicks.clear();
+        lastRightClickTicks.clear();
+        jumpers.clear();
     }
 
     /**
@@ -184,6 +196,9 @@ public class GliderRelicUtils {
         if (isGliding(player) || player.isGliding() || player.isRiptiding() || !isAirborne(player)) {
             return false;
         }
+        if (!jumpers.contains(player.getUniqueId()) || !isHoldingRightClick(player)) {
+            return false;
+        }
         Integer reopenTick = reopenTicks.get(player.getUniqueId());
         if (Objects.nonNull(reopenTick) && Bukkit.getCurrentTick() < reopenTick) {
             return false;
@@ -191,19 +206,69 @@ public class GliderRelicUtils {
         return canKeepGliding(player);
     }
 
+    private static boolean isHoldingRightClick(Player player) {
+        Integer lastRightClick = lastRightClickTicks.get(player.getUniqueId());
+        return Objects.nonNull(lastRightClick) && Bukkit.getCurrentTick() - lastRightClick <= RelicUtils.HOLD_WINDOW_TICKS;
+    }
+
     /**
-     * Opens the Glider when its holder presses jump in the air, like an Elytra.
+     * Notes a jump, so the Glider opens once its holder is in the air and holds right-click.
      *
      * @param e The event.
      */
     public static void handleInput(PlayerInputEvent e) {
-        Player player = e.getPlayer();
-        if (!e.getInput().isJump() || !isHolding(player)) {
+        if (e.getInput().isJump()) {
+            jumpers.add(e.getPlayer().getUniqueId());
+        }
+    }
+
+    /**
+     * Notes a right-click on air or a block with the Glider, so the tick keeps it open while the click is held.
+     *
+     * @param e The event.
+     */
+    public static void handleInteract(PlayerInteractEvent e) {
+        if (e.getHand() != EquipmentSlot.HAND || (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK)) {
             return;
         }
-        if (canStartGliding(player)) {
-            startGlide(player);
+        if (isGlider(e.getItem())) {
+            noteRightClick(e.getPlayer());
         }
+    }
+
+    /**
+     * Notes a right-click on an entity with the Glider, as a held click repeats on whatever the player looks at.
+     *
+     * @param e The event.
+     */
+    public static void handleInteractEntity(PlayerInteractEntityEvent e) {
+        if (e.getHand() == EquipmentSlot.HAND && isHolding(e.getPlayer())) {
+            noteRightClick(e.getPlayer());
+        }
+    }
+
+    private static void noteRightClick(Player player) {
+        lastRightClickTicks.put(player.getUniqueId(), Bukkit.getCurrentTick());
+    }
+
+    /**
+     * Stops firework rockets in the off-hand from boosting a player gliding on the Glider. Holding right-click keeps the
+     * Glider open, so a held click would otherwise fire a rocket every few ticks.
+     *
+     * @param e The event.
+     * @return True if the use of the rocket was cancelled.
+     */
+    public static boolean handleOffHandRocket(PlayerInteractEvent e) {
+        if (e.getHand() != EquipmentSlot.OFF_HAND || Objects.isNull(e.getItem()) || e.getItem().getType() != Material.FIREWORK_ROCKET) {
+            return false;
+        }
+        if (!isGliding(e.getPlayer())) {
+            return false;
+        }
+
+        e.setUseItemInHand(Event.Result.DENY);
+        e.setUseInteractedBlock(Event.Result.DENY);
+        return true;
     }
 
     /**
@@ -294,6 +359,8 @@ public class GliderRelicUtils {
     public static void handleQuit(Player player) {
         endGlide(player, false);
         reopenTicks.remove(player.getUniqueId());
+        lastRightClickTicks.remove(player.getUniqueId());
+        jumpers.remove(player.getUniqueId());
     }
 
     /**
@@ -367,23 +434,26 @@ public class GliderRelicUtils {
             }
         }
 
-        double autoOpenDistance = RelicConfig.getDouble("Glider.AutoOpenFallDistance");
         for (Player player : Bukkit.getOnlinePlayers()) {
+            // A jump pressed on the ground still counts while it lifts the player off
+            if (!isAirborne(player) && !player.getCurrentInput().isJump()) {
+                jumpers.remove(player.getUniqueId());
+            }
             Glide glide = glides.get(player.getUniqueId());
             if (Objects.nonNull(glide)) {
                 updateGlide(player, glide);
-            } else if (autoOpenDistance > 0 && player.getFallDistance() >= autoOpenDistance && isHolding(player) && canStartGliding(player)) {
+            } else if (isHolding(player) && canStartGliding(player)) {
                 startGlide(player);
             }
         }
     }
 
     /**
-     * Moves a glide on by a tick: ends it once the player landed or let go of the Glider, uses durability every second and
-     * moves the wings.
+     * Moves a glide on by a tick: ends it once the player landed, let go of right-click or of the Glider, uses durability
+     * every second and moves the wings.
      */
     private static void updateGlide(Player player, Glide glide) {
-        if (!player.isGliding() || !player.isValid() || !canKeepGliding(player)) {
+        if (!player.isGliding() || !player.isValid() || !canKeepGliding(player) || !isHoldingRightClick(player)) {
             endGlide(player, player.isValid());
             return;
         }

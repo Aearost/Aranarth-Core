@@ -40,6 +40,7 @@ import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
+import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
@@ -83,8 +84,14 @@ public class PlayerInteractEventListener implements Listener {
         if (GauntletRelicUtils.handleStunnedInteract(e)) {
             return;
         }
+        // Off-hand rockets never boost Aang's Glider, as holding right-click is what keeps it open
+        if (GliderRelicUtils.handleOffHandRocket(e)) {
+            return;
+        }
         // Holding right-click with the Equalist Gauntlet charges it
         GauntletRelicUtils.handleInteract(e);
+        // Holding right-click with Aang's Glider in the air keeps it open
+        GliderRelicUtils.handleInteract(e);
         new FaeMushroomEat().execute(e);
 
         // Must run before any block interaction so the Essence never opens or uses the clicked block

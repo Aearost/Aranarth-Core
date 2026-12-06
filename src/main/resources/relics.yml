@@ -114,9 +114,8 @@ Glider:
   AttackSpeed: 1.6
   # Built-in attack knockback, equal to the levels of the Knockback enchantment
   Knockback: 3.0
-  # Hold the Glider and press jump in the air to glide, no Elytra needed (only while the chest piece cannot glide by itself).
-  # It also opens by itself after falling this many blocks with it held (0 turns that off)
-  AutoOpenFallDistance: 4.0
+  # Jump and hold right-click with the Glider to glide, no Elytra needed (only while the chest piece cannot glide by itself).
+  # Letting go of right-click folds it. Off-hand firework rockets never boost it
   # Durability used each second of gliding. Like an Elytra, the Glider stops gliding at 1 durability instead of breaking
   DurabilityPerSecond: 1
   # Being hit by a player, mob or projectile folds the Glider, and it cannot open again for HitCooldownTicks

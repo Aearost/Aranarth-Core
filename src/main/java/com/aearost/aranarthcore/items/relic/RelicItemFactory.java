@@ -79,6 +79,8 @@ public class RelicItemFactory {
         meta.setDisplayName(ChatUtils.translateToColor(Lang.getDefault(type.getNameKey())));
         if (meta instanceof Damageable damageable) {
             damageable.setMaxDamage(RelicConfig.getInt(type.getConfigSection() + ".Durability"));
+            // A stick, paper or leather has no damage value of its own, and without one the item never wears down
+            damageable.setDamage(0);
         }
         applyAttributes(meta, type);
         if (type == RelicType.MASK) {
@@ -104,6 +106,16 @@ public class RelicItemFactory {
             RelicPairSwingUtils.applyRelicComponents(item, type);
         }
         return item;
+    }
+
+    /**
+     * Determines if the relic item has durability but no damage value, which leaves it unable to wear down.
+     *
+     * @param item The relic item.
+     * @return True if the item needs a damage value of 0.
+     */
+    public static boolean isMissingDamage(ItemStack item) {
+        return item.hasData(DataComponentTypes.MAX_DAMAGE) && !item.hasData(DataComponentTypes.DAMAGE);
     }
 
     /**
