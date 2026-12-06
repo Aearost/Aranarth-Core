@@ -159,7 +159,10 @@ public class FansRelicUtils {
             return false;
         }
 
-        e.setCancelled(true);
+        // A foe right-clicked for an ability that uses right-click (such as Jab) is left for the ability to see
+        if (!RelicPairSwingUtils.usesRightClick(player)) {
+            e.setCancelled(true);
+        }
         RelicPairSwingUtils.strike(player, target);
         return true;
     }

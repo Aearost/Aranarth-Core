@@ -10,6 +10,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -90,6 +91,11 @@ public class RelicConfig {
     public static boolean getBoolean(String path) {
         checkPath(path);
         return config.getBoolean(path);
+    }
+
+    public static List<String> getStringList(String path) {
+        checkPath(path);
+        return config.getStringList(path);
     }
 
     /**

@@ -14,6 +14,25 @@ Ownership:
   # Mission progress is buffered in memory and written to the database this often
   ProgressFlushSeconds: 60
 
+# ==================== Paired relics ====================
+# Kyoshi's Fans and Jet's Hook Swords: left-click swings the off-hand twin and right-click the main-hand relic
+
+PairSwing:
+  # A right-click that swings the main-hand relic also bends, exactly as a left-click does (abilities, combo clicks)
+  RightClickBending: true
+  # Abilities that use right-click themselves, so a right-click never bends as a left-click while one of them is on the
+  # slot or in use. Add ":Sneaking" when the ability only uses right-click while sneaking. Any ability that takes a
+  # right-click as a step of a combo (such as RaiseEarth for EarthDome) is found by itself and needs no entry here
+  RightClickAbilities:
+    - EarthSmash:Sneaking
+    - IceBullet
+    - HealingWaters
+    - EarthLine
+    - Locksmithing
+    - MetalFragments
+    - Electrify
+    - Jab
+
 # ==================== Relics ====================
 # AttackDamage and AttackSpeed are the totals shown on the item (a fist is 1 damage, a sword swings at 1.6)
 

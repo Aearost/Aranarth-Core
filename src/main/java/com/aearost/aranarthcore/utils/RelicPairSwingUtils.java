@@ -6,6 +6,10 @@ import com.aearost.aranarthcore.items.relic.RelicItemFactory;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.SwingAnimation;
 import io.papermc.paper.datacomponent.item.UseCooldown;
+import com.projectkorra.projectkorra.BendingPlayer;
+import com.projectkorra.projectkorra.PKListener;
+import com.projectkorra.projectkorra.ability.CoreAbility;
+import com.projectkorra.projectkorra.ability.util.ComboManager;
 import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -14,12 +18,17 @@ import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.block.BlockFace;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerAnimationEvent;
+import org.bukkit.event.player.PlayerAnimationType;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
@@ -30,13 +39,16 @@ import org.bukkit.plugin.Plugin;
 
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Handles the melee swings of the relics held as a pair with their off-hand twin (Kyoshi's Fans and Jet's Hook Swords):
- * left-click swings the off-hand twin and right-click the main-hand relic, each on its own cooldown shown on its slot.
+ * left-click swings the off-hand twin and right-click the main-hand relic, each on its own cooldown shown on its slot. A
+ * right-click swing also bends as a left-click does, unless the ability on the slot uses right-click itself.
  */
 public class RelicPairSwingUtils {
 
@@ -50,6 +62,8 @@ public class RelicPairSwingUtils {
      * its first half, which would hide the off-hand swing shown in its place.
      */
     private static final int HIDDEN_SWING_TICKS = 1;
+    /** Marks an entry of {@code PairSwing.RightClickAbilities} that only uses right-click while the player sneaks. */
+    private static final String SNEAKING_SUFFIX = ":sneaking";
 
     /** Player UUID - the server tick of their last off-hand (left-click) swing that hit, whose sweep may still follow. */
     private static final Map<UUID, Integer> offHandSwingTicks = new HashMap<>();
@@ -332,6 +346,7 @@ public class RelicPairSwingUtils {
         }
         startMainHandCooldown(player);
         player.swingMainHand();
+        bendAsLeftClick(player);
     }
 
     /**
@@ -370,6 +385,84 @@ public class RelicPairSwingUtils {
         } else {
             player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_NODAMAGE, 1.0F, 1.0F);
         }
+        bendAsLeftClick(player);
+    }
+
+    /**
+     * Makes a right-click swing of the main-hand relic bend as a left-click does, by firing the left-click and arm swing
+     * that the bending plugins (ProjectKorra, its addons and AranarthCore's own abilities) start abilities and add combo
+     * clicks from. Skipped when the ability uses right-click itself, so the right-click keeps its own meaning.
+     */
+    private static void bendAsLeftClick(Player player) {
+        if (!RelicConfig.getBoolean("PairSwing.RightClickBending") || !player.isOnline() || usesRightClick(player)) {
+            return;
+        }
+
+        // ProjectKorra and its addons ignore a left-click right after a right-click on a block, as the game can send one
+        // by itself, so the player is let through for this one
+        UUID uuid = player.getUniqueId();
+        Set<UUID> rightClickers = PKListener.getRightClickPlayers();
+        boolean wasRightClicker = rightClickers.remove(uuid);
+        try {
+            Bukkit.getPluginManager().callEvent(new PlayerInteractEvent(player, Action.LEFT_CLICK_AIR, player.getInventory().getItemInMainHand(),
+                    null, BlockFace.SELF, EquipmentSlot.HAND));
+            Bukkit.getPluginManager().callEvent(new PlayerAnimationEvent(player, PlayerAnimationType.ARM_SWING));
+        } finally {
+            if (wasRightClicker) {
+                rightClickers.add(uuid);
+            }
+        }
+    }
+
+    /**
+     * Determines if the player's right-click belongs to their bending: the ability on their slot, or one they are using,
+     * is listed in {@code PairSwing.RightClickAbilities}, or the ability on their slot takes a right-click as a step of a
+     * combo. Such a right-click never bends as a left-click, and a right-click on a foe is left for the ability to see.
+     *
+     * @param player The player.
+     * @return True if the right-click is used by bending.
+     */
+    public static boolean usesRightClick(Player player) {
+        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
+        if (Objects.isNull(bendingPlayer)) {
+            return false;
+        }
+        String boundName = bendingPlayer.getBoundAbilityName();
+        for (String entry : RelicConfig.getStringList("PairSwing.RightClickAbilities")) {
+            String abilityName = entry;
+            if (entry.toLowerCase(Locale.ROOT).endsWith(SNEAKING_SUFFIX)) {
+                if (!player.isSneaking()) {
+                    continue;
+                }
+                abilityName = entry.substring(0, entry.length() - SNEAKING_SUFFIX.length());
+            }
+            if (abilityName.equalsIgnoreCase(boundName) || isUsing(player, abilityName)) {
+                return true;
+            }
+        }
+        return isRightClickComboStep(boundName);
+    }
+
+    private static boolean isUsing(Player player, String abilityName) {
+        CoreAbility ability = CoreAbility.getAbility(abilityName);
+        return Objects.nonNull(ability) && CoreAbility.hasAbility(player, ability.getClass());
+    }
+
+    /**
+     * Determines if any combo takes a right-click with the ability as one of its steps.
+     */
+    private static boolean isRightClickComboStep(String abilityName) {
+        if (Objects.isNull(abilityName) || abilityName.isEmpty()) {
+            return false;
+        }
+        for (ComboManager.ComboAbilityInfo combo : ComboManager.getComboAbilities().values()) {
+            for (ComboManager.AbilityInformation step : combo.getAbilities()) {
+                if (step.getAbilityName().equalsIgnoreCase(abilityName) && step.getClickType().name().startsWith("RIGHT_CLICK")) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
