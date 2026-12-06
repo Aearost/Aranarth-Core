@@ -17,7 +17,9 @@ import org.bukkit.inventory.meta.BannerMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Increases the amount of patterns able to be placed on a banner up to 15.
@@ -32,7 +34,7 @@ public class BannerExtendPatternLimit {
             new NamespacedKey(AranarthCore.getInstance(), "extra_banner_patterns");
 
     public void execute(InventoryClickEvent e) {
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -44,18 +46,14 @@ public class BannerExtendPatternLimit {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Slot 0 - banner input
-    // -------------------------------------------------------------------------
-
     private void handleBannerSlot(InventoryClickEvent e) {
         ItemStack current = e.getCurrentItem();
         ItemStack cursor = e.getCursor();
 
-        boolean slotEmpty = current == null || current.getType() == Material.AIR;
-        boolean cursorBanner = cursor != null && cursor.getType() != Material.AIR
+        boolean slotEmpty = Objects.isNull(current) || current.getType() == Material.AIR;
+        boolean cursorBanner = Objects.nonNull(cursor) && cursor.getType() != Material.AIR
                 && cursor.getItemMeta() instanceof BannerMeta;
-        boolean cursorEmpty = cursor == null || cursor.getType() == Material.AIR;
+        boolean cursorEmpty = Objects.isNull(cursor) || cursor.getType() == Material.AIR;
 
         if (slotEmpty && cursorBanner) {
             onBannerPlaced(e, (BannerMeta) cursor.getItemMeta());
@@ -111,10 +109,6 @@ public class BannerExtendPatternLimit {
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> restoreToPlayer(player));
     }
 
-    // -------------------------------------------------------------------------
-    // Slot 3 - result
-    // -------------------------------------------------------------------------
-
     /**
      * Player is taking the loom result.
      * Read the extra patterns from slot 0's PDC now, before vanilla consumes the banner.
@@ -124,7 +118,7 @@ public class BannerExtendPatternLimit {
      */
     private void handleResultSlot(InventoryClickEvent e) {
         ItemStack result = e.getCurrentItem();
-        if (result == null || result.getType() == Material.AIR) {
+        if (Objects.isNull(result) || result.getType() == Material.AIR) {
             return;
         }
         if (!(result.getItemMeta() instanceof BannerMeta resultMeta)) {
@@ -133,13 +127,13 @@ public class BannerExtendPatternLimit {
 
         // Read extras from slot 0 NOW - vanilla will consume this item after the event
         ItemStack bannerInSlot = e.getClickedInventory().getItem(0);
-        if (bannerInSlot == null || !(bannerInSlot.getItemMeta() instanceof BannerMeta slotMeta)) {
+        if (Objects.isNull(bannerInSlot) || !(bannerInSlot.getItemMeta() instanceof BannerMeta slotMeta)) {
             return;
         }
 
         String encoded = slotMeta.getPersistentDataContainer()
                 .get(EXTRA_PATTERNS_KEY, PersistentDataType.STRING);
-        if (encoded == null || encoded.isEmpty()) {
+        if (Objects.isNull(encoded) || encoded.isEmpty()) {
             return;
         }
 
@@ -156,7 +150,7 @@ public class BannerExtendPatternLimit {
             List<Pattern> captured = List.copyOf(extras);
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                 ItemStack onCursor = player.getItemOnCursor();
-                if (onCursor == null || onCursor.getType() == Material.AIR) {
+                if (Objects.isNull(onCursor) || onCursor.getType() == Material.AIR) {
                     return;
                 }
                 if (!(onCursor.getItemMeta() instanceof BannerMeta cursorMeta)) {
@@ -208,7 +202,7 @@ public class BannerExtendPatternLimit {
 
             e.setCancelled(true);
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
-                var leftover = player.getInventory().addItem(finalResult);
+                HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(finalResult);
                 leftover.values().forEach(item ->
                         player.getWorld().dropItem(player.getLocation(), item));
             });
@@ -216,7 +210,7 @@ public class BannerExtendPatternLimit {
             // Consume banner and dye manually (slot 2 pattern item is not consumed in vanilla)
             e.getClickedInventory().setItem(0, null);
             ItemStack dye = e.getClickedInventory().getItem(1);
-            if (dye != null && dye.getAmount() > 1) {
+            if (Objects.nonNull(dye) && dye.getAmount() > 1) {
                 dye.setAmount(dye.getAmount() - 1);
                 e.getClickedInventory().setItem(1, dye);
             } else {
@@ -225,10 +219,6 @@ public class BannerExtendPatternLimit {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
-
     /**
      * Searches the player's cursor then their inventory for a banner that has the PDC key
      * and restores the extra patterns, removing the key afterward.
@@ -236,7 +226,7 @@ public class BannerExtendPatternLimit {
     private void restoreToPlayer(Player player) {
         // Normal click returns the banner to cursor
         ItemStack cursor = player.getItemOnCursor();
-        if (cursor != null && cursor.getType() != Material.AIR
+        if (Objects.nonNull(cursor) && cursor.getType() != Material.AIR
                 && cursor.getItemMeta() instanceof BannerMeta cursorMeta
                 && tryRestore(cursor, cursorMeta)) {
             player.setItemOnCursor(cursor);
@@ -245,7 +235,7 @@ public class BannerExtendPatternLimit {
         // Shift-click sends the banner directly to inventory
         for (int i = 0; i < player.getInventory().getSize(); i++) {
             ItemStack item = player.getInventory().getItem(i);
-            if (item == null || !(item.getItemMeta() instanceof BannerMeta meta)) {
+            if (Objects.isNull(item) || !(item.getItemMeta() instanceof BannerMeta meta)) {
                 continue;
             }
             if (tryRestore(item, meta)) {
@@ -262,7 +252,7 @@ public class BannerExtendPatternLimit {
     private boolean tryRestore(ItemStack item, BannerMeta meta) {
         String encoded = meta.getPersistentDataContainer()
                 .get(EXTRA_PATTERNS_KEY, PersistentDataType.STRING);
-        if (encoded == null || encoded.isEmpty()) {
+        if (Objects.isNull(encoded) || encoded.isEmpty()) {
             return false;
         }
 
@@ -296,7 +286,7 @@ public class BannerExtendPatternLimit {
      */
     private List<Pattern> decode(String s) {
         List<Pattern> patterns = new ArrayList<>();
-        if (s == null || s.isEmpty()) {
+        if (Objects.isNull(s) || s.isEmpty()) {
             return patterns;
         }
         for (String part : s.split(",")) {
@@ -308,7 +298,7 @@ public class BannerExtendPatternLimit {
                 PatternType type = Registry.BANNER_PATTERN.get(
                         NamespacedKey.minecraft(kv[0].toLowerCase()));
                 DyeColor color = DyeColor.valueOf(kv[1].toUpperCase());
-                if (type != null) {
+                if (Objects.nonNull(type)) {
                     patterns.add(new Pattern(color, type));
                 }
             } catch (IllegalArgumentException ignored) {

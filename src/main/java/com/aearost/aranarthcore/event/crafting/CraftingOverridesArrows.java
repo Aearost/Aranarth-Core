@@ -9,6 +9,8 @@ import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.Objects;
+
 import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
 import static com.aearost.aranarthcore.objects.CustomKeys.ARROW_HEAD;
 
@@ -19,7 +21,7 @@ public class CraftingOverridesArrows {
 
     public void onCrafterCraft(CrafterCraftEvent e, ItemStack is) {
         ItemMeta meta = is.getItemMeta();
-        if (meta == null || (!meta.getPersistentDataContainer().has(ARROW) || !meta.getPersistentDataContainer().has(ARROW_HEAD))) {
+        if (Objects.isNull(meta) || (!meta.getPersistentDataContainer().has(ARROW) || !meta.getPersistentDataContainer().has(ARROW_HEAD))) {
             if (is.getType() == Material.FEATHER || is.getType() == Material.STICK) {
                 return;
             }
@@ -32,7 +34,7 @@ public class CraftingOverridesArrows {
         ItemStack result = e.getRecipe().getResult();
 
         // Custom arrows and arrowheads are only to be created and used in a Fletching Table
-        if (meta == null || (!meta.getPersistentDataContainer().has(ARROW) || !meta.getPersistentDataContainer().has(ARROW_HEAD))) {
+        if (Objects.isNull(meta) || (!meta.getPersistentDataContainer().has(ARROW) || !meta.getPersistentDataContainer().has(ARROW_HEAD))) {
             if (is.getType() == Material.FEATHER || is.getType() == Material.STICK) {
                 return;
             }

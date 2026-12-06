@@ -6,7 +6,11 @@ import com.aearost.aranarthcore.gui.GuiDominionPermissions;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.Outpost;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.OutpostUtils;
+import com.aearost.aranarthcore.utils.PersistenceUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -15,6 +19,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Handles click events for the per-area flag select GUI.
@@ -24,13 +29,13 @@ public class GuiDominionFlagSelectClick {
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null || e.getClickedInventory().getType() != InventoryType.CHEST) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory().getType() != InventoryType.CHEST) {
             return;
         }
 
         Player player = (Player) e.getWhoClicked();
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -39,7 +44,7 @@ public class GuiDominionFlagSelectClick {
             return;
         }
 
-        if (e.getCurrentItem() == null || !e.getCurrentItem().hasItemMeta()) {
+        if (Objects.isNull(e.getCurrentItem()) || !e.getCurrentItem().hasItemMeta()) {
             return;
         }
 
@@ -52,7 +57,7 @@ public class GuiDominionFlagSelectClick {
 
         String title = ChatUtils.stripColorFormatting(e.getView().getTitle());
         String activeTitleKey = resolveTitleKey(player, title);
-        if (activeTitleKey == null) {
+        if (Objects.isNull(activeTitleKey)) {
             return;
         }
 
@@ -103,23 +108,19 @@ public class GuiDominionFlagSelectClick {
 
     private void toggleDominionFlag(Dominion dominion, String titleKey) {
         switch (titleKey) {
-            case GuiDominionFlagSelect.TITLE_MOB_SPAWNING_KEY ->
-                    dominion.setMobSpawningEnabled(!dominion.isMobSpawningEnabled());
+            case GuiDominionFlagSelect.TITLE_MOB_SPAWNING_KEY -> dominion.setMobSpawningEnabled(!dominion.isMobSpawningEnabled());
             case GuiDominionFlagSelect.TITLE_PVP_KEY -> dominion.setMemberPvpEnabled(!dominion.isMemberPvpEnabled());
             case GuiDominionFlagSelect.TITLE_BENDING_KEY -> dominion.setBendingEnabled(!dominion.isBendingEnabled());
-            case GuiDominionFlagSelect.TITLE_EXPLOSIONS_KEY ->
-                    dominion.setExplosionEnabled(!dominion.isExplosionEnabled());
+            case GuiDominionFlagSelect.TITLE_EXPLOSIONS_KEY -> dominion.setExplosionEnabled(!dominion.isExplosionEnabled());
         }
     }
 
     private void toggleOutpostFlag(Outpost outpost, String titleKey) {
         switch (titleKey) {
-            case GuiDominionFlagSelect.TITLE_MOB_SPAWNING_KEY ->
-                    outpost.setMobSpawningEnabled(!outpost.isMobSpawningEnabled());
+            case GuiDominionFlagSelect.TITLE_MOB_SPAWNING_KEY -> outpost.setMobSpawningEnabled(!outpost.isMobSpawningEnabled());
             case GuiDominionFlagSelect.TITLE_PVP_KEY -> outpost.setMemberPvpEnabled(!outpost.isMemberPvpEnabled());
             case GuiDominionFlagSelect.TITLE_BENDING_KEY -> outpost.setBendingEnabled(!outpost.isBendingEnabled());
-            case GuiDominionFlagSelect.TITLE_EXPLOSIONS_KEY ->
-                    outpost.setExplosionEnabled(!outpost.isExplosionEnabled());
+            case GuiDominionFlagSelect.TITLE_EXPLOSIONS_KEY -> outpost.setExplosionEnabled(!outpost.isExplosionEnabled());
         }
     }
 }

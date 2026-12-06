@@ -18,10 +18,10 @@ import com.projectkorra.projectkorra.attribute.Attribute;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.util.Vector;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.EnderDragon;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -29,16 +29,21 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class PastLives extends AvatarAbility implements AddonAbility, MultiAbility {
+
+    /** Cooldown that only blocks Roku's form after Fang is killed. */
+    private static final String ROKU_COOLDOWN = "PastLivesRoku";
 
     public enum AvatarForm {
         WAN("Wan", 0),
@@ -102,7 +107,7 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
 
     // Yangchen - negative effects switch to their positive counterparts, unmapped ones are simply cleansed
     private static final Map<PotionEffectType, PotionEffectType> YANGCHEN_CONVERSIONS = Map.of(
-            PotionEffectType.POISON,   PotionEffectType.REGENERATION,
+            PotionEffectType.POISON, PotionEffectType.REGENERATION,
             PotionEffectType.SLOWNESS, PotionEffectType.SPEED,
             PotionEffectType.WEAKNESS, PotionEffectType.STRENGTH,
             PotionEffectType.BLINDNESS, PotionEffectType.NIGHT_VISION
@@ -143,7 +148,7 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
     // 50% HP = 10 hearts = 20 half-hearts
     private double kurukLowHpFraction;
 
-    // Aang state - speed level 3–10 (amplifier = level - 1)
+    // Aang state - speed level 3-10 (amplifier = level - 1)
     private int aangSpeedLevel = 3; // Speed III minimum
     private int aangSecondTimer = 0; // counts ticks toward next 1-second step
     private long aangEndCooldown;
@@ -152,7 +157,7 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
     private UUID fangUUID = null;
     private double rokuCurrentSpeed;
 
-    public PastLives(final Player player) {
+    public PastLives(Player player) {
         super(player);
 
         this.pastLivesSlot = player.getInventory().getHeldItemSlot();
@@ -196,7 +201,7 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
 
         switch (state) {
             case SELECTING, CANCELING -> { /* Dealt with by listener events */ }
-            case ACTIVE    -> handleActive();
+            case ACTIVE -> handleActive();
         }
     }
 
@@ -228,10 +233,15 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
         }
     }
 
-    public boolean onSlotChange(final int newSlot) {
+    public boolean onSlotChange(int newSlot) {
         if (state == State.SELECTING) {
-            final AvatarForm chosen = AvatarForm.fromHotbarIndex(newSlot);
-            if (chosen != null) {
+            AvatarForm chosen = AvatarForm.fromHotbarIndex(newSlot);
+            if (chosen == AvatarForm.ROKU && bPlayer.isOnCooldown(ROKU_COOLDOWN)) {
+                long seconds = (bPlayer.getCooldown(ROKU_COOLDOWN) - System.currentTimeMillis()) / 1000 + 1;
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.astral_cooldown", "ability", "Roku", "seconds", seconds)));
+                return true;
+            }
+            if (Objects.nonNull(chosen)) {
                 activateForm(chosen);
             }
             // Slot 9 - stay in SELECTING
@@ -248,18 +258,17 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
         return false; // ACTIVE - let normal slot-change logic proceed
     }
 
-
     private void openCancelMenu() {
         state = State.CANCELING;
         MultiAbilityManager.MultiAbilityInfo info = MultiAbilityManager.getMultiAbility("PastLives");
-        if (info != null) {
+        if (Objects.nonNull(info)) {
             ArrayList<MultiAbilityInfoSub> cancelOptions = new ArrayList<>();
             cancelOptions.add(new MultiAbilityInfoSub("Continue", Element.AVATAR));
-            cancelOptions.add(new MultiAbilityInfoSub("Exit",     Element.AVATAR));
+            cancelOptions.add(new MultiAbilityInfoSub("Exit", Element.AVATAR));
             info.setAbilities(cancelOptions);
         }
         MultiAbilityManager.bindMultiAbility(player, "PastLives");
-        if (info != null) {
+        if (Objects.nonNull(info)) {
             info.setAbilities(buildAvatarList());
         }
         // Move off slot 0 so both "Continue" (slot 0) and "Exit" (slot 1) are reachable
@@ -273,32 +282,32 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
 
     private static ArrayList<MultiAbilityInfoSub> buildAvatarList() {
         ArrayList<MultiAbilityInfoSub> abils = new ArrayList<>();
-        abils.add(new MultiAbilityInfoSub("Wan",      Element.FIRE));
-        abils.add(new MultiAbilityInfoSub("Szeto",    Element.FIRE));
+        abils.add(new MultiAbilityInfoSub("Wan", Element.FIRE));
+        abils.add(new MultiAbilityInfoSub("Szeto", Element.FIRE));
         abils.add(new MultiAbilityInfoSub("Yangchen", Element.AIR));
-        abils.add(new MultiAbilityInfoSub("Kuruk",    Element.WATER));
-        abils.add(new MultiAbilityInfoSub("Kyoshi",   Element.EARTH));
-        abils.add(new MultiAbilityInfoSub("Roku",     Element.FIRE));
-        abils.add(new MultiAbilityInfoSub("Aang",     Element.AIR));
-        abils.add(new MultiAbilityInfoSub("Korra",    Element.WATER));
+        abils.add(new MultiAbilityInfoSub("Kuruk", Element.WATER));
+        abils.add(new MultiAbilityInfoSub("Kyoshi", Element.EARTH));
+        abils.add(new MultiAbilityInfoSub("Roku", Element.FIRE));
+        abils.add(new MultiAbilityInfoSub("Aang", Element.AIR));
+        abils.add(new MultiAbilityInfoSub("Korra", Element.WATER));
         return abils;
     }
 
-    private void activateForm(final AvatarForm form) {
+    private void activateForm(AvatarForm form) {
         this.activeForm = form;
         this.state = State.ACTIVE;
         MultiAbilityManager.unbindMultiAbility(player);
         player.playSound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1.0f, 0.7f);
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.past_lives_channeled", "name", form.getDisplayName())));
         switch (form) {
-            case WAN      -> activateWan();
-            case SZETO    -> activateSzeto();
+            case WAN -> activateWan();
+            case SZETO -> activateSzeto();
             case YANGCHEN -> activateYangchen();
-            case KURUK    -> activateKuruk();
-            case KYOSHI   -> activateKyoshi();
-            case ROKU     -> activateRoku();
-            case AANG     -> activateAang();
-            case KORRA    -> activateKorra();
+            case KURUK -> activateKuruk();
+            case KYOSHI -> activateKyoshi();
+            case ROKU -> activateRoku();
+            case AANG -> activateAang();
+            case KORRA -> activateKorra();
         }
     }
 
@@ -316,8 +325,8 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
         }
     }
 
-    public void endAbility(final boolean applyCooldown) {
-        if (activeForm != null) {
+    public void endAbility(boolean applyCooldown) {
+        if (Objects.nonNull(activeForm)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.past_lives_connection_faded", "name", activeForm.getDisplayName())));
             removeFormEffects();
         }
@@ -332,8 +341,8 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
         remove();
     }
 
-    public void endAbilityWithCooldown(final long overrideCooldownMs) {
-        if (activeForm != null) {
+    public void endAbilityWithCooldown(long overrideCooldownMs) {
+        if (Objects.nonNull(activeForm)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.past_lives_connection_faded", "name", activeForm.getDisplayName())));
             removeFormEffects();
         }
@@ -342,12 +351,14 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
     }
 
     private void removeFormEffects() {
-        if (activeForm == null) return;
+        if (Objects.isNull(activeForm)) {
+            return;
+        }
         switch (activeForm) {
-            case WAN    -> player.removePotionEffect(PotionEffectType.STRENGTH);
+            case WAN -> player.removePotionEffect(PotionEffectType.STRENGTH);
             case KYOSHI -> {
                 player.removePotionEffect(PotionEffectType.HEALTH_BOOST);
-                if (savedHealthBoostEffect != null) {
+                if (Objects.nonNull(savedHealthBoostEffect)) {
                     player.addPotionEffect(new PotionEffect(
                             PotionEffectType.HEALTH_BOOST,
                             savedHealthBoostEffect.getDuration(),
@@ -360,18 +371,19 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
                 }
                 player.removePotionEffect(PotionEffectType.RESISTANCE);
             }
-            case SZETO  -> removeSzetoEffects();
-            case KURUK  -> removeKurukEffects();
-            case ROKU   -> removeRokuEffects();
-            case AANG   -> {
+            case SZETO -> removeSzetoEffects();
+            case KURUK -> removeKurukEffects();
+            case ROKU -> removeRokuEffects();
+            case AANG -> {
                 player.removePotionEffect(PotionEffectType.SPEED);
                 player.removePotionEffect(PotionEffectType.JUMP_BOOST);
             }
-            case KORRA  -> {
+            case KORRA -> {
                 player.removePotionEffect(PotionEffectType.STRENGTH);
                 player.removePotionEffect(PotionEffectType.SPEED);
             }
-            default     -> {}
+            default -> {
+            }
         }
     }
 
@@ -383,7 +395,9 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
     private void activateSzeto() {
         szetoSavedEffects = new ArrayList<>();
         for (PotionEffect effect : player.getActivePotionEffects()) {
-            if (!SZETO_POSITIVE_EFFECTS.contains(effect.getType())) continue;
+            if (!SZETO_POSITIVE_EFFECTS.contains(effect.getType())) {
+                continue;
+            }
             szetoSavedEffects.add(effect);
             player.removePotionEffect(effect.getType());
             player.addPotionEffect(new PotionEffect(
@@ -398,7 +412,9 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
     }
 
     private void removeSzetoEffects() {
-        if (szetoSavedEffects == null) return;
+        if (Objects.isNull(szetoSavedEffects)) {
+            return;
+        }
         for (PotionEffect saved : szetoSavedEffects) {
             player.removePotionEffect(saved.getType());
             player.addPotionEffect(saved);
@@ -413,20 +429,27 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
     private void tickYangchen() {
         for (PotionEffect effect : new ArrayList<>(player.getActivePotionEffects())) {
             PotionEffectType type = effect.getType();
-            if (!YANGCHEN_NEGATIVE_EFFECTS.contains(type)) continue;
+            if (!YANGCHEN_NEGATIVE_EFFECTS.contains(type)) {
+                continue;
+            }
             player.removePotionEffect(type);
             PotionEffectType converted = YANGCHEN_CONVERSIONS.get(type);
-            if (converted != null) {
+            if (Objects.nonNull(converted)) {
                 // Stack on top of any existing converted effect already on the player
                 PotionEffect existing = player.getPotionEffect(converted);
                 int newAmplifier;
-                if (existing != null) {
+                if (Objects.nonNull(existing)) {
                     int existingAmp = existing.getAmplifier();
                     int incomingAmp = effect.getAmplifier();
-                    if (existingAmp == 0 && incomingAmp == 0) newAmplifier = 1;
-                    else if (existingAmp == 0) newAmplifier = incomingAmp + 1;
-                    else if (incomingAmp == 0) newAmplifier = existingAmp + 1;
-                    else newAmplifier = existingAmp + incomingAmp + 1;
+                    if (existingAmp == 0 && incomingAmp == 0) {
+                        newAmplifier = 1;
+                    } else if (existingAmp == 0) {
+                        newAmplifier = incomingAmp + 1;
+                    } else if (incomingAmp == 0) {
+                        newAmplifier = existingAmp + 1;
+                    } else {
+                        newAmplifier = existingAmp + incomingAmp + 1;
+                    }
                 } else {
                     newAmplifier = effect.getAmplifier();
                 }
@@ -455,10 +478,10 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
 
         if (lowHp) {
             // Below 50% HP
-            if (player.getPotionEffect(PotionEffectType.SPEED) == null) {
+            if (Objects.isNull(player.getPotionEffect(PotionEffectType.SPEED))) {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, -1, 1, false, true, true));
             }
-            if (player.getPotionEffect(PotionEffectType.REGENERATION) == null) {
+            if (Objects.isNull(player.getPotionEffect(PotionEffectType.REGENERATION))) {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, -1, 1, false, true, true));
             }
             // Reset streak while in low-HP phase
@@ -493,7 +516,9 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
 
     private void tickAang() {
         aangSecondTimer++;
-        if (aangSecondTimer < 20) return; // Only adjust once per second
+        if (aangSecondTimer < 20) {
+            return; // Only adjust once per second
+        }
         aangSecondTimer = 0;
 
         if (player.isSprinting()) {
@@ -504,7 +529,7 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
 
         int targetAmplifier = aangSpeedLevel - 1;
         PotionEffect current = player.getPotionEffect(PotionEffectType.SPEED);
-        if (current == null || current.getAmplifier() != targetAmplifier) {
+        if (Objects.isNull(current) || current.getAmplifier() != targetAmplifier) {
             player.removePotionEffect(PotionEffectType.SPEED);
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, -1, targetAmplifier, false, true, true));
         }
@@ -512,7 +537,7 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
 
     private void activateKyoshi() {
         savedHealthBoostEffect = player.getPotionEffect(PotionEffectType.HEALTH_BOOST);
-        int baseAmplifier = savedHealthBoostEffect != null ? savedHealthBoostEffect.getAmplifier() : -1;
+        int baseAmplifier = Objects.nonNull(savedHealthBoostEffect) ? savedHealthBoostEffect.getAmplifier() : -1;
 
         player.removePotionEffect(PotionEffectType.HEALTH_BOOST);
         player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, -1, baseAmplifier + 5, false, true, true));
@@ -536,8 +561,8 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
             entity.setCustomName("Fang");
             entity.setCustomNameVisible(true);
 
-            var maxHpAttr = entity.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
-            if (maxHpAttr != null) {
+            AttributeInstance maxHpAttr = entity.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+            if (Objects.nonNull(maxHpAttr)) {
                 maxHpAttr.setBaseValue(200.0);
             }
             entity.setHealth(200.0);
@@ -555,7 +580,7 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
 
         // Delay mounting by 3 ticks so the player's sneak key is released first
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
-            if (!dragon.isDead() && fangUUID != null) {
+            if (!dragon.isDead() && Objects.nonNull(fangUUID)) {
                 dragon.addPassenger(player);
                 MountListener.getInstance().registerFang(dragon, player, rokuMinSpeed);
             }
@@ -567,9 +592,13 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
     private static final float[] ROKU_SOUND_PITCHES = {1.2f, 1.25f, 1.5f};
 
     private void tickRoku() {
-        if (fangUUID == null) return;
+        if (Objects.isNull(fangUUID)) {
+            return;
+        }
         Entity e = Bukkit.getEntity(fangUUID);
-        if (!(e instanceof EnderDragon dragon) || dragon.isDead()) return;
+        if (!(e instanceof EnderDragon dragon) || dragon.isDead()) {
+            return;
+        }
 
         boolean playerIsRiding = dragon.getPassengers().contains(player);
 
@@ -615,7 +644,9 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
     }
 
     private void removeRokuEffects() {
-        if (fangUUID == null) return;
+        if (Objects.isNull(fangUUID)) {
+            return;
+        }
         fangInstances.remove(fangUUID);
         Entity e = Bukkit.getEntity(fangUUID);
         if (e instanceof EnderDragon dragon && !dragon.isDead()) {
@@ -679,7 +710,9 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
     private void onKurukHit(EntityDamageByEntityEvent e) {
         // Only applies above 50% HP
         double maxHp = player.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue();
-        if (player.getHealth() < maxHp * kurukLowHpFraction) return;
+        if (player.getHealth() < maxHp * kurukLowHpFraction) {
+            return;
+        }
 
         UUID targetId = e.getEntity().getUniqueId();
 
@@ -701,7 +734,7 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
     public void remove() {
         MultiAbilityManager.unbindMultiAbility(player);
         activeInstances.remove(player.getUniqueId());
-        if (fangUUID != null) {
+        if (Objects.nonNull(fangUUID)) {
             fangInstances.remove(fangUUID);
         }
         super.remove();
@@ -711,11 +744,11 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
         new ArrayList<>(activeInstances.values()).forEach(pl -> pl.endAbility(false));
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return activeInstances.containsKey(uuid);
     }
 
-    public static PastLives getActiveInstance(final UUID uuid) {
+    public static PastLives getActiveInstance(UUID uuid) {
         return activeInstances.get(uuid);
     }
 
@@ -723,7 +756,7 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
         return activeForm;
     }
 
-    public static PastLives getFangInstance(final UUID fangEntityUUID) {
+    public static PastLives getFangInstance(UUID fangEntityUUID) {
         return fangInstances.get(fangEntityUUID);
     }
 
@@ -734,7 +767,8 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
         fangInstances.remove(fangUUID);
         fangUUID = null;
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.past_lives_fang_fallen")));
-        bPlayer.addCooldown(getName(), rokuDeathCooldown);
+        bPlayer.addCooldown(this);
+        bPlayer.addCooldown(ROKU_COOLDOWN, rokuDeathCooldown);
         remove();
     }
 
@@ -774,7 +808,7 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
 
     @Override
     public void stop() {
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             MultiAbilityManager.unbindMultiAbility(player);
             activeInstances.remove(player.getUniqueId());
         }
@@ -799,7 +833,8 @@ public class PastLives extends AvatarAbility implements AddonAbility, MultiAbili
                 ChatUtils.translateToColor("  &f1. Wan - Channels Raava's spirit, granting strength and 1.5x damage to those you strike\n") +
                 ChatUtils.translateToColor("  &f2. Szeto - Increases the level of positive status effects when applied\n") +
                 ChatUtils.translateToColor("  &f3. Yangchen - Convert harmful status effects applied to you into their positive counterparts\n") +
-                ChatUtils.translateToColor("  &f4. Kuruk - Attacking form deals increasing damage with consecutive hits, defensive form provides speed and regeneration\n") +
+                ChatUtils.translateToColor(
+                        "  &f4. Kuruk - Attacking form deals increasing damage with consecutive hits, defensive form provides speed and regeneration\n") +
                 ChatUtils.translateToColor("  &f5. Kyoshi - Adds an extra row of hearts and high resistance\n") +
                 ChatUtils.translateToColor("  &f6. Roku - Summon and ride his dragon, Fang\n") +
                 ChatUtils.translateToColor("  &f7. Aang - Increases speed as you sprint, and 2/3 ability cooldown\n") +

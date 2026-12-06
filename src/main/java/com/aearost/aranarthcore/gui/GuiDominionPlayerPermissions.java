@@ -19,19 +19,30 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * GUI for managing per-player permission overrides within a Dominion.
  */
 public class GuiDominionPlayerPermissions {
 
-
     private static final Map<UUID, UUID> activeTargets = new HashMap<>();
 
-    /** Marks this screen, since its title is worded differently in each language. */
+    /**
+     * Marks this screen, since its title is worded differently in each language.
+     */
     public record Screen() {
+
     }
+
     private static final Set<UUID> awaitingSearch = new HashSet<>();
 
     /**
@@ -52,13 +63,13 @@ public class GuiDominionPlayerPermissions {
      * Processes a chat message from a leader who is awaiting user-search input.
      *
      * @param leader The leader who typed.
-     * @param input  The raw chat message.
+     * @param input The raw chat message.
      */
     public static void handleSearchInput(Player leader, String input) {
         awaitingSearch.remove(leader.getUniqueId());
 
         Dominion dominion = DominionUtils.getPlayerDominion(leader.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -79,17 +90,17 @@ public class GuiDominionPlayerPermissions {
         }
 
         // Fall back to cached offline player
-        if (target == null) {
+        if (Objects.isNull(target)) {
             target = Bukkit.getOfflinePlayerIfCached(input);
         }
 
-        if (target == null || !target.hasPlayedBefore()) {
+        if (Objects.isNull(target) || !target.hasPlayedBefore()) {
             leader.sendMessage(ChatUtils.chatMessage(Lang.getFor(leader, "player.not_found", "name", input)));
             return;
         }
 
-        final OfflinePlayer finalTarget = target;
-        final String targetName = finalTarget.getName() != null ? finalTarget.getName() : input;
+        OfflinePlayer finalTarget = target;
+        String targetName = Objects.nonNull(finalTarget.getName()) ? finalTarget.getName() : input;
 
         // Leaders always have all permissions
         if (finalTarget.getUniqueId().equals(dominion.getLeader())) {
@@ -109,11 +120,11 @@ public class GuiDominionPlayerPermissions {
     /**
      * Opens the player-specific permission GUI for the given target player.
      *
-     * @param leader     The dominion leader opening the screen.
-     * @param dominion   The leader's dominion.
+     * @param leader The dominion leader opening the screen.
+     * @param dominion The leader's dominion.
      * @param targetUuid UUID of the player whose permissions are being edited.
      * @param targetName Display name of the target player.
-     * @param profile    Pre-loaded player profile (may be null if unavailable).
+     * @param profile Pre-loaded player profile (may be null if unavailable).
      */
     public static void open(Player leader, Dominion dominion, UUID targetUuid, String targetName, PlayerProfile profile) {
         activeTargets.put(leader.getUniqueId(), targetUuid);
@@ -126,7 +137,7 @@ public class GuiDominionPlayerPermissions {
 
         if (isMember) {
             effectiveRank = dominion.getMemberRank(targetUuid);
-            if (effectiveRank == null) {
+            if (Objects.isNull(effectiveRank)) {
                 effectiveRank = DominionRank.NEWCOMER;
             }
             isRelation = false;
@@ -145,7 +156,7 @@ public class GuiDominionPlayerPermissions {
                 dominion.getPlayerPermissionOverrides().getOrDefault(targetUuid, Collections.emptyMap());
 
         AranarthPlayer aranarthTarget = AranarthUtils.getPlayer(targetUuid);
-        String nickname = aranarthTarget != null ? aranarthTarget.getNickname() : targetName;
+        String nickname = Objects.nonNull(aranarthTarget) ? aranarthTarget.getNickname() : targetName;
         String title = Lang.getFor(leader, "gui.dominionplayerperms.title", "nickname", nickname);
         Inventory gui = GuiHolder.create(leader, 45, title);
         GuiHolder.of(gui).setData(new Screen());
@@ -160,13 +171,13 @@ public class GuiDominionPlayerPermissions {
         // Skull item at slot 0 showing the player's effective rank or relation
         ItemStack skull = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta skullMeta = (SkullMeta) skull.getItemMeta();
-        if (profile != null) {
+        if (Objects.nonNull(profile)) {
             skullMeta.setPlayerProfile(profile);
         }
         skullMeta.setDisplayName(ChatUtils.translateToColor("&f" + nickname));
         List<String> skullLore = new ArrayList<>();
         if (isRelation) {
-            if (targetDominion == null) {
+            if (Objects.isNull(targetDominion)) {
                 skullLore.add(Lang.getFor(leader, "gui.dominionplayerperms.relation_wanderer"));
             } else {
                 skullLore.add(Lang.getFor(leader, "gui.dominionplayerperms.dominion", "name", targetDominion.getName()));
@@ -198,13 +209,13 @@ public class GuiDominionPlayerPermissions {
 
             boolean inherited = inheritedPerms.contains(perm);
             Boolean overrideVal = overrides.get(perm);
-            boolean effective = overrideVal != null ? overrideVal : inherited;
+            boolean effective = Objects.nonNull(overrideVal) ? overrideVal : inherited;
 
-            gui.setItem(entry.getKey(), buildPlayerPermissionItem(leader, perm, effective, overrideVal != null));
+            gui.setItem(entry.getKey(), buildPlayerPermissionItem(leader, perm, effective, Objects.nonNull(overrideVal)));
         }
 
         // Restore Defaults at slot 4, Back at slot 40
-        gui.setItem(4, GuiDominionPermissions.buildRestoreDefaultsButton(leader, 
+        gui.setItem(4, GuiDominionPermissions.buildRestoreDefaultsButton(leader,
                 Lang.getFor(leader, "gui.dominionperms.restore_player_lore")));
         gui.setItem(40, GuiDominionPermissions.buildBackButton(leader));
 
@@ -230,8 +241,8 @@ public class GuiDominionPlayerPermissions {
      * Builds a permission item showing the effective value.
      */
     public static ItemStack buildPlayerPermissionItem(Player player, DominionPermission permission,
-                                                      boolean effective,
-                                                      boolean isOverridden) {
+            boolean effective,
+            boolean isOverridden) {
         ItemStack item = new ItemStack(getPermissionMaterial(permission));
         ItemMeta meta = item.getItemMeta();
 

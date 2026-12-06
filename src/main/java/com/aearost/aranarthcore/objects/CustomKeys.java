@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import org.bukkit.NamespacedKey;
 
 public class CustomKeys {
+
     public static final NamespacedKey ARMOR_TYPE = new NamespacedKey(AranarthCore.getInstance(), "armor_type");
     public static final NamespacedKey ARANARTHIUM_INGOT = new NamespacedKey(AranarthCore.getInstance(), "aranarthium_ingot");
     public static final NamespacedKey CLUSTER = new NamespacedKey(AranarthCore.getInstance(), "cluster");
@@ -14,6 +15,7 @@ public class CustomKeys {
     public static final NamespacedKey HONEY_GLAZED_HAM = new NamespacedKey(AranarthCore.getInstance(), "honey_glazed_ham");
     public static final NamespacedKey SUGARCANE_BLOCK = new NamespacedKey(AranarthCore.getInstance(), "sugarcane_block");
     public static final NamespacedKey ARROW = new NamespacedKey(AranarthCore.getInstance(), "arrow");
+    public static final NamespacedKey ECHO_PULSED = new NamespacedKey(AranarthCore.getInstance(), "echo_pulsed");
     public static final NamespacedKey ARROW_HEAD = new NamespacedKey(AranarthCore.getInstance(), "arrowhead");
     public static final NamespacedKey CRATE_KEY = new NamespacedKey(AranarthCore.getInstance(), "crate_key");
     public static final NamespacedKey ESSENCE_TYPE = new NamespacedKey(AranarthCore.getInstance(), "essence_type");
@@ -58,4 +60,11 @@ public class CustomKeys {
     public static final NamespacedKey TABLE_ENCHANTED = new NamespacedKey(AranarthCore.getInstance(), "table_enchanted");
     public static final NamespacedKey PRODUCE = new NamespacedKey(AranarthCore.getInstance(), "produce");
     public static final NamespacedKey FRUIT_SAPLING = new NamespacedKey(AranarthCore.getInstance(), "fruit_sapling");
+    public static final NamespacedKey ENCHANTS_GROUND = new NamespacedKey(AranarthCore.getInstance(), "enchants_ground");
+    public static final NamespacedKey RELIC_TYPE = new NamespacedKey(AranarthCore.getInstance(), "relic_type");
+    public static final NamespacedKey RELIC_ID = new NamespacedKey(AranarthCore.getInstance(), "relic_id");
+    public static final NamespacedKey RELIC_STATE = new NamespacedKey(AranarthCore.getInstance(), "relic_state");
+    public static final NamespacedKey RELIC_KNIVES = new NamespacedKey(AranarthCore.getInstance(), "relic_knives");
+    public static final NamespacedKey RELIC_KNIFE_REFILL = new NamespacedKey(AranarthCore.getInstance(), "relic_knife_refill");
+    public static final NamespacedKey RELIC_TWIN = new NamespacedKey(AranarthCore.getInstance(), "relic_twin");
 }

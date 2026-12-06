@@ -1,7 +1,9 @@
 package com.aearost.aranarthcore.gui;
 
+import com.aearost.aranarthcore.enums.RelicType;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumIngot;
 import com.aearost.aranarthcore.items.essence.EssencePlentiful;
+import com.aearost.aranarthcore.items.relic.RelicItemFactory;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Material;
@@ -31,7 +33,8 @@ public class GuiAranarth {
     public static final int SLOT_MECHANICS = 30;
     public static final int SLOT_CREATIVE = 32;
     public static final int SLOT_RECIPES = 34;
-    public static final int SLOT_FARMING = 40;
+    public static final int SLOT_FARMING = 39;
+    public static final int SLOT_RELICS = 41;
 
     private final Player player;
     private final Inventory gui;
@@ -160,14 +163,22 @@ public class GuiAranarth {
                 )
         ));
 
-
-        // Row 4 item
+        // Row 4 items
         inv.setItem(SLOT_FARMING, buildItem(
                 Material.OAK_SAPLING,
                 Lang.getFor(player, "gui.aranarth.farming_name"),
                 List.of(
                         Lang.getFor(player, "gui.aranarth.farming_lore1"),
                         Lang.getFor(player, "gui.aranarth.farming_lore2")
+                )
+        ));
+        // A look-alike of the Mask that is never tracked as a relic
+        inv.setItem(SLOT_RELICS, RelicItemFactory.createDisplayItem(
+                RelicType.MASK,
+                ChatUtils.translateToColor(Lang.getFor(player, "gui.aranarth.relics_name")),
+                List.of(
+                        ChatUtils.translateToColor(Lang.getFor(player, "gui.aranarth.relics_lore1")),
+                        ChatUtils.translateToColor(Lang.getFor(player, "gui.aranarth.relics_lore2"))
                 )
         ));
 

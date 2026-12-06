@@ -19,7 +19,13 @@ import org.bukkit.inventory.meta.SkullMeta;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -31,7 +37,10 @@ public class GuiVoteTop {
     /**
      * The filter of the most recently opened top voters GUI per player, so clicks never need to parse the localized title.
      */
-    public record VoteTopFilter(Integer year, Integer month, String title) {}
+    public record VoteTopFilter(Integer year, Integer month, String title) {
+
+    }
+
     private static final Map<UUID, VoteTopFilter> openFilters = new HashMap<>();
 
     /**
@@ -49,21 +58,21 @@ public class GuiVoteTop {
      */
     public static boolean isVoteTopTitle(Player player, String title) {
         VoteTopFilter filter = openFilters.get(player.getUniqueId());
-        return filter != null && filter.title().equals(title);
+        return Objects.nonNull(filter) && filter.title().equals(title);
     }
 
     private final Player player;
     private final Inventory initializedGui;
 
     private GuiVoteTop(Player player, String title, List<Map.Entry<UUID, Integer>> pageEntries,
-                       Map<UUID, PlayerProfile> profiles) {
+            Map<UUID, PlayerProfile> profiles) {
         this.player = player;
         this.initializedGui = initializeGui(title, pageEntries, profiles);
     }
 
     public void openGui() {
         player.closeInventory();
-        if (initializedGui != null) {
+        if (Objects.nonNull(initializedGui)) {
             player.openInventory(initializedGui);
         }
     }
@@ -71,9 +80,9 @@ public class GuiVoteTop {
     /**
      * Computes the sorted voter list for the given filter and opens the GUI at the requested page.
      *
-     * @param player  The player opening the GUI.
-     * @param year    Year filter, or null for all-time.
-     * @param month   Month filter (1-12), or null.
+     * @param player The player opening the GUI.
+     * @param year Year filter, or null for all-time.
+     * @param month Month filter (1-12), or null.
      * @param pageNum Zero-based page number.
      */
     public static void open(Player player, Integer year, Integer month, int pageNum) {
@@ -83,13 +92,13 @@ public class GuiVoteTop {
         long endTime;
         String title;
 
-        if (year != null && month != null) {
+        if (Objects.nonNull(year) && Objects.nonNull(month)) {
             YearMonth yearMonth = YearMonth.of(year, month);
             startTime = yearMonth.atDay(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
             endTime = yearMonth.atEndOfMonth().atTime(23, 59, 59, 999_000_000)
                     .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
             title = Lang.getFor(player, "gui.votetop.title_month", "month", String.format("%02d", month), "year", String.valueOf(year));
-        } else if (year != null) {
+        } else if (Objects.nonNull(year)) {
             startTime = LocalDate.of(year, 1, 1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
             endTime = LocalDate.of(year, 12, 31).atTime(23, 59, 59, 999_000_000)
                     .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
@@ -129,11 +138,10 @@ public class GuiVoteTop {
             return;
         }
 
-        final String finalTitle = title;
-        final List<Map.Entry<UUID, Integer>> finalPageEntries = pageEntries;
+        String finalTitle = title;
 
         List<CompletableFuture<Map.Entry<UUID, PlayerProfile>>> futures = new ArrayList<>();
-        for (Map.Entry<UUID, Integer> entry : finalPageEntries) {
+        for (Map.Entry<UUID, Integer> entry : pageEntries) {
             UUID uuid = entry.getKey();
             futures.add(CompletableFuture.supplyAsync(() -> {
                 OfflinePlayer op = Bukkit.getOfflinePlayer(uuid);
@@ -153,18 +161,19 @@ public class GuiVoteTop {
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
                 aranarthPlayer.setCurrentGuiPageNum(pageNum);
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                String openTitle = com.aearost.aranarthcore.utils.ChatUtils.stripColorFormatting(player.getOpenInventory().getTitle());
-                if (player.isOnline() && GuiHolder.isGui(player.getOpenInventory()) && openTitle.equals(com.aearost.aranarthcore.utils.ChatUtils.stripColorFormatting(finalTitle))) {
-                    populate(player, player.getOpenInventory().getTopInventory(), finalPageEntries, profiles);
+                String openTitle = ChatUtils.stripColorFormatting(player.getOpenInventory().getTitle());
+                if (player.isOnline() && GuiHolder.isGui(player.getOpenInventory()) &&
+                        openTitle.equals(ChatUtils.stripColorFormatting(finalTitle))) {
+                    populate(player, player.getOpenInventory().getTopInventory(), pageEntries, profiles);
                 } else {
-                    new GuiVoteTop(player, finalTitle, finalPageEntries, profiles).openGui();
+                    new GuiVoteTop(player, finalTitle, pageEntries, profiles).openGui();
                 }
             });
         });
     }
 
     private static void populate(Player player, Inventory gui, List<Map.Entry<UUID, Integer>> pageEntries,
-                                 Map<UUID, PlayerProfile> profiles) {
+            Map<UUID, PlayerProfile> profiles) {
         ItemStack blank = new ItemStack(Material.LIGHT_GRAY_STAINED_GLASS_PANE);
         ItemMeta blankMeta = blank.getItemMeta();
         if (Objects.nonNull(blankMeta)) {
@@ -186,14 +195,14 @@ public class GuiVoteTop {
             SkullMeta skullMeta = (SkullMeta) head.getItemMeta();
 
             PlayerProfile profile = profiles.get(uuid);
-            if (profile != null) {
+            if (Objects.nonNull(profile)) {
                 skullMeta.setPlayerProfile(profile);
             }
 
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-            String displayName = aranarthPlayer != null
+            String displayName = Objects.nonNull(aranarthPlayer)
                     ? aranarthPlayer.getNickname()
-                    : (profile != null && profile.getName() != null ? profile.getName() : uuid.toString());
+                    : (Objects.nonNull(profile) && Objects.nonNull(profile.getName()) ? profile.getName() : uuid.toString());
             skullMeta.setDisplayName(ChatUtils.translateToColor("&e" + displayName));
 
             List<String> lore = new ArrayList<>();
@@ -206,7 +215,7 @@ public class GuiVoteTop {
     }
 
     private Inventory initializeGui(String title, List<Map.Entry<UUID, Integer>> pageEntries,
-                                    Map<UUID, PlayerProfile> profiles) {
+            Map<UUID, PlayerProfile> profiles) {
         Inventory gui = GuiHolder.create(player, 54, title);
 
         ItemStack previous = new ItemStack(Material.RED_WOOL);
@@ -262,14 +271,14 @@ public class GuiVoteTop {
             SkullMeta skullMeta = (SkullMeta) head.getItemMeta();
 
             PlayerProfile profile = profiles.get(uuid);
-            if (profile != null) {
+            if (Objects.nonNull(profile)) {
                 skullMeta.setPlayerProfile(profile);
             }
 
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-            String displayName = aranarthPlayer != null
+            String displayName = Objects.nonNull(aranarthPlayer)
                     ? aranarthPlayer.getNickname()
-                    : (profile != null && profile.getName() != null ? profile.getName() : uuid.toString());
+                    : (Objects.nonNull(profile) && Objects.nonNull(profile.getName()) ? profile.getName() : uuid.toString());
             skullMeta.setDisplayName(ChatUtils.translateToColor("&e" + displayName));
 
             List<String> lore = new ArrayList<>();

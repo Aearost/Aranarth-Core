@@ -16,112 +16,111 @@ import java.util.Objects;
 
 public class GuiTeleport {
 
-	private final Player player;
-	private final Inventory initializedGui;
+    private final Player player;
+    private final Inventory initializedGui;
 
-	public GuiTeleport(Player player) {
-		this.player = player;
-		this.initializedGui = initializeGui(player, 0);
-	}
-	
-	public GuiTeleport(Player player, int pageNum) {
-		this.player = player;
-		this.initializedGui = initializeGui(player, pageNum);
-	}
+    public GuiTeleport(Player player) {
+        this.player = player;
+        this.initializedGui = initializeGui(player, 0);
+    }
 
-	public void openGui() {
-		player.closeInventory();
-		player.openInventory(initializedGui);
-	}
+    public GuiTeleport(Player player, int pageNum) {
+        this.player = player;
+        this.initializedGui = initializeGui(player, pageNum);
+    }
 
-	/**
-	 * Updates an already-open homepad inventory in-place without closing it.
-	 */
-	public void populateInto(org.bukkit.inventory.Inventory inv) {
-		for (int i = 0; i < initializedGui.getSize(); i++) {
-			inv.setItem(i, initializedGui.getItem(i));
-		}
-	}
+    public void openGui() {
+        player.closeInventory();
+        player.openInventory(initializedGui);
+    }
 
-	private Inventory initializeGui(Player player, int pageNum) {
-		List<Home> homes = AranarthUtils.getHomepads();
-		int totalHomesOnPage = homes.size();
-		int homeNumber = pageNum * 27;
-		
-		Inventory gui = GuiHolder.create(player, 36, Lang.getFor(player, "gui.teleport.title"));
+    /**
+     * Updates an already-open homepad inventory in-place without closing it.
+     */
+    public void populateInto(Inventory inv) {
+        for (int i = 0; i < initializedGui.getSize(); i++) {
+            inv.setItem(i, initializedGui.getItem(i));
+        }
+    }
 
-		// Initialize Items
-		ItemStack previous = new ItemStack(Material.RED_WOOL);
-		ItemStack barrier = new ItemStack(Material.BARRIER);
-		ItemStack next = new ItemStack(Material.LIME_WOOL);
-		ItemStack blank = new ItemStack(Material.LIGHT_GRAY_STAINED_GLASS_PANE);
+    private Inventory initializeGui(Player player, int pageNum) {
+        List<Home> homes = AranarthUtils.getHomepads();
+        int totalHomesOnPage = homes.size();
+        int homeNumber = pageNum * 27;
 
-		// Previous
-		ItemMeta previousMeta = previous.getItemMeta();
-		if (Objects.nonNull(previousMeta)) {
-			previousMeta.setDisplayName(Lang.getFor(player, "gui.page_prev"));
-			previous.setItemMeta(previousMeta);
-		}
+        Inventory gui = GuiHolder.create(player, 36, Lang.getFor(player, "gui.teleport.title"));
 
-		// Barrier
-		ItemMeta barrierMeta = barrier.getItemMeta();
-		if (Objects.nonNull(barrierMeta)) {
-			barrierMeta.setDisplayName(Lang.getFor(player, "gui.exit"));
-			barrier.setItemMeta(barrierMeta);
-		}
+        // Initialize Items
+        ItemStack previous = new ItemStack(Material.RED_WOOL);
+        ItemStack barrier = new ItemStack(Material.BARRIER);
+        ItemStack next = new ItemStack(Material.LIME_WOOL);
+        ItemStack blank = new ItemStack(Material.LIGHT_GRAY_STAINED_GLASS_PANE);
 
-		// Next
-		ItemMeta nextMeta = next.getItemMeta();
-		if (Objects.nonNull(nextMeta)) {
-			nextMeta.setDisplayName(Lang.getFor(player, "gui.page_next"));
-			next.setItemMeta(nextMeta);
-		}
-		
-		// Blank
-		ItemMeta blankMeta = blank.getItemMeta();
-		if (Objects.nonNull(blankMeta)) {
-			blankMeta.setDisplayName(ChatUtils.translateToColor("&f"));
-			blank.setItemMeta(blankMeta);
-		}
+        // Previous
+        ItemMeta previousMeta = previous.getItemMeta();
+        if (Objects.nonNull(previousMeta)) {
+            previousMeta.setDisplayName(Lang.getFor(player, "gui.page_prev"));
+            previous.setItemMeta(previousMeta);
+        }
 
-		// Initialize GUI
-		gui.setItem(27, previous);
-		gui.setItem(28, blank);
-		gui.setItem(29, blank);
-		gui.setItem(30, blank);
-		gui.setItem(31, barrier);
-		gui.setItem(32, blank);
-		gui.setItem(33, blank);
-		gui.setItem(34, blank);
-		gui.setItem(35, next);
+        // Barrier
+        ItemMeta barrierMeta = barrier.getItemMeta();
+        if (Objects.nonNull(barrierMeta)) {
+            barrierMeta.setDisplayName(Lang.getFor(player, "gui.exit"));
+            barrier.setItemMeta(barrierMeta);
+        }
 
-		for (int i = 0; i < 27; i++) {
-			// If the current home being iterated is the last home in the list (none come after)
-			if (totalHomesOnPage <= homeNumber) {
-				gui.setItem(i, blank);
-				continue;
-			}
-			Home home = homes.get(homeNumber);
-			
-			ItemStack homePad = new ItemStack(home.getIcon());
-			ItemMeta homeMeta = homePad.getItemMeta();
+        // Next
+        ItemMeta nextMeta = next.getItemMeta();
+        if (Objects.nonNull(nextMeta)) {
+            nextMeta.setDisplayName(Lang.getFor(player, "gui.page_next"));
+            next.setItemMeta(nextMeta);
+        }
 
-			List<String> lore = new ArrayList<>();
-			lore.add(Lang.getFor(player, "gui.teleport.world", "world", home.getWorldName()));
-			lore.add(Lang.getFor(player, "gui.teleport.x", "x", String.valueOf(home.getLocation().getBlockX())));
-			lore.add(Lang.getFor(player, "gui.teleport.y", "y", String.valueOf(home.getLocation().getBlockY())));
-			lore.add(Lang.getFor(player, "gui.teleport.z", "z", String.valueOf(home.getLocation().getBlockZ())));
+        // Blank
+        ItemMeta blankMeta = blank.getItemMeta();
+        if (Objects.nonNull(blankMeta)) {
+            blankMeta.setDisplayName(ChatUtils.translateToColor("&f"));
+            blank.setItemMeta(blankMeta);
+        }
 
-			if (Objects.nonNull(homeMeta)) {
-				homeMeta.setDisplayName(ChatUtils.translateToColor(home.getName()));
-				homeMeta.setLore(lore);
-			}
-			homePad.setItemMeta(homeMeta);
-			gui.setItem(i, homePad);
-			homeNumber++;
-		}
+        // Initialize GUI
+        gui.setItem(27, previous);
+        gui.setItem(28, blank);
+        gui.setItem(29, blank);
+        gui.setItem(30, blank);
+        gui.setItem(31, barrier);
+        gui.setItem(32, blank);
+        gui.setItem(33, blank);
+        gui.setItem(34, blank);
+        gui.setItem(35, next);
 
-		return gui;
-	}
+        for (int i = 0; i < 27; i++) {
+            // If the current home being iterated is the last home in the list (none come after)
+            if (totalHomesOnPage <= homeNumber) {
+                gui.setItem(i, blank);
+                continue;
+            }
+            Home home = homes.get(homeNumber);
 
+            ItemStack homePad = new ItemStack(home.getIcon());
+            ItemMeta homeMeta = homePad.getItemMeta();
+
+            List<String> lore = new ArrayList<>();
+            lore.add(Lang.getFor(player, "gui.teleport.world", "world", home.getWorldName()));
+            lore.add(Lang.getFor(player, "gui.teleport.x", "x", String.valueOf(home.getLocation().getBlockX())));
+            lore.add(Lang.getFor(player, "gui.teleport.y", "y", String.valueOf(home.getLocation().getBlockY())));
+            lore.add(Lang.getFor(player, "gui.teleport.z", "z", String.valueOf(home.getLocation().getBlockZ())));
+
+            if (Objects.nonNull(homeMeta)) {
+                homeMeta.setDisplayName(ChatUtils.translateToColor(home.getName()));
+                homeMeta.setLore(lore);
+            }
+            homePad.setItemMeta(homeMeta);
+            gui.setItem(i, homePad);
+            homeNumber++;
+        }
+
+        return gui;
+    }
 }

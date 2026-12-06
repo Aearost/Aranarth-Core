@@ -9,23 +9,22 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeCalcite {
 
-	public RecipeCalcite(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeCalcite(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting Calcite.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_CALCITE");
-		ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.CALCITE, 3));
-		
-		recipe.addIngredient(1, Material.BONE_BLOCK);
-		recipe.addIngredient(2, Material.DIORITE);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+    /**
+     * Creates the recipe for getting Calcite.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_CALCITE");
+        ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.CALCITE, 3));
+
+        recipe.addIngredient(1, Material.BONE_BLOCK);
+        recipe.addIngredient(2, Material.DIORITE);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

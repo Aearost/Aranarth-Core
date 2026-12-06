@@ -4,6 +4,8 @@ import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.event.player.PlayerMoveEvent;
 
+import java.util.Objects;
+
 /**
  * Handles canceling a player's AFK status, or resetting their AFK timer, if they press a movement key or look around.
  */
@@ -12,7 +14,7 @@ public class AfkCancelByMove {
     public void execute(PlayerMoveEvent e) {
         Location from = e.getFrom();
         Location to = e.getTo();
-        if (to == null) {
+        if (Objects.isNull(to)) {
             return;
         }
         boolean hasTurned = from.getYaw() != to.getYaw() || from.getPitch() != to.getPitch();

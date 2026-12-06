@@ -13,7 +13,14 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 public class GuiHeads {
 
@@ -64,7 +71,7 @@ public class GuiHeads {
         }
 
         // Search/back button at slot 4
-        if (filter != null) {
+        if (Objects.nonNull(filter)) {
             ItemStack back = new ItemStack(Material.ARROW);
             ItemMeta backMeta = back.getItemMeta();
             backMeta.setDisplayName(Lang.getFor(player, "gui.heads.back"));
@@ -87,7 +94,7 @@ public class GuiHeads {
 
         // Filter head list
         List<HeadEntry> heads = HeadsDatabaseManager.getExchangeableHeads();
-        if (filter != null && !filter.isEmpty()) {
+        if (Objects.nonNull(filter) && !filter.isEmpty()) {
             String lowerFilter = filter.toLowerCase();
             heads = heads.stream()
                     .filter(h -> h.name().toLowerCase().contains(lowerFilter))
@@ -224,7 +231,7 @@ public class GuiHeads {
         return item;
     }
 
-    static String formatMaterialName(org.bukkit.Material material) {
+    static String formatMaterialName(Material material) {
         String[] words = material.name().toLowerCase().split("_");
         StringBuilder sb = new StringBuilder();
         for (String word : words) {

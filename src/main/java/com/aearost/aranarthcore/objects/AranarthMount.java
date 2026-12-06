@@ -8,6 +8,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 import javax.annotation.Nullable;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -21,7 +22,7 @@ public class AranarthMount {
     private final String thirdAttributeLabel;
 
     public AranarthMount(@Nullable UUID ownerUUID, double speed,
-                         @Nullable Double thirdAttribute, @Nullable String thirdAttributeLabel) {
+            @Nullable Double thirdAttribute, @Nullable String thirdAttributeLabel) {
         this.ownerUUID = ownerUUID;
         this.speed = speed;
         this.thirdAttribute = thirdAttribute;
@@ -73,14 +74,14 @@ public class AranarthMount {
     }
 
     public double getDigSpeedBlocksPerSecond() {
-        if (thirdAttribute == null) {
+        if (Objects.isNull(thirdAttribute)) {
             return 0;
         }
         return thirdAttribute * 20.0 * 0.5 / 252.0;
     }
 
     public double getJumpHeightBlocks() {
-        if (thirdAttribute == null) {
+        if (Objects.isNull(thirdAttribute)) {
             return 0;
         }
         double s = thirdAttribute;
@@ -113,7 +114,7 @@ public class AranarthMount {
         Double thirdAttr = pdc.has(CustomKeys.MOUNT_THIRD_ATTR, PersistentDataType.DOUBLE)
                 ? pdc.get(CustomKeys.MOUNT_THIRD_ATTR, PersistentDataType.DOUBLE) : null;
 
-        return new AranarthMount(ownerUUID, speed, thirdAttr, thirdAttr != null ? "Ram Damage" : null);
+        return new AranarthMount(ownerUUID, speed, thirdAttr, Objects.nonNull(thirdAttr) ? "Ram Damage" : null);
     }
 
     /**
@@ -139,7 +140,7 @@ public class AranarthMount {
         Double thirdAttr = pdc.has(CustomKeys.MOUNT_THIRD_ATTR, PersistentDataType.DOUBLE)
                 ? pdc.get(CustomKeys.MOUNT_THIRD_ATTR, PersistentDataType.DOUBLE) : null;
 
-        return new AranarthMount(ownerUUID, speed, thirdAttr, thirdAttr != null ? "Bellow Power" : null);
+        return new AranarthMount(ownerUUID, speed, thirdAttr, Objects.nonNull(thirdAttr) ? "Bellow Power" : null);
     }
 
     /**
@@ -165,7 +166,7 @@ public class AranarthMount {
         Double thirdAttr = pdc.has(CustomKeys.MOUNT_THIRD_ATTR, PersistentDataType.DOUBLE)
                 ? pdc.get(CustomKeys.MOUNT_THIRD_ATTR, PersistentDataType.DOUBLE) : null;
 
-        return new AranarthMount(ownerUUID, speed, thirdAttr, thirdAttr != null ? "Bite Strength" : null);
+        return new AranarthMount(ownerUUID, speed, thirdAttr, Objects.nonNull(thirdAttr) ? "Bite Strength" : null);
     }
 
     /**
@@ -191,6 +192,6 @@ public class AranarthMount {
         Double thirdAttr = pdc.has(CustomKeys.MOUNT_THIRD_ATTR, PersistentDataType.DOUBLE)
                 ? pdc.get(CustomKeys.MOUNT_THIRD_ATTR, PersistentDataType.DOUBLE) : null;
 
-        return new AranarthMount(ownerUUID, speed, thirdAttr, thirdAttr != null ? "Dig Speed" : null);
+        return new AranarthMount(ownerUUID, speed, thirdAttr, Objects.nonNull(thirdAttr) ? "Dig Speed" : null);
     }
 }

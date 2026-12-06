@@ -14,6 +14,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Corrects anvil results when over-leveled enchantments are applied.
@@ -31,13 +32,17 @@ public class OverLeveledAnvilListener implements Listener {
         ItemStack right = inv.getItem(1);
         ItemStack result = e.getResult();
 
-        if (left == null || right == null || result == null) return;
+        if (Objects.isNull(left) || Objects.isNull(right) || Objects.isNull(result)) {
+            return;
+        }
 
         Map<Enchantment, Integer> leftEnchants = getEnchants(left);
         Map<Enchantment, Integer> rightEnchants = getEnchants(right);
 
         // Skip if neither input has any over-leveled enchant
-        if (!hasOverLeveled(leftEnchants) && !hasOverLeveled(rightEnchants)) return;
+        if (!hasOverLeveled(leftEnchants) && !hasOverLeveled(rightEnchants)) {
+            return;
+        }
 
         // Compute expected combined levels (mirrors vanilla combine logic, without the cap)
         Map<Enchantment, Integer> expected = new HashMap<>(leftEnchants);
@@ -68,7 +73,9 @@ public class OverLeveledAnvilListener implements Listener {
         for (Map.Entry<Enchantment, Integer> entry : expected.entrySet()) {
             Enchantment ench = entry.getKey();
             int expectedLevel = entry.getValue();
-            if (expectedLevel <= ench.getMaxLevel() || !resultEnchants.containsKey(ench)) continue;
+            if (expectedLevel <= ench.getMaxLevel() || !resultEnchants.containsKey(ench)) {
+                continue;
+            }
 
             if (meta instanceof EnchantmentStorageMeta bookMeta) {
                 bookMeta.addStoredEnchant(ench, expectedLevel, true);
@@ -85,7 +92,9 @@ public class OverLeveledAnvilListener implements Listener {
     }
 
     private Map<Enchantment, Integer> getEnchants(ItemStack item) {
-        if (!item.hasItemMeta()) return new HashMap<>();
+        if (!item.hasItemMeta()) {
+            return new HashMap<>();
+        }
         ItemMeta meta = item.getItemMeta();
         if (meta instanceof EnchantmentStorageMeta bookMeta) {
             return new HashMap<>(bookMeta.getStoredEnchants());
@@ -95,7 +104,9 @@ public class OverLeveledAnvilListener implements Listener {
 
     private boolean hasOverLeveled(Map<Enchantment, Integer> enchants) {
         for (Map.Entry<Enchantment, Integer> entry : enchants.entrySet()) {
-            if (entry.getValue() > entry.getKey().getMaxLevel()) return true;
+            if (entry.getValue() > entry.getKey().getMaxLevel()) {
+                return true;
+            }
         }
         return false;
     }

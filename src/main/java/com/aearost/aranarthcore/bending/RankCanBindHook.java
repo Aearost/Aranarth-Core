@@ -12,6 +12,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -52,6 +53,7 @@ public class RankCanBindHook implements CanBindHook {
         ABILITY_MIN_RANKS.put("astralprojection", 5);
         ABILITY_MIN_RANKS.put("astralshot", 5);
         ABILITY_MIN_RANKS.put("suffocate", 5);
+        ABILITY_MIN_RANKS.put("aircrush", 5);
         ABILITY_MIN_RANKS.put("petalstorm", 5);
 
         // Prince
@@ -88,7 +90,7 @@ public class RankCanBindHook implements CanBindHook {
     @Override
     public @NotNull Optional<Boolean> canBind(@NotNull BendingPlayer bPlayer, @NotNull CoreAbility ability) {
         Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-        boolean isAvatar = currentAvatar != null && currentAvatar.getUuid().equals(bPlayer.getUUID());
+        boolean isAvatar = Objects.nonNull(currentAvatar) && currentAvatar.getUuid().equals(bPlayer.getUUID());
         // Some addons such as JedCore's ElementSphere opt out of ProjectKorra's check, and the permissions
         // must stay true so that the abilities remain visible in /b d avatar
         if (ability instanceof AvatarAbility && !isAvatar) {
@@ -96,14 +98,14 @@ public class RankCanBindHook implements CanBindHook {
         }
 
         Integer minRank = ABILITY_MIN_RANKS.get(ability.getName().toLowerCase());
-        if (minRank == null) {
+        if (Objects.isNull(minRank)) {
             return Optional.empty();
         }
         Player player = bPlayer.getPlayer();
-        if (player == null) {
+        if (Objects.isNull(player)) {
             return Optional.of(false);
         }
-        // All rank-locked abilities are available in the arena, blood and flight are still blocked by their permissions
+        // All rank-locked abilities are available in the arena, flight is still blocked by its permission
         if (player.getWorld().getName().equalsIgnoreCase("arena")) {
             return Optional.empty();
         }

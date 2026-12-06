@@ -17,6 +17,7 @@ public class QuestContract {
      * @param variant The variant the part always uses, or null to roll one.
      */
     public record Part(String questId, int[] amount, String variant) {
+
     }
 
     private final String id;

@@ -18,24 +18,24 @@ import static com.aearost.aranarthcore.objects.CustomKeys.CLUSTER;
  */
 public class RedstoneCluster implements AranarthItem {
 
-	/**
-	 * @return The Redstone Cluster.
-	 */
-	public ItemStack getItem() {
-		ItemStack redstoneCluster = new ItemStack(Material.FERMENTED_SPIDER_EYE, 1);
-		ItemMeta meta = redstoneCluster.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "cluster_redstone");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(CLUSTER, PersistentDataType.STRING, "redstone");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			meta.setFireResistant(true);
-			redstoneCluster.setItemMeta(meta);
-		}
-	    return redstoneCluster;
-	}
-	
-	public String getName() {
-		return "&#aa0000&lRedstone Cluster";
-	}
+    /**
+     * @return The Redstone Cluster.
+     */
+    public ItemStack getItem() {
+        ItemStack redstoneCluster = new ItemStack(Material.FERMENTED_SPIDER_EYE, 1);
+        ItemMeta meta = redstoneCluster.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "cluster_redstone");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(CLUSTER, PersistentDataType.STRING, "redstone");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            meta.setFireResistant(true);
+            redstoneCluster.setItemMeta(meta);
+        }
+        return redstoneCluster;
+    }
+
+    public String getName() {
+        return "&#aa0000&lRedstone Cluster";
+    }
 }

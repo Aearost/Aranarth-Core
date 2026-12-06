@@ -54,7 +54,9 @@ public class CommandHomePadCompleter implements TabCompleter {
     private List<String> indexList(int count, int excluded, String input) {
         List<String> results = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            if (i == excluded) continue;
+            if (i == excluded) {
+                continue;
+            }
             String s = String.valueOf(i);
             if (input.isEmpty() || s.startsWith(input)) {
                 results.add(s);
@@ -72,7 +74,9 @@ public class CommandHomePadCompleter implements TabCompleter {
     }
 
     private List<String> filter(List<String> options, String input) {
-        if (input.isEmpty()) return new ArrayList<>(options);
+        if (input.isEmpty()) {
+            return new ArrayList<>(options);
+        }
         List<String> results = new ArrayList<>();
         for (String option : options) {
             if (option.startsWith(input.toLowerCase())) {
@@ -81,5 +85,4 @@ public class CommandHomePadCompleter implements TabCompleter {
         }
         return results;
     }
-
 }

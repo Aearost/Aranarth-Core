@@ -26,6 +26,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BlockStateMeta;
 
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -59,7 +60,7 @@ public class ShulkerDump {
         }
 
         ItemStack heldItem = player.getInventory().getItemInMainHand();
-        if (heldItem == null || heldItem.getType() == Material.AIR) {
+        if (Objects.isNull(heldItem) || heldItem.getType() == Material.AIR) {
             return;
         }
         if (!(heldItem.getItemMeta() instanceof BlockStateMeta im)) {
@@ -74,16 +75,16 @@ public class ShulkerDump {
         // Dominion CONTAINER permission - check explicitly since DominionProtectionListener
         // targets RIGHT_CLICK_BLOCK for container access and would not cover this left-click.
         Dominion chunkDominion = DominionUtils.getDominionOfChunk(block.getChunk());
-        if (chunkDominion != null && !DominionUtils.hasPermission(player, chunkDominion, DominionPermission.CONTAINER)) {
+        if (Objects.nonNull(chunkDominion) && !DominionUtils.hasPermission(player, chunkDominion, DominionPermission.CONTAINER)) {
             e.setCancelled(true);
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.access_containers")));
             return;
         }
 
         // Locked container check (unclaimed land only - mirrors ContainerInteract.attemptOpen)
-        if (chunkDominion == null) {
+        if (Objects.isNull(chunkDominion)) {
             LockedContainer lockedContainer = AranarthUtils.getLockedContainerAtBlock(block);
-            if (lockedContainer != null) {
+            if (Objects.nonNull(lockedContainer)) {
                 UUID uuid = player.getUniqueId();
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
                 if (!lockedContainer.getTrusted().contains(uuid) && !aranarthPlayer.isInAdminMode()) {
@@ -95,7 +96,7 @@ public class ShulkerDump {
         }
 
         // Shop container check - mirrors ContainerInteract.attemptOpen
-        if (ShopUtils.getShopForContainer(block) != null) {
+        if (Objects.nonNull(ShopUtils.getShopForContainer(block))) {
             e.setCancelled(true);
             return;
         }
@@ -106,7 +107,7 @@ public class ShulkerDump {
 
         boolean hasItems = false;
         for (ItemStack item : shulkerContents) {
-            if (item != null && item.getType() != Material.AIR) {
+            if (Objects.nonNull(item) && item.getType() != Material.AIR) {
                 hasItems = true;
                 break;
             }
@@ -130,7 +131,7 @@ public class ShulkerDump {
         boolean anyLeftover = false;
         for (int i = 0; i < shulkerContents.length; i++) {
             ItemStack item = shulkerContents[i];
-            if (item == null || item.getType() == Material.AIR) {
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
                 continue;
             }
             HashMap<Integer, ItemStack> leftover = containerInventory.addItem(item.clone());
@@ -178,7 +179,7 @@ public class ShulkerDump {
 
         boolean hasItems = false;
         for (ItemStack item : containerContents) {
-            if (item != null && item.getType() != Material.AIR) {
+            if (Objects.nonNull(item) && item.getType() != Material.AIR) {
                 hasItems = true;
                 break;
             }
@@ -193,7 +194,7 @@ public class ShulkerDump {
         boolean anyMoved = false;
         for (int i = 0; i < containerContents.length; i++) {
             ItemStack item = containerContents[i];
-            if (item == null || item.getType() == Material.AIR) {
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
                 continue;
             }
             // Shulker boxes cannot be nested

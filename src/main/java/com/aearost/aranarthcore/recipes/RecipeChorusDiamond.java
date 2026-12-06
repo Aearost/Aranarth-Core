@@ -9,25 +9,24 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeChorusDiamond {
 
-	public RecipeChorusDiamond(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeChorusDiamond(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting a Chorus Diamond.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_CHORUS_DIAMOND");
-		ShapedRecipe recipe = new ShapedRecipe(nk, new ChorusDiamond().getItem());
+    /**
+     * Creates the recipe for getting a Chorus Diamond.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_CHORUS_DIAMOND");
+        ShapedRecipe recipe = new ShapedRecipe(nk, new ChorusDiamond().getItem());
 
-		recipe.shape("CCC", "CDC", "CCC");
+        recipe.shape("CCC", "CDC", "CCC");
 
-		recipe.setIngredient('C', Material.CHORUS_FRUIT);
-		recipe.setIngredient('D', Material.DIAMOND);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+        recipe.setIngredient('C', Material.CHORUS_FRUIT);
+        recipe.setIngredient('D', Material.DIAMOND);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

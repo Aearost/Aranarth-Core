@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.utils.TradeManager;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -19,7 +20,7 @@ public class GuiTradeClose {
         UUID uuid = player.getUniqueId();
 
         Trade trade = TradeManager.getTrade(uuid);
-        if (trade == null) {
+        if (Objects.isNull(trade)) {
             return;
         }
 

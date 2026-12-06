@@ -1,8 +1,8 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.enums.JobType;
-import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.network.NetworkManager;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.JobData;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
@@ -13,12 +13,13 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayDeque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.HashSet;
 
 public class JobUtils {
 
@@ -38,19 +39,21 @@ public class JobUtils {
     public static final long EARNINGS_SUMMARY_INTERVAL_MS = 10 * 1000L;
     private static final Map<UUID, Double> recentEarnings = new HashMap<>();
     private static final Map<UUID, Long> earningsWindowStart = new HashMap<>();
-    private static final Set<UUID> afkEarningsWindow = new HashSet<>();public static final double AFK_PAY_MULTIPLIER = 0.25;
+    private static final Set<UUID> afkEarningsWindow = new HashSet<>();
+    public static final double AFK_PAY_MULTIPLIER = 0.25;
 
     /**
      * A placed block whose Builder pay is held until it has stayed in place long enough.
      */
     private record PendingBuild(UUID playerUuid, UUID worldUuid, int x, int y, int z, Material material,
-                                double basePay, long placedAt, boolean isAfk) {
+            double basePay, long placedAt, boolean isAfk) {
     }
 
     private static final long JOIN_COOLDOWN_MS = 3_600_000L; // 1 hour
 
     /**
      * Players can leave a job at any time, but must wait after leaving one before joining another.
+     *
      * @param ap The player.
      * @return The time left before the player can join a job, or 0 if they can join now.
      */
@@ -144,7 +147,7 @@ public class JobUtils {
 
     public static void awardJob(Player player, JobType job, double basePay) {
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         awardJob(player, ap, job, basePay, AranarthUtils.isAfk(ap));
@@ -212,7 +215,6 @@ public class JobUtils {
                 10, 60, 20
         );
 
-
         Lang.broadcast("jobs.level_up_broadcast", "player", nickname, "level", newLevel, "job", Lang.key(job.getNameKey()));
     }
 
@@ -237,7 +239,7 @@ public class JobUtils {
         while (!pendingBuilds.isEmpty() && now - pendingBuilds.peekFirst().placedAt() >= BUILDER_PAY_DELAY_MS) {
             PendingBuild build = pendingBuilds.pollFirst();
             World world = Bukkit.getWorld(build.worldUuid());
-            if (world == null) {
+            if (Objects.isNull(world)) {
                 continue;
             }
             // An unloaded chunk cannot have been changed since it unloaded, so only loaded chunks are checked
@@ -255,7 +257,7 @@ public class JobUtils {
         for (Map.Entry<UUID, Double> entry : payByPlayer.entrySet()) {
             Player player = Bukkit.getPlayer(entry.getKey());
             AranarthPlayer ap = AranarthUtils.getPlayer(entry.getKey());
-            if (player != null && ap != null) {
+            if (Objects.nonNull(player) && Objects.nonNull(ap)) {
                 awardJob(player, ap, JobType.BUILDER, entry.getValue(), isAfk);
             }
         }
@@ -269,7 +271,7 @@ public class JobUtils {
             return;
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(playerUuid);
-        if (aranarthPlayer != null && aranarthPlayer.isJobsMessageDisabled()) {
+        if (Objects.nonNull(aranarthPlayer) && aranarthPlayer.isJobsMessageDisabled()) {
             return;
         }
         recentEarnings.merge(playerUuid, amount, Double::sum);
@@ -289,7 +291,7 @@ public class JobUtils {
             Map.Entry<UUID, Long> entry = iterator.next();
             UUID uuid = entry.getKey();
             Player player = Bukkit.getPlayer(uuid);
-            if (player == null) {
+            if (Objects.isNull(player)) {
                 iterator.remove();
                 recentEarnings.remove(uuid);
                 afkEarningsWindow.remove(uuid);
@@ -300,7 +302,7 @@ public class JobUtils {
             }
             double earned = recentEarnings.getOrDefault(uuid, 0.0);
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-            boolean isMessageDisabled = aranarthPlayer != null && aranarthPlayer.isJobsMessageDisabled();
+            boolean isMessageDisabled = Objects.nonNull(aranarthPlayer) && aranarthPlayer.isJobsMessageDisabled();
             if (earned < 0.005 || isMessageDisabled) {
                 iterator.remove();
                 recentEarnings.remove(uuid);
@@ -337,10 +339,13 @@ public class JobUtils {
     }
 
     /**
-     * Awards the Farmer job pay for a harvested crop block.
-     * Called from CropHarvest (which cancels the BlockBreakEvent before JobEventListener sees it).
+     * Awards the Farmer job pay for a harvested crop block. Called by the harvest handlers that cancel the event or pick
+     * by right-click, so JobEventListener never sees the harvest.
+     *
+     * @param player The player who harvested it.
+     * @param cropType The type of the crop block.
      */
-    public static void awardFarmerCropHarvest(Player player, org.bukkit.Material cropType) {
+    public static void awardFarmerCropHarvest(Player player, Material cropType) {
         double pay = switch (cropType) {
             case WHEAT -> 1.20;
             case CARROTS -> 0.60;
@@ -374,16 +379,16 @@ public class JobUtils {
         };
     }
 
-    public static org.bukkit.Material getJobIcon(JobType job) {
+    public static Material getJobIcon(JobType job) {
         return switch (job) {
-            case BUILDER -> org.bukkit.Material.BRICKS;
-            case FARMER -> org.bukkit.Material.WHEAT;
-            case MINER -> org.bukkit.Material.IRON_PICKAXE;
-            case EXCAVATOR -> org.bukkit.Material.IRON_SHOVEL;
-            case LUMBERJACK -> org.bukkit.Material.OAK_LOG;
-            case EXPLORER -> org.bukkit.Material.COMPASS;
-            case ALCHEMIST -> org.bukkit.Material.BREWING_STAND;
-            case HUNTER -> org.bukkit.Material.BOW;
+            case BUILDER -> Material.BRICKS;
+            case FARMER -> Material.WHEAT;
+            case MINER -> Material.IRON_PICKAXE;
+            case EXCAVATOR -> Material.IRON_SHOVEL;
+            case LUMBERJACK -> Material.OAK_LOG;
+            case EXPLORER -> Material.COMPASS;
+            case ALCHEMIST -> Material.BREWING_STAND;
+            case HUNTER -> Material.BOW;
         };
     }
 }

@@ -1,7 +1,7 @@
 package com.aearost.aranarthcore.utils;
 
-import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.event.mob.MountListener;
 import com.aearost.aranarthcore.objects.Mount;
 import com.projectkorra.projectkorra.BendingPlayer;
@@ -22,6 +22,7 @@ import org.bukkit.scheduler.BukkitTask;
 import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -51,13 +52,13 @@ public class MountUtils {
      */
     public static void toggleMount(Player player) {
         String element = getElementForPlayer(player);
-        if (element == null) {
+        if (Objects.isNull(element)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "mount.need_element")));
             return;
         }
 
         UUID existingMountId = getActiveMountEntityUUID(player.getUniqueId());
-        if (existingMountId != null && Bukkit.getEntity(existingMountId) != null) {
+        if (Objects.nonNull(existingMountId) && Objects.nonNull(Bukkit.getEntity(existingMountId))) {
             dismissMount(player, existingMountId);
         } else {
             summonMount(player, element);
@@ -74,8 +75,9 @@ public class MountUtils {
             return;
         }
 
-        if (getEntityClassForElement(element) == null) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "mount.not_implemented", "mount", getElementColor(element) + getMountNameForElement(element))));
+        if (Objects.isNull(getEntityClassForElement(element))) {
+            player.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(player, "mount.not_implemented", "mount", getElementColor(element) + getMountNameForElement(element))));
             return;
         }
 
@@ -83,17 +85,18 @@ public class MountUtils {
 
         if (mount.isRecharging()) {
             String displayName = getDisplayName(player.getUniqueId(), element);
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "mount.still_recovering", "mount", getElementColor(element) + displayName, "time", formatRechargeTime(mount.getRechargeRemainingSeconds()))));
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "mount.still_recovering", "mount", getElementColor(element) + displayName, "time",
+                    formatRechargeTime(mount.getRechargeRemainingSeconds()))));
             return;
         }
 
-        if (player.getVehicle() != null) {
+        if (Objects.nonNull(player.getVehicle())) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "mount.must_exit_vehicle")));
             return;
         }
 
         MountListener ml = MountListener.getInstance();
-        if (ml == null) {
+        if (Objects.isNull(ml)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "mount.summon_error")));
             return;
         }
@@ -104,7 +107,7 @@ public class MountUtils {
     /**
      * Dismisses the player's active mount, saving its current HP and removing the entity.
      *
-     * @param player  The owning player.
+     * @param player The owning player.
      * @param mountId UUID of the active mount entity.
      */
     public static void dismissMount(Player player, UUID mountId) {
@@ -116,15 +119,15 @@ public class MountUtils {
         }
 
         String[] info = getActiveMountInfo(mountId);
-        if (info != null) {
+        if (Objects.nonNull(info)) {
             Mount pet = get(player.getUniqueId(), info[1]);
-            if (pet != null) {
+            if (Objects.nonNull(pet)) {
                 pet.setCurrentHealth(mount.getHealth());
             }
         }
 
         MountListener ml = MountListener.getInstance();
-        if (ml != null) {
+        if (Objects.nonNull(ml)) {
             ml.cleanupMountPublic(mountId);
         }
 
@@ -132,10 +135,10 @@ public class MountUtils {
         mount.remove();
         PersistenceUtils.saveMountsForPlayer(player.getUniqueId());
 
-        String displayName = info != null
+        String displayName = Objects.nonNull(info)
                 ? getDisplayName(player.getUniqueId(), info[1])
                 : Lang.getFor(player, "mount.default_name");
-        String color = info != null ? getElementColor(info[1]) : "&f";
+        String color = Objects.nonNull(info) ? getElementColor(info[1]) : "&f";
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "mount.returned", "mount", color + displayName)));
     }
 
@@ -151,7 +154,7 @@ public class MountUtils {
     public static void refreshSkillBar(Player player, String element, int barIndex) {
         UUID playerUUID = player.getUniqueId();
         Mount pet = get(playerUUID, element);
-        if (pet == null) {
+        if (Objects.isNull(pet)) {
             return;
         }
 
@@ -195,7 +198,7 @@ public class MountUtils {
 
         // Cancel the pending hide task (if any) and reschedule
         BukkitTask[] tasks = playerSkillBarTasks.computeIfAbsent(playerUUID, k -> new BukkitTask[3]);
-        if (tasks[barIndex] != null) {
+        if (Objects.nonNull(tasks[barIndex])) {
             try {
                 tasks[barIndex].cancel();
             } catch (Exception ignored) {
@@ -211,9 +214,9 @@ public class MountUtils {
      */
     public static void cleanupPlayerBars(UUID playerUUID) {
         BukkitTask[] tasks = playerSkillBarTasks.remove(playerUUID);
-        if (tasks != null) {
+        if (Objects.nonNull(tasks)) {
             for (BukkitTask task : tasks) {
-                if (task != null) {
+                if (Objects.nonNull(task)) {
                     try {
                         task.cancel();
                     } catch (Exception ignored) {
@@ -223,9 +226,9 @@ public class MountUtils {
         }
         BossBar[] bars = playerSkillBars.remove(playerUUID);
         Player player = Bukkit.getPlayer(playerUUID);
-        if (bars != null && player != null) {
+        if (Objects.nonNull(bars) && Objects.nonNull(player)) {
             for (BossBar bar : bars) {
-                if (bar != null) {
+                if (Objects.nonNull(bar)) {
                     bar.removePlayer(player);
                 }
             }
@@ -236,7 +239,7 @@ public class MountUtils {
      * Builds the boss bar title for a skill slot.
      */
     private static String buildBarTitle(Player player, int barIndex, String displayName, String elementColor,
-                                        String element, int level, long xp, long needed) {
+            String element, int level, long xp, long needed) {
         String skillLabel = switch (barIndex) {
             case BAR_HEALTH -> Lang.getFor(player, "mount.skill_health");
             case BAR_SPEED -> Lang.getFor(player, "mount.skill_speed");
@@ -279,7 +282,7 @@ public class MountUtils {
     public static String getElementForPlayer(Player player) {
         try {
             BendingPlayer bPlayer = BendingPlayer.getBendingPlayer(player);
-            if (bPlayer == null) {
+            if (Objects.isNull(bPlayer)) {
                 return null;
             }
             for (Element element : bPlayer.getElements()) {
@@ -325,7 +328,7 @@ public class MountUtils {
      */
     public static String getDisplayName(UUID playerUUID, String element) {
         Mount mount = get(playerUUID, element);
-        if (mount != null && mount.hasNickname()) {
+        if (Objects.nonNull(mount) && mount.hasNickname()) {
             return mount.getNickname();
         }
         return getMountNameForElement(element);
@@ -342,7 +345,7 @@ public class MountUtils {
     }
 
     public static String formatElement(String element) {
-        if (element == null || element.isEmpty()) {
+        if (Objects.isNull(element) || element.isEmpty()) {
             return "";
         }
         return element.charAt(0) + element.substring(1).toLowerCase();
@@ -356,7 +359,7 @@ public class MountUtils {
     @Nullable
     public static Mount get(UUID playerUUID, String element) {
         Map<String, Mount> map = mounts.get(playerUUID);
-        return map == null ? null : map.get(element);
+        return Objects.isNull(map) ? null : map.get(element);
     }
 
     public static void put(UUID playerUUID, String element, Mount mount) {
@@ -383,7 +386,7 @@ public class MountUtils {
     public static void unregisterActive(UUID mountEntityUUID) {
         String[] info = activeMounts.remove(mountEntityUUID);
         speedAccumulator.remove(mountEntityUUID);
-        if (info != null) {
+        if (Objects.nonNull(info)) {
             try {
                 playerToMount.remove(UUID.fromString(info[0]));
             } catch (IllegalArgumentException ignored) {
@@ -418,11 +421,11 @@ public class MountUtils {
      * Should be called every tick the mount is travelling (from the movement loop).
      *
      * @param mountEntityUUID UUID of the mount entity.
-     * @param blocksThisTick  Number of blocks the mount moved this tick (its speed attribute).
+     * @param blocksThisTick Number of blocks the mount moved this tick (its speed attribute).
      */
     public static void accumulateSpeedXp(UUID mountEntityUUID, double blocksThisTick) {
         String[] info = activeMounts.get(mountEntityUUID);
-        if (info == null) {
+        if (Objects.isNull(info)) {
             return;
         }
 
@@ -435,22 +438,24 @@ public class MountUtils {
         }
 
         UUID ownerUUID = parseUUID(info[0]);
-        if (ownerUUID == null) {
+        if (Objects.isNull(ownerUUID)) {
             return;
         }
         Mount pet = get(ownerUUID, info[1]);
-        if (pet == null) {
+        if (Objects.isNull(pet)) {
             return;
         }
 
         boolean leveled = pet.addSpeedXp(whole);
         Player owner = Bukkit.getPlayer(ownerUUID);
-        if (owner != null) {
+        if (Objects.nonNull(owner)) {
             refreshSkillBar(owner, info[1], BAR_SPEED);
             if (leveled) {
-                owner.sendMessage(ChatUtils.chatMessage(Lang.getFor(owner, "mount.skill_level_up", "mount", getElementColor(info[1]) + getDisplayName(ownerUUID, info[1]), "skill", Lang.getFor(owner, "mount.skill_speed"), "color", getElementColor(info[1]), "level", pet.getSpeedLevel())));
+                owner.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(owner, "mount.skill_level_up", "mount", getElementColor(info[1]) + getDisplayName(ownerUUID, info[1]), "skill",
+                                Lang.getFor(owner, "mount.skill_speed"), "color", getElementColor(info[1]), "level", pet.getSpeedLevel())));
                 MountListener ml = MountListener.getInstance();
-                if (ml != null) {
+                if (Objects.nonNull(ml)) {
                     ml.updateMountStats(mountEntityUUID);
                 }
                 PersistenceUtils.saveMountsForPlayer(ownerUUID);
@@ -462,20 +467,20 @@ public class MountUtils {
      * Awards health XP when the mount absorbs damage and refreshes the health skill bar.
      *
      * @param mountEntityUUID UUID of the mount entity.
-     * @param damage          Raw damage in half-hearts.
+     * @param damage Raw damage in half-hearts.
      */
     public static void addHealthXp(UUID mountEntityUUID, double damage) {
         String[] info = activeMounts.get(mountEntityUUID);
-        if (info == null) {
+        if (Objects.isNull(info)) {
             return;
         }
 
         UUID ownerUUID = parseUUID(info[0]);
-        if (ownerUUID == null) {
+        if (Objects.isNull(ownerUUID)) {
             return;
         }
         Mount pet = get(ownerUUID, info[1]);
-        if (pet == null) {
+        if (Objects.isNull(pet)) {
             return;
         }
 
@@ -485,12 +490,14 @@ public class MountUtils {
         long xp = Math.max(1, Math.min((long) damage, 200L)) * HEALTH_XP_PER_HALF_HEART;
         boolean leveled = pet.addHealthXp(xp);
         Player owner = Bukkit.getPlayer(ownerUUID);
-        if (owner != null) {
+        if (Objects.nonNull(owner)) {
             refreshSkillBar(owner, info[1], BAR_HEALTH);
             if (leveled) {
-                owner.sendMessage(ChatUtils.chatMessage(Lang.getFor(owner, "mount.skill_level_up", "mount", getElementColor(info[1]) + getDisplayName(ownerUUID, info[1]), "skill", Lang.getFor(owner, "mount.skill_health"), "color", getElementColor(info[1]), "level", pet.getHealthLevel())));
+                owner.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(owner, "mount.skill_level_up", "mount", getElementColor(info[1]) + getDisplayName(ownerUUID, info[1]), "skill",
+                                Lang.getFor(owner, "mount.skill_health"), "color", getElementColor(info[1]), "level", pet.getHealthLevel())));
                 MountListener ml = MountListener.getInstance();
-                if (ml != null) {
+                if (Objects.nonNull(ml)) {
                     ml.updateMountStats(mountEntityUUID);
                 }
                 PersistenceUtils.saveMountsForPlayer(ownerUUID);
@@ -503,28 +510,30 @@ public class MountUtils {
      */
     public static void addRamXp(UUID mountEntityUUID) {
         String[] info = activeMounts.get(mountEntityUUID);
-        if (info == null) {
+        if (Objects.isNull(info)) {
             return;
         }
 
         UUID ownerUUID = parseUUID(info[0]);
-        if (ownerUUID == null) {
+        if (Objects.isNull(ownerUUID)) {
             return;
         }
         Mount pet = get(ownerUUID, info[1]);
-        if (pet == null) {
+        if (Objects.isNull(pet)) {
             return;
         }
 
         boolean leveled = pet.addThirdXp(RAM_XP_PER_HIT);
         Player owner = Bukkit.getPlayer(ownerUUID);
-        if (owner != null) {
+        if (Objects.nonNull(owner)) {
             QuestUtils.progress(owner, QuestTrigger.MOUNT_SKILL, info[1].toUpperCase(), 1);
             refreshSkillBar(owner, info[1], BAR_THIRD);
             if (leveled) {
-                owner.sendMessage(ChatUtils.chatMessage(Lang.getFor(owner, "mount.skill_level_up", "mount", getElementColor(info[1]) + getDisplayName(ownerUUID, info[1]), "skill", Lang.getFor(owner, "mount.skill_ramming"), "color", getElementColor(info[1]), "level", pet.getThirdLevel())));
+                owner.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(owner, "mount.skill_level_up", "mount", getElementColor(info[1]) + getDisplayName(ownerUUID, info[1]), "skill",
+                                Lang.getFor(owner, "mount.skill_ramming"), "color", getElementColor(info[1]), "level", pet.getThirdLevel())));
                 MountListener ml = MountListener.getInstance();
-                if (ml != null) {
+                if (Objects.nonNull(ml)) {
                     ml.updateMountStats(mountEntityUUID);
                 }
                 PersistenceUtils.saveMountsForPlayer(ownerUUID);
@@ -536,31 +545,33 @@ public class MountUtils {
      * Awards dig XP when the Badger Mole mount breaks blocks while tunneling.
      *
      * @param mountEntityUUID UUID of the mount entity.
-     * @param xp              Amount of XP to award (typically 1 per 25-block threshold reached).
+     * @param xp Amount of XP to award (typically 1 per 25-block threshold reached).
      */
     public static void addDigXp(UUID mountEntityUUID, long xp) {
         String[] info = activeMounts.get(mountEntityUUID);
-        if (info == null) {
+        if (Objects.isNull(info)) {
             return;
         }
 
         UUID ownerUUID = parseUUID(info[0]);
-        if (ownerUUID == null) {
+        if (Objects.isNull(ownerUUID)) {
             return;
         }
         Mount pet = get(ownerUUID, info[1]);
-        if (pet == null) {
+        if (Objects.isNull(pet)) {
             return;
         }
 
         boolean leveled = pet.addThirdXp(xp);
         Player owner = Bukkit.getPlayer(ownerUUID);
-        if (owner != null) {
+        if (Objects.nonNull(owner)) {
             refreshSkillBar(owner, info[1], BAR_THIRD);
             if (leveled) {
-                owner.sendMessage(ChatUtils.chatMessage(Lang.getFor(owner, "mount.skill_level_up", "mount", getElementColor(info[1]) + getDisplayName(ownerUUID, info[1]), "skill", Lang.getFor(owner, "mount.skill_dig_speed"), "color", getElementColor(info[1]), "level", pet.getThirdLevel())));
+                owner.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(owner, "mount.skill_level_up", "mount", getElementColor(info[1]) + getDisplayName(ownerUUID, info[1]), "skill",
+                                Lang.getFor(owner, "mount.skill_dig_speed"), "color", getElementColor(info[1]), "level", pet.getThirdLevel())));
                 MountListener ml = MountListener.getInstance();
-                if (ml != null) {
+                if (Objects.nonNull(ml)) {
                     ml.updateMountStats(mountEntityUUID);
                 }
                 PersistenceUtils.saveMountsForPlayer(ownerUUID);
@@ -572,32 +583,34 @@ public class MountUtils {
      * Awards Bellow XP when the Flying Bison's roar hits entities.
      *
      * @param mountEntityUUID UUID of the mount entity.
-     * @param xp              Total XP to award (base + per-hit bonus, pre-computed by caller).
+     * @param xp Total XP to award (base + per-hit bonus, pre-computed by caller).
      */
     public static void addBellowXp(UUID mountEntityUUID, int xp) {
         String[] info = activeMounts.get(mountEntityUUID);
-        if (info == null) {
+        if (Objects.isNull(info)) {
             return;
         }
 
         UUID ownerUUID = parseUUID(info[0]);
-        if (ownerUUID == null) {
+        if (Objects.isNull(ownerUUID)) {
             return;
         }
         Mount pet = get(ownerUUID, info[1]);
-        if (pet == null) {
+        if (Objects.isNull(pet)) {
             return;
         }
 
         boolean leveled = pet.addThirdXp(xp);
         Player owner = Bukkit.getPlayer(ownerUUID);
-        if (owner != null) {
+        if (Objects.nonNull(owner)) {
             QuestUtils.progress(owner, QuestTrigger.MOUNT_SKILL, info[1].toUpperCase(), 1);
             refreshSkillBar(owner, info[1], BAR_THIRD);
             if (leveled) {
-                owner.sendMessage(ChatUtils.chatMessage(Lang.getFor(owner, "mount.skill_level_up", "mount", getElementColor(info[1]) + getDisplayName(ownerUUID, info[1]), "skill", Lang.getFor(owner, "mount.skill_bellow_power"), "color", getElementColor(info[1]), "level", pet.getThirdLevel())));
+                owner.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(owner, "mount.skill_level_up", "mount", getElementColor(info[1]) + getDisplayName(ownerUUID, info[1]), "skill",
+                                Lang.getFor(owner, "mount.skill_bellow_power"), "color", getElementColor(info[1]), "level", pet.getThirdLevel())));
                 MountListener ml = MountListener.getInstance();
-                if (ml != null) {
+                if (Objects.nonNull(ml)) {
                     ml.updateMountStats(mountEntityUUID);
                 }
                 PersistenceUtils.saveMountsForPlayer(ownerUUID);
@@ -609,32 +622,34 @@ public class MountUtils {
      * Awards Bite XP when the Polar Bear Dog's lunge connects with an entity.
      *
      * @param mountEntityUUID UUID of the mount entity.
-     * @param xp              Total XP to award (base + per-hit bonus, pre-computed by caller).
+     * @param xp Total XP to award (base + per-hit bonus, pre-computed by caller).
      */
     public static void addBiteXp(UUID mountEntityUUID, int xp) {
         String[] info = activeMounts.get(mountEntityUUID);
-        if (info == null) {
+        if (Objects.isNull(info)) {
             return;
         }
 
         UUID ownerUUID = parseUUID(info[0]);
-        if (ownerUUID == null) {
+        if (Objects.isNull(ownerUUID)) {
             return;
         }
         Mount pet = get(ownerUUID, info[1]);
-        if (pet == null) {
+        if (Objects.isNull(pet)) {
             return;
         }
 
         boolean leveled = pet.addThirdXp(xp);
         Player owner = Bukkit.getPlayer(ownerUUID);
-        if (owner != null) {
+        if (Objects.nonNull(owner)) {
             QuestUtils.progress(owner, QuestTrigger.MOUNT_SKILL, info[1].toUpperCase(), 1);
             refreshSkillBar(owner, info[1], BAR_THIRD);
             if (leveled) {
-                owner.sendMessage(ChatUtils.chatMessage(Lang.getFor(owner, "mount.skill_level_up", "mount", getElementColor(info[1]) + getDisplayName(ownerUUID, info[1]), "skill", Lang.getFor(owner, "mount.skill_bite_strength"), "color", getElementColor(info[1]), "level", pet.getThirdLevel())));
+                owner.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(owner, "mount.skill_level_up", "mount", getElementColor(info[1]) + getDisplayName(ownerUUID, info[1]), "skill",
+                                Lang.getFor(owner, "mount.skill_bite_strength"), "color", getElementColor(info[1]), "level", pet.getThirdLevel())));
                 MountListener ml = MountListener.getInstance();
-                if (ml != null) {
+                if (Objects.nonNull(ml)) {
                     ml.updateMountStats(mountEntityUUID);
                 }
                 PersistenceUtils.saveMountsForPlayer(ownerUUID);
@@ -661,11 +676,11 @@ public class MountUtils {
             Entity entity = Bukkit.getEntity(mountId);
             if (entity instanceof LivingEntity le && !le.isDead()) {
                 UUID ownerUUID = parseUUID(info[0]);
-                if (ownerUUID == null) {
+                if (Objects.isNull(ownerUUID)) {
                     continue;
                 }
                 Mount mount = get(ownerUUID, info[1]);
-                if (mount != null) {
+                if (Objects.nonNull(mount)) {
                     mount.setCurrentHealth(le.getHealth());
                 }
             }

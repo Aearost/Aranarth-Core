@@ -13,6 +13,8 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
+
 /**
  * Allows non-op creative players to cycle the brightness of a light block by right-clicking it while holding a light.
  */
@@ -30,11 +32,11 @@ public class LightLevelCycle {
         }
 
         ItemStack item = e.getItem();
-        if (item == null || item.getType() != Material.LIGHT) {
+        if (Objects.isNull(item) || item.getType() != Material.LIGHT) {
             return;
         }
         Block block = e.getClickedBlock();
-        if (block == null || block.getType() != Material.LIGHT) {
+        if (Objects.isNull(block) || block.getType() != Material.LIGHT) {
             return;
         }
 

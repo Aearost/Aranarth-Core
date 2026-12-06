@@ -1,6 +1,14 @@
 package com.aearost.aranarthcore.event.player;
 
-import com.aearost.aranarthcore.gui.*;
+import com.aearost.aranarthcore.gui.GuiDefenderAreaSelect;
+import com.aearost.aranarthcore.gui.GuiDominionFlagSelect;
+import com.aearost.aranarthcore.gui.GuiDominionMembers;
+import com.aearost.aranarthcore.gui.GuiDominionPermissions;
+import com.aearost.aranarthcore.gui.GuiDominionPlayerPermissions;
+import com.aearost.aranarthcore.gui.GuiDominionRegions;
+import com.aearost.aranarthcore.gui.GuiDominionResources;
+import com.aearost.aranarthcore.gui.GuiHolder;
+import com.aearost.aranarthcore.gui.GuiOutposts;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.DominionRank;
@@ -12,22 +20,24 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Handles click events for the Dominion Permissions GUI screens.
  */
 public class GuiDominionPermissionsClick {
 
-
     /**
      * The rank edited by the open permission screen, or null if it is not a rank screen.
      */
     private static DominionRank getScreenRank(InventoryClickEvent e) {
         GuiHolder holder = GuiHolder.of(e.getView().getTopInventory());
-        return holder != null && holder.getData() instanceof GuiDominionPermissions.RankScreen(
+        return Objects.nonNull(holder) && holder.getData() instanceof GuiDominionPermissions.RankScreen(
                 DominionRank rank
         ) ? rank : null;
     }
@@ -35,13 +45,13 @@ public class GuiDominionPermissionsClick {
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null || e.getClickedInventory().getType() != InventoryType.CHEST) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory().getType() != InventoryType.CHEST) {
             return;
         }
 
         Player player = (Player) e.getWhoClicked();
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -56,7 +66,7 @@ public class GuiDominionPermissionsClick {
         }
 
         ItemStack clicked = e.getCurrentItem();
-        if (clicked == null || !clicked.hasItemMeta() || !clicked.getItemMeta().hasDisplayName()) {
+        if (Objects.isNull(clicked) || !clicked.hasItemMeta() || !clicked.getItemMeta().hasDisplayName()) {
             return;
         }
 
@@ -140,7 +150,8 @@ public class GuiDominionPermissionsClick {
                     }
                     // Resources are claimed only on the server hosting the dominion's land
                     if (!DominionUtils.isHostedHere(dominion)) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.home_server_only", "server", DominionUtils.getHostingServerDisplayName(dominion))));
+                        player.sendMessage(ChatUtils.chatMessage(
+                                Lang.getFor(player, "dominion.home_server_only", "server", DominionUtils.getHostingServerDisplayName(dominion))));
                         return;
                     }
                     if (DominionUtils.hasPermission(player, dominion, DominionPermission.RESOURCES)) {
@@ -156,9 +167,8 @@ public class GuiDominionPermissionsClick {
                 }
             }
             return;
-        }
-        // Rank/relation permissions sub-screen (any title that isn't the main screen)
-        else {
+        } else {
+            // Rank/relation permissions sub-screen (any title that isn't the main screen)
             // Back button
             if (clicked.getType() == Material.BARRIER) {
                 new GuiDominionPermissions(player).openGui();
@@ -169,7 +179,7 @@ public class GuiDominionPermissionsClick {
             // Restore Defaults button (slot 4)
             if (e.getSlot() == 4 && clicked.getType() == Material.ENDER_PEARL) {
                 DominionRank rank = getScreenRank(e);
-                if (rank != null && rank != DominionRank.LEADER) {
+                if (Objects.nonNull(rank) && rank != DominionRank.LEADER) {
                     dominion.getDominionPermissions().restoreDefaults(rank);
                     DominionUtils.updateDominion(dominion);
                     if (isRelationRank(rank)) {
@@ -183,7 +193,7 @@ public class GuiDominionPermissionsClick {
             }
 
             DominionRank rank = getScreenRank(e);
-            if (rank == null) {
+            if (Objects.isNull(rank)) {
                 return;
             }
 
@@ -194,7 +204,7 @@ public class GuiDominionPermissionsClick {
 
             boolean isRelation = isRelationRank(rank);
             DominionPermission perm = getPermissionFromSlot(e.getSlot(), isRelation);
-            if (perm == null) {
+            if (Objects.isNull(perm)) {
                 return;
             }
 
@@ -236,12 +246,12 @@ public class GuiDominionPermissionsClick {
     /**
      * Repopulates all rank permission slots in the open inventory without closing it.
      */
-    private void repopulateRank(org.bukkit.inventory.Inventory inv, Player player, DominionRank rank) {
+    private void repopulateRank(Inventory inv, Player player, DominionRank rank) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
-        java.util.Set<DominionPermission> enabled = dominion.getDominionPermissions().getPermissions(rank);
+        Set<DominionPermission> enabled = dominion.getDominionPermissions().getPermissions(rank);
         for (Map.Entry<Integer, DominionPermission> entry : GuiDominionPermissions.getRankSlotPermissions().entrySet()) {
             inv.setItem(entry.getKey(), GuiDominionPermissions.buildPermissionItem(player, entry.getValue(), enabled.contains(entry.getValue())));
         }
@@ -251,12 +261,12 @@ public class GuiDominionPermissionsClick {
     /**
      * Repopulates all relation permission slots in the open inventory without closing it.
      */
-    private void repopulateRelation(org.bukkit.inventory.Inventory inv, Player player, DominionRank rank) {
+    private void repopulateRelation(Inventory inv, Player player, DominionRank rank) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
-        java.util.Set<DominionPermission> enabled = dominion.getDominionPermissions().getPermissions(rank);
+        Set<DominionPermission> enabled = dominion.getDominionPermissions().getPermissions(rank);
         boolean omitPvp = rank == DominionRank.NEUTRAL || rank == DominionRank.ENEMIED || rank == DominionRank.WANDERER;
         for (Map.Entry<Integer, DominionPermission> entry : GuiDominionPermissions.getRelationSlotPermissions().entrySet()) {
             if (omitPvp && entry.getValue() == DominionPermission.PVP) {

@@ -15,17 +15,17 @@ import java.util.stream.Collectors;
 public class CommandToggleCompleter implements TabCompleter {
 
     private static final List<String> TOGGLE_OPTIONS = List.of(
-            "barbarian", "blacklist", "changeclaim", "chat", "chestlock",
+            "aranarthium", "barbarian", "blacklist", "changeclaim", "chat", "chestlock",
             "emoji", "firetype", "compressor", "daymessage", "dmsgcompact", "gate",
             "gradientchat", "inventory", "invisiblearmor", "jobsmsg", "messages", "pethurt",
-            "reaper", "shulker", "shulkerbulk", "sit", "size", "spawnboost", "teleport", "tree", "weathermessage"
+            "randomizer", "reaper", "shulker", "shulkerbulk", "sit", "size", "spawnboost", "teleport", "tree", "weathermessage"
     );
 
     /**
-     * @param sender  The user that entered the command.
+     * @param sender The user that entered the command.
      * @param command The command itself.
-     * @param alias   The alias of the command.
-     * @param args    The arguments of the command.
+     * @param alias The alias of the command.
+     * @param args The arguments of the command.
      * @return Confirmation of whether the command was a success or not.
      */
     @Override

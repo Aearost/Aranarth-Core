@@ -12,11 +12,13 @@ import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.BrewerInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -49,7 +51,7 @@ public class DoubleBrewingBonus {
         }
 
         ItemStack item = clicked.getItem(slot);
-        if (item == null || item.getType() == Material.AIR) {
+        if (Objects.isNull(item) || item.getType() == Material.AIR) {
             return;
         }
 
@@ -68,7 +70,7 @@ public class DoubleBrewingBonus {
         }
 
         // Strip the brewed tag so the same potion cannot trigger the bonus again if placed back
-        var strippedMeta = item.getItemMeta();
+        ItemMeta strippedMeta = item.getItemMeta();
         strippedMeta.getPersistentDataContainer().remove(BREWED_POTION);
         item.setItemMeta(strippedMeta);
 
@@ -79,38 +81,41 @@ public class DoubleBrewingBonus {
             return;
         }
         int chance = 0;
-        if (isStrigavor) chance += 25;
-        if (wearingFae) chance += 25;
+        if (isStrigavor) {
+            chance += 25;
+        }
+        if (wearingFae) {
+            chance += 25;
+        }
         if (ThreadLocalRandom.current().nextInt(100) >= chance) {
             return;
         }
 
         // Let the click proceed normally and then place a tagged copy back
-        final ItemStack copy = item.clone();
+        ItemStack copy = item.clone();
         copy.setAmount(1);
-        if (copy.getItemMeta() != null) {
-            var copyMeta = copy.getItemMeta();
+        if (Objects.nonNull(copy.getItemMeta())) {
+            ItemMeta copyMeta = copy.getItemMeta();
             copyMeta.getPersistentDataContainer().set(BREWING_COPY, PersistentDataType.BYTE, (byte) 1);
             copy.setItemMeta(copyMeta);
         }
 
-        final int finalSlot = slot;
-        final Location standLoc = brewer.getLocation();
+        Location standLoc = brewer.getLocation();
 
         // Schedule 1 tick later to place the copy (after the pickup completes)
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
             // Re-check that the slot is actually empty (pickup happened)
-            ItemStack current = brewer.getItem(finalSlot);
-            if (current == null || current.getType() == Material.AIR) {
-                brewer.setItem(finalSlot, copy);
+            ItemStack current = brewer.getItem(slot);
+            if (Objects.isNull(current) || current.getType() == Material.AIR) {
+                brewer.setItem(slot, copy);
                 activeCopyLocations.add(standLoc);
 
                 // Schedule removal after 5 seconds
                 int taskId = Bukkit.getScheduler().scheduleSyncDelayedTask(AranarthCore.getInstance(), () -> {
-                    ItemStack inSlot = brewer.getItem(finalSlot);
-                    if (inSlot != null && inSlot.hasItemMeta()
+                    ItemStack inSlot = brewer.getItem(slot);
+                    if (Objects.nonNull(inSlot) && inSlot.hasItemMeta()
                             && inSlot.getItemMeta().getPersistentDataContainer().has(BREWING_COPY, PersistentDataType.BYTE)) {
-                        brewer.setItem(finalSlot, null);
+                        brewer.setItem(slot, null);
                     }
                     activeCopyLocations.remove(standLoc);
                     cleanupTasks.remove(standLoc);
@@ -122,7 +127,7 @@ public class DoubleBrewingBonus {
 
     private static void cancelCleanup(Location loc) {
         Integer taskId = cleanupTasks.remove(loc);
-        if (taskId != null) {
+        if (Objects.nonNull(taskId)) {
             Bukkit.getScheduler().cancelTask(taskId);
         }
     }

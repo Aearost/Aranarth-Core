@@ -24,69 +24,68 @@ import java.util.Objects;
  */
 public class ArmorStandSwitchListener implements Listener {
 
-	public ArmorStandSwitchListener(AranarthCore plugin) {
-		Bukkit.getPluginManager().registerEvents(this, plugin);
-	}
+    public ArmorStandSwitchListener(AranarthCore plugin) {
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
 
-	@EventHandler
-	public void execute(PlayerInteractAtEntityEvent e) {
-		if (e.getRightClicked() instanceof ArmorStand armorStand) {
-			Player player = e.getPlayer();
-			if (player.getWorld().getName().equals("spawn") || AranarthUtils.isArenaSpawnLocation(e.getRightClicked().getLocation())) {
-				e.setCancelled(true);
-				return;
-			}
+    @EventHandler
+    public void execute(PlayerInteractAtEntityEvent e) {
+        if (e.getRightClicked() instanceof ArmorStand armorStand) {
+            Player player = e.getPlayer();
+            if (player.getWorld().getName().equals("spawn") || AranarthUtils.isArenaSpawnLocation(e.getRightClicked().getLocation())) {
+                e.setCancelled(true);
+                return;
+            }
 
-			Dominion dominion = DominionUtils.getDominionOfChunk(e.getRightClicked().getLocation().getChunk());
-			// Do not proceed if the player lacks ARMOR_STAND permission in this dominion
-			if (dominion != null) {
-				if (!DominionUtils.hasPermission(player, dominion, DominionPermission.ARMOR_STAND)) {
-					player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_in", "name", dominion.getName())));
-					e.setCancelled(true);
-					return;
-				}
-			}
+            Dominion dominion = DominionUtils.getDominionOfChunk(e.getRightClicked().getLocation().getChunk());
+            // Do not proceed if the player lacks ARMOR_STAND permission in this dominion
+            if (Objects.nonNull(dominion)) {
+                if (!DominionUtils.hasPermission(player, dominion, DominionPermission.ARMOR_STAND)) {
+                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_in", "name", dominion.getName())));
+                    e.setCancelled(true);
+                    return;
+                }
+            }
 
-			if (e.getPlayer().isSneaking()) {
-				if (Objects.nonNull(armorStand.getEquipment())) {
+            if (e.getPlayer().isSneaking()) {
+                if (Objects.nonNull(armorStand.getEquipment())) {
+                    // Block swap if player is wearing any armor with Curse of Binding
+                    for (ItemStack piece : player.getInventory().getArmorContents()) {
+                        if (Objects.nonNull(piece) && piece.containsEnchantment(Enchantment.BINDING_CURSE)) {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "access.curse_binding")));
+                            e.setCancelled(true);
+                            return;
+                        }
+                    }
 
-					// Block swap if player is wearing any armor with Curse of Binding
-					for (ItemStack piece : player.getInventory().getArmorContents()) {
-						if (piece != null && piece.containsEnchantment(Enchantment.BINDING_CURSE)) {
-							player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "access.curse_binding")));
-							e.setCancelled(true);
-							return;
-						}
-					}
+                    // Gets the player's current armor
+                    ItemStack playerHelmet = player.getInventory().getArmorContents()[3];
+                    ItemStack playerChestplate = player.getInventory().getArmorContents()[2];
+                    ItemStack playerLeggings = player.getInventory().getArmorContents()[1];
+                    ItemStack playerBoots = player.getInventory().getArmorContents()[0];
+                    ItemStack playerMainHand = player.getInventory().getItemInMainHand();
+                    ItemStack playerOffHand = player.getInventory().getItemInOffHand();
 
-					// Gets the player's current armor
-					ItemStack playerHelmet = player.getInventory().getArmorContents()[3];
-					ItemStack playerChestplate = player.getInventory().getArmorContents()[2];
-					ItemStack playerLeggings = player.getInventory().getArmorContents()[1];
-					ItemStack playerBoots = player.getInventory().getArmorContents()[0];
-					ItemStack playerMainHand = player.getInventory().getItemInMainHand();
-					ItemStack playerOffHand = player.getInventory().getItemInOffHand();
+                    // Updates the player's armor to match what is on the armor stand
+                    player.getInventory().setArmorContents(new ItemStack[]{
+                            armorStand.getEquipment().getBoots(),
+                            armorStand.getEquipment().getLeggings(),
+                            armorStand.getEquipment().getChestplate(),
+                            armorStand.getEquipment().getHelmet(),
+                    });
+                    player.getInventory().setItemInMainHand(armorStand.getEquipment().getItemInMainHand());
+                    player.getInventory().setItemInOffHand(armorStand.getEquipment().getItemInOffHand());
+                    // Updates the armor stand's armor to match what was on the player
+                    armorStand.getEquipment().setArmorContents(new ItemStack[]{
+                            playerBoots, playerLeggings, playerChestplate, playerHelmet
+                    });
+                    armorStand.getEquipment().setItemInMainHand(playerMainHand);
+                    armorStand.getEquipment().setItemInOffHand(playerOffHand);
 
-					// Updates the player's armor to match what is on the armor stand
-					player.getInventory().setArmorContents(new ItemStack[] {
-							armorStand.getEquipment().getBoots(),
-							armorStand.getEquipment().getLeggings(),
-							armorStand.getEquipment().getChestplate(),
-							armorStand.getEquipment().getHelmet(),
-					});
-					player.getInventory().setItemInMainHand(armorStand.getEquipment().getItemInMainHand());
-					player.getInventory().setItemInOffHand(armorStand.getEquipment().getItemInOffHand());
-					// Updates the armor stand's armor to match what was on the player
-					armorStand.getEquipment().setArmorContents(new ItemStack[] {
-							playerBoots, playerLeggings, playerChestplate, playerHelmet
-					});
-					armorStand.getEquipment().setItemInMainHand(playerMainHand);
-					armorStand.getEquipment().setItemInOffHand(playerOffHand);
-
-					player.playSound(player, Sound.BLOCK_ANVIL_USE, 0.5F, 1.5F);
-					e.setCancelled(true);
-				}
-			}
-		}
-	}
+                    player.playSound(player, Sound.BLOCK_ANVIL_USE, 0.5F, 1.5F);
+                    e.setCancelled(true);
+                }
+            }
+        }
+    }
 }

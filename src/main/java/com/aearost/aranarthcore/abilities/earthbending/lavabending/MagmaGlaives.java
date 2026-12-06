@@ -7,22 +7,31 @@ import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.LavaAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.DamageHandler;
-import org.bukkit.*;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class MagmaGlaives extends LavaAbility implements AddonAbility {
 
     public enum Phase {CHARGING, READY, FLYING}
 
     private int sourceRange;
-    private static final long STAGE_1_MS = 500L;
-    private static final long STAGE_2_MS = 1000L;
     private long chargeDuration;
     private long readyDuration;
     private static final double GLAIVE_RADIUS = 0.60;
@@ -38,10 +47,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
     private static final double HEIGHT_OFFSET = 0.50;
     private static final int PASSIVE_SOUND_INTERVAL = 16;
 
-    // -------------------------------------------------------------------------
-    // Lava colour palette - dark red at center, bright orange at tips
-    // -------------------------------------------------------------------------
-
+    /** The lava palette, from this dark red at the center to bright orange at the tips. */
     private static final Particle.DustOptions LAVA_DEEP_RED = new Particle.DustOptions(Color.fromRGB(140, 10, 0), 1.1f);
     private static final Particle.DustOptions LAVA_RED = new Particle.DustOptions(Color.fromRGB(195, 30, 0), 1.0f);
     private static final Particle.DustOptions LAVA_ORANGE_RED = new Particle.DustOptions(Color.fromRGB(220, 65, 10), 0.9f);
@@ -76,11 +82,8 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
     private static final Map<UUID, MagmaGlaives> activeInstances = new HashMap<>();
     private final Random random = new Random();
 
-    // -------------------------------------------------------------------------
-    // Inner class - flying glaive
-    // -------------------------------------------------------------------------
-
     private static class FlyingGlaive {
+
         Location position;
         Location prevPosition;
         Vector direction;
@@ -173,12 +176,13 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
 
         long elapsed = System.currentTimeMillis() - chargeStartTime;
 
-        if (!graniteApplied && elapsed >= STAGE_1_MS) {
+        // The block passes through each warmup stage evenly across the charge
+        if (!graniteApplied && elapsed >= chargeDuration / 3) {
             sourceBlock.setType(AranarthBendingUtils.LAVA_WARMUP_SEQUENCE[1]);
             graniteApplied = true;
             playTransitionSound(0.80f);
         }
-        if (!netherrackApplied && elapsed >= STAGE_2_MS) {
+        if (!netherrackApplied && elapsed >= chargeDuration * 2 / 3) {
             sourceBlock.setType(AranarthBendingUtils.LAVA_WARMUP_SEQUENCE[2]);
             netherrackApplied = true;
             playTransitionSound(0.95f);
@@ -230,7 +234,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
      * Restores the source block to its original state. Safe to call multiple times.
      */
     private void restoreSourceBlock() {
-        if (sourceBlock != null && sourceOriginalData != null) {
+        if (Objects.nonNull(sourceBlock) && Objects.nonNull(sourceOriginalData)) {
             sourceBlock.setBlockData(sourceOriginalData);
             sourceOriginalData = null;
         }
@@ -242,7 +246,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
         readyStartTime = System.currentTimeMillis();
         phase = Phase.READY;
         // Block becomes lava for the 8-second active window; restored when ability ends.
-        if (sourceBlock != null) {
+        if (Objects.nonNull(sourceBlock)) {
             sourceBlock.setType(Material.LAVA, false);
         }
     }
@@ -275,7 +279,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
         }
 
         // Both glaives have been thrown and both have finished flying
-        if (glaive2Fired && flyingGlaive1 == null && flyingGlaive2 == null) {
+        if (glaive2Fired && Objects.isNull(flyingGlaive1) && Objects.isNull(flyingGlaive2)) {
             remove();
         }
     }
@@ -303,7 +307,6 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
             glaive1Fired = true;
             playThrowSound(startPos);
             phase = Phase.FLYING;
-
         } else if (!glaive2Fired) {
             Location startPos = eyeLoc.clone()
                     .add(right.clone().multiply(-SIDE_OFFSET))
@@ -321,7 +324,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
      * Advances a flying glaive by one tick.
      */
     private boolean stepGlaive(FlyingGlaive g) {
-        if (g == null) {
+        if (Objects.isNull(g)) {
             return false;
         }
 
@@ -424,7 +427,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
             double baseAngle = rotation + arm * (Math.PI * 2.0 / GLAIVE_ARMS);
 
             for (int p = 0; p < POINTS_PER_ARM; p++) {
-                double t = (double) p / (POINTS_PER_ARM - 1); // 0 (center) → 1 (tip)
+                double t = (double) p / (POINTS_PER_ARM - 1); // 0 (center) - 1 (tip)
                 double r = GLAIVE_RADIUS * t;
                 double angle = baseAngle + CURVE_FACTOR * t;
 

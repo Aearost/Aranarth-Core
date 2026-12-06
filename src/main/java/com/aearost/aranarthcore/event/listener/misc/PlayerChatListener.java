@@ -1,21 +1,20 @@
 package com.aearost.aranarthcore.event.listener.misc;
 
-import com.aearost.aranarthcore.utils.QuestUtils;
-import com.aearost.aranarthcore.commands.council.CommandUser;
-import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.commands.council.CommandUser;
 import com.aearost.aranarthcore.enums.PrefixStyle;
-import com.aearost.aranarthcore.gui.GuiBlacklistEditor;
-import com.aearost.aranarthcore.gui.GuiBrewBook;
-import com.aearost.aranarthcore.gui.GuiHeads;
-import com.aearost.aranarthcore.gui.GuiMarketValue;
-import com.aearost.aranarthcore.gui.GuiCreativeItems;
-import com.aearost.aranarthcore.gui.GuiRecipes;
-import com.aearost.aranarthcore.gui.GuiShopLocation;
+import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.event.player.AfkCancelByInteract;
 import com.aearost.aranarthcore.event.player.GuiDominionResourcesClick;
+import com.aearost.aranarthcore.gui.GuiBlacklistEditor;
+import com.aearost.aranarthcore.gui.GuiBrewBook;
+import com.aearost.aranarthcore.gui.GuiCreativeItems;
 import com.aearost.aranarthcore.gui.GuiDominionPlayerPermissions;
 import com.aearost.aranarthcore.gui.GuiDominionRegions;
+import com.aearost.aranarthcore.gui.GuiHeads;
+import com.aearost.aranarthcore.gui.GuiMarketValue;
+import com.aearost.aranarthcore.gui.GuiRecipes;
+import com.aearost.aranarthcore.gui.GuiShopLocation;
 import com.aearost.aranarthcore.gui.GuiTrade;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
@@ -24,7 +23,17 @@ import com.aearost.aranarthcore.objects.ChatPrefix;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.Trade;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.DiscordUtils;
+import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.EmojiUtils;
+import com.aearost.aranarthcore.utils.InteractiveChatManager;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.PersistenceUtils;
+import com.aearost.aranarthcore.utils.QuestUtils;
+import com.aearost.aranarthcore.utils.RandomizerUtils;
+import com.aearost.aranarthcore.utils.TradeManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -38,10 +47,18 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.scheduler.BukkitTask;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Handles formatting chat messages.
@@ -68,11 +85,11 @@ public class PlayerChatListener implements Listener {
     }
 
     @EventHandler
-    public void chatEvent(final AsyncPlayerChatEvent e) {
+    public void chatEvent(AsyncPlayerChatEvent e) {
         Player player = e.getPlayer();
         String message = e.getMessage();
 
-        // Remove a leading period when the message starts with "./" followed by a letter (e.g. "./calendar" -> "/calendar")
+        // Remove a leading period when the message starts with "./" followed by a letter (e.g. "./calendar" - "/calendar")
         if (message.length() >= 3 && message.charAt(0) == '.' && message.charAt(1) == '/' && Character.isLetter(message.charAt(2))) {
             message = message.substring(1);
         }
@@ -89,7 +106,7 @@ public class PlayerChatListener implements Listener {
             e.setCancelled(true);
             TradeManager.clearAwaitingPayInput(player.getUniqueId());
             Trade trade = TradeManager.getTrade(player.getUniqueId());
-            if (trade == null) {
+            if (Objects.isNull(trade)) {
                 return;
             }
 
@@ -123,7 +140,7 @@ public class PlayerChatListener implements Listener {
                 return;
             }
 
-            final double finalAmount = amount;
+            double finalAmount = amount;
             Bukkit.getScheduler().runTask(plugin, () -> {
                 UUID playerUuid = player.getUniqueId();
                 trade.setMyMoney(playerUuid, finalAmount);
@@ -233,25 +250,32 @@ public class PlayerChatListener implements Listener {
                 return;
             }
 
-            final String presetName = message;
-            final int finalIndex = renameIndex;
+            String presetName = message;
             Bukkit.getScheduler().runTask(plugin, () -> {
                 AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-                while (ap.getBlacklistPresets().size() <= finalIndex) {
+                while (ap.getBlacklistPresets().size() <= renameIndex) {
                     ap.getBlacklistPresets().add(new BlacklistPreset("", new ArrayList<>()));
                 }
-                ap.getBlacklistPresets().get(finalIndex).setName(presetName);
+                ap.getBlacklistPresets().get(renameIndex).setName(presetName);
                 PersistenceUtils.saveBlacklistPresetsAsync(uuid);
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "gradient.preset_renamed", "name", ChatUtils.translateToColor(presetName))));
-                new GuiBlacklistEditor(player, finalIndex).openGui();
+                new GuiBlacklistEditor(player, renameIndex).openGui();
             });
+            return;
+        }
+
+        // If the player is naming a randomizer preset from the /randomizer GUI, handle it
+        if (RandomizerUtils.isAwaitingPresetName(player.getUniqueId())) {
+            e.setCancelled(true);
+            String presetName = message;
+            Bukkit.getScheduler().runTask(plugin, () -> RandomizerUtils.handlePresetNameInput(player, presetName));
             return;
         }
 
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
         // If resources are actively being claimed by the Dominion, prioritize this above all other chat functionality
-        if (dominion != null) {
-            if (dominion.getBiomeResourcesBeingClaimed() != null) {
+        if (Objects.nonNull(dominion)) {
+            if (Objects.nonNull(dominion.getBiomeResourcesBeingClaimed())) {
                 if (DominionUtils.hasPermission(player, dominion, DominionPermission.RESOURCES)) {
                     e.setCancelled(true);
                     try {
@@ -264,8 +288,8 @@ public class PlayerChatListener implements Listener {
                             enteredNumber = dominion.getClaimableResources();
                         }
 
-                        final int count = enteredNumber;
-                        final Biome capturedBiome = dominion.getBiomeResourcesBeingClaimed();
+                        int count = enteredNumber;
+                        Biome capturedBiome = dominion.getBiomeResourcesBeingClaimed();
                         // Fallback in case the chunk is unclaimed, or the claim was started on the server
                         // that does not host the dominion
                         if (!DominionUtils.isHostedHere(dominion) || !DominionUtils.getResourceClaimTypes(dominion).contains(capturedBiome)) {
@@ -280,7 +304,7 @@ public class PlayerChatListener implements Listener {
                             yieldSum += yields.get(i);
                         }
                         yieldSum += (count - stored) * 1.0; // Missing entries default to 100%
-                        final double avgYield = yieldSum / count;
+                        double avgYield = yieldSum / count;
                         if (stored > 0) {
                             yields.subList(0, stored).clear();
                         }
@@ -291,8 +315,10 @@ public class PlayerChatListener implements Listener {
                         dominion.setBiomeResourcesBeingClaimed(null);
                         DominionUtils.updateDominion(dominion);
                         // Cancel the 10-second auto-cancel timer now that a valid response was received
-                        org.bukkit.scheduler.BukkitTask timer = GuiDominionResourcesClick.claimTimerTasks.remove(dominion.getId());
-                        if (timer != null) timer.cancel();
+                        BukkitTask timer = GuiDominionResourcesClick.claimTimerTasks.remove(dominion.getId());
+                        if (Objects.nonNull(timer)) {
+                            timer.cancel();
+                        }
                         Bukkit.getScheduler().runTask(plugin, () -> {
                             QuestUtils.progress(player, QuestTrigger.RESOURCE_CLAIM, "RESOURCE", count);
                             for (int i = 0; i < count; i++) {
@@ -303,8 +329,10 @@ public class PlayerChatListener implements Listener {
                     } catch (NumberFormatException ex) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.resources_invalid_number")));
                         dominion.setBiomeResourcesBeingClaimed(null);
-                        org.bukkit.scheduler.BukkitTask timer = GuiDominionResourcesClick.claimTimerTasks.remove(dominion.getId());
-                        if (timer != null) timer.cancel();
+                        BukkitTask timer = GuiDominionResourcesClick.claimTimerTasks.remove(dominion.getId());
+                        if (Objects.nonNull(timer)) {
+                            timer.cancel();
+                        }
                     }
                     return;
                 }
@@ -364,23 +392,18 @@ public class PlayerChatListener implements Listener {
         e.setCancelled(true);
 
         // Build the message component, injecting interactive chat keywords where applicable.
-        Component messageComponent = null;
         List<UUID> createdSnapshotIds = new ArrayList<>();
         boolean canUseInteractiveChat = player.hasPermission("aranarth.interactivechat")
-                && aranarthPlayer.isInteractiveChatEnabled()
-                && INTERACTIVE_PATTERN.matcher(message).find();
-        if (canUseInteractiveChat) {
-            messageComponent = buildInteractiveChatComponent(player, aranarthPlayer, message, chatMessage, createdSnapshotIds);
-        }
-        // Fall back to standard gradient or plain message building.
-        if (messageComponent == null) {
-            if (aranarthPlayer.isGradientChatEnabled() && !aranarthPlayer.getGradientChatColors().isEmpty()) {
-                messageComponent = ChatUtils.buildGradientMessageWithUrls(
-                        aranarthPlayer.getGradientChatColors(), ChatUtils.stripColorFormatting(message), aranarthPlayer.isGradientChatBold());
-            }
-        }
-        if (messageComponent == null) {
-            messageComponent = ChatUtils.buildMessageWithUrls(chatMessage);
+                && aranarthPlayer.isInteractiveChatEnabled();
+        AtomicInteger keywordsUsed = new AtomicInteger();
+        boolean isPublicChat = !aranarthPlayer.isInCouncilChat() && !aranarthPlayer.isInDominionChat();
+        Component messageComponent;
+        if (isPublicChat && ChatUtils.containsSpoiler(message)) {
+            messageComponent = buildSpoilerChatComponent(player, aranarthPlayer, message, canUseInteractiveChat,
+                    keywordsUsed, createdSnapshotIds);
+        } else {
+            messageComponent = buildMessageComponent(player, aranarthPlayer, message, "", canUseInteractiveChat,
+                    keywordsUsed, createdSnapshotIds);
         }
 
         if (aranarthPlayer.isInCouncilChat()) {
@@ -407,7 +430,7 @@ public class PlayerChatListener implements Listener {
                     List<InteractiveChatManager.Snapshot> snapshots = createdSnapshotIds.stream()
                             .map(InteractiveChatManager::getSnapshot)
                             .filter(Objects::nonNull)
-                            .collect(java.util.stream.Collectors.toList());
+                            .collect(Collectors.toList());
                     NetworkManager.getInstance().publishInteractiveChat(chatPrefix, chatMessage, messageComponent, snapshots);
                 } else {
                     NetworkManager.getInstance().publishChat(chatPrefix, chatMessage, messageComponent);
@@ -417,26 +440,95 @@ public class PlayerChatListener implements Listener {
     }
 
     /**
+     * Builds a Component for a part of the player's message, using interactive keywords, the player's gradient,
+     * or their regular chat formatting.
+     *
+     * @param rawSegment The part of the message as typed by the player.
+     * @param activeCodes The § codes still active from the text before this part, for regular chat formatting.
+     */
+    private Component buildMessageComponent(Player player, AranarthPlayer ap, String rawSegment, String activeCodes,
+            boolean canUseInteractiveChat, AtomicInteger keywordsUsed,
+            List<UUID> createdSnapshotIds) {
+        if (canUseInteractiveChat && keywordsUsed.get() < MAX_INTERACTIVE_KEYWORDS
+                && INTERACTIVE_PATTERN.matcher(rawSegment).find()) {
+            return buildInteractiveChatComponent(player, ap, rawSegment, keywordsUsed, createdSnapshotIds);
+        }
+        // Fall back to standard gradient or plain message building.
+        if (ap.isGradientChatEnabled() && !ap.getGradientChatColors().isEmpty()) {
+            Component gradient = ChatUtils.buildGradientMessageWithUrls(
+                    ap.getGradientChatColors(), ChatUtils.stripColorFormatting(rawSegment), ap.isGradientChatBold());
+            if (Objects.nonNull(gradient)) {
+                return gradient;
+            }
+        }
+        return ChatUtils.buildMessageWithUrls(activeCodes + ChatUtils.formatChatMessage(player, rawSegment));
+    }
+
+    /**
+     * Builds a Component for a message containing ||spoilers||, replacing each one with a placeholder that
+     * shows the hidden text when hovered over.
+     */
+    private Component buildSpoilerChatComponent(Player player, AranarthPlayer ap, String rawMessage,
+            boolean canUseInteractiveChat, AtomicInteger keywordsUsed,
+            List<UUID> createdSnapshotIds) {
+        Component result = Component.empty();
+        // The visible text so far, so the colors typed before a spoiler carry on after it
+        StringBuilder visibleText = new StringBuilder();
+
+        Matcher matcher = ChatUtils.SPOILER_PATTERN.matcher(rawMessage);
+        int lastEnd = 0;
+        int spoilerCount = 0;
+        // Only the first few spoilers are hidden, the rest are left as typed
+        while (spoilerCount < ChatUtils.MAX_SPOILERS_PER_MESSAGE && matcher.find()) {
+            spoilerCount++;
+            if (matcher.start() > lastEnd) {
+                String rawSegment = rawMessage.substring(lastEnd, matcher.start());
+                result = result.append(buildMessageComponent(player, ap, rawSegment, activeCodesAfter(player, visibleText),
+                        canUseInteractiveChat, keywordsUsed, createdSnapshotIds));
+                visibleText.append(rawSegment);
+            }
+            result = result.append(ChatUtils.buildSpoilerPlaceholder(ChatUtils.formatChatMessage(player, matcher.group(1))));
+            lastEnd = matcher.end();
+        }
+
+        // Append any remaining text after the last spoiler
+        if (lastEnd < rawMessage.length()) {
+            result = result.append(buildMessageComponent(player, ap, rawMessage.substring(lastEnd),
+                    activeCodesAfter(player, visibleText), canUseInteractiveChat, keywordsUsed, createdSnapshotIds));
+        }
+        return result;
+    }
+
+    /**
+     * Provides the § codes still active at the end of the visible text, once formatted with the player's permissions.
+     */
+    private String activeCodesAfter(Player player, StringBuilder visibleText) {
+        if (visibleText.isEmpty()) {
+            return "";
+        }
+        return ChatUtils.getActiveCodes(ChatUtils.formatChatMessage(player, visibleText.toString()));
+    }
+
+    /**
      * Builds a Component for the player's message.
      * Snapshot IDs created for interactive keywords are added to {@code createdSnapshotIds}.
      */
     private Component buildInteractiveChatComponent(Player player, AranarthPlayer ap, String rawMessage,
-                                                    String chatMessage, List<UUID> createdSnapshotIds) {
+            AtomicInteger keywordsUsed, List<UUID> createdSnapshotIds) {
         String nickname = ap.getNickname().isEmpty() ? player.getName() : ChatUtils.stripColorFormatting(ap.getNickname());
         Location loc = player.getLocation();
         Component result = Component.empty();
 
         Matcher matcher = INTERACTIVE_PATTERN.matcher(rawMessage);
         int lastEnd = 0;
-        int keywordCount = 0;
 
         // Only the first few keywords become interactive, so one message cannot store dozens of snapshots
-        while (keywordCount < MAX_INTERACTIVE_KEYWORDS && matcher.find()) {
-            keywordCount++;
+        while (keywordsUsed.get() < MAX_INTERACTIVE_KEYWORDS && matcher.find()) {
+            keywordsUsed.incrementAndGet();
             // Append the text segment before this keyword
             if (matcher.start() > lastEnd) {
                 String rawSegment = rawMessage.substring(lastEnd, matcher.start());
-                result = result.append(buildSegment(player, ap, rawSegment, chatMessage, lastEnd));
+                result = result.append(buildSegment(player, ap, rawSegment));
             }
 
             String keyword = matcher.group().toLowerCase();
@@ -448,7 +540,7 @@ public class PlayerChatListener implements Listener {
         // Append any remaining text after the last keyword
         if (lastEnd < rawMessage.length()) {
             String rawSegment = rawMessage.substring(lastEnd);
-            result = result.append(buildSegment(player, ap, rawSegment, chatMessage, lastEnd));
+            result = result.append(buildSegment(player, ap, rawSegment));
         }
 
         return result;
@@ -457,7 +549,7 @@ public class PlayerChatListener implements Listener {
     /**
      * Formats a plain text segment using the player's chat permissions (gradient or color).
      */
-    private Component buildSegment(Player player, AranarthPlayer ap, String rawSegment, String chatMessage, int rawOffset) {
+    private Component buildSegment(Player player, AranarthPlayer ap, String rawSegment) {
         if (rawSegment.isEmpty()) {
             return Component.empty();
         }
@@ -466,7 +558,7 @@ public class PlayerChatListener implements Listener {
             String stripped = ChatUtils.stripColorFormatting(rawSegment);
             Component gradComp = ChatUtils.buildGradientMessageWithUrls(
                     ap.getGradientChatColors(), stripped, ap.isGradientChatBold());
-            if (gradComp != null) {
+            if (Objects.nonNull(gradComp)) {
                 return gradComp;
             }
         }
@@ -481,7 +573,7 @@ public class PlayerChatListener implements Listener {
             return ChatUtils.translateToColor(segment);
         } else if (player.hasPermission("aranarth.chat.color")) {
             String result = ChatUtils.playerColorChat(segment);
-            return result != null ? result : segment;
+            return Objects.nonNull(result) ? result : segment;
         }
         return segment;
     }
@@ -491,7 +583,7 @@ public class PlayerChatListener implements Listener {
      * Snapshot IDs created here are added to {@code createdSnapshotIds}.
      */
     private Component buildKeywordComponent(Player player, AranarthPlayer ap, String nickname, Location loc,
-                                            String keyword, List<UUID> createdSnapshotIds) {
+            String keyword, List<UUID> createdSnapshotIds) {
         return switch (keyword) {
             case "[item]" -> buildItemComponent(player, nickname, createdSnapshotIds);
             case "[inv]" -> buildInvComponent(player, nickname, createdSnapshotIds);
@@ -552,7 +644,7 @@ public class PlayerChatListener implements Listener {
     }
 
     private Component buildCoordsComponent(String nickname, Location loc) {
-        String worldName = loc.getWorld() != null ? loc.getWorld().getName() : "unknown";
+        String worldName = Objects.nonNull(loc.getWorld()) ? loc.getWorld().getName() : "unknown";
         int x = loc.getBlockX();
         int y = loc.getBlockY();
         int z = loc.getBlockZ();
@@ -570,15 +662,15 @@ public class PlayerChatListener implements Listener {
     }
 
     private static ItemStack cloneOrNull(ItemStack item) {
-        return (item != null && !item.getType().isAir()) ? item.clone() : null;
+        return (Objects.nonNull(item) && !item.getType().isAir()) ? item.clone() : null;
     }
 
     /**
      * Claims the resources of the Dominion for the given biome.
      *
      * @param dominion The Dominion.
-     * @param player   The player claiming the resources.
-     * @param biome    The biome whose resources should be distributed.
+     * @param player The player claiming the resources.
+     * @param biome The biome whose resources should be distributed.
      */
     private void claimDominionResources(Dominion dominion, Player player, Biome biome, double yieldMultiplier) {
         List<ItemStack> resourcesToClaim = DominionUtils.getResourcesByDominionAndBiome(dominion, biome, yieldMultiplier);

@@ -9,25 +9,24 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeGodApple {
 
-	public RecipeGodApple(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeGodApple(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting a God Apple.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_GOD_APPLE");
-		ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.ENCHANTED_GOLDEN_APPLE, 1));
+    /**
+     * Creates the recipe for getting a God Apple.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_GOD_APPLE");
+        ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.ENCHANTED_GOLDEN_APPLE, 1));
 
-		recipe.shape("GGG", "GAG", "GGG");
+        recipe.shape("GGG", "GAG", "GGG");
 
-		recipe.setIngredient('A', Material.GOLDEN_APPLE);
-		recipe.setIngredient('G', Material.GOLD_NUGGET);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+        recipe.setIngredient('A', Material.GOLDEN_APPLE);
+        recipe.setIngredient('G', Material.GOLD_NUGGET);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

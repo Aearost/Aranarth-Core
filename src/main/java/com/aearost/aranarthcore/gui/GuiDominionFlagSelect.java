@@ -12,6 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Shows a GUIto toggle the selected flags (Mob Spawning, Member PvP, Bending, or Explosions).
@@ -43,7 +44,7 @@ public class GuiDominionFlagSelect {
 
     private static void open(Player player, String titleKey) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -135,7 +136,7 @@ public class GuiDominionFlagSelect {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         String status = Lang.getFor(player, enabled ? "gui.yes" : "gui.no");
-        if (outpostIndex == null) {
+        if (Objects.isNull(outpostIndex)) {
             meta.setDisplayName(Lang.getFor(player, "gui.dominionflagselect.area_name_dominion", "name", areaName, "status", status));
             meta.setLore(List.of(Lang.getFor(player, "gui.dominionflagselect.area_lore_dominion")));
         } else {

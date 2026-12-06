@@ -33,6 +33,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -40,82 +41,85 @@ import java.util.stream.Collectors;
 public class WanderingTraderUtils {
 
     private static final Random RANDOM = new Random();
-    /** How many different tree fruits the Wandering Farmer buys from players. */
+    /**
+     * How many different tree fruits the Wandering Farmer buys from players.
+     */
     private static final int FRUIT_SELL_TRADES = 4;
 
     private static final Material[] TIER1_STONES = {
-        Material.STONE, Material.COBBLESTONE, Material.GRANITE,
-        Material.DIORITE, Material.ANDESITE, Material.SANDSTONE, Material.RED_SANDSTONE
+            Material.STONE, Material.COBBLESTONE, Material.GRANITE,
+            Material.DIORITE, Material.ANDESITE, Material.SANDSTONE, Material.RED_SANDSTONE
     };
 
     private static final Material[] TIER2_STONES = {
-        Material.DEEPSLATE, Material.COBBLED_DEEPSLATE, Material.TUFF, Material.DRIPSTONE_BLOCK
+            Material.DEEPSLATE, Material.COBBLED_DEEPSLATE, Material.TUFF, Material.DRIPSTONE_BLOCK
     };
 
     private static final Material[] TIER3_STONES = {
-        Material.BASALT, Material.BLACKSTONE, Material.END_STONE, Material.MUD, Material.CALCITE
+            Material.BASALT, Material.BLACKSTONE, Material.END_STONE, Material.MUD, Material.CALCITE
     };
 
     private static final Material[] SPECIAL_STONES = {
-        Material.AMETHYST_BLOCK, Material.PRISMARINE, Material.DARK_PRISMARINE, Material.QUARTZ_BLOCK
+            Material.AMETHYST_BLOCK, Material.PRISMARINE, Material.DARK_PRISMARINE, Material.QUARTZ_BLOCK
     };
 
     private static final Material[] TIER1_LOGS = {
-        Material.OAK_LOG, Material.BIRCH_LOG, Material.SPRUCE_LOG,
-        Material.ACACIA_LOG, Material.DARK_OAK_LOG, Material.JUNGLE_LOG
+            Material.OAK_LOG, Material.BIRCH_LOG, Material.SPRUCE_LOG,
+            Material.ACACIA_LOG, Material.DARK_OAK_LOG, Material.JUNGLE_LOG
     };
 
     private static final Material[] TIER2_LOGS = {
-        Material.CHERRY_LOG, Material.MANGROVE_LOG, Material.PALE_OAK_LOG
+            Material.CHERRY_LOG, Material.MANGROVE_LOG, Material.PALE_OAK_LOG
     };
 
     private static final Material[] NETHER_STEMS = {
-        Material.CRIMSON_STEM, Material.WARPED_STEM
+            Material.CRIMSON_STEM, Material.WARPED_STEM
     };
 
     private static final Material[] ALL_SAPLINGS = {
-        Material.OAK_SAPLING, Material.BIRCH_SAPLING, Material.SPRUCE_SAPLING,
-        Material.ACACIA_SAPLING, Material.DARK_OAK_SAPLING, Material.JUNGLE_SAPLING,
-        Material.CHERRY_SAPLING, Material.MANGROVE_PROPAGULE, Material.PALE_OAK_SAPLING
+            Material.OAK_SAPLING, Material.BIRCH_SAPLING, Material.SPRUCE_SAPLING,
+            Material.ACACIA_SAPLING, Material.DARK_OAK_SAPLING, Material.JUNGLE_SAPLING,
+            Material.CHERRY_SAPLING, Material.MANGROVE_PROPAGULE, Material.PALE_OAK_SAPLING
     };
 
     private static final Material[] CORAL_BLOCKS = {
-        Material.BRAIN_CORAL_BLOCK, Material.BUBBLE_CORAL_BLOCK, Material.FIRE_CORAL_BLOCK,
-        Material.HORN_CORAL_BLOCK, Material.TUBE_CORAL_BLOCK
+            Material.BRAIN_CORAL_BLOCK, Material.BUBBLE_CORAL_BLOCK, Material.FIRE_CORAL_BLOCK,
+            Material.HORN_CORAL_BLOCK, Material.TUBE_CORAL_BLOCK
     };
 
     private static final Material[] FLOWERS = {
-        Material.ALLIUM, Material.OXEYE_DAISY, Material.CORNFLOWER,
-        Material.LILAC, Material.AZURE_BLUET, Material.ROSE_BUSH
+            Material.ALLIUM, Material.OXEYE_DAISY, Material.CORNFLOWER,
+            Material.LILAC, Material.AZURE_BLUET, Material.ROSE_BUSH
     };
 
     private static final Material[] VINES = {
-        Material.TWISTING_VINES, Material.WEEPING_VINES
+            Material.TWISTING_VINES, Material.WEEPING_VINES
     };
 
     private static final Material[] SMITHING_TEMPLATES = {
-        Material.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.VEX_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.WILD_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.COAST_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.RAISER_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.SHAPER_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.HOST_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.WARD_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.TIDE_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.RIB_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.EYE_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.FLOW_ARMOR_TRIM_SMITHING_TEMPLATE,
-        Material.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE
+            Material.SENTRY_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.VEX_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.WILD_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.COAST_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.DUNE_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.WAYFINDER_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.RAISER_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.SHAPER_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.HOST_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.WARD_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.TIDE_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.RIB_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.EYE_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.FLOW_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE
     };
 
     // The level is always the over-leveled maximum provided by EnchantingUtils
     private record OverLeveledEnchant(Enchantment enchantment, Material appliedMaterial) {
+
         int level() {
             return EnchantingUtils.getOverLeveledMax(enchantment);
         }
@@ -124,63 +128,66 @@ public class WanderingTraderUtils {
     // null means "choose randomly from pickaxe or chestplate" (Unbreaking)
     // Must contain the same enchantments as EnchantingUtils.OVER_LEVELED_ENCHANTS
     private static final List<OverLeveledEnchant> OVER_LEVELED_ENCHANTS = List.of(
-        new OverLeveledEnchant(Enchantment.SHARPNESS, Material.DIAMOND_SWORD),
-        new OverLeveledEnchant(Enchantment.EFFICIENCY, Material.DIAMOND_PICKAXE),
-        new OverLeveledEnchant(Enchantment.FORTUNE, Material.DIAMOND_PICKAXE),
-        new OverLeveledEnchant(Enchantment.PROTECTION, Material.DIAMOND_CHESTPLATE),
-        new OverLeveledEnchant(Enchantment.FEATHER_FALLING, Material.DIAMOND_BOOTS),
-        new OverLeveledEnchant(Enchantment.LOOTING, Material.DIAMOND_SWORD),
-        new OverLeveledEnchant(Enchantment.FIRE_ASPECT, Material.DIAMOND_SWORD),
-        new OverLeveledEnchant(Enchantment.POWER, Material.BOW),
-        new OverLeveledEnchant(Enchantment.UNBREAKING, null),
-        new OverLeveledEnchant(Enchantment.RESPIRATION, Material.DIAMOND_HELMET),
-        new OverLeveledEnchant(Enchantment.SWIFT_SNEAK, Material.DIAMOND_LEGGINGS),
-        new OverLeveledEnchant(Enchantment.SOUL_SPEED, Material.DIAMOND_BOOTS),
-        new OverLeveledEnchant(Enchantment.LUCK_OF_THE_SEA, Material.FISHING_ROD),
-        new OverLeveledEnchant(Enchantment.LURE, Material.FISHING_ROD),
-        new OverLeveledEnchant(Enchantment.FROST_WALKER, Material.DIAMOND_BOOTS),
-        new OverLeveledEnchant(Enchantment.KNOCKBACK, Material.DIAMOND_SWORD),
-        new OverLeveledEnchant(Enchantment.PUNCH, Material.BOW)
+            new OverLeveledEnchant(Enchantment.SHARPNESS, Material.DIAMOND_SWORD),
+            new OverLeveledEnchant(Enchantment.EFFICIENCY, Material.DIAMOND_PICKAXE),
+            new OverLeveledEnchant(Enchantment.FORTUNE, Material.DIAMOND_PICKAXE),
+            new OverLeveledEnchant(Enchantment.PROTECTION, Material.DIAMOND_CHESTPLATE),
+            new OverLeveledEnchant(Enchantment.FEATHER_FALLING, Material.DIAMOND_BOOTS),
+            new OverLeveledEnchant(Enchantment.LOOTING, Material.DIAMOND_SWORD),
+            new OverLeveledEnchant(Enchantment.FIRE_ASPECT, Material.DIAMOND_SWORD),
+            new OverLeveledEnchant(Enchantment.POWER, Material.BOW),
+            new OverLeveledEnchant(Enchantment.UNBREAKING, null),
+            new OverLeveledEnchant(Enchantment.RESPIRATION, Material.DIAMOND_HELMET),
+            new OverLeveledEnchant(Enchantment.SWIFT_SNEAK, Material.DIAMOND_LEGGINGS),
+            new OverLeveledEnchant(Enchantment.SOUL_SPEED, Material.DIAMOND_BOOTS),
+            new OverLeveledEnchant(Enchantment.LUCK_OF_THE_SEA, Material.FISHING_ROD),
+            new OverLeveledEnchant(Enchantment.LURE, Material.FISHING_ROD),
+            new OverLeveledEnchant(Enchantment.FROST_WALKER, Material.DIAMOND_BOOTS),
+            new OverLeveledEnchant(Enchantment.KNOCKBACK, Material.DIAMOND_SWORD),
+            new OverLeveledEnchant(Enchantment.PUNCH, Material.BOW)
     );
 
-    private record NormalBook(Enchantment enchantment, int level, int price) {}
+    private record NormalBook(Enchantment enchantment, int level, int price) {
+
+    }
 
     private static final List<NormalBook> NORMAL_BOOKS = List.of(
-        new NormalBook(Enchantment.MENDING, 1, 24),
-        new NormalBook(Enchantment.SILK_TOUCH, 1, 16),
-        new NormalBook(Enchantment.UNBREAKING, 3, 12),
-        new NormalBook(Enchantment.INFINITY, 1, 12),
-        new NormalBook(Enchantment.FLAME, 1, 8),
-        new NormalBook(Enchantment.PUNCH, 2, 8),
-        new NormalBook(Enchantment.LOYALTY, 3, 10),
-        new NormalBook(Enchantment.CHANNELING, 1, 8),
-        new NormalBook(Enchantment.MULTISHOT, 1, 10),
-        new NormalBook(Enchantment.QUICK_CHARGE, 3, 10),
-        new NormalBook(Enchantment.RIPTIDE, 3, 10),
-        new NormalBook(Enchantment.THORNS, 3, 10)
+            new NormalBook(Enchantment.MENDING, 1, 24),
+            new NormalBook(Enchantment.SILK_TOUCH, 1, 16),
+            new NormalBook(Enchantment.UNBREAKING, 3, 12),
+            new NormalBook(Enchantment.INFINITY, 1, 12),
+            new NormalBook(Enchantment.FLAME, 1, 8),
+            new NormalBook(Enchantment.PUNCH, 2, 8),
+            new NormalBook(Enchantment.LOYALTY, 3, 10),
+            new NormalBook(Enchantment.CHANNELING, 1, 8),
+            new NormalBook(Enchantment.MULTISHOT, 1, 10),
+            new NormalBook(Enchantment.QUICK_CHARGE, 3, 10),
+            new NormalBook(Enchantment.RIPTIDE, 3, 10),
+            new NormalBook(Enchantment.THORNS, 3, 10)
     );
 
     // canBeAmplified: if true, randomly pick extended or amplified II at spawn
     private record PotionOption(
-        PotionType baseType,
-        PotionEffectType effectType,
-        int extendedTicks,
-        int amplifiedTicks,
-        int cost,
-        boolean canBeAmplified
-    ) {}
+            PotionType baseType,
+            PotionEffectType effectType,
+            int extendedTicks,
+            int amplifiedTicks,
+            int cost,
+            boolean canBeAmplified
+    ) {
+    }
 
     private static final List<PotionOption> POTION_POOL = List.of(
-        new PotionOption(PotionType.NIGHT_VISION,    PotionEffectType.NIGHT_VISION,    9600, 9600, 1, false),
-        new PotionOption(PotionType.INVISIBILITY,    PotionEffectType.INVISIBILITY,    9600, 9600, 1, false),
-        new PotionOption(PotionType.FIRE_RESISTANCE, PotionEffectType.FIRE_RESISTANCE, 9600, 9600, 1, false),
-        new PotionOption(PotionType.WATER_BREATHING, PotionEffectType.WATER_BREATHING, 9600, 9600, 1, false),
-        new PotionOption(PotionType.REGENERATION,    PotionEffectType.REGENERATION,    2100,  900, 1, true),
-        new PotionOption(PotionType.STRENGTH,        PotionEffectType.STRENGTH,        9600, 1800, 1, true),
-        new PotionOption(PotionType.WATER,           PotionEffectType.HASTE,           9600, 1800, 1, true),
-        new PotionOption(PotionType.LUCK,            PotionEffectType.LUCK,            6000, 6000, 1, false),
-        new PotionOption(PotionType.WATER,           PotionEffectType.WITHER,          1800,  440, 2, true),
-        new PotionOption(PotionType.WATER,           PotionEffectType.ABSORPTION,      2100,  900, 2, true)
+            new PotionOption(PotionType.NIGHT_VISION, PotionEffectType.NIGHT_VISION, 9600, 9600, 1, false),
+            new PotionOption(PotionType.INVISIBILITY, PotionEffectType.INVISIBILITY, 9600, 9600, 1, false),
+            new PotionOption(PotionType.FIRE_RESISTANCE, PotionEffectType.FIRE_RESISTANCE, 9600, 9600, 1, false),
+            new PotionOption(PotionType.WATER_BREATHING, PotionEffectType.WATER_BREATHING, 9600, 9600, 1, false),
+            new PotionOption(PotionType.REGENERATION, PotionEffectType.REGENERATION, 2100, 900, 1, true),
+            new PotionOption(PotionType.STRENGTH, PotionEffectType.STRENGTH, 9600, 1800, 1, true),
+            new PotionOption(PotionType.WATER, PotionEffectType.HASTE, 9600, 1800, 1, true),
+            new PotionOption(PotionType.LUCK, PotionEffectType.LUCK, 6000, 6000, 1, false),
+            new PotionOption(PotionType.WATER, PotionEffectType.WITHER, 1800, 440, 2, true),
+            new PotionOption(PotionType.WATER, PotionEffectType.ABSORPTION, 2100, 900, 2, true)
     );
 
     private static final int TRADER_DESPAWN_DELAY = 48000;
@@ -190,6 +197,7 @@ public class WanderingTraderUtils {
 
     /**
      * Determines if a naturally spawning Wandering Trader should be moved to another player.
+     *
      * @param location The location the Wandering Trader is spawning at.
      * @return true if the Wandering Trader should be relocated
      */
@@ -212,6 +220,7 @@ public class WanderingTraderUtils {
 
     /**
      * Spawns a Wandering Trader and its two Trader Llamas nearby a random online player that is not AFK.
+     *
      * @return true if a Wandering Trader was spawned
      */
     public static boolean spawnTraderNearRandomPlayer() {
@@ -225,7 +234,7 @@ public class WanderingTraderUtils {
 
         for (Player player : eligiblePlayers) {
             Location spawnLocation = findSpawnLocation(player.getLocation(), MIN_SPAWN_RADIUS, MAX_SPAWN_RADIUS);
-            if (spawnLocation == null) {
+            if (Objects.isNull(spawnLocation)) {
                 continue;
             }
 
@@ -240,7 +249,7 @@ public class WanderingTraderUtils {
 
             for (int i = 0; i < 2; i++) {
                 Location llamaLocation = findSpawnLocation(spawnLocation, 1, 4);
-                if (llamaLocation == null) {
+                if (Objects.isNull(llamaLocation)) {
                     llamaLocation = spawnLocation;
                 }
                 TraderLlama llama = llamaLocation.getWorld().spawn(llamaLocation, TraderLlama.class);
@@ -255,12 +264,13 @@ public class WanderingTraderUtils {
 
     /**
      * Determines if a Wandering Trader can be spawned nearby the player.
+     *
      * @param player The player.
      * @return true if the player is eligible
      */
     private static boolean isEligibleForTrader(Player player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (aranarthPlayer == null || AranarthUtils.isAfk(aranarthPlayer) || aranarthPlayer.isVanished()) {
+        if (Objects.isNull(aranarthPlayer) || AranarthUtils.isAfk(aranarthPlayer) || aranarthPlayer.isVanished()) {
             return false;
         }
         if (player.isDead() || player.getGameMode() == GameMode.SPECTATOR) {
@@ -271,6 +281,7 @@ public class WanderingTraderUtils {
 
     /**
      * Determines if Wandering Traders can spawn in the world.
+     *
      * @param world The world.
      * @return true if it is an overworld that Wandering Traders spawn in
      */
@@ -284,6 +295,7 @@ public class WanderingTraderUtils {
 
     /**
      * Finds a safe surface location within the given radius of the center, only within already loaded chunks.
+     *
      * @param center The center location.
      * @param minRadius The minimum horizontal distance from the center.
      * @param maxRadius The maximum horizontal distance from the center.
@@ -321,6 +333,7 @@ public class WanderingTraderUtils {
 
     /**
      * Selects a trader type.
+     *
      * @return the selected WanderingTraderType
      */
     public static WanderingTraderType applyTrader(WanderingTrader wt) {
@@ -328,9 +341,9 @@ public class WanderingTraderUtils {
         WanderingTraderType type = types[RANDOM.nextInt(types.length)];
 
         wt.getPersistentDataContainer().set(
-            CustomKeys.WANDERING_TRADER_TYPE,
-            PersistentDataType.STRING,
-            type.name()
+                CustomKeys.WANDERING_TRADER_TYPE,
+                PersistentDataType.STRING,
+                type.name()
         );
 
         if (type == WanderingTraderType.VANILLA) {
@@ -344,14 +357,14 @@ public class WanderingTraderUtils {
 
     private static List<MerchantRecipe> buildTrades(WanderingTraderType type, WanderingTrader wt) {
         return switch (type) {
-            case MASON      -> buildMasonTrades();
+            case MASON -> buildMasonTrades();
             case LUMBERJACK -> buildLumberjackTrades();
-            case FARMER     -> buildFarmerTrades();
-            case SMITH      -> buildSmithTrades();
-            case ALCHEMIST  -> buildAlchemistTrades();
-            case TRAVELER   -> buildTravelerTrades();
-            case ENCHANTER  -> buildEnchanterTrades(wt);
-            default         -> new ArrayList<>();
+            case FARMER -> buildFarmerTrades();
+            case SMITH -> buildSmithTrades();
+            case ALCHEMIST -> buildAlchemistTrades();
+            case TRAVELER -> buildTravelerTrades();
+            case ENCHANTER -> buildEnchanterTrades(wt);
+            default -> new ArrayList<>();
         };
     }
 
@@ -441,8 +454,8 @@ public class WanderingTraderUtils {
 
         // Buy trades (player gives emeralds, receives items)
         Material seeds = pickRandom(new Material[]{
-            Material.WHEAT_SEEDS, Material.MELON_SEEDS,
-            Material.PUMPKIN_SEEDS, Material.TORCHFLOWER_SEEDS
+                Material.WHEAT_SEEDS, Material.MELON_SEEDS,
+                Material.PUMPKIN_SEEDS, Material.TORCHFLOWER_SEEDS
         });
         trades.add(buy(new ItemStack(seeds, 16), 24, 1));
         trades.add(buy(new ItemStack(Material.BROWN_MUSHROOM_BLOCK, 16), 16, 1));
@@ -460,15 +473,15 @@ public class WanderingTraderUtils {
     private static void addFarmerProduceTrades(List<MerchantRecipe> trades) {
         // 2 different seed packs
         List<ProduceType> seeds = shuffledList(new ProduceType[]{
-            ProduceType.CORN_SEEDS, ProduceType.TOMATO_SEEDS, ProduceType.BELL_PEPPER_SEEDS, ProduceType.LETTUCE_SEEDS,
-            ProduceType.CABBAGE_SEEDS, ProduceType.CANTALOUPE_SEEDS, ProduceType.KIWI_SEEDS
+                ProduceType.CORN_SEEDS, ProduceType.TOMATO_SEEDS, ProduceType.BELL_PEPPER_SEEDS, ProduceType.LETTUCE_SEEDS,
+                ProduceType.CABBAGE_SEEDS, ProduceType.CANTALOUPE_SEEDS, ProduceType.KIWI_SEEDS
         });
         for (int i = 0; i < 2; i++) {
             trades.add(buy(ProduceTradeUtils.createProduce(seeds.get(i), 8), 16, 1));
         }
 
         ProduceType[] berries = {
-            ProduceType.BLUEBERRY, ProduceType.RASPBERRY, ProduceType.BLACKBERRY, ProduceType.STRAWBERRY
+                ProduceType.BLUEBERRY, ProduceType.RASPBERRY, ProduceType.BLACKBERRY, ProduceType.STRAWBERRY
         };
         // The extra option is vanilla sweet berries
         int berry = RANDOM.nextInt(berries.length + 1);
@@ -477,8 +490,8 @@ public class WanderingTraderUtils {
 
         // A crop planted from itself
         ProduceType crop = pickRandom(new ProduceType[]{
-            ProduceType.RICE, ProduceType.SWEET_POTATO, ProduceType.ONION, ProduceType.GARLIC,
-            ProduceType.GREEN_GRAPES, ProduceType.RED_GRAPES, ProduceType.COFFEE_BEANS
+                ProduceType.RICE, ProduceType.SWEET_POTATO, ProduceType.ONION, ProduceType.GARLIC,
+                ProduceType.GREEN_GRAPES, ProduceType.RED_GRAPES, ProduceType.COFFEE_BEANS
         });
         int cropAmount = crop == ProduceType.GREEN_GRAPES || crop == ProduceType.RED_GRAPES ? 4 : 8;
         trades.add(buy(ProduceTradeUtils.createProduce(crop, cropAmount), 16, 2));
@@ -516,14 +529,14 @@ public class WanderingTraderUtils {
             trades.add(buy(new ItemStack(Material.DIAMOND_PICKAXE, 1), 3, 3));
             if (RANDOM.nextBoolean()) {
                 Material extraTool = pickRandom(new Material[]{
-                    Material.DIAMOND_AXE, Material.DIAMOND_SHOVEL, Material.DIAMOND_HOE
+                        Material.DIAMOND_AXE, Material.DIAMOND_SHOVEL, Material.DIAMOND_HOE
                 });
                 trades.add(buy(new ItemStack(extraTool, 1), 3, 3));
             }
         } else {
             List<Material> armorPool = new ArrayList<>(Arrays.asList(
-                Material.DIAMOND_HELMET, Material.DIAMOND_CHESTPLATE,
-                Material.DIAMOND_LEGGINGS, Material.DIAMOND_BOOTS
+                    Material.DIAMOND_HELMET, Material.DIAMOND_CHESTPLATE,
+                    Material.DIAMOND_LEGGINGS, Material.DIAMOND_BOOTS
             ));
             Collections.shuffle(armorPool, RANDOM);
             int count = 2 + RANDOM.nextInt(2); // 2 or 3
@@ -539,14 +552,14 @@ public class WanderingTraderUtils {
         List<MerchantRecipe> trades = new ArrayList<>();
 
         // Ingredient trades
-        trades.add(buy(new ItemStack(Material.NETHER_WART, 16),   32, 1));
-        trades.add(buy(new ItemStack(Material.BLAZE_POWDER, 8),    32, 1));
-        trades.add(buy(new ItemStack(Material.GHAST_TEAR, 2),      16, 1));
-        trades.add(buy(new ItemStack(Material.DRAGON_BREATH, 8),   16, 1));
-        trades.add(buy(new ItemStack(Material.WITHER_ROSE, 8),     24, 1));
-        trades.add(buy(new ChorusDiamond().getItem(),              8, 2));
+        trades.add(buy(new ItemStack(Material.NETHER_WART, 16), 32, 1));
+        trades.add(buy(new ItemStack(Material.BLAZE_POWDER, 8), 32, 1));
+        trades.add(buy(new ItemStack(Material.GHAST_TEAR, 2), 16, 1));
+        trades.add(buy(new ItemStack(Material.DRAGON_BREATH, 8), 16, 1));
+        trades.add(buy(new ItemStack(Material.WITHER_ROSE, 8), 24, 1));
+        trades.add(buy(new ChorusDiamond().getItem(), 8, 2));
 
-        // 4–5 randomly selected potions
+        // 4-5 randomly selected potions
         List<PotionOption> shuffled = new ArrayList<>(POTION_POOL);
         Collections.shuffle(shuffled, RANDOM);
         int count = 4 + RANDOM.nextInt(2); // 4 or 5
@@ -581,15 +594,15 @@ public class WanderingTraderUtils {
             trades.add(buy(new ItemStack(coralPool.get(i), 16), 16, 1));
         }
 
-        trades.add(buy(new ItemStack(Material.CRYING_OBSIDIAN, 8),  16, 3));
-        trades.add(buy(new ItemStack(Material.SULFUR, 64),          32, 2));
-        trades.add(buy(new ItemStack(Material.CINNABAR, 64),        32, 2));
-        trades.add(buy(new ItemStack(Material.POTENT_SULFUR, 4),     8, 1));
-        trades.add(buy(new ItemStack(Material.TURTLE_EGG, 1),        8, 4));
-        trades.add(buy(new ItemStack(Material.SNIFFER_EGG, 1),       2, 12));
-        trades.add(buy(new ItemStack(Material.DRIED_GHAST, 2),       8, 3));
-        trades.add(buy(new ItemStack(Material.ANCIENT_DEBRIS, 1),    8, 6));
-        trades.add(buy(new ChorusDiamond().getItem(),                8, 12));
+        trades.add(buy(new ItemStack(Material.CRYING_OBSIDIAN, 8), 16, 3));
+        trades.add(buy(new ItemStack(Material.SULFUR, 64), 32, 2));
+        trades.add(buy(new ItemStack(Material.CINNABAR, 64), 32, 2));
+        trades.add(buy(new ItemStack(Material.POTENT_SULFUR, 4), 8, 1));
+        trades.add(buy(new ItemStack(Material.TURTLE_EGG, 1), 8, 4));
+        trades.add(buy(new ItemStack(Material.SNIFFER_EGG, 1), 2, 12));
+        trades.add(buy(new ItemStack(Material.DRIED_GHAST, 2), 8, 3));
+        trades.add(buy(new ItemStack(Material.ANCIENT_DEBRIS, 1), 8, 6));
+        trades.add(buy(new ChorusDiamond().getItem(), 8, 12));
 
         return trades;
     }
@@ -598,7 +611,7 @@ public class WanderingTraderUtils {
         List<MerchantRecipe> trades = new ArrayList<>();
 
         // Supply trades
-        trades.add(buy(new ItemStack(Material.LAPIS_LAZULI, 32),    16, 1));
+        trades.add(buy(new ItemStack(Material.LAPIS_LAZULI, 32), 16, 1));
         trades.add(buy(new ItemStack(Material.EXPERIENCE_BOTTLE, 32), 32, 1));
 
         // 2 normal enchant books (shuffled, 4 max uses each)
@@ -619,8 +632,8 @@ public class WanderingTraderUtils {
 
         for (int i = 0; i < overCount && i < shuffledOver.size(); i++) {
             OverLeveledEnchant oe = shuffledOver.get(i);
-            int bookPrice = 32 + RANDOM.nextInt(17); // 32–48
-            int itemPrice = 48 + RANDOM.nextInt(17); // 48–64
+            int bookPrice = 32 + RANDOM.nextInt(17); // 32-48
+            int itemPrice = 48 + RANDOM.nextInt(17); // 48-64
 
             ItemStack tradeItem;
             int price;
@@ -629,7 +642,7 @@ public class WanderingTraderUtils {
                 price = bookPrice;
             } else {
                 Material mat = oe.appliedMaterial();
-                if (mat == null) {
+                if (Objects.isNull(mat)) {
                     mat = RANDOM.nextBoolean() ? Material.DIAMOND_PICKAXE : Material.DIAMOND_CHESTPLATE;
                 }
                 tradeItem = buildEnchantedItem(mat, oe.enchantment(), oe.level());
@@ -642,12 +655,12 @@ public class WanderingTraderUtils {
 
         // Store over-leveled indices in PDC for lockout listener
         String indicesStr = overLeveledIndices.stream()
-            .map(String::valueOf)
-            .collect(Collectors.joining(","));
+                .map(String::valueOf)
+                .collect(Collectors.joining(","));
         wt.getPersistentDataContainer().set(
-            CustomKeys.ENCHANTER_LOCKOUT,
-            PersistentDataType.STRING,
-            indicesStr
+                CustomKeys.ENCHANTER_LOCKOUT,
+                PersistentDataType.STRING,
+                indicesStr
         );
 
         return trades;
@@ -660,7 +673,13 @@ public class WanderingTraderUtils {
 
         ItemStack potion = new ItemStack(Material.POTION);
         PotionMeta meta = (PotionMeta) potion.getItemMeta();
-        meta.setBasePotionType(opt.baseType());
+        if (opt.baseType() == PotionType.WATER) {
+            meta.setBasePotionType(PotionType.WATER);
+        } else {
+            // A base type carries its own vanilla effect, which would stack with the custom one
+            meta.setCustomPotionName(opt.baseType().getKey().getKey());
+            meta.setColor(opt.effectType().getColor());
+        }
         meta.addCustomEffect(new PotionEffect(opt.effectType(), ticks, amplifier, false, true, true), true);
         potion.setItemMeta(meta);
         return potion;

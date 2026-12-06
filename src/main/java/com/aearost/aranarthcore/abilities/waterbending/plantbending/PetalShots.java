@@ -22,7 +22,12 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class PetalShots extends PlantAbility implements AddonAbility {
@@ -71,6 +76,7 @@ public class PetalShots extends PlantAbility implements AddonAbility {
      * A single in-flight petal, steered by the caster's look direction.
      */
     private static class PetalShot {
+
         final Location location;
         double distanceTraveled;
 
@@ -100,7 +106,7 @@ public class PetalShots extends PlantAbility implements AddonAbility {
         maxLineDuration = AbilityConfig.getLong("PetalShots.MaxLineDuration");
 
         Block flower = AranarthBendingUtils.findTargetedFlower(this, player, sourceRange, sourceAngle);
-        if (flower == null) {
+        if (Objects.isNull(flower)) {
             return;
         }
 

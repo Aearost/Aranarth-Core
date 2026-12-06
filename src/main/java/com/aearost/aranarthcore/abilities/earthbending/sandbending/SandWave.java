@@ -8,24 +8,29 @@ import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.SandAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.DamageHandler;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
-import org.bukkit.scheduler.BukkitTask;
-
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class SandWave extends SandAbility implements AddonAbility {
-
-    // -------------------------------------------------------------------------
-    // Constants
-    // -------------------------------------------------------------------------
 
     /**
      * Height of the flat low sections (start and tail) above the ground.
@@ -50,8 +55,8 @@ public class SandWave extends SandAbility implements AddonAbility {
 
     /**
      * Height profile over the full travel distance.
-     * Index 0 = start, last index = range. Values 1–8, normalised to [0,1].
-     * Shape: gradual rise → peak → fast crash → long flat low tail.
+     * Index 0 = start, last index = range. Values 1-8, normalised to [0,1].
+     * Shape: gradual rise - peak - fast crash - long flat low tail.
      */
     private static final double[] WAVE_PROFILE =
             {1, 1, 2, 2, 3, 4, 5, 6, 7, 8, 8, 8, 7, 6, 4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
@@ -67,15 +72,11 @@ public class SandWave extends SandAbility implements AddonAbility {
         int lo = (int) idx;
         int hi = Math.min(lo + 1, WAVE_PROFILE.length - 1);
         double val = WAVE_PROFILE[lo] + (WAVE_PROFILE[hi] - WAVE_PROFILE[lo]) * (idx - lo);
-        return (val - 1.0) / 7.0; // normalise 1–8 → 0–1
+        return (val - 1.0) / 7.0; // normalise 1-8 - 0-1
     }
 
     private long waveDuration;
     private static final long SOUND_INTERVAL = 350L;
-
-    // -------------------------------------------------------------------------
-    // Configurable attributes
-    // -------------------------------------------------------------------------
 
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
@@ -87,10 +88,6 @@ public class SandWave extends SandAbility implements AddonAbility {
     private double width;
     @Attribute(Attribute.KNOCKBACK)
     private double knockbackForce;
-
-    // -------------------------------------------------------------------------
-    // State
-    // -------------------------------------------------------------------------
 
     private Location origin = null;
     private Vector direction = null;
@@ -107,10 +104,6 @@ public class SandWave extends SandAbility implements AddonAbility {
     private static final Map<UUID, SandWave> activeInstances = new HashMap<>();
     private static final Map<UUID, Block> pendingSources = new HashMap<>();
     private static final Map<UUID, BukkitTask> indicatorTasks = new HashMap<>();
-
-    // -------------------------------------------------------------------------
-    // Constructor
-    // -------------------------------------------------------------------------
 
     public SandWave(Player player, Block sourceBlock) {
         super(player);
@@ -146,10 +139,6 @@ public class SandWave extends SandAbility implements AddonAbility {
         activeInstances.put(player.getUniqueId(), this);
         start();
     }
-
-    // -------------------------------------------------------------------------
-    // Progress
-    // -------------------------------------------------------------------------
 
     @Override
     public void progress() {
@@ -207,10 +196,6 @@ public class SandWave extends SandAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Obstacle detection
-    // -------------------------------------------------------------------------
-
     /**
      * Stops the wave when the terrain rises by more than 1 block in a half-block
      * span - catches steep walls while allowing gentle uphill slopes.
@@ -228,10 +213,6 @@ public class SandWave extends SandAbility implements AddonAbility {
                 - world.getHighestBlockYAt(prevBx, prevBz) > 1;
     }
 
-    // -------------------------------------------------------------------------
-    // Terrain helper
-    // -------------------------------------------------------------------------
-
     private Location getWaveFront() {
         World world = origin.getWorld();
         double fx = origin.getX() + direction.getX() * distanceTraveled;
@@ -239,10 +220,6 @@ public class SandWave extends SandAbility implements AddonAbility {
         int groundY = world.getHighestBlockYAt((int) fx, (int) fz);
         return new Location(world, fx, groundY + 1.0, fz);
     }
-
-    // -------------------------------------------------------------------------
-    // Rendering
-    // -------------------------------------------------------------------------
 
     /**
      * Renders the wave as a vertical face plus a back slope.
@@ -320,10 +297,6 @@ public class SandWave extends SandAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Entity collision
-    // -------------------------------------------------------------------------
-
     private void checkEntityCollisions(Location waveFront, double waveHeight) {
         double hitWidth = width / 2.0 + 0.5;
         double hitHeight = waveHeight + 0.5;
@@ -331,7 +304,6 @@ public class SandWave extends SandAbility implements AddonAbility {
 
         for (Entity entity : waveFront.getWorld().getNearbyEntities(
                 waveFront, hitWidth + 1, hitHeight, hitDepth + 1)) {
-
             if (!(entity instanceof LivingEntity living)) {
                 continue;
             }
@@ -371,10 +343,6 @@ public class SandWave extends SandAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Static helpers
-    // -------------------------------------------------------------------------
-
     public static boolean hasActiveInstance(UUID uuid) {
         return activeInstances.containsKey(uuid);
     }
@@ -408,7 +376,7 @@ public class SandWave extends SandAbility implements AddonAbility {
     public static void clearPendingSource(UUID uuid) {
         pendingSources.remove(uuid);
         BukkitTask task = indicatorTasks.remove(uuid);
-        if (task != null) {
+        if (Objects.nonNull(task)) {
             task.cancel();
         }
     }
@@ -418,10 +386,6 @@ public class SandWave extends SandAbility implements AddonAbility {
         super.remove();
         activeInstances.remove(player.getUniqueId());
     }
-
-    // -------------------------------------------------------------------------
-    // Required overrides
-    // -------------------------------------------------------------------------
 
     @Override
     public boolean isSneakAbility() {

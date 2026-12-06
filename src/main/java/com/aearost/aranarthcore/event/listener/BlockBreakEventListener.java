@@ -3,7 +3,21 @@ package com.aearost.aranarthcore.event.listener;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.crops.Crops;
 import com.aearost.aranarthcore.enums.Month;
-import com.aearost.aranarthcore.event.block.*;
+import com.aearost.aranarthcore.event.block.ArmorStandFallOnBreak;
+import com.aearost.aranarthcore.event.block.BuddingAmethystBreak;
+import com.aearost.aranarthcore.event.block.ContainerBreak;
+import com.aearost.aranarthcore.event.block.CropHarvest;
+import com.aearost.aranarthcore.event.block.EssenceMagnetismBlockBreak;
+import com.aearost.aranarthcore.event.block.EssencePlentifulBlockBreak;
+import com.aearost.aranarthcore.event.block.EssencePreservationBlockBreak;
+import com.aearost.aranarthcore.event.block.EyeblossomBreak;
+import com.aearost.aranarthcore.event.block.FlowerDestroy;
+import com.aearost.aranarthcore.event.block.GildedBlackstoneBreak;
+import com.aearost.aranarthcore.event.block.LogExtraDrops;
+import com.aearost.aranarthcore.event.block.OreClusterDrops;
+import com.aearost.aranarthcore.event.block.OreExtraDrops;
+import com.aearost.aranarthcore.event.block.PitcherPlantBreak;
+import com.aearost.aranarthcore.event.block.TorchflowerBreak;
 import com.aearost.aranarthcore.event.player.HomepadBreak;
 import com.aearost.aranarthcore.event.player.ShopDestroy;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
@@ -22,6 +36,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
+
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -50,15 +66,19 @@ public class BlockBreakEventListener implements Listener {
             return;
         }
         handlePlentifulBreak(e);
-        if (e.isCancelled()) return;
+        if (e.isCancelled()) {
+            return;
+        }
         handleMagnetismBreak(e);
         handlePreservationBreak(e);
-        if (e.isCancelled()) return;
+        if (e.isCancelled()) {
+            return;
+        }
 
         // Track farmland breaks for dominion level criteria
         if (e.getBlock().getType() == Material.FARMLAND) {
             Dominion dominion = DominionUtils.getDominionOfChunkAnywhere(e.getBlock().getChunk());
-            if (dominion != null) {
+            if (Objects.nonNull(dominion)) {
                 dominion.setCachedFarmlandCount(Math.max(0, dominion.getCachedFarmlandCount() - 1));
                 DominionLevelUtils.reevaluateDominion(dominion);
             }
@@ -106,6 +126,7 @@ public class BlockBreakEventListener implements Listener {
 
     /**
      * Handles the logic for an Essence of Plentiful block break.
+     *
      * @param e The event.
      */
     private void handlePlentifulBreak(BlockBreakEvent e) {
@@ -142,6 +163,7 @@ public class BlockBreakEventListener implements Listener {
 
     /**
      * Handles the logic for an Essence of Preservation block break.
+     *
      * @param e The event.
      */
     private void handlePreservationBreak(BlockBreakEvent e) {
@@ -156,6 +178,7 @@ public class BlockBreakEventListener implements Listener {
 
     /**
      * Handles the logic for an Essence of Magnetism block break.
+     *
      * @param e The event.
      */
     private void handleMagnetismBreak(BlockBreakEvent e) {
@@ -171,9 +194,11 @@ public class BlockBreakEventListener implements Listener {
     private boolean hasLightCropAbove(Block block, String name) {
         Location location = block.getLocation();
         Location locationAbove = new Location(location.getWorld(), location.getX(), location.getY() + 1, location.getZ());
-        if (name.equals("TORCHFLOWER") && (locationAbove.getBlock().getType() == Material.TORCHFLOWER || locationAbove.getBlock().getType() == Material.TORCHFLOWER_CROP)) {
+        if (name.equals("TORCHFLOWER") &&
+                (locationAbove.getBlock().getType() == Material.TORCHFLOWER || locationAbove.getBlock().getType() == Material.TORCHFLOWER_CROP)) {
             return true;
-        } else if (name.equals("PITCHER_PLANT") && (locationAbove.getBlock().getType() == Material.PITCHER_PLANT || locationAbove.getBlock().getType() == Material.PITCHER_CROP)) {
+        } else if (name.equals("PITCHER_PLANT") &&
+                (locationAbove.getBlock().getType() == Material.PITCHER_PLANT || locationAbove.getBlock().getType() == Material.PITCHER_CROP)) {
             return true;
         } else if (name.equals("EYEBLOSSOM") && (locationAbove.getBlock().getType() == Material.OPEN_EYEBLOSSOM)) {
             return true;

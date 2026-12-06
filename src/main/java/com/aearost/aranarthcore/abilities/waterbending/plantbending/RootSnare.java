@@ -6,18 +6,33 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.PlantAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
-import org.bukkit.*;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class RootSnare extends PlantAbility implements AddonAbility {
 
-    public enum Phase { CHARGING, CHARGED, SPREADING, SNARING, RECEDING }
+    public enum Phase {CHARGING, CHARGED, SPREADING, SNARING, RECEDING}
 
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
@@ -63,6 +78,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
      * A single root path from a tree trunk origin to a destination (target or open ground).
      */
     private static class RootPath {
+
         final List<double[]> points;
         final LivingEntity target;
         final int targetReachIndex;
@@ -106,11 +122,11 @@ public class RootSnare extends PlantAbility implements AddonAbility {
             return;
         }
         switch (phase) {
-            case CHARGING  -> progressCharging();
-            case CHARGED   -> progressCharged();
+            case CHARGING -> progressCharging();
+            case CHARGED -> progressCharged();
             case SPREADING -> progressSpreading();
-            case SNARING   -> progressSnaring();
-            case RECEDING  -> progressReceding();
+            case SNARING -> progressSnaring();
+            case RECEDING -> progressReceding();
         }
     }
 
@@ -177,7 +193,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
         if (elapsed >= spreadDuration) {
             // Force-snare any target path whose front didn't quite trigger during tick sampling
             for (RootPath path : rootPaths) {
-                if (path.target != null && !path.targetSnared) {
+                if (Objects.nonNull(path.target) && !path.targetSnared) {
                     snareEntity(path.target);
                     path.targetSnared = true;
                 }
@@ -237,7 +253,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     }
 
     private void checkPathHit(RootPath path, int frontIndex) {
-        if (path.target == null || path.targetSnared) {
+        if (Objects.isNull(path.target) || path.targetSnared) {
             return;
         }
         if (!path.target.isValid() || path.target.isDead()) {
@@ -334,10 +350,10 @@ public class RootSnare extends PlantAbility implements AddonAbility {
             double pz = origin.getZ() + dir.getZ() * d + perp.getZ() * lateralOffset;
 
             Location ground = findGroundLevel(world, px, origin.getY() + 3, pz);
-            double groundY = ground != null ? ground.getY() : origin.getY();
+            double groundY = Objects.nonNull(ground) ? ground.getY() : origin.getY();
             points.add(new double[]{px, groundY + 0.1, pz});
 
-            if (target != null && targetReachIndex == -1 && d >= targetDistXZ - PATH_STEP) {
+            if (Objects.nonNull(target) && targetReachIndex == -1 && d >= targetDistXZ - PATH_STEP) {
                 targetReachIndex = i;
             }
         }
@@ -366,7 +382,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
                         continue;
                     }
                     long key = ((long) (playerLoc.getBlockX() + x)) << 32
-                             | ((playerLoc.getBlockZ() + z) & 0xFFFFFFFFL);
+                            | ((playerLoc.getBlockZ() + z) & 0xFFFFFFFFL);
                     Location logLoc = block.getLocation().clone().add(0.5, 0, 0.5);
                     if (!lowestLogInPillar.containsKey(key)
                             || logLoc.getY() < lowestLogInPillar.get(key).getY()) {
@@ -461,7 +477,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
                         continue;
                     }
                     long key = ((long) (playerLoc.getBlockX() + x)) << 32
-                             | ((playerLoc.getBlockZ() + z) & 0xFFFFFFFFL);
+                            | ((playerLoc.getBlockZ() + z) & 0xFFFFFFFFL);
                     pillarKeys.add(key);
                     if (pillarKeys.size() >= minWoodPillars) {
                         return true;
@@ -538,10 +554,12 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
-    public void stop() {}
+    public void stop() {
+    }
 
     @Override
     public String getAuthor() {

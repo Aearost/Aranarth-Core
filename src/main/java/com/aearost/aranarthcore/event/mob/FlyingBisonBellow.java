@@ -7,7 +7,10 @@ import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.HappyGhast;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
 import java.util.Random;
@@ -33,9 +36,9 @@ public class FlyingBisonBellow {
     /**
      * Executes the bellow ability.
      *
-     * @param ghast           The Happy Ghast mount.
-     * @param rider           The controlling player.
-     * @param maxDamage       Max half-heart damage (scaled from Bellow Power skill level).
+     * @param ghast The Happy Ghast mount.
+     * @param rider The controlling player.
+     * @param maxDamage Max half-heart damage (scaled from Bellow Power skill level).
      * @param mountEntityUUID UUID of the mount entity (for XP tracking).
      */
     public static void trigger(HappyGhast ghast, Player rider, double maxDamage, UUID mountEntityUUID) {
@@ -95,7 +98,7 @@ public class FlyingBisonBellow {
      * The sounds are attached to the rider so that they travel with the Flying Bison while it moves.
      * They cannot be attached to the Flying Bison itself, as sounds attached to a silent entity are not played.
      *
-     * @param rider  The player riding the Flying Bison.
+     * @param rider The player riding the Flying Bison.
      * @param random The random used to pick the sounds.
      */
     private static void playBellowSound(Player rider, Random random) {
@@ -114,7 +117,7 @@ public class FlyingBisonBellow {
     }
 
     private static Vector radialKnockback(Location targetLoc, Location origin,
-                                          double horizontal, double vertical) {
+            double horizontal, double vertical) {
         Vector dir = targetLoc.toVector().subtract(origin.toVector()).setY(0);
         if (dir.lengthSquared() < 0.001) {
             dir = new Vector(1, 0, 0);

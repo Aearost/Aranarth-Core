@@ -22,12 +22,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class Barrage extends CombustionAbility implements AddonAbility {
 
-    public enum Phase { CASTING, TRAVELING }
+    public enum Phase {CASTING, TRAVELING}
 
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
@@ -58,6 +59,7 @@ public class Barrage extends CombustionAbility implements AddonAbility {
     private static final Map<UUID, Barrage> activeInstances = new HashMap<>();
 
     private static class CombustionBurst {
+
         Location position;
         final Vector direction;
         double distanceTraveled;
@@ -99,10 +101,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         fireBurst();
         start();
     }
-
-    // -------------------------------------------------------------------------
-    // PK tick
-    // -------------------------------------------------------------------------
 
     @Override
     public void progress() {
@@ -147,10 +145,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Burst firing
-    // -------------------------------------------------------------------------
-
     private void fireBurst() {
         Location origin = player.getEyeLocation();
         Vector direction = origin.getDirection().normalize();
@@ -158,10 +152,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         burstsQueued++;
         origin.getWorld().playSound(origin, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1.5f, 0.01f);
     }
-
-    // -------------------------------------------------------------------------
-    // Burst tick
-    // -------------------------------------------------------------------------
 
     /**
      * Advances a burst by one tick's worth of movement.
@@ -190,7 +180,7 @@ public class Barrage extends CombustionAbility implements AddonAbility {
 
             // Entity hit
             LivingEntity hit = findNearbyLivingEntity(burst.position, hitRadius);
-            if (hit != null) {
+            if (Objects.nonNull(hit)) {
                 createExplosion(hit.getLocation().add(0, hit.getHeight() / 2.0, 0));
                 return true;
             }
@@ -211,10 +201,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
 
         return false;
     }
-
-    // -------------------------------------------------------------------------
-    // Ring particle effect
-    // -------------------------------------------------------------------------
 
     private void spawnBurstRing(Location center, Vector direction) {
         Vector up = new Vector(0, 1, 0);
@@ -242,10 +228,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Explosion
-    // -------------------------------------------------------------------------
-
     private void createExplosion(Location center) {
         AranarthBendingUtils.spawnParticle(center.getWorld(), Particle.FLAME, center, 8, 0.6, 0.6, 0.6, 0.3);
         AranarthBendingUtils.spawnParticle(center.getWorld(), Particle.LARGE_SMOKE, center, 6, 0.6, 0.6, 0.6, 0.2);
@@ -256,7 +238,9 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         scatterBlockDamage(center);
 
         for (Entity entity : center.getWorld().getNearbyEntities(center, aoeRadius, aoeRadius, aoeRadius)) {
-            if (!(entity instanceof LivingEntity living)) continue;
+            if (!(entity instanceof LivingEntity living)) {
+                continue;
+            }
             if (entity.equals(player)) {
                 if (!selfBlasted) {
                     selfBlasted = true;
@@ -273,26 +257,28 @@ public class Barrage extends CombustionAbility implements AddonAbility {
      * reverting them after 10 seconds. Skips air, liquids, and indestructible blocks.
      */
     private void scatterBlockDamage(Location center) {
-        final double blastRadius = 1.5;
-        final long revertMs = 10_000;
+        double blastRadius = 1.5;
+        long revertMs = 10_000;
 
         int r = (int) Math.ceil(blastRadius);
         for (int x = -r; x <= r; x++) {
             for (int y = -r; y <= r; y++) {
                 for (int z = -r; z <= r; z++) {
-                    if (x * x + y * y + z * z > blastRadius * blastRadius) continue;
+                    if (x * x + y * y + z * z > blastRadius * blastRadius) {
+                        continue;
+                    }
                     Block block = center.getBlock().getRelative(x, y, z);
-                    if (block.getType().isAir() || block.isLiquid()) continue;
-                    if (block.getType().getHardness() < 0) continue; // indestructible (bedrock etc.)
+                    if (block.getType().isAir() || block.isLiquid()) {
+                        continue;
+                    }
+                    if (block.getType().getHardness() < 0) {
+                        continue; // indestructible (bedrock etc.)
+                    }
                     new TempBlock(block, Material.AIR.createBlockData(), revertMs + ThreadLocalRandom.current().nextInt(500));
                 }
             }
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Misfire
-    // -------------------------------------------------------------------------
 
     private void triggerMisfire() {
         misfired = true;
@@ -321,10 +307,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         finishAbility();
     }
 
-    // -------------------------------------------------------------------------
-    // Cleanup / end
-    // -------------------------------------------------------------------------
-
     private void finishAbility() {
         cleanup();
         bPlayer.addCooldown(this);
@@ -336,10 +318,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         bursts.clear();
     }
 
-    // -------------------------------------------------------------------------
-    // Utility
-    // -------------------------------------------------------------------------
-
     private LivingEntity findNearbyLivingEntity(Location loc, double radius) {
         for (Entity entity : loc.getWorld().getNearbyEntities(loc, radius, radius, radius)) {
             if (entity instanceof LivingEntity target && !target.equals(player)) {
@@ -348,10 +326,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // Static registry
-    // -------------------------------------------------------------------------
 
     public static boolean hasActiveInstance(UUID uuid) {
         return activeInstances.containsKey(uuid);
@@ -364,10 +338,6 @@ public class Barrage extends CombustionAbility implements AddonAbility {
     public Phase getPhase() {
         return phase;
     }
-
-    // -------------------------------------------------------------------------
-    // PK ability interface
-    // -------------------------------------------------------------------------
 
     @Override
     public boolean isSneakAbility() {
@@ -391,16 +361,21 @@ public class Barrage extends CombustionAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        if (!bursts.isEmpty()) return bursts.get(0).position.clone();
+        if (!bursts.isEmpty()) {
+            return bursts.get(0).position.clone();
+        }
         return player.getLocation();
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
     public void stop() {
-        if (player != null) cleanup();
+        if (Objects.nonNull(player)) {
+            cleanup();
+        }
     }
 
     @Override

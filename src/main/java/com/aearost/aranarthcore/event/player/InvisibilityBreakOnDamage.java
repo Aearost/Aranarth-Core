@@ -11,6 +11,7 @@ import org.bukkit.potion.PotionEffectType;
  * Removes Invisibility from a player when they take or deal damage.
  */
 public class InvisibilityBreakOnDamage {
+
     public void execute(EntityDamageByEntityEvent e) {
         if (e.isCancelled()) {
             return;

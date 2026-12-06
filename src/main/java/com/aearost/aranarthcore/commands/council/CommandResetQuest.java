@@ -9,6 +9,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.Objects;
 import java.util.UUID;
 
 public class CommandResetQuest {
@@ -35,7 +36,7 @@ public class CommandResetQuest {
         }
 
         UUID uuid = AranarthUtils.getUUIDFromUsername(targetName);
-        if (uuid == null) {
+        if (Objects.isNull(uuid)) {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "player.not_found", "name", targetName)));
             return true;
         }
@@ -44,12 +45,11 @@ public class CommandResetQuest {
         QuestType questType = type.equals("daily") ? QuestType.DAILY : QuestType.WEEKLY;
         QuestUtils.resetPlayerQuests(uuid, questType);
         sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "quest.reset_success", "player", targetName)));
-        if (target != null) {
+        if (Objects.nonNull(target)) {
             target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target,
                     questType == QuestType.DAILY ? "quest.daily_reset_personal" : "quest.weekly_reset_personal")));
         }
 
         return true;
     }
-
 }

@@ -8,13 +8,15 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 
+import java.util.Objects;
+
 /**
  * Handles clicks in the /mcstats GUI.
  */
 public class GuiMcstatsClick {
 
     public void execute(InventoryClickEvent e) {
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 

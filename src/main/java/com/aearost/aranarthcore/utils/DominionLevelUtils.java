@@ -17,12 +17,20 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Tameable;
 
 import java.text.NumberFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /**
- * Manages the Dominion level system (levels 1–5).
+ * Manages the Dominion level system (levels 1-5).
  */
 public class DominionLevelUtils {
 
@@ -41,7 +49,6 @@ public class DominionLevelUtils {
     private static final int[] CHUNKS_THRESHOLDS = {10, 75, 250, 350};
     private static final int[] AGE_THRESHOLDS = {1, 2, 3, 4}; // Aranarth years
 
-
     private static final Set<EntityType> FARM_ANIMAL_TYPES = Set.of(
             EntityType.COW, EntityType.CHICKEN, EntityType.SHEEP, EntityType.PIG,
             EntityType.GOAT, EntityType.RABBIT, EntityType.MOOSHROOM, EntityType.HOGLIN
@@ -58,7 +65,7 @@ public class DominionLevelUtils {
 
     /**
      * Buffer before penalties begin after a level drop.
-     * 1 in-game month ≈ 145 Minecraft days × 20 real min/day = 2,900 real min ≈ 2 real days.
+     * 1 in-game month ~ 145 Minecraft days x 20 real min/day = 2,900 real min ~ 2 real days.
      */
     public static final long PENALTY_BUFFER_MS = 174_000_000L; // 145 MC days in ms
 
@@ -66,6 +73,7 @@ public class DominionLevelUtils {
      * The level and penalty clock a dominion had before its level was temporarily set by /ac dominionrank.
      */
     private record LevelOverride(int level, long dropTimestamp) {
+
     }
 
     // Dominion ID to its state before the override, cleared on the dominion's next re-evaluation
@@ -261,7 +269,7 @@ public class DominionLevelUtils {
      */
     public static Map<UUID, int[]> computeAllPlacements() {
         List<Dominion> dominions = DominionUtils.getDominions();
-        if (dominions == null || dominions.isEmpty()) {
+        if (Objects.isNull(dominions) || dominions.isEmpty()) {
             return Collections.emptyMap();
         }
 
@@ -306,11 +314,12 @@ public class DominionLevelUtils {
 
     @FunctionalInterface
     private interface TieChecker {
+
         boolean tied(Dominion a, Dominion b);
     }
 
     private static void assignPlacements(Map<UUID, int[]> placements, List<Dominion> sorted,
-                                         int categoryIdx, TieChecker tieChecker) {
+            int categoryIdx, TieChecker tieChecker) {
         int rank = 1;
         for (int i = 0; i < sorted.size(); i++) {
             if (i > 0 && !tieChecker.tied(sorted.get(i), sorted.get(i - 1))) {
@@ -326,7 +335,7 @@ public class DominionLevelUtils {
      */
     public static List<Dominion> getDominionsSortedByPlacement() {
         List<Dominion> dominions = DominionUtils.getDominions();
-        if (dominions == null || dominions.isEmpty()) {
+        if (Objects.isNull(dominions) || dominions.isEmpty()) {
             return Collections.emptyList();
         }
 
@@ -335,7 +344,9 @@ public class DominionLevelUtils {
         for (Dominion d : dominions) {
             int[] p = placements.getOrDefault(d.getId(), new int[CRITERIA_COUNT]);
             int total = 0;
-            for (int v : p) total += v;
+            for (int v : p) {
+                total += v;
+            }
             scores.put(d.getId(), total);
         }
 
@@ -357,7 +368,9 @@ public class DominionLevelUtils {
     public static int getTotalScore(Dominion dominion, Map<UUID, int[]> placements) {
         int[] p = placements.getOrDefault(dominion.getId(), new int[CRITERIA_COUNT]);
         int total = 0;
-        for (int v : p) total += v;
+        for (int v : p) {
+            total += v;
+        }
         return total;
     }
 
@@ -379,11 +392,13 @@ public class DominionLevelUtils {
      * (unlike entity data, which Paper loads asynchronously).
      * Must be called on the main thread.
      *
-     * @param dominion   The dominion to rescan.
+     * @param dominion The dominion to rescan.
      * @param onComplete Called on the main thread with the new farmland count, or null.
      */
     public static void rescanFarmland(Dominion dominion, Consumer<Integer> onComplete) {
-        record SnapshotBundle(ChunkSnapshot snapshot, int minY, int maxY) {}
+        record SnapshotBundle(ChunkSnapshot snapshot, int minY, int maxY) {
+
+        }
         List<SnapshotBundle> bundles = new ArrayList<>();
 
         List<Chunk> allChunks = new ArrayList<>(dominion.getChunks());
@@ -405,11 +420,11 @@ public class DominionLevelUtils {
             for (SnapshotBundle bundle : bundles) {
                 count += countFarmlandInSnapshot(bundle.snapshot(), bundle.minY(), bundle.maxY());
             }
-            final int finalCount = count;
+            int finalCount = count;
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                 dominion.setCachedFarmlandCount(finalCount);
                 reevaluateDominion(dominion);
-                if (onComplete != null) {
+                if (Objects.nonNull(onComplete)) {
                     onComplete.accept(finalCount);
                 }
             });
@@ -425,7 +440,7 @@ public class DominionLevelUtils {
      */
     public static void runPeriodicScan() {
         List<Dominion> dominions = DominionUtils.getDominions();
-        if (dominions == null || dominions.isEmpty()) {
+        if (Objects.isNull(dominions) || dominions.isEmpty()) {
             return;
         }
 
@@ -435,11 +450,14 @@ public class DominionLevelUtils {
 
         // We capture world min/max heights at the same time (they can't be accessed off-thread).
         record SnapshotBundle(ChunkSnapshot snapshot, int minY, int maxY) {
+
         }
         Map<UUID, List<SnapshotBundle>> snapshotMap = new HashMap<>();
         for (Dominion dominion : dominions) {
             // Skip cross-server stubs
-            if (dominion.getChunks().isEmpty()) continue;
+            if (dominion.getChunks().isEmpty()) {
+                continue;
+            }
             List<SnapshotBundle> bundles = new ArrayList<>();
             boolean anyUnloaded = false;
 
@@ -464,7 +482,9 @@ public class DominionLevelUtils {
                         int maxY = chunk.getWorld().getMaxHeight();
                         bundles.add(new SnapshotBundle(chunk.getChunkSnapshot(), minY, maxY));
                     }
-                    if (anyUnloaded) break;
+                    if (anyUnloaded) {
+                        break;
+                    }
                 }
             }
 
@@ -490,7 +510,7 @@ public class DominionLevelUtils {
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                 for (Dominion dominion : dominions) {
                     Integer count = farmlandCounts.get(dominion.getId());
-                    if (count != null) {
+                    if (Objects.nonNull(count)) {
                         dominion.setCachedFarmlandCount(count);
                     }
                 }
@@ -596,9 +616,13 @@ public class DominionLevelUtils {
     private static void reevaluateAllLevels(List<Dominion> dominions) {
         for (Dominion dominion : dominions) {
             // Skip cross-server stubs
-            if (dominion.getChunks().isEmpty()) continue;
+            if (dominion.getChunks().isEmpty()) {
+                continue;
+            }
             int newLevel = evaluateLevel(dominion);
-            if (resetLevelOverride(dominion, newLevel)) continue;
+            if (resetLevelOverride(dominion, newLevel)) {
+                continue;
+            }
             int oldLevel = dominion.getDominionLevel();
 
             if (newLevel < oldLevel) {
@@ -630,9 +654,13 @@ public class DominionLevelUtils {
      * Re-evaluates a single dominion's level immediately.
      */
     public static void reevaluateDominion(Dominion dominion) {
-        if (dominion.getChunks().isEmpty()) return; // cross-server stub, skip
+        if (dominion.getChunks().isEmpty()) {
+            return; // cross-server stub, skip
+        }
         int newLevel = evaluateLevel(dominion);
-        if (resetLevelOverride(dominion, newLevel)) return;
+        if (resetLevelOverride(dominion, newLevel)) {
+            return;
+        }
         int oldLevel = dominion.getDominionLevel();
 
         if (newLevel < oldLevel) {
@@ -660,7 +688,7 @@ public class DominionLevelUtils {
      * level its criteria earn. Must be called on the server hosting the dominion.
      *
      * @param dominion The dominion.
-     * @param level    The temporary level (1-5).
+     * @param level The temporary level (1-5).
      */
     public static void overrideLevel(Dominion dominion, int level) {
         int oldLevel = dominion.getDominionLevel();
@@ -693,7 +721,7 @@ public class DominionLevelUtils {
      */
     private static boolean resetLevelOverride(Dominion dominion, int newLevel) {
         LevelOverride override = levelOverrides.remove(dominion.getId());
-        if (override == null) {
+        if (Objects.isNull(override)) {
             return false;
         }
         int overriddenLevel = dominion.getDominionLevel();
@@ -727,7 +755,7 @@ public class DominionLevelUtils {
     private static void notifyMembersLevelDown(Dominion dominion, int newLevel) {
         for (UUID memberUuid : dominion.getMembers()) {
             Player member = Bukkit.getPlayer(memberUuid);
-            if (member != null && member.isOnline()) {
+            if (Objects.nonNull(member) && member.isOnline()) {
                 member.sendMessage(ChatUtils.chatMessage(Lang.getFor(member, "dominion.level_down", "level", newLevel)));
             }
         }
@@ -735,8 +763,8 @@ public class DominionLevelUtils {
 
     private static void notifyMembers(Dominion dominion, String message) {
         for (UUID memberUuid : dominion.getMembers()) {
-            var member = Bukkit.getPlayer(memberUuid);
-            if (member != null && member.isOnline()) {
+            Player member = Bukkit.getPlayer(memberUuid);
+            if (Objects.nonNull(member) && member.isOnline()) {
                 member.sendMessage(ChatUtils.chatMessage(message));
             }
         }
@@ -745,7 +773,7 @@ public class DominionLevelUtils {
     private static void notifyMembersLevelUp(Dominion dominion, int newLevel) {
         for (UUID memberUuid : dominion.getMembers()) {
             Player member = Bukkit.getPlayer(memberUuid);
-            if (member != null && member.isOnline()) {
+            if (Objects.nonNull(member) && member.isOnline()) {
                 member.sendMessage(ChatUtils.chatMessage(Lang.getFor(member, "dominion.level_up", "level", newLevel)));
                 member.playSound(member, Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.5F);
             }
@@ -771,7 +799,7 @@ public class DominionLevelUtils {
             if (now - dropTs < PENALTY_BUFFER_MS) {
                 continue; // Still within buffer
             }
-            if (DominionUtils.getConquerorOfDominion(dominion) != null) {
+            if (Objects.nonNull(DominionUtils.getConquerorOfDominion(dominion))) {
                 continue; // Exempt if conquered
             }
 
@@ -859,7 +887,7 @@ public class DominionLevelUtils {
                 }
             }
 
-            if (toRemove != null) {
+            if (Objects.nonNull(toRemove)) {
                 DominionUtils.removePenaltyChunk(dominion, toRemove);
                 notifyMembers(dominion, "&cA chunk has been lost from &e" + dominion.getName()
                         + " &cas a penalty for failing to maintain &6Level " + failedLevel);

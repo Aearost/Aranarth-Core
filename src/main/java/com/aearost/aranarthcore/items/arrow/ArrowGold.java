@@ -14,28 +14,26 @@ import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
 
-
 public class ArrowGold implements AranarthItem {
 
-	/**
-	 * @return The Gold Arrow.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.ARROW, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrow_gold");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(ARROW, PersistentDataType.STRING, "gold");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			meta.setLore(List.of(ChatUtils.translateToColor("&7&o+0.5-1 heart extra damage")));
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
+    /**
+     * @return The Gold Arrow.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.ARROW, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrow_gold");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(ARROW, PersistentDataType.STRING, "gold");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            meta.setLore(List.of(ChatUtils.translateToColor("&7&o+0.5-1 heart extra damage")));
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
 
-	public String getName() {
-		return "&6Gold Arrow";
-	}
-	
+    public String getName() {
+        return "&6Gold Arrow";
+    }
 }

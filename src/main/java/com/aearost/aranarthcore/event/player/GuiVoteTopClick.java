@@ -9,13 +9,15 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 
+import java.util.Objects;
+
 /**
  * Handles the logic for navigating the top voters GUI.
  */
 public class GuiVoteTopClick {
 
     public void execute(InventoryClickEvent e) {
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -31,8 +33,8 @@ public class GuiVoteTopClick {
 
                 // The filter is stored when the GUI opens, as the title is localized
                 GuiVoteTop.VoteTopFilter filter = GuiVoteTop.getOpenFilter(player.getUniqueId());
-                final Integer finalYear = filter.year();
-                final Integer finalMonth = filter.month();
+                Integer finalYear = filter.year();
+                Integer finalMonth = filter.month();
 
                 // Previous
                 if (e.getSlot() == 45) {
@@ -41,14 +43,12 @@ public class GuiVoteTopClick {
                         player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
                         GuiVoteTop.open(player, finalYear, finalMonth, currentPage - 1);
                     }
-                }
-                // Exit
-                else if (e.getSlot() == 49) {
+                } else if (e.getSlot() == 49) {
+                    // Exit
                     player.closeInventory();
                     player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
-                }
-                // Next
-                else if (e.getSlot() == 53) {
+                } else if (e.getSlot() == 53) {
+                    // Next
                     int currentPage = aranarthPlayer.getCurrentGuiPageNum();
                     player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
                     GuiVoteTop.open(player, finalYear, finalMonth, currentPage + 1);

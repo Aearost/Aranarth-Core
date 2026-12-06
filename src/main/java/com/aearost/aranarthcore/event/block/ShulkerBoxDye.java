@@ -15,6 +15,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -28,7 +29,7 @@ public class ShulkerBoxDye {
         }
 
         Block block = e.getClickedBlock();
-        if (block == null || !block.getType().name().endsWith("SHULKER_BOX")) {
+        if (Objects.isNull(block) || !block.getType().name().endsWith("SHULKER_BOX")) {
             return;
         }
 
@@ -45,7 +46,7 @@ public class ShulkerBoxDye {
         // Derive the target shulker box material from the dye name
         String targetName = heldItem.getType().name().replace("_DYE", "_SHULKER_BOX");
         Material targetMaterial = Material.getMaterial(targetName);
-        if (targetMaterial == null) {
+        if (Objects.isNull(targetMaterial)) {
             return;
         }
 
@@ -57,7 +58,7 @@ public class ShulkerBoxDye {
 
         // Check locked container - only trusted players may dye it
         LockedContainer container = AranarthUtils.getLockedContainerAtBlock(block);
-        if (container != null) {
+        if (Objects.nonNull(container)) {
             UUID uuid = player.getUniqueId();
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
             boolean trusted = container.getTrusted().contains(uuid);

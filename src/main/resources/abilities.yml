@@ -4,20 +4,28 @@
 # Run /ac reload to apply changes - abilities that are already active keep the values they were started with
 # This file is separate on each server, so keep it identical on Survival and SMP
 
+# ==================== Fire ====================
+
+Illumination:
+  # Only lights while the light level at the player's eyes is below this (sky light counts less at night)
+  DarkThreshold: 8
+  StartLightLevel: 6
+  LightPerClick: 3
+  # Light blocks go up to 15
+  MaxLightLevel: 15
+  # Without a left-click for this long, the light starts fading
+  RefreshWindow: 5000
+  # Time for each light level lost while idle
+  IdleFadeInterval: 1000
+  # Time for each light level lost after releasing sneak or entering a bright area
+  ReleaseFadeInterval: 100
+  # The light stays at the last open block until the hand is this far from it
+  AnchorRange: 5.0
+
 # ==================== Fire - Lightning ====================
 
-Jolt:
-  Damage: 3.0
-  Cooldown: 4000
-  Range: 45.0
-  StunChance: 0.5
-  StunDuration: 1500
-  ChargeDuration: 500
-  Speed: 4.0
-  HitRadius: 0.8
-
 Discharge:
-  Damage: 4.0
+  Damage: 5.0
   Cooldown: 5000
   AvatarCooldown: 500
   Duration: 1000
@@ -26,33 +34,9 @@ Discharge:
   StunDuration: 1000
   Knockback: 0.8
 
-LightningBurst:
-  Damage: 8.0
-  Cooldown: 12000
-  ChargeDuration: 1750
-  AvatarCooldown: 1000
-  AvatarChargeDuration: 750
-  Radius: 12.0
-  StunChance: 0.25
-  StunDuration: 1000
-
-Static:
-  Damage: 2.0
-  # Damage against non-player entities is multiplied by this value
-  NonPlayerDamageMultiplier: 3.0
-  Cooldown: 7000
-  Range: 7.0
-  Speed: 1.5
-  HitRadius: 0.8
-  BounceRadius: 5.0
-  MaxBounces: 6
-  BounceDelayTicks: 5
-  StunChance: 0.1
-  StunDuration: 500
-
 ElectricStrike:
   Damage: 12.0
-  Cooldown: 7000
+  Cooldown: 9000
   Range: 50.0
   ChargeDuration: 1000
   Speed: 5.0
@@ -61,12 +45,35 @@ ElectricStrike:
   # Entities caught in the impact area (other than the one directly hit) take this fraction of the damage
   AoeDamageMultiplier: 0.5
 
+JetBolt:
+  Damage: 3.0
+  Cooldown: 9000
+  Range: 10.0
+  Duration: 4000
+  StrikeInterval: 500
+  MaxStrikesPerTarget: 2
+  StunChance: 0.75
+  StunDuration: 2000
+  FlightSpeed: 2.5
+  # Cooldown applied to FireJet once the flight ends
+  FireJetCooldown: 7000
+
+Jolt:
+  Damage: 6.0
+  Cooldown: 4000
+  Range: 45.0
+  StunChance: 0.5
+  StunDuration: 1500
+  ChargeDuration: 500
+  Speed: 4.0
+  HitRadius: 0.8
+
 Lightning:
   Damage: 10.0
-  Cooldown: 10000
+  Cooldown: 9000
   Range: 20.0
-  ChargeDuration: 3000
-  StunChance: 0.3
+  ChargeDuration: 2500
+  StunChance: 0.4
   StunDuration: 30
   MaxArcAngle: 2.5
   SubArcChance: 0.00125
@@ -84,27 +91,38 @@ Lightning:
   AllowOnFireJet: true
   ChainLightningRods: true
 
-JetBolt:
-  Damage: 1.0
-  Cooldown: 12000
-  Range: 10.0
-  Duration: 4000
-  StrikeInterval: 500
-  MaxStrikesPerTarget: 3
-  StunChance: 0.75
-  StunDuration: 2000
-  FlightSpeed: 2.5
-  # Cooldown applied to FireJet once the flight ends
-  FireJetCooldown: 7000
+LightningBurst:
+  Damage: 10.0
+  Cooldown: 11000
+  ChargeDuration: 1750
+  AvatarCooldown: 1000
+  AvatarChargeDuration: 750
+  Radius: 12.0
+  StunChance: 0.25
+  StunDuration: 1000
+
+Static:
+  Damage: 3.0
+  # Damage against non-player entities is multiplied by this value
+  NonPlayerDamageMultiplier: 2.0
+  Cooldown: 3500
+  Range: 7.0
+  Speed: 1.5
+  HitRadius: 0.8
+  BounceRadius: 5.0
+  MaxBounces: 6
+  BounceDelayTicks: 5
+  StunChance: 0.1
+  StunDuration: 500
 
 # ==================== Fire - Combustion ====================
 
 Barrage:
-  # 8 damage = 4 hearts
-  Damage: 8.0
-  MisfireDamage: 12.0
-  Cooldown: 7000
-  Range: 25.0
+  # 5 damage = 2.5 hearts
+  Damage: 5.0
+  MisfireDamage: 2.0
+  Cooldown: 6000
+  Range: 20.0
   AoeRadius: 2.0
   Bursts: 3
   BurstInterval: 500
@@ -115,8 +133,8 @@ Barrage:
 CombustiveStrike:
   # 20 damage = 10 hearts
   Damage: 20.0
-  MisfireDamage: 8.0
-  Cooldown: 14000
+  MisfireDamage: 6.0
+  Cooldown: 12000
   Range: 100.0
   ChargeDuration: 5000
   # Radius of blocks destroyed by the explosion
@@ -128,11 +146,11 @@ CombustiveStrike:
   HitRadius: 0.8
 
 NoxiousFumes:
-  Cooldown: 12000
+  Cooldown: 7000
   Range: 10.0
   SmokeSpeed: 12.0
-  ChargeDuration: 1500
-  MaxChannelingDuration: 4000
+  ChargeDuration: 1000
+  MaxChannelingDuration: 5000
   PuffLifespan: 7000
   PuffRadius: 3.0
   SourceCheckRadius: 6.0
@@ -146,7 +164,7 @@ NoxiousFumes:
 # ==================== Fire - Combos ====================
 
 JetFumes:
-  Cooldown: 12000
+  Cooldown: 9000
   Duration: 4000
   FlightSpeed: 1.6
   PuffRadius: 3.0
@@ -157,7 +175,7 @@ JetFumes:
   EffectInterval: 500
   BaseEffectDurationTicks: 20
   # Cooldown applied to FireJet once the flight ends
-  FireJetCooldown: 5000
+  FireJetCooldown: 7000
 
 # ==================== Air - AirBlast ====================
 
@@ -168,36 +186,38 @@ AirBlastArrow:
 
 # ==================== Air - Sound ====================
 
-# Debuff applied by most Sound abilities on hit (20 ticks = 1 second)
-SoundDebuff:
-  SlownessDurationTicks: 60
-  DarknessDurationTicks: 40
-
-SonicBoom:
-  # Damage scales from MaxDamage at point-blank down to MinDamage at max range
-  MaxDamage: 12.0
-  MinDamage: 2.0
+Amplification:
   Cooldown: 8000
-  ChargeDuration: 1000
-  Range: 10.0
-  HitRadius: 2.0
-  # Blocks travelled per tick
-  Speed: 1.5
+  ChargeDuration: 3000
+  # How long the amplification lasts - the multiplier decreases to 1x over this time
+  Duration: 7000
+  MaxMultiplier: 2.5
 
 DeafeningScream:
-  # 14 damage = 7 hearts
-  Damage: 14.0
+  # 12 damage = 6 hearts
+  Damage: 12.0
   # Fraction of damage lost at the edge of the radius
   MaxFalloff: 0.5
-  Cooldown: 15000
-  ChargeDuration: 2000
+  Cooldown: 12000
+  ChargeDuration: 1750
   Radius: 7.0
   SlownessDurationTicks: 150
   DarknessDurationTicks: 100
 
+SonicBoom:
+  # Damage scales from MaxDamage at point-blank down to MinDamage at max range
+  MaxDamage: 12.0
+  MinDamage: 4.0
+  Cooldown: 6000
+  ChargeDuration: 1000
+  Range: 10.0
+  HitRadius: 2.5
+  # Blocks travelled per tick
+  Speed: 1.5
+
 SonicClap:
   # Damage against players, multiplied by MobDamageMultiplier against mobs
-  Damage: 3.0
+  Damage: 2.0
   MobDamageMultiplier: 1.5
   Cooldown: 2250
   Range: 12.0
@@ -206,21 +226,14 @@ SonicClap:
   HitRadiusHorizontal: 1.2
   HitRadiusVertical: 1.55
 
-Amplification:
-  Cooldown: 8000
-  ChargeDuration: 5000
-  # How long the amplification lasts - the multiplier decreases to 1x over this time
-  Duration: 8000
-  MaxMultiplier: 3.0
-
 SonicPulse:
   Cooldown: 6000
   Range: 10.0
   Pulses: 4
   # Time over which all pulses are emitted
-  Duration: 2500
+  Duration: 1750
   # Damage against players scales from MaxDamage on the first pulse to MinDamage on the last
-  MaxDamage: 6.0
+  MaxDamage: 8.0
   MinDamage: 2.0
   MobDamageMultiplier: 1.5
   MinKnockback: 0.5
@@ -234,10 +247,15 @@ SonicPulse:
   RecoilHorizontal: 1.5
   RecoilVertical: 0.6
 
+# Debuff applied by most Sound abilities on hit (20 ticks = 1 second)
+SoundDebuff:
+  SlownessDurationTicks: 60
+  DarknessDurationTicks: 40
+
 # ==================== Air - Spiritual ====================
 
 AngeredSpirits:
-  Damage: 2.0
+  Damage: 3.0
   Cooldown: 6000
   ChargeDuration: 1000
   # Blocks travelled per tick
@@ -249,14 +267,31 @@ AngeredSpirits:
   MinRange: 16.0
   MaxRange: 24.0
 
+AstralProjection:
+  Cooldown: 20000
+  Range: 50.0
+  Duration: 30000
+  ChargeDuration: 2500
+  # Number of sub-abilities that can be used per projection
+  MaxUses: 5
+  AuraCooldown: 8000
+  ScreamCooldown: 3000
+  PossessCooldown: 12000
+
 AstralShot:
-  Damage: 2.0
+  Damage: 7.0
   Cooldown: 8000
   Range: 24.0
   # Blocks travelled per tick
   Speed: 2.0
   HitRadius: 1.5
   EffectDurationTicks: 60
+
+AvatarState:
+  # The Avatar State auto activates at or below this health if bound (6.0 = 3 hearts)
+  AutoActivateHealth: 6.0
+  # Health restored when auto activating (2.0 = 1 heart)
+  AutoActivateHealthBoost: 2.0
 
 EnergyBurst:
   # 10 damage = 5 hearts
@@ -267,12 +302,12 @@ EnergyBurst:
   BurstDuration: 1500
   # Falling at least FallBurstTriggerDistance blocks auto-triggers the burst on landing
   # Damage scales from FallBurstMinDamage at FallBurstTriggerDistance to full damage at FallBurstMaxDistance
-  FallBurstTriggerDistance: 10.0
+  FallBurstTriggerDistance: 15.0
   FallBurstMaxDistance: 75.0
   FallBurstMinDamage: 1.0
 
 LightOfRaava:
-  Cooldown: 20000
+  Cooldown: 12000
   ChargeDuration: 1000
   Range: 7.0
   # Range used while in the Avatar State
@@ -281,35 +316,18 @@ LightOfRaava:
   WitherDurationTicks: 200
   RegenerationDurationTicks: 100
 
-AvatarState:
-  # The Avatar State auto activates at or below this health if bound (6.0 = 3 hearts)
-  AutoActivateHealth: 6.0
-  # Health restored when auto activating (2.0 = 1 heart)
-  AutoActivateHealthBoost: 2.0
-
-AstralProjection:
-  Cooldown: 60000
-  Range: 30.0
-  Duration: 30000
-  ChargeDuration: 4000
-  # Number of sub-abilities that can be used per projection
-  MaxUses: 5
-  AuraCooldown: 8000
-  ScreamCooldown: 3000
-  PossessCooldown: 12000
-
 PastLives:
-  # 5 minutes
-  Cooldown: 300000
-  # 30 minutes
-  Duration: 1800000
+  # 5 seconds
+  Cooldown: 5000
+  # 2 minutes
+  Duration: 120000
   # Roku - Fang flight speed in blocks per tick (1.0 = 20 m/s), ramps from min to max over 10 seconds
   RokuMinSpeed: 1.0
-  RokuMaxSpeed: 3.75
-  # Roku - cooldown applied if Fang is killed (15 minutes)
-  RokuDeathCooldown: 900000
+  RokuMaxSpeed: 4.0
+  # Roku - cooldown before Roku's form can be used again if Fang is killed, the other forms only get the normal Cooldown
+  RokuDeathCooldown: 90000
   # Kuruk - hit streak resets after this long without a hit
-  KurukStreakTimeout: 5000
+  KurukStreakTimeout: 10000
   # Kuruk - fraction of max health below which the low-health effects apply
   KurukLowHpFraction: 0.5
   # Aang - cooldown applied when the form ends
@@ -317,12 +335,30 @@ PastLives:
 
 # ==================== Air - Combos ====================
 
+AirCrush:
+  # Damage when fully charged (5 hearts)
+  Damage: 10.0
+  # Damage when crushed instantly (1 heart), scaling up to Damage over ChargeTime
+  MinDamage: 2.0
+  Cooldown: 12000
+  # Max distance to the target, the charge is cancelled if the target moves further away
+  Range: 15.0
+  # How long sneak must be held for the crush to reach full damage
+  ChargeTime: 2000
+  # How long the streams of air take to fully form around the target
+  StreamFormTime: 1000
+  # Number of streams of air that wrap around the target
+  Streams: 4
+  # Distance of the streams from the target when they first form, tightening to InnerRadius once charged
+  OuterRadius: 1.6
+  InnerRadius: 0.7
+
 AirSnipe:
-  Damage: 8.0
+  Damage: 12.0
   Cooldown: 9000
   Range: 40.0
   Speed: 20.0
-  HitRadius: 0.4
+  HitRadius: 0.5
 
 JetStream:
   Cooldown: 8000
@@ -349,10 +385,10 @@ JetStream:
 # ==================== Water - Plant ====================
 
 LeafScythe:
-  # 4 damage = 2 hearts
-  Damage: 4.0
+  # 6 damage = 3 hearts
+  Damage: 6.0
   # Hits from the blade end deal this multiple of the damage
-  BladeDamageMultiplier: 1.5
+  BladeDamageMultiplier: 1.25
   Cooldown: 6000
   # Cooldown used when only crops were harvested
   HarvestCooldown: 500
@@ -363,9 +399,9 @@ LeafScythe:
 
 PetalRush:
   # The damage and cooldown of each cast are these values multiplied by the flowers sourced
-  DamagePerFlower: 1.0
+  DamagePerFlower: 2.0
   CooldownPerFlower: 1000
-  ChargeDuration: 1500
+  ChargeDuration: 1250
   # How far away a flower can be left-clicked to source it
   SourceRange: 9.0
   # How far (in degrees) a flower can be from the look direction and still be sourced
@@ -410,8 +446,8 @@ PetalRush:
   MaxPetalSizeMultiplier: 1.5
 
 PetalShots:
-  # 1 damage = 0.5 hearts
-  Damage: 1.0
+  # 2 damage = 1 heart
+  Damage: 2.0
   Shots: 5
   Cooldown: 5000
   Range: 25.0
@@ -438,26 +474,26 @@ PetalShots:
 
 RazorLeaves:
   Damage: 2.0
-  Cooldown: 8000
-  SelectRange: 6
+  Cooldown: 5000
+  SelectRange: 7
   Range: 20
   SourceLeashRange: 10.0
-  Leaves: 5
+  Leaves: 6
   # Blocks travelled per tick
   Speed: 2.5
   HitRadius: 0.8
 
 Regrowth:
-  Cooldown: 10000
+  Cooldown: 3000
   SourceRange: 6.0
   GrowingRadius: 5.0
   StreamSpeed: 0.4
   WaveRadius: 4.0
 
 RootSnare:
-  Damage: 2.0
+  Damage: 4.0
   Cooldown: 8000
-  Range: 12.0
+  Range: 16.0
   SnareDuration: 2000
   SpreadDuration: 750
   ChargeDuration: 1000
@@ -494,23 +530,23 @@ SapStrike:
   SlownessAmplifier: 0
 
 Spores:
-  Cooldown: 12000
+  Cooldown: 7000
   Range: 10.0
   SporeSpeed: 35.0
   ChargeDuration: 500
   MaxChannelingDuration: 2000
-  PuffLifespan: 7000
+  PuffLifespan: 8000
   PuffRadius: 1.5
   SourceCheckRadius: 6.0
   # How often entities in the spores receive effects
   EffectInterval: 500
   EffectDurationTicks: 80
-  # 4 = Poison V
-  PoisonAmplifier: 4
+  # 2 = Poison III
+  PoisonAmplifier: 2
 
 VineWhip:
-  Damage: 5.0
-  Cooldown: 4000
+  Damage: 4.0
+  Cooldown: 2000
   SelectRange: 6
   Range: 25
   FullExtendDuration: 750
@@ -518,36 +554,9 @@ VineWhip:
 
 # ==================== Water - Healing ====================
 
-MendingWaters:
-  # Heal per shot in HP (2 = 1 heart), multiplied based on the caster's rank
-  BaseHeal: 2.0
-  Cooldown: 8000
-  Range: 20.0
-  SourceRange: 5.0
-  Shots: 5
-  ShotCooldown: 200
-  ChargeDuration: 500
-  # Blocks travelled per tick
-  Speed: 1.5
-  HitRadius: 0.8
-
-HealingHelix:
-  # HP healed every HealInterval
-  Heal: 1.0
-  HealInterval: 500
-  # Max absorption HP granted once the target is at full health
-  MaxAbsorption: 8.0
-  AbsorptionExpiryTicks: 240
-  Cooldown: 15000
-  Range: 15.0
-  SourceRange: 5.0
-  HitRadius: 0.6
-  WaterDuration: 4000
-  GoldenDuration: 4000
-
 CorruptingHelix:
   # HP drained every DamageInterval
-  Damage: 1.0
+  Damage: 3.0
   DamageInterval: 500
   # Slowness increases by one level every SlownessInterval up to MaxSlowness
   SlownessInterval: 1000
@@ -558,6 +567,33 @@ CorruptingHelix:
   HitRadius: 0.6
   WaterDuration: 4000
   CorruptedDuration: 4000
+
+HealingHelix:
+  # HP healed every HealInterval
+  Heal: 2.0
+  HealInterval: 500
+  # Max absorption HP granted once the target is at full health
+  MaxAbsorption: 8.0
+  AbsorptionExpiryTicks: 240
+  Cooldown: 12000
+  Range: 15.0
+  SourceRange: 5.0
+  HitRadius: 0.6
+  WaterDuration: 4000
+  GoldenDuration: 4000
+
+MendingWaters:
+  # Heal per shot in HP (2 = 1 heart), multiplied based on the caster's rank
+  BaseHeal: 2.0
+  Cooldown: 8000
+  Range: 16.0
+  SourceRange: 5.0
+  Shots: 5
+  ShotCooldown: 200
+  ChargeDuration: 500
+  # Blocks travelled per tick
+  Speed: 1.5
+  HitRadius: 0.8
 
 # ==================== Water - Blood ====================
 
@@ -573,10 +609,10 @@ BloodFreeze:
   MaxSlowness: 5
 
 BloodGrip:
-  Cooldown: 8000
+  Cooldown: 5000
   Range: 6.0
   HitRadius: 0.5
-  ChargeDuration: 1000
+  ChargeDuration: 750
   # How long the target is controlled
   Duration: 5000
   FlingStrength: 2.8
@@ -586,34 +622,34 @@ BloodGrip:
   FlingArmorDrag: 0.35
 
 Disalignment:
-  Cooldown: 15000
+  Cooldown: 8000
   Range: 6.0
   HitRadius: 0.5
-  ChargeDuration: 5000
+  ChargeDuration: 3000
   # How long the target stays disaligned
-  Duration: 10000
+  Duration: 7000
 
 LifeRip:
-  Cooldown: 30000
+  Cooldown: 12000
   Range: 7.0
   HitRadius: 0.5
-  Duration: 6000
+  Duration: 4000
   # HP drained from the target each drain
-  DrainDamage: 2.0
+  DrainDamage: 4.0
   # Max health removed from the target
-  TargetMaxHealthLoss: 2.0
+  TargetMaxHealthLoss: 4.0
   # Max health gained by the caster per drain, up to CasterMaxGainCap in total
-  CasterMaxHealthGain: 1.0
+  CasterMaxHealthGain: 2.0
   CasterMaxGainCap: 20.0
 
 # ==================== Water - Combos ====================
 
 IceDiscs:
-  Damage: 2.0
-  Cooldown: 12000
+  Damage: 3.0
+  Cooldown: 8000
   Range: 20.0
   # Time to build the full ice pillar
-  ChargeDuration: 2000
+  ChargeDuration: 1500
   # Delay between each disc fired
   DiscCooldown: 100
   Speed: 3.0
@@ -622,8 +658,8 @@ IceDiscs:
 IceShards:
   Damage: 12.0
   Cooldown: 14000
-  DomeRadius: 10
-  ChargeDuration: 3000
+  DomeRadius: 9
+  ChargeDuration: 2500
   # How long the charge is held before it is lost
   ChargeHoldGrace: 5000
   # Blocks travelled per tick
@@ -631,14 +667,14 @@ IceShards:
   ProjectileMaxLifetime: 5000
 
 PetalStorm:
-  # 1 damage = 0.5 hearts
-  Damage: 1.0
+  # 2 damage = 1 heart
+  Damage: 2.0
   # The cooldown is this value multiplied by the flowers sourced
   CooldownPerFlower: 2000
   # Each floating petal is one shot, so this is both the shots and the petals granted by each flower sourced
-  ShotsPerFlower: 5
+  ShotsPerFlower: 4
   # How long the player has to fire their shots once they switch to PetalShots
-  Duration: 10000
+  Duration: 5000
   Range: 20.0
   # Blocks travelled per tick
   Speed: 2.0
@@ -661,29 +697,31 @@ PetalStorm:
 # ==================== Earth ====================
 
 Tremorsense:
-  Cooldown: 10000
+  Cooldown: 5000
   # Entity glow radius, reached gradually over ExpandDuration
   Radius: 50
   ExpandDuration: 5000
   Duration: 15000
+  # Minimum time between smoke reveals when spam-clicking
+  SmokeInterval: 500
 
 # ==================== Earth - Metal ====================
 
 CableThrash:
   # Damage dealt every DamageInterval
-  Damage: 2.0
+  Damage: 5.0
   DamageInterval: 500
-  Cooldown: 7000
+  Cooldown: 5000
   Radius: 4.0
   Duration: 1500
 
 CableWhip:
-  Damage: 3.0
-  Cooldown: 6000
-  Range: 6.0
-  ChargeDuration: 500
+  Damage: 4.0
+  Cooldown: 5000
+  Range: 8.0
+  ChargeDuration: 666
   # How long the player has to whip once charged
-  ReadyDuration: 3000
+  ReadyDuration: 5000
   Whips: 3
   HitRadius: 0.8
 
@@ -691,16 +729,16 @@ MetalBlade:
   Damage: 5.0
   Cooldown: 8000
   ChargeDuration: 750
-  Duration: 6000
+  Duration: 7000
   MaxHits: 3
   WeaponDamageRatio: 0.75
 
 MetalShots:
-  Damage: 2.0
-  Cooldown: 10000
+  Damage: 3.0
+  Cooldown: 7000
   Range: 24.0
   MaxSources: 3
-  ShotsPerSource: 8
+  ShotsPerSource: 6
   SourceRange: 6.0
   Speed: 3.0
   HitRadius: 0.6
@@ -708,8 +746,8 @@ MetalShots:
   Duration: 30000
 
 MetalShred:
-  Damage: 6.0
-  Cooldown: 9000
+  Damage: 10.0
+  Cooldown: 5000
   Range: 1.0
   MaxBlocks: 50
   # How long the shred stays extended
@@ -717,6 +755,8 @@ MetalShred:
   DamageRadius: 2.0
 
 MetalStrips:
+  # Damage of an iron ingot, quartz and copper deal 0.5x, gold 1.5x and netherite 3x (3 damage = 1.5 hearts)
+  Damage: 3.0
   Cooldown: 5000
   Range: 20.0
   Speed: 3.0
@@ -732,7 +772,8 @@ MetalStrips:
 
 Eruption:
   Damage: 6.0
-  Cooldown: 12000
+  # Cooldown is multiplied by the number of geysers summoned
+  CooldownPerGeyser: 4000
   Range: 12.0
   SourceRange: 15
   Geysers: 3
@@ -744,11 +785,11 @@ Eruption:
 
 MagmaGlaives:
   Damage: 6.0
-  Cooldown: 9000
-  Range: 16.0
+  Cooldown: 7000
+  Range: 20.0
   Knockback: 1.2
   SourceRange: 5
-  ChargeDuration: 1500
+  ChargeDuration: 1250
   # How long the glaives can be held once charged
   ReadyDuration: 8000
   # Blocks travelled per tick
@@ -756,10 +797,10 @@ MagmaGlaives:
   HitRadius: 1.8
 
 MagmaWave:
-  Damage: 14.0
-  Cooldown: 8000
-  Range: 28.0
-  Duration: 4000
+  Damage: 10.0
+  Cooldown: 7000
+  Range: 20.0
+  Duration: 3500
   # Blocks travelled per tick
   Speed: 0.9
   HitRadius: 3.5
@@ -770,7 +811,7 @@ MagmaWave:
 
 Burial:
   # Damage dealt every DamageInterval while buried
-  Damage: 1.0
+  Damage: 2.0
   DamageInterval: 500
   Cooldown: 12000
   Range: 24.0
@@ -778,40 +819,40 @@ Burial:
   # Blocks travelled per second
   Speed: 16.0
 
-SandWave:
-  Damage: 4.0
-  Cooldown: 12000
-  Range: 16.0
-  Width: 5.0
-  Knockback: 1.5
-  # Time for the wave to travel its full range
-  Duration: 1500
-
 Sandstorm:
   # Damage starts at BaseDamage and increases by DamageIncrement each DamageInterval, up to MaxDamagePerInterval
-  BaseDamage: 1.0
-  DamageIncrement: 1.0
+  BaseDamage: 2.0
+  DamageIncrement: 2.0
   MaxDamagePerInterval: 3.0
   DamageInterval: 500
-  Cooldown: 12000
+  Cooldown: 9000
   MaxRadius: 10.0
   ExpansionInterval: 500
   MaxCastingDuration: 10000
   SelectSourceRange: 5.0
   SlownessUpgradeInterval: 1500
 
+SandWave:
+  Damage: 6.0
+  Cooldown: 6000
+  Range: 16.0
+  Width: 5.0
+  Knockback: 1.5
+  # Time for the wave to travel its full range
+  Duration: 1500
+
 # ==================== Earth - Combos ====================
 
 CableSlash:
-  Damage: 5.0
-  Cooldown: 8000
+  Damage: 6.0
+  Cooldown: 7000
   Range: 10.0
   Knockback: 0.3
   HitRadius: 1.5
 
 EarthRush:
   Damage: 5.0
-  Cooldown: 8000
+  Cooldown: 7000
   Range: 20.0
   # Boulders that can be fired within the combo window
   Shots: 3
@@ -822,8 +863,8 @@ EarthRush:
 
 MoltenBlast:
   # Damage scales from MinDamage to MaxDamage
-  MinDamage: 6.0
-  MaxDamage: 10.0
+  MinDamage: 5.0
+  MaxDamage: 12.0
   Cooldown: 9000
   SelectRange: 12.0
   ShootRange: 30.0
@@ -838,11 +879,29 @@ MoltenBlast:
 
 # ==================== Chi ====================
 
+DaggerThrow:
+  # Damage per dagger, or -1 to deal the damage of the thrown arrow as if shot from a fully charged bow
+  Damage: -1.0
+  Cooldown: 3000
+  # Daggers that can be thrown within ShotWindow
+  Shots: 5
+  ShotWindow: 750
+  ShotCooldown: 100
+
+DaggerVolley:
+  # Each arrow randomly deals either MinDamage or MaxDamage
+  # -1 deals the damage of the fired arrow as if shot from a fully charged bow
+  MinDamage: -1.0
+  MaxDamage: -1.0
+  # Cooldown applied per arrow fired
+  CooldownPerArrow: 1000
+  Speed: 2.5
+
 HighJump:
-  Cooldown: 5000
-  JumpCooldown: 1500
-  DoubleJumpCooldown: 4000
-  EvadeCooldown: 4000
+  Cooldown: 1250
+  JumpCooldown: 1250
+  DoubleJumpCooldown: 2500
+  EvadeCooldown: 3000
   EvadeDistance: 2.0
   LungeCooldown: 5000
   LungeDistance: 2.0
@@ -851,19 +910,3 @@ HighJump:
   DoubleJumpHeight: 1.0
   EvadeHeight: 0.81
   LungeHeight: 0.6
-
-DaggerThrow:
-  Damage: 1.0
-  Cooldown: 3000
-  # Daggers that can be thrown within ShotWindow
-  Shots: 5
-  ShotWindow: 500
-  ShotCooldown: 100
-
-DaggerVolley:
-  # Each arrow randomly deals either MinDamage or MaxDamage
-  MinDamage: 1.0
-  MaxDamage: 2.0
-  # Cooldown applied per arrow fired
-  CooldownPerArrow: 1000
-  Speed: 2.5

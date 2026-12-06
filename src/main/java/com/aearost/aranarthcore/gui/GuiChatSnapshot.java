@@ -2,8 +2,8 @@ package com.aearost.aranarthcore.gui;
 
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.InteractiveChatManager;
-import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.InteractiveChatManager.Snapshot;
+import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -11,6 +11,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -18,7 +19,9 @@ import java.util.UUID;
  */
 public class GuiChatSnapshot {
 
-    /** Maps each open GUI inventory back to the snapshot UUID. */
+    /**
+     * Maps each open GUI inventory back to the snapshot UUID.
+     */
     private static final HashMap<Inventory, UUID> openSnapshots = new HashMap<>();
 
     public static boolean isSnapshotGui(Inventory inv) {
@@ -38,14 +41,14 @@ public class GuiChatSnapshot {
      */
     public static void open(Player viewer, UUID snapshotId) {
         Snapshot snap = InteractiveChatManager.getSnapshot(snapshotId);
-        if (snap == null) {
+        if (Objects.isNull(snap)) {
             viewer.sendMessage(ChatUtils.chatMessage(Lang.getFor(viewer, "chat_snapshot.expired")));
             return;
         }
         Inventory gui = switch (snap.getType()) {
             case ITEM -> buildItemGui(viewer, snap);
-            case INV  -> buildInvGui(viewer, snap);
-            case EC   -> buildEcGui(viewer, snap);
+            case INV -> buildInvGui(viewer, snap);
+            case EC -> buildEcGui(viewer, snap);
         };
         openSnapshots.put(gui, snapshotId);
         viewer.openInventory(gui);
@@ -61,7 +64,7 @@ public class GuiChatSnapshot {
         }
 
         ItemStack item = snap.getItems()[0];
-        if (item != null && item.getType() != Material.AIR) {
+        if (Objects.nonNull(item) && item.getType() != Material.AIR) {
             gui.setItem(13, item.clone());
         }
         return gui;
@@ -117,7 +120,7 @@ public class GuiChatSnapshot {
     private static ItemStack makeFiller() {
         ItemStack pane = new ItemStack(Material.BLACK_STAINED_GLASS_PANE);
         ItemMeta meta = pane.getItemMeta();
-        if (meta != null) {
+        if (Objects.nonNull(meta)) {
             meta.setDisplayName(" ");
             pane.setItemMeta(meta);
         }
@@ -125,6 +128,6 @@ public class GuiChatSnapshot {
     }
 
     private static ItemStack cloneOrNull(ItemStack item) {
-        return (item != null && item.getType() != Material.AIR) ? item.clone() : null;
+        return (Objects.nonNull(item) && item.getType() != Material.AIR) ? item.clone() : null;
     }
 }

@@ -10,6 +10,7 @@ import org.bukkit.event.block.BlockPhysicsEvent;
  * Handles adding and removing light blocks above Eyeblossoms when opening and closing.
  */
 public class EyeblossomLight {
+
     public void execute(BlockPhysicsEvent e) {
         if (e.getBlock().getType() == Material.CLOSED_EYEBLOSSOM || e.getBlock().getType() == Material.OPEN_EYEBLOSSOM) {
             Block above = e.getBlock().getRelative(BlockFace.UP);

@@ -11,6 +11,7 @@ import org.bukkit.inventory.ShapelessRecipe;
 import org.bukkit.plugin.Plugin;
 
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -26,6 +27,7 @@ public class RecipeFruitSapling {
 
     /**
      * Creates one recipe for each sapling that a fruit tree grows from.
+     *
      * @param plugin The plugin.
      */
     private void createRecipes(Plugin plugin) {
@@ -52,32 +54,33 @@ public class RecipeFruitSapling {
 
     /**
      * Provides the fruit sapling that the crafting grid makes.
+     *
      * @return The result, or null if the grid makes nothing.
      */
     public static ItemStack getResult(ItemStack[] matrix) {
         ItemStack fruit = null;
         ItemStack sapling = null;
         for (ItemStack item : matrix) {
-            if (item == null || item.getType() == Material.AIR) {
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
                 continue;
             }
             if (item.getType() == Material.APPLE) {
-                if (fruit != null) {
+                if (Objects.nonNull(fruit)) {
                     return null;
                 }
                 fruit = item;
             } else {
-                if (sapling != null) {
+                if (Objects.nonNull(sapling)) {
                     return null;
                 }
                 sapling = item;
             }
         }
-        if (fruit == null || sapling == null || CustomItemUtils.isCustomItem(sapling)) {
+        if (Objects.isNull(fruit) || Objects.isNull(sapling) || CustomItemUtils.isCustomItem(sapling)) {
             return null;
         }
         Variant variant = FruitSapling.forFruit(fruit);
-        if (variant == null || variant.getSapling() != sapling.getType()) {
+        if (Objects.isNull(variant) || variant.getSapling() != sapling.getType()) {
             return null;
         }
         return new FruitSapling(variant).getItem();

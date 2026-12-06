@@ -14,28 +14,26 @@ import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
 
-
 public class ArrowSmoke implements AranarthItem {
 
-	/**
-	 * @return The Smoke Arrow.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.ARROW, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrow_smoke");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(ARROW, PersistentDataType.STRING, "smoke");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			meta.setLore(List.of(ChatUtils.translateToColor("&7&oReleases a cloud of smoke")));
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
+    /**
+     * @return The Smoke Arrow.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.ARROW, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrow_smoke");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(ARROW, PersistentDataType.STRING, "smoke");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            meta.setLore(List.of(ChatUtils.translateToColor("&7&oReleases a cloud of smoke")));
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
 
-	public String getName() {
-		return "&7Smoke Arrow";
-	}
-	
+    public String getName() {
+        return "&7Smoke Arrow";
+    }
 }

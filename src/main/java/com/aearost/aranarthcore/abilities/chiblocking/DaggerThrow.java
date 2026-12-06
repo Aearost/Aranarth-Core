@@ -6,6 +6,8 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.KnivesRelicUtils;
+import com.aearost.aranarthcore.utils.SpecialArrowUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.ChiAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
@@ -28,11 +30,15 @@ import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
 public class DaggerThrow extends ChiAbility implements AddonAbility {
 
+    /** Damage per dagger, or below 0 to deal the damage of the thrown arrow as if shot from a fully charged bow. */
+    @Attribute(Attribute.DAMAGE)
     private double damage;
     private int maxShots;
     private long shotCooldown;
@@ -45,7 +51,7 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
     private int shots = 0;
     private long endTime;
 
-    public DaggerThrow(final Player player) {
+    public DaggerThrow(Player player) {
         super(player);
 
         if (!bPlayer.canBend(this)) {
@@ -60,7 +66,7 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
 
         // If an active instance exists, route the click to it for a follow-up throw
         if (hasAbility(player, DaggerThrow.class)) {
-            final DaggerThrow dt = getAbility(player, DaggerThrow.class);
+            DaggerThrow dt = getAbility(player, DaggerThrow.class);
             if (!dt.bPlayer.isOnCooldown("DaggerThrowShot") && dt.shots < dt.maxShots) {
                 dt.shootArrow();
             }
@@ -78,8 +84,10 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
     }
 
     private void shootArrow() {
-        final ItemStack template = consumeArrow();
-        if (template == null) {
+        // Held Mai's Knives throw their own knives before any arrow is used
+        boolean isKnife = KnivesRelicUtils.takeDaggerKnives(player, 1) > 0;
+        ItemStack template = isKnife ? null : consumeArrow();
+        if (!isKnife && Objects.isNull(template)) {
             bPlayer.addCooldown(this);
             remove();
             return;
@@ -89,25 +97,28 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
         endTime = System.currentTimeMillis() + window;
         bPlayer.addCooldown("DaggerThrowShot", shotCooldown);
 
-        final Location eyeLoc = player.getEyeLocation();
-        final Vector velocity = eyeLoc.getDirection().normalize().multiply(4.0);
+        Location eyeLoc = player.getEyeLocation();
+        Vector velocity = eyeLoc.getDirection().normalize().multiply(4.0);
+        float pitch = 1.5F + ThreadLocalRandom.current().nextFloat() * 0.5F;
+        player.getWorld().playSound(eyeLoc, Sound.ENTITY_BREEZE_LAND, 1.0F, pitch);
+        if (isKnife) {
+            KnivesRelicUtils.throwDaggerKnife(player, velocity, UUID.randomUUID(), this, damage);
+            return;
+        }
 
-        final AbstractArrow arrow = launchTypedArrow(template);
+        AbstractArrow arrow = launchTypedArrow(template);
         arrow.setVelocity(velocity);
         arrow.setPickupStatus(AbstractArrow.PickupStatus.ALLOWED);
         arrow.setMetadata("daggerthrow", new FixedMetadataValue(AranarthCore.getInstance(), damage));
 
-        final String arrowType = template.getItemMeta() != null
+        String arrowType = Objects.nonNull(template.getItemMeta())
                 ? template.getItemMeta().getPersistentDataContainer().get(CustomKeys.ARROW, PersistentDataType.STRING)
                 : null;
-        if (arrowType != null) {
+        if (Objects.nonNull(arrowType)) {
             arrow.getPersistentDataContainer().set(CustomKeys.ARROW, PersistentDataType.STRING, arrowType);
         }
 
         arrows.add(arrow);
-
-        final float pitch = 1.5F + ThreadLocalRandom.current().nextFloat() * 0.5F;
-        player.getWorld().playSound(eyeLoc, Sound.ENTITY_BREEZE_LAND, 1.0F, pitch);
     }
 
     /**
@@ -117,15 +128,15 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
      */
     private ItemStack consumeArrow() {
         if (AranarthUtils.isSurvivalWorld(player.getWorld().getName())) {
-            final AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-            final List<ItemStack> quiverArrows = ap.getArrows();
-            if (quiverArrows != null) {
-                for (final ItemStack item : quiverArrows) {
-                    if (item != null && item.getAmount() > 0 && isArrowMaterial(item.getType())) {
-                        final ItemStack template = item.clone();
+            AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
+            List<ItemStack> quiverArrows = ap.getArrows();
+            if (Objects.nonNull(quiverArrows)) {
+                for (ItemStack item : quiverArrows) {
+                    if (Objects.nonNull(item) && item.getAmount() > 0 && isArrowMaterial(item.getType())) {
+                        ItemStack template = item.clone();
                         template.setAmount(1);
                         item.setAmount(item.getAmount() - 1);
-                        quiverArrows.removeIf(i -> i == null || i.getAmount() <= 0);
+                        quiverArrows.removeIf(i -> Objects.isNull(i) || i.getAmount() <= 0);
                         ap.setArrows(quiverArrows);
                         AranarthUtils.setPlayer(player.getUniqueId(), ap);
                         return template;
@@ -134,10 +145,10 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
             }
         }
 
-        final ItemStack[] contents = player.getInventory().getStorageContents();
-        for (final ItemStack item : contents) {
-            if (item != null && isArrowMaterial(item.getType())) {
-                final ItemStack template = item.clone();
+        ItemStack[] contents = player.getInventory().getStorageContents();
+        for (ItemStack item : contents) {
+            if (Objects.nonNull(item) && isArrowMaterial(item.getType())) {
+                ItemStack template = item.clone();
                 template.setAmount(1);
                 item.setAmount(item.getAmount() - 1);
                 player.getInventory().setStorageContents(contents);
@@ -148,7 +159,7 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
         return null;
     }
 
-    private boolean isArrowMaterial(final Material material) {
+    private boolean isArrowMaterial(Material material) {
         return material == Material.ARROW
                 || material == Material.TIPPED_ARROW
                 || material == Material.SPECTRAL_ARROW;
@@ -158,20 +169,20 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
      * Launches the correct arrow entity type for the consumed template and, for tipped arrows,
      * copies the potion effects from the item meta onto the entity so they apply on hit.
      */
-    private AbstractArrow launchTypedArrow(final ItemStack template) {
+    private AbstractArrow launchTypedArrow(ItemStack template) {
         if (template.getType() == Material.SPECTRAL_ARROW) {
-            final SpectralArrow arrow = player.launchProjectile(SpectralArrow.class);
+            SpectralArrow arrow = player.launchProjectile(SpectralArrow.class);
             arrow.setItemStack(template.clone());
             return arrow;
         }
-        final Arrow arrow = player.launchProjectile(Arrow.class);
+        Arrow arrow = player.launchProjectile(Arrow.class);
         arrow.setItemStack(template.clone());
         if (template.getType() == Material.TIPPED_ARROW
                 && template.getItemMeta() instanceof PotionMeta meta) {
-            if (meta.getBasePotionType() != null) {
+            if (Objects.nonNull(meta.getBasePotionType())) {
                 arrow.setBasePotionType(meta.getBasePotionType());
             }
-            for (final PotionEffect effect : meta.getCustomEffects()) {
+            for (PotionEffect effect : meta.getCustomEffects()) {
                 arrow.addCustomEffect(effect, true);
             }
         }
@@ -182,9 +193,9 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
      * Cancels vanilla arrow damage and applies DaggerThrow damage through ProjectKorra's pipeline.
      *
      * @param entity The living entity struck by the arrow.
-     * @param arrow  The DaggerThrow arrow projectile.
+     * @param arrow The DaggerThrow arrow projectile.
      */
-    public void damageEntityFromArrow(final LivingEntity entity, final AbstractArrow arrow) {
+    public void damageEntityFromArrow(LivingEntity entity, AbstractArrow arrow) {
         if (!(arrow.getShooter() instanceof Player shooter)) {
             return;
         }
@@ -192,10 +203,15 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
             return;
         }
 
-        entity.setNoDamageTicks(0);
-        DamageHandler.damageEntity(entity, damage, this);
+        double arrowDamage = damage < 0 ? SpecialArrowUtils.getFullBowDamage(arrow, entity) : damage;
         arrow.remove();
         arrows.remove(arrow);
+        if (arrowDamage <= 0) {
+            return;
+        }
+
+        entity.setNoDamageTicks(0);
+        DamageHandler.damageEntity(entity, arrowDamage, this);
     }
 
     @Override
@@ -216,7 +232,7 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
 
     @Override
     public void remove() {
-        for (final AbstractArrow arrow : arrows) {
+        for (AbstractArrow arrow : arrows) {
             if (arrow.isValid() && !arrow.isOnGround()) {
                 arrow.remove();
             }

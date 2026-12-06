@@ -26,6 +26,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -75,7 +76,7 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
     private boolean decayStarted;
     private final Set<Element> suppressedElements = new HashSet<>();
 
-    public BloodFreeze(final Player player) {
+    public BloodFreeze(Player player) {
         super(player);
 
         if (!bPlayer.canBend(this)) {
@@ -92,7 +93,7 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
         this.castDuration = AbilityConfig.getLong("BloodFreeze.Duration");
 
         LivingEntity found = findTarget();
-        if (found == null) {
+        if (Objects.isNull(found)) {
             return;
         }
 
@@ -153,7 +154,7 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
         if (target instanceof Player targetPlayer) {
             FROZEN_PLAYERS.add(targetPlayer.getUniqueId());
             BendingPlayer targetBP = BendingPlayer.getBendingPlayer(targetPlayer);
-            if (targetBP != null) {
+            if (Objects.nonNull(targetBP)) {
                 for (Element element : targetBP.getElements()) {
                     if (element != Element.CHI && targetBP.isElementToggled(element)) {
                         targetBP.toggleElement(element);
@@ -228,7 +229,7 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
             return;
         }
         decayStarted = true;
-        final int[] level = {slownessLevel};
+        int[] level = {slownessLevel};
         new BukkitRunnable() {
             @Override
             public void run() {
@@ -334,8 +335,8 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
                 continue;
             }
 
-            if (entity.getBoundingBox().expand(hitRadius)
-                    .rayTrace(eye.toVector(), direction, range) == null) {
+            if (Objects.isNull(entity.getBoundingBox().expand(hitRadius)
+                    .rayTrace(eye.toVector(), direction, range))) {
                 continue;
             }
 
@@ -364,14 +365,14 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
     }
 
     private void releaseFrozenTarget() {
-        if (target == null) {
+        if (Objects.isNull(target)) {
             return;
         }
         if (target instanceof Player targetPlayer) {
             FROZEN_PLAYERS.remove(targetPlayer.getUniqueId());
             if (!suppressedElements.isEmpty()) {
                 BendingPlayer targetBP = BendingPlayer.getBendingPlayer(targetPlayer);
-                if (targetBP != null) {
+                if (Objects.nonNull(targetBP)) {
                     for (Element element : suppressedElements) {
                         if (!targetBP.isElementToggled(element)) {
                             targetBP.toggleElement(element);
@@ -399,11 +400,11 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
         releaseFrozenTarget();
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static BloodFreeze getActiveInstance(final UUID uuid) {
+    public static BloodFreeze getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 
@@ -428,7 +429,7 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return target != null && target.isValid() ? target.getLocation() : player.getLocation();
+        return Objects.nonNull(target) && target.isValid() ? target.getLocation() : player.getLocation();
     }
 
     @Override
@@ -456,5 +457,4 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
                 "Each pulse of the ability will slow the target further, gradually thawing once the ability ends.\n" +
                 ChatUtils.translateToColor("&fUsage: Sneak (hold)");
     }
-
 }

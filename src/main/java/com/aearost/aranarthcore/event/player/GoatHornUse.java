@@ -13,9 +13,20 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PetRallyUtils;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.MusicInstrument;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Monster;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Wolf;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -25,12 +36,18 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionEffectTypeCategory;
 import org.bukkit.scheduler.BukkitRunnable;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Handles logic when a player blows a Goat Horn.
  */
 public class GoatHornUse {
+
     public void execute(PlayerInteractEvent e) {
         Player player = e.getPlayer();
         if (player.getWorld().getName().startsWith("world") || AranarthUtils.isSmpWorld(player.getWorld().getName())) {
@@ -61,10 +78,10 @@ public class GoatHornUse {
                     }
                 } else if (meta.getInstrument() == MusicInstrument.ADMIRE_GOAT_HORN) {
                     List<Sentinel> sentinels = aranarthPlayer.getSentinels().get(EntityType.IRON_GOLEM);
-                    if (sentinels != null && !sentinels.isEmpty()) {
+                    if (Objects.nonNull(sentinels) && !sentinels.isEmpty()) {
                         Entity target = e.getPlayer().getTargetEntity(5);
                         // Prevents the calling of the event when marking a sentinel
-                        if (target != null && target.getType() == EntityType.IRON_GOLEM) {
+                        if (Objects.nonNull(target) && target.getType() == EntityType.IRON_GOLEM) {
                             // Goat horns are heard up to 256 blocks away, this is to prevent it from being heard again
                             for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                                 if (player.getLocation().distance(onlinePlayer.getLocation()) <= 256) {
@@ -83,10 +100,10 @@ public class GoatHornUse {
                     }
                 } else if (meta.getInstrument() == MusicInstrument.CALL_GOAT_HORN) {
                     List<Sentinel> sentinels = aranarthPlayer.getSentinels().get(EntityType.WOLF);
-                    if (sentinels != null && !sentinels.isEmpty()) {
+                    if (Objects.nonNull(sentinels) && !sentinels.isEmpty()) {
                         Entity target = e.getPlayer().getTargetEntity(5);
                         // Prevents the calling of the event when marking a sentinel
-                        if (target != null && target.getType() == EntityType.WOLF) {
+                        if (Objects.nonNull(target) && target.getType() == EntityType.WOLF) {
                             // Goat horns are heard up to 256 blocks away, this is to prevent it from being heard again
                             for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                                 if (player.getLocation().distance(onlinePlayer.getLocation()) <= 256) {
@@ -105,7 +122,7 @@ public class GoatHornUse {
                     }
                 } else if (meta.getInstrument() == MusicInstrument.YEARN_GOAT_HORN) {
                     List<Sentinel> sentinel = aranarthPlayer.getSentinels().get(EntityType.HORSE);
-                    if (sentinel != null && !sentinel.isEmpty()) {
+                    if (Objects.nonNull(sentinel) && !sentinel.isEmpty()) {
                         if (AranarthUtils.canUseHornSuccessfully(player, MusicInstrument.YEARN_GOAT_HORN)) {
                             // Summon 1 designated horse
                             summonSentinels(player, EntityType.HORSE);
@@ -146,12 +163,12 @@ public class GoatHornUse {
     private void callNearbyDefenders(Player player) {
         // The block the player is aiming at (up to 48 blocks)
         Block targetBlock = player.getTargetBlockExact(48);
-        Location targetLocation = targetBlock != null
+        Location targetLocation = Objects.nonNull(targetBlock)
                 ? targetBlock.getLocation().add(0.5, 1, 0.5)
                 : player.getLocation();
 
         Dominion playerDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        List<UUID> defenderIds = playerDominion != null
+        List<UUID> defenderIds = Objects.nonNull(playerDominion)
                 ? DefenderUtils.getDefendersInDominion(playerDominion.getId())
                 : new ArrayList<>();
         int count = 0;
@@ -223,7 +240,7 @@ public class GoatHornUse {
     /**
      * Summons the pre-designated sentinels associated to the player.
      *
-     * @param player       The player who blew the horn.
+     * @param player The player who blew the horn.
      * @param sentinelType The sentinel type that the player will be summoning.
      */
     private void summonSentinels(Player player, EntityType sentinelType) {
@@ -256,13 +273,13 @@ public class GoatHornUse {
                         List<Sentinel> toRemove = new ArrayList<>();
                         for (Sentinel sentinel : localSentinels) {
                             Entity entity = Bukkit.getEntity(sentinel.getUuid());
-                            if (entity == null) {
+                            if (Objects.isNull(entity)) {
                                 toRemove.add(sentinel);
                                 continue;
                             }
                             entity.teleport(player.getLocation());
                             if (entity instanceof Mob mob) {
-                                if (closestPlayerTarget != null) {
+                                if (Objects.nonNull(closestPlayerTarget)) {
                                     mob.setTarget(closestPlayerTarget);
                                 }
                                 if (mob instanceof Wolf wolf) {
@@ -295,7 +312,9 @@ public class GoatHornUse {
                 Location loc = player.getLocation();
                 for (Map.Entry<String, List<Sentinel>> entry : remoteSentinelsByServer.entrySet()) {
                     List<UUID> uuids = new ArrayList<>();
-                    for (Sentinel s : entry.getValue()) uuids.add(s.getUuid());
+                    for (Sentinel s : entry.getValue()) {
+                        uuids.add(s.getUuid());
+                    }
                     NetworkManager.getInstance().publishSentinelSummon(
                             player.getUniqueId(), entry.getKey(), uuids, sentinelType,
                             loc.getWorld().getName(), loc.getX(), loc.getY(), loc.getZ());
@@ -321,7 +340,7 @@ public class GoatHornUse {
                     @Override
                     public void run() {
                         Entity entity = Bukkit.getEntity(sentinel.getUuid());
-                        if (entity == null) {
+                        if (Objects.isNull(entity)) {
                             // Entity no longer exists - remove the stale sentinel record
                             AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
                             List<Sentinel> horseSentinels = ap.getSentinels().get(EntityType.HORSE);
@@ -361,7 +380,7 @@ public class GoatHornUse {
                 if (distance < closestDistance) {
                     Dominion nearbyDominion = DominionUtils.getPlayerDominion(nearbyPlayer.getUniqueId());
 
-                    if ((playerDominion == null || nearbyDominion == null) ||
+                    if ((Objects.isNull(playerDominion) || Objects.isNull(nearbyDominion)) ||
                             (!nearbyDominion.isSameDominion(playerDominion)
                                     && !playerDominion.isAllied(nearbyDominion)
                                     && !playerDominion.isTruced(nearbyDominion))) {
@@ -374,5 +393,4 @@ public class GoatHornUse {
 
         return closestPlayer;
     }
-
 }

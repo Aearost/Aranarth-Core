@@ -6,14 +6,24 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
-import org.bukkit.entity.*;
+import org.bukkit.entity.AbstractHorse;
+import org.bukkit.entity.Camel;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.HappyGhast;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.PolarBear;
+import org.bukkit.entity.Ravager;
+import org.bukkit.entity.Sniffer;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
+
+import java.util.Objects;
 
 /**
  * Displays a mount's stats when shift + right-clicked.
  */
 public class MountStats {
+
     public void execute(PlayerInteractEntityEvent e) {
         Player player = e.getPlayer();
 
@@ -56,7 +66,7 @@ public class MountStats {
         double health = mount.getAttribute(Attribute.MAX_HEALTH).getValue();
         int halfHearts = (int) Math.round(health);
 
-        String ownerName = mount.getOwner() != null
+        String ownerName = Objects.nonNull(mount.getOwner())
                 ? AranarthUtils.getPlayer(mount.getOwner().getUniqueId()).getNickname()
                 : Lang.getFor(player, "general.none");
 
@@ -74,7 +84,7 @@ public class MountStats {
         double health = camel.getAttribute(Attribute.MAX_HEALTH).getValue();
         int halfHearts = (int) Math.round(health);
 
-        String ownerName = camel.getOwner() != null
+        String ownerName = Objects.nonNull(camel.getOwner())
                 ? AranarthUtils.getPlayer(camel.getOwner().getUniqueId()).getNickname()
                 : Lang.getFor(player, "general.none");
 
@@ -87,7 +97,7 @@ public class MountStats {
 
     private void showSnifferStats(Player player, Sniffer sniffer) {
         AranarthMount mount = AranarthMount.fromSniffer(sniffer);
-        if (mount == null) {
+        if (Objects.isNull(mount)) {
             return;
         }
 
@@ -96,7 +106,7 @@ public class MountStats {
         double speed = mount.getSnifferSpeedMetersPerSecond();
 
         String ownerName = Lang.getFor(player, "general.none");
-        if (mount.getOwnerUUID() != null) {
+        if (Objects.nonNull(mount.getOwnerUUID())) {
             ownerName = AranarthUtils.getPlayer(mount.getOwnerUUID()).getNickname();
         }
 
@@ -105,7 +115,7 @@ public class MountStats {
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.stat_health", "value", halfHearts)));
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.stat_speed", "value", String.format("%.2f", speed))));
 
-        if (mount.getThirdAttribute() != null) {
+        if (Objects.nonNull(mount.getThirdAttribute())) {
             double digSpeed = mount.getDigSpeedBlocksPerSecond();
             player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.stat_dig_speed", "value", String.format("%.1f", digSpeed))));
         }
@@ -113,7 +123,7 @@ public class MountStats {
 
     private void showRavagerStats(Player player, Ravager ravager) {
         AranarthMount mount = AranarthMount.fromRavager(ravager);
-        if (mount == null) {
+        if (Objects.isNull(mount)) {
             return;
         }
 
@@ -122,7 +132,7 @@ public class MountStats {
         double speed = mount.getSnifferSpeedMetersPerSecond(); // blocks/tick * 20
 
         String ownerName = Lang.getFor(player, "general.none");
-        if (mount.getOwnerUUID() != null) {
+        if (Objects.nonNull(mount.getOwnerUUID())) {
             ownerName = AranarthUtils.getPlayer(mount.getOwnerUUID()).getNickname();
         }
 
@@ -131,7 +141,7 @@ public class MountStats {
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.stat_health", "value", halfHearts)));
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.stat_speed", "value", String.format("%.2f", speed))));
 
-        if (mount.getThirdAttribute() != null) {
+        if (Objects.nonNull(mount.getThirdAttribute())) {
             double maxHearts = mount.getThirdAttribute() / 2.0;
             player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.stat_ram_damage", "value", String.format("%.1f", maxHearts))));
         }
@@ -139,7 +149,7 @@ public class MountStats {
 
     private void showHappyGhastStats(Player player, HappyGhast ghast) {
         AranarthMount mount = AranarthMount.fromHappyGhast(ghast);
-        if (mount == null) {
+        if (Objects.isNull(mount)) {
             return;
         }
 
@@ -148,7 +158,7 @@ public class MountStats {
         double speed = mount.getSnifferSpeedMetersPerSecond(); // blocks/tick * 20
 
         String ownerName = Lang.getFor(player, "general.none");
-        if (mount.getOwnerUUID() != null) {
+        if (Objects.nonNull(mount.getOwnerUUID())) {
             ownerName = AranarthUtils.getPlayer(mount.getOwnerUUID()).getNickname();
         }
 
@@ -157,7 +167,7 @@ public class MountStats {
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.stat_health", "value", halfHearts)));
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.stat_speed", "value", String.format("%.2f", speed))));
 
-        if (mount.getThirdAttribute() != null) {
+        if (Objects.nonNull(mount.getThirdAttribute())) {
             double maxHearts = mount.getThirdAttribute() / 2.0;
             player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.stat_bellow_damage", "value", String.format("%.1f", maxHearts))));
         }
@@ -165,7 +175,7 @@ public class MountStats {
 
     private void showPolarBearStats(Player player, PolarBear bear) {
         AranarthMount mount = AranarthMount.fromPolarBear(bear);
-        if (mount == null) {
+        if (Objects.isNull(mount)) {
             return;
         }
 
@@ -174,7 +184,7 @@ public class MountStats {
         double speed = mount.getSnifferSpeedMetersPerSecond(); // blocks/tick * 20
 
         String ownerName = Lang.getFor(player, "general.none");
-        if (mount.getOwnerUUID() != null) {
+        if (Objects.nonNull(mount.getOwnerUUID())) {
             ownerName = AranarthUtils.getPlayer(mount.getOwnerUUID()).getNickname();
         }
 
@@ -183,7 +193,7 @@ public class MountStats {
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.stat_health", "value", halfHearts)));
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.stat_speed", "value", String.format("%.2f", speed))));
 
-        if (mount.getThirdAttribute() != null) {
+        if (Objects.nonNull(mount.getThirdAttribute())) {
             double maxHearts = mount.getThirdAttribute() / 2.0;
             player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "mount.stat_bite_damage", "value", String.format("%.1f", maxHearts))));
         }

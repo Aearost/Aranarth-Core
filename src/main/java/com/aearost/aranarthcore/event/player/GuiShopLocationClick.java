@@ -19,6 +19,7 @@ import org.bukkit.inventory.Inventory;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -27,7 +28,7 @@ import java.util.UUID;
 public class GuiShopLocationClick {
 
     public void execute(InventoryClickEvent e) {
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
         if (!(e.getWhoClicked() instanceof Player player)) {
@@ -45,13 +46,15 @@ public class GuiShopLocationClick {
         int currentPage = GuiShopLocation.playerPage.getOrDefault(player.getUniqueId(), 0);
         String filter = GuiShopLocation.getActiveFilter(player.getUniqueId());
 
-        int totalEntries = (filter != null)
+        int totalEntries = (Objects.nonNull(filter))
                 ? GuiShopLocation.getSearchResults(player.getUniqueId()).size()
                 : GuiShopLocation.getShopOrder(player.getUniqueId()).size();
         int totalPages = Math.max(1, (int) Math.ceil((double) totalEntries / GuiShopLocation.ITEMS_PER_PAGE));
 
         if (slot == GuiShopLocation.SLOT_SEARCH) {
-            if (e.getCurrentItem() == null) return;
+            if (Objects.isNull(e.getCurrentItem())) {
+                return;
+            }
             if (e.getCurrentItem().getType() == Material.SPYGLASS) {
                 GuiShopLocation.initiateSearch(player);
             } else if (e.getCurrentItem().getType() == Material.ARROW) {
@@ -61,7 +64,7 @@ public class GuiShopLocationClick {
         } else if (slot == GuiShopLocation.SLOT_PREV) {
             if (currentPage > 0) {
                 player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
-                if (filter != null) {
+                if (Objects.nonNull(filter)) {
                     GuiShopLocation.refreshInPlace(player, currentPage - 1, filter, topInv);
                 } else {
                     GuiShopLocation.open(player, currentPage - 1);
@@ -70,7 +73,7 @@ public class GuiShopLocationClick {
         } else if (slot == GuiShopLocation.SLOT_NEXT) {
             if (currentPage < totalPages - 1) {
                 player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
-                if (filter != null) {
+                if (Objects.nonNull(filter)) {
                     GuiShopLocation.refreshInPlace(player, currentPage + 1, filter, topInv);
                 } else {
                     GuiShopLocation.open(player, currentPage + 1);
@@ -83,21 +86,29 @@ public class GuiShopLocationClick {
             int itemIndex = currentPage * GuiShopLocation.ITEMS_PER_PAGE + (slot - GuiShopLocation.ITEMS_START);
             UUID targetUuid = null;
 
-            if (filter != null) {
+            if (Objects.nonNull(filter)) {
                 List<Shop> results = GuiShopLocation.getSearchResults(player.getUniqueId());
-                if (itemIndex >= results.size()) return;
+                if (itemIndex >= results.size()) {
+                    return;
+                }
                 targetUuid = results.get(itemIndex).getUuid();
             } else {
                 List<UUID> uuidList = GuiShopLocation.getShopOrder(player.getUniqueId());
-                if (itemIndex >= uuidList.size()) return;
+                if (itemIndex >= uuidList.size()) {
+                    return;
+                }
                 targetUuid = uuidList.get(itemIndex);
             }
 
-            if (targetUuid == null) return;
+            if (Objects.isNull(targetUuid)) {
+                return;
+            }
 
             HashMap<UUID, Location> shopLocations = AranarthUtils.getShopLocations();
             Location shopLoc = shopLocations.get(targetUuid);
-            if (shopLoc == null) return;
+            if (Objects.isNull(shopLoc)) {
+                return;
+            }
 
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
             AranarthPlayer shopOwnerPlayer = AranarthUtils.getPlayer(targetUuid);
@@ -106,29 +117,29 @@ public class GuiShopLocationClick {
 
             player.closeInventory();
 
-            if (AranarthCore.isSmpServer() && NetworkManager.isActive() && shopLoc.getWorld() == null) {
+            if (AranarthCore.isSmpServer() && NetworkManager.isActive() && Objects.isNull(shopLoc.getWorld())) {
                 AranarthUtils.teleportPlayer(player, player.getLocation(), player.getLocation(),
                         aranarthPlayer.isInAdminMode(), shopName, Lang.getFor(player, "teleport.transferring_shop"), success -> {
-                    if (success) {
-                        PendingTeleport pt = new PendingTeleport(
-                                ShopIslandUtils.SHOPS_WORLD,
-                                shopLoc.getX(), shopLoc.getY(), shopLoc.getZ(),
-                                shopLoc.getYaw(), shopLoc.getPitch(),
-                                "&e&l" + shopName, Lang.getFor(player, "shop.teleported_to", "name", shopName));
-                        String survivalServerName = AranarthCore.getInstance().getConfig()
-                                .getString("network.servers.survival", "survival");
-                        NetworkManager.getInstance().saveInventoryAndTransfer(player, survivalServerName, pt);
-                    }
-                });
+                            if (success) {
+                                PendingTeleport pt = new PendingTeleport(
+                                        ShopIslandUtils.SHOPS_WORLD,
+                                        shopLoc.getX(), shopLoc.getY(), shopLoc.getZ(),
+                                        shopLoc.getYaw(), shopLoc.getPitch(),
+                                        "&e&l" + shopName, Lang.getFor(player, "shop.teleported_to", "name", shopName));
+                                String survivalServerName = AranarthCore.getInstance().getConfig()
+                                        .getString("network.servers.survival", "survival");
+                                NetworkManager.getInstance().saveInventoryAndTransfer(player, survivalServerName, pt);
+                            }
+                        });
             } else {
                 AranarthUtils.teleportPlayer(player, player.getLocation(), shopLoc, aranarthPlayer.isInAdminMode(),
                         shopName, Lang.getFor(player, "shop.teleported", "name", shopName), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.teleported", "name", shopName)));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.teleport_failed", "name", shopName)));
-                    }
-                });
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.teleported", "name", shopName)));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.teleport_failed", "name", shopName)));
+                            }
+                        });
             }
         }
     }

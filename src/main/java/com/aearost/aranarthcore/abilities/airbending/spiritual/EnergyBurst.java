@@ -35,7 +35,10 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
     private static final Map<UUID, EnergyBurst> activeInstances = new HashMap<>();
 
     // Airborne fall tracking for the fall proc, keyed by player
-    private record FallTrack(Location lastLocation, float fallDistance) {}
+    private record FallTrack(Location lastLocation, float fallDistance) {
+
+    }
+
     private static final Map<UUID, FallTrack> fallTracks = new HashMap<>();
 
     @Attribute(Attribute.COOLDOWN)
@@ -51,7 +54,7 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
     private long burstStart;
     private final int heldSlot;
 
-    public EnergyBurst(final Player player) {
+    public EnergyBurst(Player player) {
         super(player);
 
         this.cooldown = AbilityConfig.getLong("EnergyBurst.Cooldown");
@@ -77,7 +80,7 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
      * Fall-proc constructor. Immediately fires the burst with damage scaled by fall distance:
      * fallBurstMinDamage at fallBurstTriggerDistance blocks, full damage at fallBurstMaxDistance blocks.
      */
-    public EnergyBurst(final Player player, final float fallDistance) {
+    public EnergyBurst(Player player, float fallDistance) {
         super(player);
 
         this.cooldown = AbilityConfig.getLong("EnergyBurst.Cooldown");
@@ -94,9 +97,9 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
             return;
         }
 
-        final double t = Math.min(1.0, Math.max(0.0,
+        double t = Math.min(1.0, Math.max(0.0,
                 (fallDistance - fallBurstTriggerDistance) / (fallBurstMaxDistance - fallBurstTriggerDistance)));
-        final double scaledDamage = fallBurstMinDamage + t * (this.damage - fallBurstMinDamage);
+        double scaledDamage = fallBurstMinDamage + t * (this.damage - fallBurstMinDamage);
 
         applyBurstEffects(scaledDamage);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 0.5f);
@@ -108,10 +111,6 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
         start();
         activeInstances.put(player.getUniqueId(), this);
     }
-
-    // -------------------------------------------------------------------------
-    // Progress / state machine
-    // -------------------------------------------------------------------------
 
     @Override
     public void progress() {
@@ -136,7 +135,7 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
             return;
         }
 
-        final long elapsed = System.currentTimeMillis() - getStartTime();
+        long elapsed = System.currentTimeMillis() - getStartTime();
         if (elapsed >= chargeDuration) {
             state = State.READY;
             player.getWorld().playSound(player.getLocation(), Sound.ENTITY_VEX_AMBIENT, 1.5f, 0.5f);
@@ -174,13 +173,9 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
         spawnBurstParticles();
     }
 
-    // -------------------------------------------------------------------------
-    // Damage / effect application
-    // -------------------------------------------------------------------------
-
-    private void applyBurstEffects(final double damageAmount) {
-        final Location center = player.getLocation().add(0, 1, 0);
-        for (final LivingEntity entity : player.getWorld().getLivingEntities()) {
+    private void applyBurstEffects(double damageAmount) {
+        Location center = player.getLocation().add(0, 1, 0);
+        for (LivingEntity entity : player.getWorld().getLivingEntities()) {
             if (entity.equals(player)) {
                 continue;
             }
@@ -188,7 +183,7 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
                 continue;
             }
 
-            final Location entityCenter = entity.getLocation().add(0, entity.getHeight() / 2.0, 0);
+            Location entityCenter = entity.getLocation().add(0, entity.getHeight() / 2.0, 0);
             if (entityCenter.distance(center) > burstRadius) {
                 continue;
             }
@@ -199,17 +194,13 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Particle helpers
-    // -------------------------------------------------------------------------
-
     private void spawnChargeCompleteBurst() {
-        final Location center = player.getLocation().add(0, 1.0, 0);
+        Location center = player.getLocation().add(0, 1.0, 0);
         for (int i = 0; i < 4; i++) {
-            final Particle.DustOptions dust = new Particle.DustOptions(AranarthBendingUtils.SPIRIT_COLORS[i], 1.5f);
+            Particle.DustOptions dust = new Particle.DustOptions(AranarthBendingUtils.SPIRIT_COLORS[i], 1.5f);
             for (int j = 0; j < 6; j++) {
-                final double angle = (j / 6.0) * 2 * Math.PI;
-                final Location loc = center.clone().add(Math.cos(angle) * 0.9, 0, Math.sin(angle) * 0.9);
+                double angle = (j / 6.0) * 2 * Math.PI;
+                Location loc = center.clone().add(Math.cos(angle) * 0.9, 0, Math.sin(angle) * 0.9);
                 AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.DUST, loc, 3, 0.1, 0.1, 0.1, 0, dust);
             }
         }
@@ -219,11 +210,11 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
      * Orbiting colour orbs shown while fully charged and waiting for sneak release.
      */
     private void spawnReadyParticles() {
-        final double time = System.currentTimeMillis() / 500.0;
+        double time = System.currentTimeMillis() / 500.0;
         for (int i = 0; i < 4; i++) {
-            final Particle.DustOptions dust = new Particle.DustOptions(AranarthBendingUtils.SPIRIT_COLORS[i], 1.2f);
-            final double angle = (i / 4.0) * 2 * Math.PI + time;
-            final Location loc = player.getLocation().add(0, 1.2, 0)
+            Particle.DustOptions dust = new Particle.DustOptions(AranarthBendingUtils.SPIRIT_COLORS[i], 1.2f);
+            double angle = (i / 4.0) * 2 * Math.PI + time;
+            Location loc = player.getLocation().add(0, 1.2, 0)
                     .add(Math.cos(angle) * 0.8, 0.25 * Math.sin(time + i), Math.sin(angle) * 0.8);
             AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.DUST, loc, 3, 0.05, 0.05, 0.05, 0, dust);
         }
@@ -233,15 +224,15 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
      * Each tick during the burst, emits zigzag particle rays from the player outward in random directions.
      */
     private void spawnBurstParticles() {
-        final Location center = player.getLocation().add(0, 1.0, 0);
+        Location center = player.getLocation().add(0, 1.0, 0);
         for (int b = 0; b < BOLTS_PER_TICK; b++) {
-            final Color color = AranarthBendingUtils.SPIRIT_COLORS[(int) (Math.random() * 4)];
-            final Particle.DustOptions dust = new Particle.DustOptions(color, 0.8f + (float) Math.random() * 0.7f);
+            Color color = AranarthBendingUtils.SPIRIT_COLORS[(int) (Math.random() * 4)];
+            Particle.DustOptions dust = new Particle.DustOptions(color, 0.8f + (float) Math.random() * 0.7f);
 
             // Random outward direction as a unit vector, scaled to step size
             Vector dir = randomUnitVector().multiply(0.35);
-            final Location pos = center.clone();
-            final int steps = 10 + (int) (Math.random() * 16);
+            Location pos = center.clone();
+            int steps = 10 + (int) (Math.random() * 16);
 
             for (int s = 0; s < steps; s++) {
                 // Zigzag: perturb direction every other step
@@ -250,7 +241,7 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
                             (Math.random() - 0.5) * 0.45,
                             (Math.random() - 0.5) * 0.45,
                             (Math.random() - 0.5) * 0.45));
-                    final double len = dir.length();
+                    double len = dir.length();
                     if (len > 0) {
                         dir = dir.multiply(0.35 / len); // re-normalise to fixed speed
                     }
@@ -273,15 +264,11 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
      * Uniform random unit vector using spherical coordinates.
      */
     private static Vector randomUnitVector() {
-        final double theta = Math.random() * 2 * Math.PI;
-        final double cosPhi = 2 * Math.random() - 1;
-        final double sinPhi = Math.sqrt(1.0 - cosPhi * cosPhi);
+        double theta = Math.random() * 2 * Math.PI;
+        double cosPhi = 2 * Math.random() - 1;
+        double sinPhi = Math.sqrt(1.0 - cosPhi * cosPhi);
         return new Vector(sinPhi * Math.cos(theta), cosPhi, sinPhi * Math.sin(theta));
     }
-
-    // -------------------------------------------------------------------------
-    // Called by the listener on slot change
-    // -------------------------------------------------------------------------
 
     public void onSlotChange() {
         if (state == State.BURSTING) {
@@ -290,44 +277,40 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
         remove();
     }
 
-    // -------------------------------------------------------------------------
-    // Lifecycle / registry
-    // -------------------------------------------------------------------------
-
     @Override
     public void remove() {
         super.remove();
         activeInstances.remove(player.getUniqueId());
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return activeInstances.containsKey(uuid);
     }
 
-    public static EnergyBurst getActiveInstance(final UUID uuid) {
+    public static EnergyBurst getActiveInstance(UUID uuid) {
         return activeInstances.get(uuid);
     }
 
     /**
      * Records the player's fall distance while airborne so the landing can be detected without relying on fall damage.
      */
-    public static void trackFall(final UUID uuid, final Location location, final float fallDistance) {
+    public static void trackFall(UUID uuid, Location location, float fallDistance) {
         fallTracks.put(uuid, new FallTrack(location.clone(), fallDistance));
     }
 
     /**
      * Ends fall tracking and returns the tracked fall distance.
      */
-    public static float consumeFall(final UUID uuid, final Location from) {
-        final FallTrack track = fallTracks.remove(uuid);
-        if (track == null || !Objects.equals(track.lastLocation().getWorld(), from.getWorld())
+    public static float consumeFall(UUID uuid, Location from) {
+        FallTrack track = fallTracks.remove(uuid);
+        if (Objects.isNull(track) || !Objects.equals(track.lastLocation().getWorld(), from.getWorld())
                 || track.lastLocation().distanceSquared(from) > 1.0) {
             return -1;
         }
         return track.fallDistance();
     }
 
-    public static void clearFallTracking(final UUID uuid) {
+    public static void clearFallTracking(UUID uuid) {
         fallTracks.remove(uuid);
     }
 
@@ -366,7 +349,7 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
 
     @Override
     public void stop() {
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             activeInstances.remove(player.getUniqueId());
         }
     }

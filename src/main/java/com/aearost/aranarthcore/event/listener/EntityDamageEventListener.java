@@ -3,11 +3,18 @@ package com.aearost.aranarthcore.event.listener;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.event.mob.PetHurtPrevent;
-import com.aearost.aranarthcore.event.player.*;
+import com.aearost.aranarthcore.event.player.EssenceResilienceProtect;
+import com.aearost.aranarthcore.event.player.HornSeekExtraDamage;
+import com.aearost.aranarthcore.event.player.PetAutoEat;
+import com.aearost.aranarthcore.event.player.ResourceWorldDamagePrevent;
+import com.aearost.aranarthcore.event.player.SpecialArrowDamageEffects;
+import com.aearost.aranarthcore.event.player.TippedArrowDamagePrevent;
+import com.aearost.aranarthcore.event.player.WeaponsExtraDamage;
 import com.aearost.aranarthcore.event.world.FireDamageIncrease;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
+import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Arrow;
@@ -65,9 +72,8 @@ public class EntityDamageEventListener implements Listener {
 
         if (e.getEntity() instanceof Tameable tameable && tameable.isTamed()) {
             new PetHurtPrevent().execute(e);
-        }
-        // Do not affect tamed mobs
-        else {
+        } else {
+            // Do not affect tamed mobs
             new WeaponsExtraDamage().execute(e);
         }
 
@@ -86,8 +92,14 @@ public class EntityDamageEventListener implements Listener {
         }
     }
 
+    /**
+     * Handles damage that is certain to be dealt, once every other handler has had its say.
+     *
+     * @param e The event.
+     */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityDamageMonitor(EntityDamageEvent e) {
         new PetAutoEat().execute(e);
+        HookSwordsRelicUtils.handleDamage(e);
     }
 }

@@ -16,6 +16,8 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.Objects;
+
 /**
  * Allows the player to accept a pending teleport request.
  */
@@ -39,10 +41,10 @@ public class CommandTpAccept implements CommandExecutor {
     }
 
     /**
-     * @param sender  The user that entered the command.
+     * @param sender The user that entered the command.
      * @param command The command itself.
-     * @param alias   The alias of the command.
-     * @param args    The arguments of the command.
+     * @param alias The alias of the command.
+     * @param args The arguments of the command.
      * @return Confirmation of whether the command was a success or not.
      */
     @Override
@@ -50,54 +52,58 @@ public class CommandTpAccept implements CommandExecutor {
         if (sender instanceof Player player) {
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
             // Player is accepting somebody's /tphere request
-            if (aranarthPlayer.getTeleportToUuid() != null) {
+            if (Objects.nonNull(aranarthPlayer.getTeleportToUuid())) {
                 Player target = Bukkit.getPlayer(aranarthPlayer.getTeleportToUuid());
                 String targetNickname = AranarthUtils.getNickname(Bukkit.getOfflinePlayer(aranarthPlayer.getTeleportToUuid()));
                 // If both players are still online
-                if (target != null) {
+                if (Objects.nonNull(target)) {
                     String destinationWorld = target.getLocation().getWorld().getName();
                     if (AranarthUtils.isSmpWorld(destinationWorld) || PlotUtils.isSmpCreativeWorld(destinationWorld)) {
                         if (!AranarthUtils.isOriginalPlayer(player.getUniqueId())) {
                             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "access.smp_restricted")));
-                            target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "teleport.target_smp_restricted", "player", aranarthPlayer.getNickname())));
+                            target.sendMessage(
+                                    ChatUtils.chatMessage(Lang.getFor(target, "teleport.target_smp_restricted", "player", aranarthPlayer.getNickname())));
                             clearTeleportRequests(player, target);
                             return true;
                         }
                     }
 
                     target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "teleport.request_accepted_notify", "player", aranarthPlayer.getNickname())));
-                    AranarthUtils.teleportPlayer(player, player.getLocation(), target.getLocation(), aranarthPlayer.isInAdminMode(), targetNickname, Lang.getFor(player, "teleport.teleported_to", "player", targetNickname), success -> {
-                        if (success) {
-                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.teleported_to", "player", targetNickname)));
-                            target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "teleport.teleported_to_you", "player", aranarthPlayer.getNickname())));
-                            int tpVol = AranarthUtils.getPlayer(target.getUniqueId()).getTeleportSoundVolume();
-							if (tpVol > 0) {
-								target.playSound(player, Sound.ENTITY_ENDERMAN_TELEPORT, tpVol / 100f, 0.9F);
-							}
-                        } else {
-                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.could_not_player", "player", targetNickname)));
-                            target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "teleport.could_not_tp_to_you", "player", aranarthPlayer.getNickname())));
-                        }
-                        clearTeleportRequests(player, target);
-                    });
+                    AranarthUtils.teleportPlayer(player, player.getLocation(), target.getLocation(), aranarthPlayer.isInAdminMode(), targetNickname,
+                            Lang.getFor(player, "teleport.teleported_to", "player", targetNickname), success -> {
+                                if (success) {
+                                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.teleported_to", "player", targetNickname)));
+                                    target.sendMessage(
+                                            ChatUtils.chatMessage(Lang.getFor(target, "teleport.teleported_to_you", "player", aranarthPlayer.getNickname())));
+                                    int tpVol = AranarthUtils.getPlayer(target.getUniqueId()).getTeleportSoundVolume();
+                                    if (tpVol > 0) {
+                                        target.playSound(player, Sound.ENTITY_ENDERMAN_TELEPORT, tpVol / 100f, 0.9F);
+                                    }
+                                } else {
+                                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.could_not_player", "player", targetNickname)));
+                                    target.sendMessage(
+                                            ChatUtils.chatMessage(Lang.getFor(target, "teleport.could_not_tp_to_you", "player", aranarthPlayer.getNickname())));
+                                }
+                                clearTeleportRequests(player, target);
+                            });
                 } else {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.no_longer_online", "player", targetNickname)));
                     clearTeleportRequests(player, target);
                 }
                 return true;
-            }
-            // Player is accepting somebody's /tp request
-            else if (aranarthPlayer.getTeleportFromUuid() != null) {
+            } else if (Objects.nonNull(aranarthPlayer.getTeleportFromUuid())) {
+                // Player is accepting somebody's /tp request
                 Player target = Bukkit.getPlayer(aranarthPlayer.getTeleportFromUuid());
                 String targetNickname = AranarthUtils.getNickname(Bukkit.getOfflinePlayer(aranarthPlayer.getTeleportFromUuid()));
                 // If both players are still online
-                if (target != null) {
+                if (Objects.nonNull(target)) {
                     AranarthPlayer targetPlayer = AranarthUtils.getPlayer(target.getUniqueId());
                     String destinationWorld = player.getLocation().getWorld().getName();
                     if (AranarthUtils.isSmpWorld(destinationWorld) || PlotUtils.isSmpCreativeWorld(destinationWorld)) {
                         if (!AranarthUtils.isOriginalPlayer(target.getUniqueId())) {
                             target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "access.smp_restricted")));
-                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.target_smp_restricted", "player", targetPlayer.getNickname())));
+                            player.sendMessage(
+                                    ChatUtils.chatMessage(Lang.getFor(player, "teleport.target_smp_restricted", "player", targetPlayer.getNickname())));
                             clearTeleportRequests(player, target);
                             return true;
                         }
@@ -109,24 +115,29 @@ public class CommandTpAccept implements CommandExecutor {
                     // their movement does not falsely trigger a "cannot move" cancel on the
                     // requester's (Player A's) countdown that is about to start.
                     BukkitTask staleTask = AranarthUtils.getTeleportTask(player.getUniqueId());
-                    if (staleTask != null) {
+                    if (Objects.nonNull(staleTask)) {
                         staleTask.cancel();
                         AranarthUtils.removeTeleportTask(player.getUniqueId());
                     }
-                    AranarthUtils.teleportPlayer(target, target.getLocation(), player.getLocation(), targetPlayer.isInAdminMode(), aranarthPlayer.getNickname(), Lang.getFor(target, "teleport.teleported_to", "player", aranarthPlayer.getNickname()), success -> {
-                        if (success) {
-                            target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "teleport.teleported_to", "player", aranarthPlayer.getNickname())));
-                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.teleported_to_you", "player", targetPlayer.getNickname())));
-                            int tpVol = AranarthUtils.getPlayer(player.getUniqueId()).getTeleportSoundVolume();
-							if (tpVol > 0) {
-								player.playSound(player, Sound.ENTITY_ENDERMAN_TELEPORT, tpVol / 100f, 0.9F);
-							}
-                        } else {
-                            target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "teleport.could_not_player", "player", aranarthPlayer.getNickname())));
-                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.could_not_tp_to_you", "player", targetPlayer.getNickname())));
-                        }
-                        clearTeleportRequests(player, target);
-                    });
+                    AranarthUtils.teleportPlayer(target, target.getLocation(), player.getLocation(), targetPlayer.isInAdminMode(), aranarthPlayer.getNickname(),
+                            Lang.getFor(target, "teleport.teleported_to", "player", aranarthPlayer.getNickname()), success -> {
+                                if (success) {
+                                    target.sendMessage(
+                                            ChatUtils.chatMessage(Lang.getFor(target, "teleport.teleported_to", "player", aranarthPlayer.getNickname())));
+                                    player.sendMessage(
+                                            ChatUtils.chatMessage(Lang.getFor(player, "teleport.teleported_to_you", "player", targetPlayer.getNickname())));
+                                    int tpVol = AranarthUtils.getPlayer(player.getUniqueId()).getTeleportSoundVolume();
+                                    if (tpVol > 0) {
+                                        player.playSound(player, Sound.ENTITY_ENDERMAN_TELEPORT, tpVol / 100f, 0.9F);
+                                    }
+                                } else {
+                                    target.sendMessage(
+                                            ChatUtils.chatMessage(Lang.getFor(target, "teleport.could_not_player", "player", aranarthPlayer.getNickname())));
+                                    player.sendMessage(
+                                            ChatUtils.chatMessage(Lang.getFor(player, "teleport.could_not_tp_to_you", "player", targetPlayer.getNickname())));
+                                }
+                                clearTeleportRequests(player, target);
+                            });
                 } else {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.no_longer_online", "player", targetNickname)));
                     aranarthPlayer.setTeleportFromUuid(null);
@@ -135,7 +146,7 @@ public class CommandTpAccept implements CommandExecutor {
             } else if (NetworkManager.isActive()) {
                 // Check for a cross-server request received from another server
                 CrossServerTpContext ctx = NetworkManager.getInstance().getCrossServerTpContext(player.getUniqueId());
-                if (ctx != null) {
+                if (Objects.nonNull(ctx)) {
                     String localNickname = aranarthPlayer.getNickname().isEmpty() ? player.getName() : aranarthPlayer.getNickname();
 
                     // Block if the accepter would be sent to the SMP server but lacks access (/tphere case)
@@ -193,5 +204,4 @@ public class CommandTpAccept implements CommandExecutor {
             return true;
         }
     }
-
 }

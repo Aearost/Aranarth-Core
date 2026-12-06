@@ -16,6 +16,7 @@ public class CommandMctopCompleter implements TabCompleter {
 
     // All non-child primary skills plus "overall", loaded from mcMMO's enum at class-load time.
     private static final List<String> SKILLS;
+
     static {
         List<String> skills = new ArrayList<>();
         skills.add("overall");
@@ -28,9 +29,9 @@ public class CommandMctopCompleter implements TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-		if (!(sender instanceof Player)) {
-			return List.of();
-		}
+        if (!(sender instanceof Player)) {
+            return List.of();
+        }
 
         if (args.length == 1) {
             String prefix = args[0].toUpperCase();
@@ -39,5 +40,4 @@ public class CommandMctopCompleter implements TabCompleter {
 
         return List.of();
     }
-
 }

@@ -1,14 +1,14 @@
 package com.aearost.aranarthcore.event.listener;
 
-import com.aearost.aranarthcore.utils.QuestUtils;
-import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.items.essence.EssenceBlank;
 import com.aearost.aranarthcore.recipes.RecipeEssences;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.EnchantingUtils;
 import com.aearost.aranarthcore.utils.EssenceImbueUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.QuestUtils;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
@@ -34,6 +34,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.Random;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.ARANARTHIUM_INGOT;
@@ -57,6 +58,7 @@ public class EssenceImbueListener implements Listener {
 
     /**
      * Splits earned XP between the player and the first Essence in their inventory that is not fully imbued.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGH)
@@ -72,6 +74,7 @@ public class EssenceImbueListener implements Listener {
 
     /**
      * Splits the input XP between the player and the Essences in their inventory that are not fully imbued.
+     *
      * @param player The player.
      * @param amount The XP earned.
      * @param applyDistilledWisdom Whether the Distilled Wisdom bonus can apply.
@@ -104,6 +107,7 @@ public class EssenceImbueListener implements Listener {
 
     /**
      * Imbues the input XP into the Essences in the player's inventory that are not yet fully imbued.
+     *
      * @param player The player.
      * @param amount The XP to imbue.
      * @return The XP that was imbued, which is less than the amount if every Essence became full.
@@ -132,6 +136,7 @@ public class EssenceImbueListener implements Listener {
 
     /**
      * Provides the first slot after the input slot holding an Essence that is not yet fully imbued.
+     *
      * @param inventory The player's inventory.
      * @param maxXp The maximum XP an Essence can hold.
      * @param afterSlot The slot to search after, or -1 to search from the start.
@@ -179,13 +184,14 @@ public class EssenceImbueListener implements Listener {
 
     /**
      * Displays a blank Essence as the result when crushing an Aranarthium Ingot with a Mace.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGH)
     public void onPrepareAnvil(PrepareAnvilEvent e) {
         AnvilInventory anvil = e.getInventory();
         ItemStack mace = getCrushingMace(anvil);
-        if (mace == null) {
+        if (Objects.isNull(mace)) {
             return;
         }
 
@@ -203,6 +209,7 @@ public class EssenceImbueListener implements Listener {
 
     /**
      * Handles taking the blank Essence from the anvil, as vanilla does not allow taking a result that costs 0 levels.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGH)
@@ -214,7 +221,7 @@ public class EssenceImbueListener implements Listener {
             return;
         }
         ItemStack mace = getCrushingMace(anvil);
-        if (mace == null) {
+        if (Objects.isNull(mace)) {
             return;
         }
 
@@ -283,7 +290,7 @@ public class EssenceImbueListener implements Listener {
     }
 
     private boolean isAranarthiumIngot(ItemStack item) {
-        if (item == null || item.getType() != Material.ECHO_SHARD || !item.hasItemMeta()) {
+        if (Objects.isNull(item) || item.getType() != Material.ECHO_SHARD || !item.hasItemMeta()) {
             return false;
         }
         String type = item.getItemMeta().getPersistentDataContainer().get(ARANARTHIUM_INGOT, PersistentDataType.STRING);
@@ -291,7 +298,7 @@ public class EssenceImbueListener implements Listener {
     }
 
     private boolean isMace(ItemStack item) {
-        return item != null && item.getType() == Material.MACE;
+        return Objects.nonNull(item) && item.getType() == Material.MACE;
     }
 
     /**
@@ -317,12 +324,13 @@ public class EssenceImbueListener implements Listener {
     /**
      * Validates the crafting of essences from imbued Essences, and prevents blank Essences
      * from being used in any other recipe.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGH)
     public void onPrepareCraft(PrepareItemCraftEvent e) {
         String errorKey = getCraftError(e.getInventory(), e.getRecipe(), e.getView().getPlayer());
-        if (errorKey == null) {
+        if (Objects.isNull(errorKey)) {
             return;
         }
         e.getInventory().setResult(null);
@@ -335,17 +343,19 @@ public class EssenceImbueListener implements Listener {
 
     /**
      * Re-validates the crafting of essences in case the matrix changed after the result was displayed.
+     *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGH)
     public void onCraft(CraftItemEvent e) {
-        if (getCraftError(e.getInventory(), e.getRecipe(), e.getWhoClicked()) != null) {
+        if (Objects.nonNull(getCraftError(e.getInventory(), e.getRecipe(), e.getWhoClicked()))) {
             e.setCancelled(true);
         }
     }
 
     /**
      * Determines whether the crafting matrix is invalid for an essence recipe or uses a blank Essence elsewhere.
+     *
      * @return null if the craft is allowed, an empty String if it is silently blocked,
      * or the lang key of the message explaining why it is blocked.
      */
@@ -361,11 +371,11 @@ public class EssenceImbueListener implements Listener {
         }
 
         if (!isEssenceRecipe) {
-            return blankEssence != null ? "" : null;
+            return Objects.nonNull(blankEssence) ? "" : null;
         }
 
         // Every ingredient other than the Essence must be a cluster
-        if (blankEssence == null || matrix.length < 9 || !EssenceImbueUtils.isBlankEssence(matrix[4])) {
+        if (Objects.isNull(blankEssence) || matrix.length < 9 || !EssenceImbueUtils.isBlankEssence(matrix[4])) {
             return "";
         }
         for (int i = 0; i < matrix.length; i++) {
@@ -373,7 +383,7 @@ public class EssenceImbueListener implements Listener {
                 continue;
             }
             ItemStack ingredient = matrix[i];
-            if (ingredient == null || !ingredient.hasItemMeta()
+            if (Objects.isNull(ingredient) || !ingredient.hasItemMeta()
                     || !ingredient.getItemMeta().getPersistentDataContainer().has(CLUSTER, PersistentDataType.STRING)) {
                 return "";
             }
@@ -384,7 +394,7 @@ public class EssenceImbueListener implements Listener {
         }
 
         EssenceImbueUtils.Tier tier = getTier(recipe);
-        if (tier == null || EssenceImbueUtils.getImbuedXp(blankEssence) < tier.getRequiredXp()) {
+        if (Objects.isNull(tier) || EssenceImbueUtils.getImbuedXp(blankEssence) < tier.getRequiredXp()) {
             return "essence.craft_not_enough_xp";
         }
         return null;
@@ -405,8 +415,8 @@ public class EssenceImbueListener implements Listener {
     }
 
     private String getRequiredPercent(Recipe recipe) {
-        EssenceImbueUtils.Tier tier = recipe == null ? null : getTier(recipe);
-        return tier == null ? "100" : String.valueOf(tier.getPercent());
+        EssenceImbueUtils.Tier tier = Objects.isNull(recipe) ? null : getTier(recipe);
+        return Objects.isNull(tier) ? "100" : String.valueOf(tier.getPercent());
     }
 
     private void sendActionBar(Player player, String message) {

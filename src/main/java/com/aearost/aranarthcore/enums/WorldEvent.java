@@ -2,6 +2,8 @@ package com.aearost.aranarthcore.enums;
 
 import com.projectkorra.projectkorra.Element;
 
+import java.util.Objects;
+
 public enum WorldEvent {
 
     SOLARIS(
@@ -106,7 +108,7 @@ public enum WorldEvent {
     private final String[] loreTexts;
 
     WorldEvent(String[] names, Month month, int minDay, int dayRange, Element element,
-               int cycleOffset, String[] titleTexts, String[] subtitleTexts, String[] loreTexts) {
+            int cycleOffset, String[] titleTexts, String[] subtitleTexts, String[] loreTexts) {
         for (String name : names) {
             if (name.contains(":")) {
                 throw new IllegalArgumentException("WorldEvent name must not contain ':': " + name);
@@ -151,18 +153,22 @@ public enum WorldEvent {
         return titleTexts[intensity];
     }
 
-    /** Short mechanical description shown on-screen and in chat when the event starts. */
+    /**
+     * Short mechanical description shown on-screen and in chat when the event starts.
+     */
     public String getSubtitleText(int intensity) {
         return subtitleTexts[intensity];
     }
 
-    /** Long lore description used in Discord embeds. */
+    /**
+     * Long lore description used in Discord embeds.
+     */
     public String getLoreText(int intensity) {
         return loreTexts[intensity];
     }
 
     public boolean isElementalEvent() {
-        return element != null;
+        return Objects.nonNull(element);
     }
 
     public String getColor() {

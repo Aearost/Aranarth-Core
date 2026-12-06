@@ -5,13 +5,25 @@ import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.trees.WildGrowth;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.GameRules;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.WorldCreator;
+import org.bukkit.WorldType;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.popcraft.chunky.api.ChunkyAPI;
 
 import java.io.File;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
@@ -20,7 +32,7 @@ import java.util.function.Consumer;
  */
 public class ResourceWorldUtils {
 
-    private static final String LOG = AranarthCore.LOG_PREFIX + "[ResourceReset] ";
+    private static final String LOG = "[ResourceReset] ";
     private static final String[] WORLD_NAMES = {"resource", "resource_nether", "resource_the_end"};
     private static final World.Environment[] ENVIRONMENTS = {
             World.Environment.NORMAL,
@@ -38,7 +50,9 @@ public class ResourceWorldUtils {
     private static final Map<UUID, Long> lastLockedMessage = new HashMap<>();
     private static volatile boolean isRemoteResourceLocked = false;
     private static long resetStartTime = 0L;
-    /** Whether the new resource overworld should grow wild plants once the reset is complete. */
+    /**
+     * Whether the new resource overworld should grow wild plants once the reset is complete.
+     */
     private static boolean isGrowingPending = false;
 
     /**
@@ -66,7 +80,7 @@ public class ResourceWorldUtils {
             return false;
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        return aranarthPlayer == null || !aranarthPlayer.isInAdminMode();
+        return Objects.isNull(aranarthPlayer) || !aranarthPlayer.isInAdminMode();
     }
 
     /**
@@ -75,7 +89,7 @@ public class ResourceWorldUtils {
     public static void sendLockedMessage(Player player) {
         long now = System.currentTimeMillis();
         Long last = lastLockedMessage.get(player.getUniqueId());
-        if (last != null && now - last < LOCKED_MESSAGE_COOLDOWN_MS) {
+        if (Objects.nonNull(last) && now - last < LOCKED_MESSAGE_COOLDOWN_MS) {
             return;
         }
         lastLockedMessage.put(player.getUniqueId(), now);
@@ -87,7 +101,7 @@ public class ResourceWorldUtils {
      */
     public static void setRemoteResourceLocked(boolean isLocked) {
         isRemoteResourceLocked = isLocked;
-        Bukkit.getLogger().info(LOG + "Survival reported the resource world as " + (isLocked ? "locked" : "unlocked"));
+        AranarthCore.getInstance().getLogger().info(LOG + "Survival reported the resource world as " + (isLocked ? "locked" : "unlocked"));
     }
 
     /**
@@ -95,11 +109,11 @@ public class ResourceWorldUtils {
      */
     public static void startReset() {
         if (isResetting()) {
-            Bukkit.getLogger().warning(LOG + "A reset is already in progress for " + lockedWorlds + " - skipping");
+            AranarthCore.getInstance().getLogger().warning(LOG + "A reset is already in progress for " + lockedWorlds + " - skipping");
             return;
         }
         resetStartTime = System.currentTimeMillis();
-        Bukkit.getLogger().info(LOG + "Starting resource world reset | " + getPerformance());
+        AranarthCore.getInstance().getLogger().info(LOG + "Starting resource world reset | " + getPerformance());
         lockedWorlds.addAll(Arrays.asList(WORLD_NAMES));
         publishLock(true);
 
@@ -127,11 +141,11 @@ public class ResourceWorldUtils {
                 player.kick(LegacyComponentSerializer.legacySection().deserialize(
                         ChatUtils.translateToColor(Lang.getFor(player, "resource.reset_kick"))));
                 kicked++;
-                Bukkit.getLogger().warning(LOG + "Could not teleport " + player.getName() + " out of "
+                AranarthCore.getInstance().getLogger().warning(LOG + "Could not teleport " + player.getName() + " out of "
                         + player.getWorld().getName() + " - kicked them instead");
             }
         }
-        Bukkit.getLogger().info(LOG + "Evacuated players | teleported=" + teleported + " kicked=" + kicked);
+        AranarthCore.getInstance().getLogger().info(LOG + "Evacuated players | teleported=" + teleported + " kicked=" + kicked);
     }
 
     /**
@@ -144,9 +158,9 @@ public class ResourceWorldUtils {
 
         for (int i = 0; i < WORLD_NAMES.length; i++) {
             String worldName = WORLD_NAMES[i];
-            if (chunky != null && chunky.isRunning(worldName)) {
+            if (Objects.nonNull(chunky) && chunky.isRunning(worldName)) {
                 chunky.cancelTask(worldName);
-                Bukkit.getLogger().info(LOG + "Cancelled the existing Chunky task for " + worldName);
+                AranarthCore.getInstance().getLogger().info(LOG + "Cancelled the existing Chunky task for " + worldName);
             }
 
             // The wild plants of the old world go with it, and are grown again once the new one is ready
@@ -154,22 +168,22 @@ public class ResourceWorldUtils {
 
             World world = Bukkit.getWorld(worldName);
             File worldFolder;
-            if (world != null) {
+            if (Objects.nonNull(world)) {
                 worldFolder = world.getWorldFolder();
                 int remainingPlayers = world.getPlayers().size();
                 long start = System.nanoTime();
                 boolean isUnloaded = Bukkit.unloadWorld(world, false);
                 if (!isUnloaded) {
                     // Never delete the files of a world that is still loaded, or it will be corrupted
-                    Bukkit.getLogger().severe(LOG + "Failed to unload " + worldName + " (players remaining: "
+                    AranarthCore.getInstance().getLogger().severe(LOG + "Failed to unload " + worldName + " (players remaining: "
                             + remainingPlayers + ") - this world will not be reset");
                     lockedWorlds.remove(worldName);
                     continue;
                 }
-                Bukkit.getLogger().info(LOG + "Unloaded " + worldName + " in " + msSince(start) + "ms");
+                AranarthCore.getInstance().getLogger().info(LOG + "Unloaded " + worldName + " in " + msSince(start) + "ms");
             } else {
                 worldFolder = new File(Bukkit.getWorldContainer(), worldName);
-                Bukkit.getLogger().info(LOG + worldName + " was not loaded");
+                AranarthCore.getInstance().getLogger().info(LOG + worldName + " was not loaded");
             }
             foldersToDelete.add(worldFolder);
             worldsToCreate.add(i);
@@ -183,7 +197,7 @@ public class ResourceWorldUtils {
                 long start = System.nanoTime();
                 int[] deleted = new int[1];
                 deleteDirectory(folder, deleted);
-                Bukkit.getLogger().info(LOG + "Deleted " + folder.getName() + " (" + deleted[0] + " files) in "
+                AranarthCore.getInstance().getLogger().info(LOG + "Deleted " + folder.getName() + " (" + deleted[0] + " files) in "
                         + msSince(start) + "ms" + (folder.exists() ? " - WARNING: the folder still exists" : ""));
             }
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> createNextWorld(worldsToCreate, 0));
@@ -202,7 +216,7 @@ public class ResourceWorldUtils {
         String worldName = WORLD_NAMES[index];
 
         pauseOtherChunkyTasks(pausedWorlds -> {
-            Bukkit.getLogger().info(LOG + "Creating " + worldName + " | " + getPerformance());
+            AranarthCore.getInstance().getLogger().info(LOG + "Creating " + worldName + " | " + getPerformance());
             long start = System.nanoTime();
             World world = null;
             try {
@@ -211,14 +225,14 @@ public class ResourceWorldUtils {
                 wc.type(WorldType.NORMAL);
                 world = wc.createWorld();
             } catch (Exception e) {
-                Bukkit.getLogger().severe(LOG + "Exception while creating " + worldName + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().severe(LOG + "Exception while creating " + worldName + ": " + e.getMessage());
             }
-            Bukkit.getLogger().info(LOG + "Created " + worldName + " in " + msSince(start) + "ms"
-                    + (world == null ? " - FAILED" : ""));
+            AranarthCore.getInstance().getLogger().info(LOG + "Created " + worldName + " in " + msSince(start) + "ms"
+                    + (Objects.isNull(world) ? " - FAILED" : ""));
 
             resumeChunkyTasks(pausedWorlds);
 
-            if (world == null) {
+            if (Objects.isNull(world)) {
                 unlockWorld(worldName);
                 scheduleNextWorld(worldsToCreate, position);
                 return;
@@ -226,6 +240,7 @@ public class ResourceWorldUtils {
 
             world.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false);
             world.setGameRule(GameRules.LOCATOR_BAR, false);
+            world.setGameRule(GameRules.IMMEDIATE_RESPAWN, true);
             world.getWorldBorder().setCenter(0, 0);
             world.getWorldBorder().setSize(BORDER_SIZE);
             if (ENVIRONMENTS[index] == World.Environment.NORMAL) {
@@ -246,14 +261,14 @@ public class ResourceWorldUtils {
     private static void pregenerateWorld(String worldName, Runnable onComplete) {
         ChunkyAPI chunky = getChunky();
         double radius = BORDER_SIZE / 2.0;
-        if (chunky == null || !chunky.startTask(worldName, "square", 0, 0, radius, radius, "region")) {
-            Bukkit.getLogger().warning(LOG + "Chunky pre-generation could not be started for " + worldName
+        if (Objects.isNull(chunky) || !chunky.startTask(worldName, "square", 0, 0, radius, radius, "region")) {
+            AranarthCore.getInstance().getLogger().warning(LOG + "Chunky pre-generation could not be started for " + worldName
                     + " - unlocking it without pre-generation");
             unlockWorld(worldName);
             onComplete.run();
             return;
         }
-        Bukkit.getLogger().info(LOG + "Chunky pre-generation started for " + worldName + " (radius " + (int) radius + ")");
+        AranarthCore.getInstance().getLogger().info(LOG + "Chunky pre-generation started for " + worldName + " (radius " + (int) radius + ")");
         long start = System.currentTimeMillis();
 
         new BukkitRunnable() {
@@ -265,13 +280,13 @@ public class ResourceWorldUtils {
                 if (chunky.isRunning(worldName)) {
                     if (now - lastProgressLog >= PROGRESS_LOG_INTERVAL_MS) {
                         lastProgressLog = now;
-                        Bukkit.getLogger().info(LOG + "Pre-generating " + worldName + " for "
+                        AranarthCore.getInstance().getLogger().info(LOG + "Pre-generating " + worldName + " for "
                                 + ((now - start) / 1000) + "s | " + getPerformance());
                     }
                     return;
                 }
                 cancel();
-                Bukkit.getLogger().info(LOG + "Chunky pre-generation finished for " + worldName + " in "
+                AranarthCore.getInstance().getLogger().info(LOG + "Chunky pre-generation finished for " + worldName + " in "
                         + ((now - start) / 1000) + "s | " + getPerformance());
                 unlockWorld(worldName);
                 onComplete.run();
@@ -285,7 +300,7 @@ public class ResourceWorldUtils {
     private static void pauseOtherChunkyTasks(Consumer<List<String>> action) {
         ChunkyAPI chunky = getChunky();
         List<String> pausedWorlds = new ArrayList<>();
-        if (chunky != null) {
+        if (Objects.nonNull(chunky)) {
             for (World world : Bukkit.getWorlds()) {
                 if (chunky.isRunning(world.getName()) && chunky.pauseTask(world.getName())) {
                     pausedWorlds.add(world.getName());
@@ -296,7 +311,7 @@ public class ResourceWorldUtils {
             action.accept(pausedWorlds);
             return;
         }
-        Bukkit.getLogger().info(LOG + "Paused Chunky tasks for " + pausedWorlds + " while a world is created");
+        AranarthCore.getInstance().getLogger().info(LOG + "Paused Chunky tasks for " + pausedWorlds + " while a world is created");
 
         long start = System.currentTimeMillis();
         new BukkitRunnable() {
@@ -309,7 +324,7 @@ public class ResourceWorldUtils {
                 }
                 cancel();
                 if (isStillRunning) {
-                    Bukkit.getLogger().warning(LOG + "Chunky tasks did not stop within "
+                    AranarthCore.getInstance().getLogger().warning(LOG + "Chunky tasks did not stop within "
                             + (CHUNKY_PAUSE_TIMEOUT_MS / 1000) + "s - creating the world anyway");
                 }
                 action.accept(pausedWorlds);
@@ -319,18 +334,18 @@ public class ResourceWorldUtils {
 
     private static void resumeChunkyTasks(List<String> pausedWorlds) {
         ChunkyAPI chunky = getChunky();
-        if (chunky == null || pausedWorlds.isEmpty()) {
+        if (Objects.isNull(chunky) || pausedWorlds.isEmpty()) {
             return;
         }
         for (String worldName : pausedWorlds) {
             chunky.continueTask(worldName);
         }
-        Bukkit.getLogger().info(LOG + "Resumed Chunky tasks for " + pausedWorlds);
+        AranarthCore.getInstance().getLogger().info(LOG + "Resumed Chunky tasks for " + pausedWorlds);
     }
 
     private static void unlockWorld(String worldName) {
         lockedWorlds.remove(worldName);
-        Bukkit.getLogger().info(LOG + worldName + " can now be entered");
+        AranarthCore.getInstance().getLogger().info(LOG + worldName + " can now be entered");
         if (worldName.equals("resource")) {
             publishLock(false);
             Lang.broadcast("resource.reset_complete");
@@ -344,14 +359,14 @@ public class ResourceWorldUtils {
         }
         lockedWorlds.clear();
         lastLockedMessage.clear();
-        Bukkit.getLogger().info(LOG + "Resource world reset complete in "
+        AranarthCore.getInstance().getLogger().info(LOG + "Resource world reset complete in "
                 + ((System.currentTimeMillis() - resetStartTime) / 1000) + "s | " + getPerformance());
 
         // Only once every world is created and pre-generated, so the server is not doing both at once
         World resource = Bukkit.getWorld("resource");
-        if (isGrowingPending && resource != null) {
+        if (isGrowingPending && Objects.nonNull(resource)) {
             WildGrowth.start(resource, null, 0);
-            Bukkit.getLogger().info(LOG + "Started growing wild plants in resource");
+            AranarthCore.getInstance().getLogger().info(LOG + "Started growing wild plants in resource");
         }
         isGrowingPending = false;
     }
@@ -380,7 +395,7 @@ public class ResourceWorldUtils {
 
     private static void deleteDirectory(File directory, int[] deletedCount) {
         File[] files = directory.listFiles();
-        if (files != null) {
+        if (Objects.nonNull(files)) {
             for (File file : files) {
                 if (file.isDirectory()) {
                     deleteDirectory(file, deletedCount);

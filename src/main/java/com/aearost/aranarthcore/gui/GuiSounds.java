@@ -12,6 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.List;
+import java.util.Objects;
 
 public class GuiSounds {
 
@@ -58,7 +59,7 @@ public class GuiSounds {
 
     public void openGui() {
         player.closeInventory();
-        if (initializedGui != null) {
+        if (Objects.nonNull(initializedGui)) {
             player.openInventory(initializedGui);
         }
     }
@@ -91,20 +92,23 @@ public class GuiSounds {
         gui.setItem(12, buildVolumeItem(player, Material.CHEST, Lang.getFor(player, "gui.sounds.crate"), aranarthPlayer.getCrateSoundVolume()));
         gui.setItem(13, buildVolumeItem(player, Material.WATER_BUCKET, Lang.getFor(player, "gui.sounds.weather"), aranarthPlayer.getWeatherSoundVolume()));
         gui.setItem(14, buildVolumeItem(player, Material.CLOCK, Lang.getFor(player, "gui.sounds.new_day"), aranarthPlayer.getNewDaySoundVolume()));
-        gui.setItem(15, buildVolumeItem(player, Material.FIREWORK_ROCKET, Lang.getFor(player, "gui.sounds.new_month"), aranarthPlayer.getNewMonthSoundVolume()));
+        gui.setItem(15,
+                buildVolumeItem(player, Material.FIREWORK_ROCKET, Lang.getFor(player, "gui.sounds.new_month"), aranarthPlayer.getNewMonthSoundVolume()));
         gui.setItem(16, buildVolumeItem(player, Material.PAPER, Lang.getFor(player, "gui.sounds.message"), aranarthPlayer.getPrivateMsgSoundVolume()));
         gui.setItem(17, buildVolumeItem(player, Material.ENDER_PEARL, Lang.getFor(player, "gui.sounds.teleport"), aranarthPlayer.getTeleportSoundVolume()));
         gui.setItem(18, buildVolumeItem(player, Material.NETHER_STAR, Lang.getFor(player, "gui.sounds.avatar"), aranarthPlayer.getAvatarSoundVolume()));
         gui.setItem(19, buildVolumeItem(player, Material.IRON_SWORD, Lang.getFor(player, "gui.sounds.dominion"), aranarthPlayer.getDominionSoundVolume()));
-        gui.setItem(20, buildVolumeItem(player, Material.AMETHYST_SHARD, Lang.getFor(player, "gui.sounds.aranarthium"), aranarthPlayer.getAranarthiumSoundVolume()));
+        gui.setItem(20,
+                buildVolumeItem(player, Material.AMETHYST_SHARD, Lang.getFor(player, "gui.sounds.aranarthium"), aranarthPlayer.getAranarthiumSoundVolume()));
         gui.setItem(21, buildVolumeItem(player, Material.BOOK, Lang.getFor(player, "gui.sounds.chat_game"), aranarthPlayer.getChatGameSoundVolume()));
         gui.setItem(22, buildVolumeItem(player, Material.CHEST, Lang.getFor(player, "gui.sounds.chest_sort"), aranarthPlayer.getChestSortSoundVolume()));
         gui.setItem(23, buildVolumeItem(player, Material.IRON_PICKAXE, Lang.getFor(player, "gui.sounds.jobs"), aranarthPlayer.getJobsSoundVolume()));
-        gui.setItem(24, buildVolumeItem(player, Material.EXPERIENCE_BOTTLE, Lang.getFor(player, "gui.sounds.exp_store"), aranarthPlayer.getExpStoreSoundVolume()));
-        gui.setItem(25, buildVolumeItem(player, Material.TOTEM_OF_UNDYING, Lang.getFor(player, "gui.sounds.low_health"), aranarthPlayer.getLowHealthSoundVolume()));
+        gui.setItem(24,
+                buildVolumeItem(player, Material.EXPERIENCE_BOTTLE, Lang.getFor(player, "gui.sounds.exp_store"), aranarthPlayer.getExpStoreSoundVolume()));
+        gui.setItem(25,
+                buildVolumeItem(player, Material.TOTEM_OF_UNDYING, Lang.getFor(player, "gui.sounds.low_health"), aranarthPlayer.getLowHealthSoundVolume()));
         gui.setItem(26, buildVolumeItem(player, Material.GOAT_HORN, Lang.getFor(player, "gui.sounds.voice_chat"), aranarthPlayer.getVoiceChatSoundVolume()));
 
         return gui;
     }
-
 }

@@ -12,6 +12,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -21,77 +22,76 @@ import java.util.UUID;
  */
 public class CommandWhereIs {
 
-	/**
-	 * @param sender The user that entered the command.
-	 * @param args The arguments of the command.
-	 */
-	public static boolean onCommand(CommandSender sender, String[] args) {
-		if (sender instanceof Player player) {
-			if (!player.hasPermission("aranarth.whereis")) {
-				player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
-				return true;
-			}
-		}
+    /**
+     * @param sender The user that entered the command.
+     * @param args The arguments of the command.
+     */
+    public static boolean onCommand(CommandSender sender, String[] args) {
+        if (sender instanceof Player player) {
+            if (!player.hasPermission("aranarth.whereis")) {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
+                return true;
+            }
+        }
 
-		if (args.length == 1) {
-			sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.specify_player")));
-			return true;
-		}
+        if (args.length == 1) {
+            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.specify_player")));
+            return true;
+        }
 
-		String targetName = args[1];
+        String targetName = args[1];
 
-		// 1. Check online players on this server
-		for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-			if (targetName.equalsIgnoreCase(onlinePlayer.getName())) {
-				Location location = onlinePlayer.getLocation();
-				sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "whereis.online_local",
-						"player", onlinePlayer.getDisplayName(),
-						"world", location.getWorld().getName(),
-						"x", String.valueOf(location.getBlockX()),
-						"y", String.valueOf(location.getBlockY()),
-						"z", String.valueOf(location.getBlockZ()))));
-				return true;
-			}
-		}
+        // 1. Check online players on this server
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (targetName.equalsIgnoreCase(onlinePlayer.getName())) {
+                Location location = onlinePlayer.getLocation();
+                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "whereis.online_local",
+                        "player", onlinePlayer.getDisplayName(),
+                        "world", location.getWorld().getName(),
+                        "x", String.valueOf(location.getBlockX()),
+                        "y", String.valueOf(location.getBlockY()),
+                        "z", String.valueOf(location.getBlockZ()))));
+                return true;
+            }
+        }
 
-		// 2. Check players online on remote servers
-		if (NetworkManager.isActive()) {
-			for (Map.Entry<UUID, NetworkPlayer> entry : NetworkManager.getInstance().getRemoteRoster().entrySet()) {
-				NetworkPlayer np = entry.getValue();
-				if (targetName.equalsIgnoreCase(np.getUsername())) {
-					sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "whereis.online_remote",
-							"player", np.getUsername(),
-							"server", np.getServer().toUpperCase())));
-					return true;
-				}
-			}
-		}
+        // 2. Check players online on remote servers
+        if (NetworkManager.isActive()) {
+            for (Map.Entry<UUID, NetworkPlayer> entry : NetworkManager.getInstance().getRemoteRoster().entrySet()) {
+                NetworkPlayer np = entry.getValue();
+                if (targetName.equalsIgnoreCase(np.getUsername())) {
+                    sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "whereis.online_remote",
+                            "player", np.getUsername(),
+                            "server", np.getServer().toUpperCase())));
+                    return true;
+                }
+            }
+        }
 
-		// 3. Look up UUID for offline lookup via Bukkit's offline player list
-		UUID uuid = null;
-		for (OfflinePlayer op : Bukkit.getOfflinePlayers()) {
-			if (targetName.equalsIgnoreCase(op.getName())) {
-				uuid = op.getUniqueId();
-				break;
-			}
-		}
+        // 3. Look up UUID for offline lookup via Bukkit's offline player list
+        UUID uuid = null;
+        for (OfflinePlayer op : Bukkit.getOfflinePlayers()) {
+            if (targetName.equalsIgnoreCase(op.getName())) {
+                uuid = op.getUniqueId();
+                break;
+            }
+        }
 
-		if (uuid != null && DatabaseManager.isActive()) {
-			DatabaseManager.LastLocation last = DatabaseManager.getInstance().loadLastLocation(uuid);
-			if (last != null) {
-				sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "whereis.offline",
-						"player", targetName,
-						"server", last.server.toUpperCase(),
-						"world", last.world,
-						"x", String.valueOf((int) last.x),
-						"y", String.valueOf((int) last.y),
-						"z", String.valueOf((int) last.z))));
-				return true;
-			}
-		}
+        if (Objects.nonNull(uuid) && DatabaseManager.isActive()) {
+            DatabaseManager.LastLocation last = DatabaseManager.getInstance().loadLastLocation(uuid);
+            if (Objects.nonNull(last)) {
+                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "whereis.offline",
+                        "player", targetName,
+                        "server", last.server.toUpperCase(),
+                        "world", last.world,
+                        "x", String.valueOf((int) last.x),
+                        "y", String.valueOf((int) last.y),
+                        "z", String.valueOf((int) last.z))));
+                return true;
+            }
+        }
 
-		sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "player.not_found", "name", targetName)));
-		return true;
-	}
-
+        sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "player.not_found", "name", targetName)));
+        return true;
+    }
 }

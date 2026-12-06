@@ -18,7 +18,15 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Manages trade-derived market pricing and provides a unified view of all market prices and values.
@@ -28,8 +36,9 @@ public class TradeMarketUtils {
     private static final Map<String, TradeMarketData> tradeMarketData = new HashMap<>();
 
     public record MarketEntry(String key, String displayName, ItemStack displayItem,
-                              double basePrice, double currentPrice, double tradePrice, boolean fromServerShop,
-                              MarketUtils.PriceLimit priceLimit) {}
+            double basePrice, double currentPrice, double tradePrice, boolean fromServerShop,
+            MarketUtils.PriceLimit priceLimit) {
+    }
 
     public static Map<String, TradeMarketData> getAllTradeMarketData() {
         return tradeMarketData;
@@ -38,7 +47,7 @@ public class TradeMarketUtils {
     public static void addTradeMarketData(TradeMarketData data) {
         // Vanilla potions always use their generated name, since older entries were stored as just the material name
         String potionName = getPotionDisplayName(data.getMarketKey());
-        if (potionName != null && getCustomEffectsFromKey(data.getMarketKey()).isEmpty()
+        if (Objects.nonNull(potionName) && getCustomEffectsFromKey(data.getMarketKey()).isEmpty()
                 && !potionName.equals(data.getDisplayName())) {
             TradeMarketData renamed = new TradeMarketData(data.getMarketKey(), potionName, data.getMaterial(),
                     data.getItemModelKey(), data.getTotalValue(), data.getTotalUnits(), data.getFirstPrice());
@@ -53,11 +62,13 @@ public class TradeMarketUtils {
      * independent of enchantments and durability.
      */
     public static String getMarketKey(ItemStack item) {
-        if (item == null || item.getType() == Material.AIR) return null;
+        if (Objects.isNull(item) || item.getType() == Material.AIR) {
+            return null;
+        }
         ItemMeta meta = item.getItemMeta();
 
         // Custom items are identified by their item model NamespacedKey
-        if (meta != null && meta.hasItemModel()) {
+        if (Objects.nonNull(meta) && meta.hasItemModel()) {
             return meta.getItemModel().toString();
         }
 
@@ -77,15 +88,15 @@ public class TradeMarketUtils {
     private static String buildPotionKey(Material mat, PotionMeta pm) {
         StringBuilder sb = new StringBuilder(mat.name()).append(":");
         PotionType baseType = pm.getBasePotionType();
-        if (baseType != null) {
+        if (Objects.nonNull(baseType)) {
             sb.append(baseType.name()).append(":");
         }
         List<PotionEffect> effects = new ArrayList<>(pm.getCustomEffects());
         effects.sort(Comparator.comparing(e -> e.getType().getKey().toString()));
         for (PotionEffect e : effects) {
             sb.append(e.getType().getKey()).append(",")
-              .append(e.getAmplifier()).append(",")
-              .append(e.getDuration()).append(";");
+                    .append(e.getAmplifier()).append(",")
+                    .append(e.getDuration()).append(";");
         }
         return sb.toString();
     }
@@ -94,12 +105,14 @@ public class TradeMarketUtils {
      * Returns the display name for an item, preserving color codes (§-coded).
      */
     public static String getDisplayName(ItemStack item) {
-        if (item == null) return "Unknown";
+        if (Objects.isNull(item)) {
+            return "Unknown";
+        }
         ItemMeta meta = item.getItemMeta();
-        if (meta != null && meta.hasDisplayName()) {
+        if (Objects.nonNull(meta) && meta.hasDisplayName()) {
             return meta.getDisplayName(); // Already color-coded, colors intact
         }
-        if (meta instanceof PotionMeta pm && pm.getBasePotionType() != null) {
+        if (meta instanceof PotionMeta pm && Objects.nonNull(pm.getBasePotionType())) {
             return getPotionDisplayName(item.getType(), pm.getBasePotionType());
         }
         String[] words = item.getType().name().toLowerCase().split("_");
@@ -132,7 +145,7 @@ public class TradeMarketUtils {
      */
     private static String getPotionDisplayName(String marketKey) {
         PotionType type = getPotionTypeFromKey(marketKey);
-        if (type == null) {
+        if (Objects.isNull(type)) {
             return null;
         }
         return getPotionDisplayName(Material.matchMaterial(marketKey.split(":")[0]), type);
@@ -173,9 +186,11 @@ public class TradeMarketUtils {
     public static Double getKnownUnitPrice(String marketKey, ItemStack sample) {
         // Server shops (most authoritative)
         List<Shop> serverShops = ShopUtils.getShops().get(null);
-        if (serverShops != null) {
+        if (Objects.nonNull(serverShops)) {
             for (Shop shop : serverShops) {
-                if (shop.getItem() == null || shop.getSellPrice() <= 0) continue;
+                if (Objects.isNull(shop.getItem()) || shop.getSellPrice() <= 0) {
+                    continue;
+                }
                 String shopKey = getMarketKey(shop.getItem());
                 if (marketKey.equals(shopKey)) {
                     int qty = Math.max(1, shop.getQuantity());
@@ -185,7 +200,7 @@ public class TradeMarketUtils {
         }
         // Trade market data
         TradeMarketData data = tradeMarketData.get(marketKey);
-        if (data != null && data.getTotalUnits() > 0) {
+        if (Objects.nonNull(data) && data.getTotalUnits() > 0) {
             return data.getCurrentPrice();
         }
         return null;
@@ -193,23 +208,32 @@ public class TradeMarketUtils {
 
     /**
      * Records a completed "money for items" trade into the market value history.
-     * @param items       The items given in the trade (the "items" side).
-     * @param totalMoney  The total money paid for those items.
+     *
+     * @param items The items given in the trade (the "items" side).
+     * @param totalMoney The total money paid for those items.
      */
     public static void recordTradeTransaction(ItemStack[] items, double totalMoney) {
-        if (totalMoney <= 0 || items == null) return;
+        if (totalMoney <= 0 || Objects.isNull(items)) {
+            return;
+        }
 
         // Aggregate items by market key
         Map<String, Long> countByKey = new LinkedHashMap<>();
         Map<String, ItemStack> sampleByKey = new LinkedHashMap<>();
         for (ItemStack item : items) {
-            if (item == null || item.getType() == Material.AIR) continue;
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
+                continue;
+            }
             String key = getMarketKey(item);
-            if (key == null) continue; // damaged - skip
+            if (Objects.isNull(key)) {
+                continue; // damaged - skip
+            }
             countByKey.merge(key, (long) item.getAmount(), Long::sum);
             sampleByKey.putIfAbsent(key, item);
         }
-        if (countByKey.isEmpty()) return;
+        if (countByKey.isEmpty()) {
+            return;
+        }
 
         // Allocate money proportionally by market value
         Map<String, Double> allocation = allocateMoney(countByKey, sampleByKey, totalMoney);
@@ -219,25 +243,27 @@ public class TradeMarketUtils {
             String key = entry.getKey();
             double money = entry.getValue();
             long units = countByKey.get(key);
-            if (units <= 0 || money <= 0) continue;
+            if (units <= 0 || money <= 0) {
+                continue;
+            }
 
             ItemStack sample = sampleByKey.get(key);
             String displayName = getDisplayName(sample);
             String material = sample.getType().name();
             String itemModelKey = null;
-            if (sample.getItemMeta() != null && sample.getItemMeta().hasItemModel()) {
+            if (Objects.nonNull(sample.getItemMeta()) && sample.getItemMeta().hasItemModel()) {
                 itemModelKey = sample.getItemMeta().getItemModel().toString();
             }
 
             TradeMarketData existing = tradeMarketData.get(key);
-            if (existing == null) {
+            if (Objects.isNull(existing)) {
                 existing = new TradeMarketData(key, displayName, material, itemModelKey, 0, 0, money / units);
                 tradeMarketData.put(key, existing);
             }
             existing.record(money, units);
 
             if (DatabaseManager.isActive()) {
-                final TradeMarketData toSave = existing;
+                TradeMarketData toSave = existing;
                 Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
                     DatabaseManager.getInstance().upsertTradeMarketData(toSave);
                     if (NetworkManager.isActive()) {
@@ -249,13 +275,13 @@ public class TradeMarketUtils {
     }
 
     private static Map<String, Double> allocateMoney(Map<String, Long> countByKey,
-                                                      Map<String, ItemStack> sampleByKey,
-                                                      double totalMoney) {
+            Map<String, ItemStack> sampleByKey,
+            double totalMoney) {
         // Get known unit prices for each type
         Map<String, Double> knownPrices = new HashMap<>();
         for (String key : countByKey.keySet()) {
             Double p = getKnownUnitPrice(key, sampleByKey.get(key));
-            if (p != null && p > 0) {
+            if (Objects.nonNull(p) && p > 0) {
                 knownPrices.put(key, p);
             }
         }
@@ -292,23 +318,27 @@ public class TradeMarketUtils {
 
         // Server shop entries
         List<Shop> serverShops = ShopUtils.getShops().get(null);
-        if (serverShops != null) {
+        if (Objects.nonNull(serverShops)) {
             for (Shop shop : serverShops) {
-                if (shop.getItem() == null || shop.getSellPrice() <= 0) continue;
+                if (Objects.isNull(shop.getItem()) || shop.getSellPrice() <= 0) {
+                    continue;
+                }
                 String key = getMarketKey(shop.getItem());
-                if (key == null || addedKeys.contains(key)) continue;
+                if (Objects.isNull(key) || addedKeys.contains(key)) {
+                    continue;
+                }
                 addedKeys.add(key);
 
                 String shopKey = MarketUtils.getShopKey(shop);
                 MarketDynamics dynamics = MarketUtils.getMarketData(shopKey);
                 int qty = Math.max(1, shop.getQuantity());
-                double baseUnitPrice = dynamics != null
+                double baseUnitPrice = Objects.nonNull(dynamics)
                         ? dynamics.getDefaultSellPrice() / qty
                         : shop.getSellPrice() / qty;
                 double currentUnitPrice = shop.getSellPrice() / qty;
                 String displayName = getDisplayName(shop.getItem());
                 TradeMarketData tradeData = tradeMarketData.get(key);
-                double tradeUnitPrice = (tradeData != null && tradeData.getTotalUnits() > 0)
+                double tradeUnitPrice = (Objects.nonNull(tradeData) && tradeData.getTotalUnits() > 0)
                         ? tradeData.getCurrentPrice() : 0;
                 entries.add(new MarketEntry(key, displayName, shop.getItem().clone(),
                         baseUnitPrice, currentUnitPrice, tradeUnitPrice, true, MarketUtils.getPriceLimit(shop)));
@@ -317,7 +347,9 @@ public class TradeMarketUtils {
 
         // Trade-derived entries not covered by server shops
         for (TradeMarketData data : tradeMarketData.values()) {
-            if (addedKeys.contains(data.getMarketKey())) continue;
+            if (addedKeys.contains(data.getMarketKey())) {
+                continue;
+            }
             entries.add(new MarketEntry(data.getMarketKey(), data.getDisplayName(),
                     buildDisplayItem(data), 0, data.getCurrentPrice(), 0, false, MarketUtils.PriceLimit.NONE));
         }
@@ -338,20 +370,22 @@ public class TradeMarketUtils {
         }
         ItemStack item = new ItemStack(mat);
         ItemMeta meta = item.getItemMeta();
-        if (meta != null) {
+        if (Objects.nonNull(meta)) {
             // Restores the potion type and effects so each potion shows its own color and effects
             if (meta instanceof PotionMeta pm && isPotionMaterial(mat)) {
                 PotionType potionType = getPotionTypeFromKey(data.getMarketKey());
-                if (potionType != null) {
+                if (Objects.nonNull(potionType)) {
                     pm.setBasePotionType(potionType);
                 }
                 for (PotionEffect effect : getCustomEffectsFromKey(data.getMarketKey())) {
                     pm.addCustomEffect(effect, true);
                 }
             }
-            if (data.getItemModelKey() != null) {
+            if (Objects.nonNull(data.getItemModelKey())) {
                 NamespacedKey nk = NamespacedKey.fromString(data.getItemModelKey());
-                if (nk != null) meta.setItemModel(nk);
+                if (Objects.nonNull(nk)) {
+                    meta.setItemModel(nk);
+                }
             }
             // The display name is applied by the GUI so that it is not italicized
             item.setItemMeta(meta);
@@ -367,7 +401,7 @@ public class TradeMarketUtils {
         // Skips the material, then the base potion type if there is one
         String rest = marketKey.substring(marketKey.indexOf(':') + 1);
         int baseEnd = rest.indexOf(':');
-        if (baseEnd > 0 && getPotionTypeFromKey(marketKey) != null) {
+        if (baseEnd > 0 && Objects.nonNull(getPotionTypeFromKey(marketKey))) {
             rest = rest.substring(baseEnd + 1);
         }
         for (String part : rest.split(";")) {
@@ -376,8 +410,8 @@ public class TradeMarketUtils {
                 continue;
             }
             NamespacedKey effectKey = NamespacedKey.fromString(fields[0]);
-            PotionEffectType type = effectKey == null ? null : Registry.EFFECT.get(effectKey);
-            if (type == null) {
+            PotionEffectType type = Objects.isNull(effectKey) ? null : Registry.EFFECT.get(effectKey);
+            if (Objects.isNull(type)) {
                 continue;
             }
             try {

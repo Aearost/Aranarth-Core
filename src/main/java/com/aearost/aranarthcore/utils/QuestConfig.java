@@ -1,21 +1,29 @@
 package com.aearost.aranarthcore.utils;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.JobType;
 import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.objects.QuestContract;
 import com.aearost.aranarthcore.objects.QuestDefinition;
-import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * Loads quests.yml: the quest settings, every quest definition and the Job Contracts.
@@ -59,7 +67,7 @@ public class QuestConfig {
         loadSettings(config.getConfigurationSection("settings"));
         loadDefinitions(config.getConfigurationSection("quests"));
         loadContracts(config.getConfigurationSection("contracts"));
-        Bukkit.getLogger().info("[AC] Loaded " + definitions.size() + " quests and " + contracts.size() + " Job Contracts");
+        AranarthCore.getInstance().getLogger().info("Loaded " + definitions.size() + " quests and " + contracts.size() + " Job Contracts");
     }
 
     /**
@@ -68,12 +76,12 @@ public class QuestConfig {
     private static void syncDataFile(Plugin plugin, File file) {
         String bundledText;
         try (InputStream in = plugin.getResource(FILE_NAME)) {
-            if (in == null) {
+            if (Objects.isNull(in)) {
                 return;
             }
             bundledText = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            Bukkit.getLogger().warning("[AC] Could not read the bundled " + FILE_NAME + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Could not read the bundled " + FILE_NAME + ": " + e.getMessage());
             return;
         }
 
@@ -84,11 +92,11 @@ public class QuestConfig {
                 Files.writeString(file.toPath(), bundledText, StandardCharsets.UTF_8);
             } else {
                 YamlConfiguration bundled = YamlConfiguration.loadConfiguration(
-                        new InputStreamReader(new java.io.ByteArrayInputStream(bundledText.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8));
+                        new InputStreamReader(new ByteArrayInputStream(bundledText.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8));
                 YamlConfiguration live = YamlConfiguration.loadConfiguration(file);
                 YamlConfiguration snapshot = snapshotFile.exists() ? YamlConfiguration.loadConfiguration(snapshotFile) : null;
                 // A live file that matches the last shipped defaults (or one in the old format) is simply replaced
-                boolean isUntouched = snapshot != null && snapshot.saveToString().equals(live.saveToString());
+                boolean isUntouched = Objects.nonNull(snapshot) && snapshot.saveToString().equals(live.saveToString());
                 boolean isOldFormat = !live.isConfigurationSection("quests");
                 if (isUntouched || isOldFormat) {
                     Files.writeString(file.toPath(), bundledText, StandardCharsets.UTF_8);
@@ -102,7 +110,7 @@ public class QuestConfig {
                         if (!live.contains(path)) {
                             live.set(path, bundledValue);
                             isChanged = true;
-                        } else if (snapshot != null && snapshot.contains(path)
+                        } else if (Objects.nonNull(snapshot) && snapshot.contains(path)
                                 && Objects.equals(String.valueOf(live.get(path)), String.valueOf(snapshot.get(path)))
                                 && !Objects.equals(String.valueOf(live.get(path)), String.valueOf(bundledValue))) {
                             live.set(path, bundledValue);
@@ -113,7 +121,7 @@ public class QuestConfig {
                         if (live.isConfigurationSection(path) || bundled.contains(path) || !live.contains(path)) {
                             continue;
                         }
-                        boolean isShippedValue = snapshot == null || (snapshot.contains(path)
+                        boolean isShippedValue = Objects.isNull(snapshot) || (snapshot.contains(path)
                                 && Objects.equals(String.valueOf(live.get(path)), String.valueOf(snapshot.get(path))));
                         if (isShippedValue) {
                             live.set(path, null);
@@ -130,12 +138,12 @@ public class QuestConfig {
             }
             Files.writeString(snapshotFile.toPath(), bundledText, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            Bukkit.getLogger().warning("[AC] Could not sync " + FILE_NAME + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Could not sync " + FILE_NAME + ": " + e.getMessage());
         }
     }
 
     private static void loadSettings(ConfigurationSection s) {
-        if (s == null) {
+        if (Objects.isNull(s)) {
             return;
         }
         dailyRoll = doubles(s, "daily-roll", dailyRoll);
@@ -163,13 +171,13 @@ public class QuestConfig {
 
     private static void loadDefinitions(ConfigurationSection quests) {
         definitions.clear();
-        if (quests == null) {
-            Bukkit.getLogger().warning("[AC] No quests found in " + FILE_NAME);
+        if (Objects.isNull(quests)) {
+            AranarthCore.getInstance().getLogger().warning("No quests found in " + FILE_NAME);
             return;
         }
         for (String id : quests.getKeys(false)) {
             ConfigurationSection q = quests.getConfigurationSection(id);
-            if (q == null) {
+            if (Objects.isNull(q)) {
                 continue;
             }
             try {
@@ -177,10 +185,10 @@ public class QuestConfig {
                 QuestDefinition.Tier tier = QuestDefinition.Tier.valueOf(q.getString("tier", "STANDARD"));
                 LinkedHashMap<String, QuestDefinition.Variant> variants = new LinkedHashMap<>();
                 ConfigurationSection vs = q.getConfigurationSection("variants");
-                if (vs != null) {
+                if (Objects.nonNull(vs)) {
                     for (String key : vs.getKeys(false)) {
                         ConfigurationSection v = vs.getConfigurationSection(key);
-                        if (v == null) {
+                        if (Objects.isNull(v)) {
                             continue;
                         }
                         variants.put(key, new QuestDefinition.Variant(key,
@@ -192,7 +200,7 @@ public class QuestConfig {
                 }
                 Map<Integer, int[]> range = new HashMap<>();
                 ConfigurationSection rs = q.getConfigurationSection("weekly.range");
-                if (rs != null) {
+                if (Objects.nonNull(rs)) {
                     for (String rank : rs.getKeys(false)) {
                         int[] pair = ints(rs.getList(rank));
                         if (pair.length == 2) {
@@ -205,27 +213,27 @@ public class QuestConfig {
                         q.getString("family", id), new HashSet<>(q.getStringList("acts")), trigger,
                         q.contains("targets") ? new QuestDefinition.TargetMatcher(q.getStringList("targets")) : null,
                         new HashSet<>(q.getStringList("tags")), q.getBoolean("distinct", false), q.getInt("level", 1),
-                        q.getString("eligibility"), boost != null ? boost.getString("month") : null,
-                        boost != null ? boost.getInt("weight", 1) : 1,
+                        q.getString("eligibility"), Objects.nonNull(boost) ? boost.getString("month") : null,
+                        Objects.nonNull(boost) ? boost.getInt("weight", 1) : 1,
                         intsOrNull(q.getList("daily.amount")), intsOrNull(q.getList("daily.reward")),
                         intsOrNull(q.getList("weekly.amount")), intsOrNull(q.getList("weekly.reward")),
                         q.getBoolean("weekly.fixed", false), range, variants);
                 definition.setWeight(q.getInt("weight", 1));
                 definitions.put(id, definition);
             } catch (IllegalArgumentException e) {
-                Bukkit.getLogger().warning("[AC] Skipping quest '" + id + "' in " + FILE_NAME + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Skipping quest '" + id + "' in " + FILE_NAME + ": " + e.getMessage());
             }
         }
     }
 
     private static void loadContracts(ConfigurationSection section) {
         contracts.clear();
-        if (section == null) {
+        if (Objects.isNull(section)) {
             return;
         }
         for (String id : section.getKeys(false)) {
             ConfigurationSection c = section.getConfigurationSection(id);
-            if (c == null) {
+            if (Objects.isNull(c)) {
                 continue;
             }
             List<QuestContract.Part> parts = new ArrayList<>();
@@ -239,7 +247,7 @@ public class QuestConfig {
                 parts.add(new QuestContract.Part(qid, ints(list), variant instanceof String s ? s : null));
             }
             if (parts.size() != 2) {
-                Bukkit.getLogger().warning("[AC] Skipping Job Contract '" + id + "': it needs two valid parts");
+                AranarthCore.getInstance().getLogger().warning("Skipping Job Contract '" + id + "': it needs two valid parts");
                 continue;
             }
             contracts.put(id, new QuestContract(id, jobs(c.getStringList("jobs")), parts, ints(c.getList("reward"))));
@@ -255,7 +263,7 @@ public class QuestConfig {
     }
 
     private static int[] ints(List<?> list) {
-        if (list == null) {
+        if (Objects.isNull(list)) {
             return new int[9];
         }
         int[] result = new int[list.size()];
@@ -266,12 +274,12 @@ public class QuestConfig {
     }
 
     private static int[] intsOrNull(List<?> list) {
-        return list == null || list.isEmpty() ? null : ints(list);
+        return Objects.isNull(list) || list.isEmpty() ? null : ints(list);
     }
 
     private static double[] doubles(ConfigurationSection s, String path, double[] fallback) {
         List<?> list = s.getList(path);
-        if (list == null) {
+        if (Objects.isNull(list)) {
             return fallback;
         }
         double[] result = new double[list.size()];

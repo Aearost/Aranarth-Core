@@ -2,10 +2,28 @@ package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.network.NetworkManager;
-import com.aearost.aranarthcore.objects.*;
-import org.bukkit.*;
+import com.aearost.aranarthcore.objects.CustomKeys;
+import com.aearost.aranarthcore.objects.DefenderMode;
+import com.aearost.aranarthcore.objects.DefenderType;
+import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.objects.DominionPermission;
+import com.aearost.aranarthcore.objects.DominionRank;
+import com.aearost.aranarthcore.objects.Outpost;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Ageable;
+import org.bukkit.entity.BreezeWindCharge;
+import org.bukkit.entity.ElderGuardian;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Monster;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.SmallFireball;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
@@ -13,7 +31,16 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.text.NumberFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Manages all Defender data, spawning, entity tracking, and behaviour modes for Dominions.
@@ -45,7 +72,7 @@ public class DefenderUtils {
 
     public static int getDefenderCount(UUID dominionId, DefenderType type) {
         Map<DefenderType, Integer> typeCounts = counts.get(dominionId);
-        if (typeCounts == null) {
+        if (Objects.isNull(typeCounts)) {
             return 0;
         }
         return typeCounts.getOrDefault(type, 0);
@@ -53,7 +80,7 @@ public class DefenderUtils {
 
     public static int getTotalDefenderCount(UUID dominionId) {
         Map<DefenderType, Integer> typeCounts = counts.get(dominionId);
-        if (typeCounts == null) {
+        if (Objects.isNull(typeCounts)) {
             return 0;
         }
         return typeCounts.values().stream().mapToInt(Integer::intValue).sum();
@@ -106,7 +133,7 @@ public class DefenderUtils {
             return false;
         }
         UUID followPlayer = entityToFollowPlayer.get(entityUUID);
-        if (followPlayer == null) {
+        if (Objects.isNull(followPlayer)) {
             return false;
         }
         return !requestingPlayer.equals(followPlayer) && !requestingPlayer.equals(dominionLeader);
@@ -120,14 +147,14 @@ public class DefenderUtils {
      * Assigns a defender to a specific outpost.
      */
     public static void setAssignedOutpost(UUID entityUUID, UUID outpostId) {
-        if (outpostId == null) {
+        if (Objects.isNull(outpostId)) {
             entityToAssignedOutpost.remove(entityUUID);
         } else {
             entityToAssignedOutpost.put(entityUUID, outpostId);
         }
         Entity entity = Bukkit.getEntity(entityUUID);
-        if (entity != null) {
-            if (outpostId != null) {
+        if (Objects.nonNull(entity)) {
+            if (Objects.nonNull(outpostId)) {
                 entity.getPersistentDataContainer().set(
                         CustomKeys.DEFENDER_ASSIGNED_OUTPOST, PersistentDataType.STRING, outpostId.toString());
             } else {
@@ -138,7 +165,7 @@ public class DefenderUtils {
 
     public static List<UUID> getDefendersInDominion(UUID dominionId) {
         List<UUID> entities = dominionToEntities.get(dominionId);
-        return entities != null ? new ArrayList<>(entities) : new ArrayList<>();
+        return Objects.nonNull(entities) ? new ArrayList<>(entities) : new ArrayList<>();
     }
 
     // Persistence accessors (used by PersistenceUtils.saveDefenders)
@@ -157,19 +184,19 @@ public class DefenderUtils {
     /**
      * Sets the behaviour mode for a defender.
      *
-     * @param entityUUID     The defender entity UUID.
-     * @param mode           The new mode.
+     * @param entityUUID The defender entity UUID.
+     * @param mode The new mode.
      * @param followPlayerId Player UUID to follow (ignored if not following).
-     * @param guardPosition  Location to guard (ignored if not guarding).
+     * @param guardPosition Location to guard (ignored if not guarding).
      */
     public static void setDefenderMode(UUID entityUUID, DefenderMode mode,
-                                       UUID followPlayerId, Location guardPosition) {
+            UUID followPlayerId, Location guardPosition) {
         // Clean up old follow tracking when leaving follow mode
         if (mode != DefenderMode.FOLLOW) {
             UUID oldFollow = entityToFollowPlayer.remove(entityUUID);
-            if (oldFollow != null) {
+            if (Objects.nonNull(oldFollow)) {
                 List<UUID> followers = playerToFollowers.get(oldFollow);
-                if (followers != null) {
+                if (Objects.nonNull(followers)) {
                     followers.remove(entityUUID);
                 }
             }
@@ -187,26 +214,26 @@ public class DefenderUtils {
                     CustomKeys.DEFENDER_MODE, PersistentDataType.STRING, mode.name());
         }
 
-        if (mode == DefenderMode.FOLLOW && followPlayerId != null) {
+        if (mode == DefenderMode.FOLLOW && Objects.nonNull(followPlayerId)) {
             // Avoid duplicate registration
             UUID existing = entityToFollowPlayer.get(entityUUID);
             if (!followPlayerId.equals(existing)) {
-                if (existing != null) {
+                if (Objects.nonNull(existing)) {
                     List<UUID> old = playerToFollowers.get(existing);
-                    if (old != null) {
+                    if (Objects.nonNull(old)) {
                         old.remove(entityUUID);
                     }
                 }
                 entityToFollowPlayer.put(entityUUID, followPlayerId);
                 playerToFollowers.computeIfAbsent(followPlayerId, k -> new ArrayList<>()).add(entityUUID);
             }
-            if (entity != null) {
+            if (Objects.nonNull(entity)) {
                 entity.getPersistentDataContainer().set(
                         CustomKeys.DEFENDER_FOLLOW_PLAYER, PersistentDataType.STRING, followPlayerId.toString());
             }
         }
 
-        if (mode == DefenderMode.GUARD && guardPosition != null) {
+        if (mode == DefenderMode.GUARD && Objects.nonNull(guardPosition)) {
             entityToGuardPosition.put(entityUUID, guardPosition);
         }
 
@@ -220,18 +247,18 @@ public class DefenderUtils {
      */
     public static Location getDefenderHomeLocation(UUID entityUUID) {
         UUID dominionId = entityToDominion.get(entityUUID);
-        if (dominionId == null) {
+        if (Objects.isNull(dominionId)) {
             return null;
         }
         UUID assignedOutpostId = entityToAssignedOutpost.get(entityUUID);
-        if (assignedOutpostId != null) {
+        if (Objects.nonNull(assignedOutpostId)) {
             Outpost outpost = OutpostUtils.getOutpostById(assignedOutpostId);
-            if (outpost != null) {
+            if (Objects.nonNull(outpost)) {
                 return outpost.getHome();
             }
         }
         Dominion dominion = DominionUtils.getDominionById(dominionId);
-        return dominion != null ? dominion.getDominionHome() : null;
+        return Objects.nonNull(dominion) ? dominion.getDominionHome() : null;
     }
 
     /**
@@ -263,7 +290,7 @@ public class DefenderUtils {
      * For follow mode, the location should already be the dominion home (set by PersistenceUtils).
      */
     public static void loadAndSpawnAt(UUID dominionId, DefenderType type, Location location,
-                                      DefenderMode mode, UUID followPlayerId, Location guardPos) {
+            DefenderMode mode, UUID followPlayerId, Location guardPos) {
         loadAndSpawnAt(dominionId, type, location, mode, followPlayerId, guardPos, null);
     }
 
@@ -271,9 +298,9 @@ public class DefenderUtils {
      * Loads a defender from persistence with an explicit mode and territory assignment.
      */
     public static void loadAndSpawnAt(UUID dominionId, DefenderType type, Location location,
-                                      DefenderMode mode, UUID followPlayerId, Location guardPos,
-                                      UUID assignedOutpostId) {
-        if (location == null || location.getWorld() == null) {
+            DefenderMode mode, UUID followPlayerId, Location guardPos,
+            UUID assignedOutpostId) {
+        if (Objects.isNull(location) || Objects.isNull(location.getWorld())) {
             return;
         }
         Entity entity = location.getWorld().spawnEntity(location, type.getEntityType());
@@ -281,16 +308,16 @@ public class DefenderUtils {
         counts.computeIfAbsent(dominionId, k -> new EnumMap<>(DefenderType.class))
                 .merge(type, 1, Integer::sum);
         setDefenderMode(entity.getUniqueId(), mode, followPlayerId, guardPos);
-        if (assignedOutpostId != null) {
+        if (Objects.nonNull(assignedOutpostId)) {
             entityToAssignedOutpost.put(entity.getUniqueId(), assignedOutpostId);
         }
     }
 
     private static void spawnEntity(Dominion dominion, DefenderType type, Outpost outpost) {
-        Location spawnLoc = (outpost != null && outpost.getHome() != null && outpost.getHome().getWorld() != null)
+        Location spawnLoc = (Objects.nonNull(outpost) && Objects.nonNull(outpost.getHome()) && Objects.nonNull(outpost.getHome().getWorld()))
                 ? outpost.getHome()
                 : dominion.getDominionHome();
-        if (spawnLoc == null || spawnLoc.getWorld() == null) {
+        if (Objects.isNull(spawnLoc) || Objects.isNull(spawnLoc.getWorld())) {
             return;
         }
         // Force-load the chunk so the entity can be placed even if the player is elsewhere
@@ -301,7 +328,7 @@ public class DefenderUtils {
         applyDefenderStats(entity, dominion.getId(), type);
         // New purchases default to patrol
         entityToMode.put(entity.getUniqueId(), DefenderMode.PATROL);
-        if (outpost != null) {
+        if (Objects.nonNull(outpost)) {
             setAssignedOutpost(entity.getUniqueId(), outpost.getId());
         }
     }
@@ -320,13 +347,13 @@ public class DefenderUtils {
                 CustomKeys.DEFENDER_TYPE, PersistentDataType.STRING, type.name());
 
         Dominion nameDominion = DominionUtils.getDominionById(dominionId);
-        String defenderName = nameDominion != null
+        String defenderName = Objects.nonNull(nameDominion)
                 ? "&7Defender of &e" + nameDominion.getName()
                 : "&7Defender";
         living.setCustomName(ChatUtils.translateToColor(defenderName));
         living.setCustomNameVisible(true);
 
-        if (living.getAttribute(Attribute.MAX_HEALTH) != null) {
+        if (Objects.nonNull(living.getAttribute(Attribute.MAX_HEALTH))) {
             living.getAttribute(Attribute.MAX_HEALTH).setBaseValue(type.getMaxHealth());
         }
         living.setHealth(type.getMaxHealth());
@@ -342,7 +369,7 @@ public class DefenderUtils {
         if (living instanceof Mob mob) {
             mob.setRemoveWhenFarAway(false);
             mob.setCanPickupItems(false);
-            if (mob.getEquipment() != null) {
+            if (Objects.nonNull(mob.getEquipment())) {
                 mob.getEquipment().clear();
                 if (type == DefenderType.SKELETON) {
                     mob.getEquipment().setItemInMainHand(new ItemStack(Material.BOW));
@@ -360,10 +387,10 @@ public class DefenderUtils {
     /**
      * Attempts to purchase one defender of the given type for the dominion.
      *
-     * @param player   The player the result message is shown to.
+     * @param player The player the result message is shown to.
      * @param dominion The owning dominion.
-     * @param type     The defender type to purchase.
-     * @param outpost  The outpost to assign the defender to, or {@code null} for the main dominion.
+     * @param type The defender type to purchase.
+     * @param outpost The outpost to assign the defender to, or {@code null} for the main dominion.
      */
     public static String purchaseDefender(Player player, Dominion dominion, DefenderType type, Outpost outpost) {
         int limit = getDefenderLimit(dominion.getDominionLevel());
@@ -396,19 +423,19 @@ public class DefenderUtils {
     /**
      * Sells a defender and refunds the dominion.
      *
-     * @param player     The player the result message is shown to.
-     * @param dominion   The owning dominion.
-     * @param type       The defender type to sell.
+     * @param player The player the result message is shown to.
+     * @param dominion The owning dominion.
+     * @param type The defender type to sell.
      * @param entityUUID The specific entity to sell, or {@code null} to pick an arbitrary one of {@code type}.
      */
     public static String sellDefender(Player player, Dominion dominion, DefenderType type, UUID entityUUID) {
-        if (entityUUID == null) {
+        if (Objects.isNull(entityUUID)) {
             // Selling any tracked entity of this type
             if (getDefenderCount(dominion.getId(), type) <= 0) {
                 return Lang.getFor(player, "defender.none_to_sell", "type", Lang.key(type.getNameKey()));
             }
             List<UUID> entities = dominionToEntities.get(dominion.getId());
-            if (entities != null) {
+            if (Objects.nonNull(entities)) {
                 for (UUID eUUID : new ArrayList<>(entities)) {
                     if (type.equals(entityToType.get(eUUID))) {
                         entityUUID = eUUID;
@@ -417,7 +444,7 @@ public class DefenderUtils {
                 }
             }
             // Only refund a defender that is actually tracked here
-            if (entityUUID == null) {
+            if (Objects.isNull(entityUUID)) {
                 return Lang.getFor(player, "defender.not_found");
             }
         } else {
@@ -427,10 +454,10 @@ public class DefenderUtils {
             }
         }
 
-        if (entityUUID != null) {
+        if (Objects.nonNull(entityUUID)) {
             removeEntityFromTracking(entityUUID);
             Entity entity = Bukkit.getEntity(entityUUID);
-            if (entity != null) {
+            if (Objects.nonNull(entity)) {
                 entity.remove();
             }
         }
@@ -453,7 +480,7 @@ public class DefenderUtils {
     public static void onDefenderDeath(UUID entityUUID) {
         UUID dominionId = entityToDominion.get(entityUUID);
         DefenderType type = entityToType.get(entityUUID);
-        if (dominionId == null || type == null) {
+        if (Objects.isNull(dominionId) || Objects.isNull(type)) {
             return;
         }
 
@@ -471,18 +498,18 @@ public class DefenderUtils {
         entityToGuardPosition.remove(entityUUID);
         entityToAssignedOutpost.remove(entityUUID);
         UUID followPlayerId = entityToFollowPlayer.remove(entityUUID);
-        if (followPlayerId != null) {
+        if (Objects.nonNull(followPlayerId)) {
             List<UUID> followers = playerToFollowers.get(followPlayerId);
-            if (followers != null) {
+            if (Objects.nonNull(followers)) {
                 followers.remove(entityUUID);
             }
         }
         entityToStuckCheckLoc.remove(entityUUID);
         entityToStuckCount.remove(entityUUID);
 
-        if (dominionId != null) {
+        if (Objects.nonNull(dominionId)) {
             List<UUID> entities = dominionToEntities.get(dominionId);
-            if (entities != null) {
+            if (Objects.nonNull(entities)) {
                 entities.remove(entityUUID);
             }
         }
@@ -493,7 +520,7 @@ public class DefenderUtils {
      */
     public static void teleportOutpostDefendersToDominion(Dominion dominion, UUID outpostId) {
         List<UUID> entities = dominionToEntities.get(dominion.getId());
-        if (entities == null) {
+        if (Objects.isNull(entities)) {
             return;
         }
         Location dominionHome = dominion.getDominionHome();
@@ -501,7 +528,7 @@ public class DefenderUtils {
             if (outpostId.equals(entityToAssignedOutpost.get(entityUUID))) {
                 setAssignedOutpost(entityUUID, null);
                 Entity entity = Bukkit.getEntity(entityUUID);
-                if (entity != null && dominionHome != null) {
+                if (Objects.nonNull(entity) && Objects.nonNull(dominionHome)) {
                     entity.teleport(dominionHome);
                 }
             }
@@ -513,16 +540,16 @@ public class DefenderUtils {
      */
     public static void sellAllDominionDefenders(Dominion dominion) {
         List<UUID> entities = dominionToEntities.get(dominion.getId());
-        if (entities == null) {
+        if (Objects.isNull(entities)) {
             return;
         }
         for (UUID entityUUID : new ArrayList<>(entities)) {
             DefenderType type = entityToType.get(entityUUID);
-            if (type != null) {
+            if (Objects.nonNull(type)) {
                 dominion.setBalance(dominion.getBalance() + type.getSellPrice());
             }
             Entity entity = Bukkit.getEntity(entityUUID);
-            if (entity != null) {
+            if (Objects.nonNull(entity)) {
                 entity.remove();
             }
             removeEntityFromTracking(entityUUID);
@@ -536,25 +563,25 @@ public class DefenderUtils {
      */
     public static boolean shouldDefenderTarget(UUID defenderDominionId, Player target) {
         Dominion defenderDominion = DominionUtils.getDominionById(defenderDominionId);
-        if (defenderDominion == null) {
+        if (Objects.isNull(defenderDominion)) {
             return false;
         }
 
         Dominion targetDominion = DominionUtils.getPlayerDominion(target.getUniqueId());
 
-        if (targetDominion != null && targetDominion.isSameDominion(defenderDominion)) {
+        if (Objects.nonNull(targetDominion) && targetDominion.isSameDominion(defenderDominion)) {
             return defenderDominion.isMemberPvpEnabled();
         }
 
-        DominionRank relation = (targetDominion == null)
+        DominionRank relation = (Objects.isNull(targetDominion))
                 ? DominionRank.WANDERER
                 : DominionUtils.getRelationKey(defenderDominion, targetDominion);
 
-        if (targetDominion != null
+        if (Objects.nonNull(targetDominion)
                 && (relation == DominionRank.ALLIED || relation == DominionRank.TRUCED)) {
             // Per-player override on the defender's dominion takes precedence over the relation-level flag
             Boolean perPlayerOverride = defenderDominion.getPlayerPermissionOverride(target.getUniqueId(), DominionPermission.PVP);
-            if (perPlayerOverride != null) {
+            if (Objects.nonNull(perPlayerOverride)) {
                 return perPlayerOverride;
             }
             boolean defenderPvp = defenderDominion.getDominionPermissions()
@@ -590,16 +617,16 @@ public class DefenderUtils {
 
                     UUID dominionId = entry.getValue();
                     Dominion dominion = DominionUtils.getDominionById(dominionId);
-                    if (dominion == null || dominion.getChunks().isEmpty()) {
+                    if (Objects.isNull(dominion) || dominion.getChunks().isEmpty()) {
                         continue;
                     }
 
                     Chunk defenderChunk = entity.getLocation().getChunk();
                     UUID assignedOutpostId = getAssignedOutpostId(entityUUID);
                     List<Chunk> assignedChunks;
-                    if (assignedOutpostId != null) {
+                    if (Objects.nonNull(assignedOutpostId)) {
                         Outpost assignedOutpost = OutpostUtils.getOutpostById(assignedOutpostId);
-                        assignedChunks = assignedOutpost != null ? assignedOutpost.getChunks() : dominion.getChunks();
+                        assignedChunks = Objects.nonNull(assignedOutpost) ? assignedOutpost.getChunks() : dominion.getChunks();
                     } else {
                         assignedChunks = dominion.getChunks();
                     }
@@ -617,7 +644,7 @@ public class DefenderUtils {
                         if (outOfBoundsType == DefenderType.BREEZE) {
                             // Teleport directly as Breeze AI conflicts otherwise
                             Location home = getDefenderHomeLocation(entityUUID);
-                            if (home != null) {
+                            if (Objects.nonNull(home)) {
                                 entity.teleport(home);
                                 setDefenderMode(entityUUID, DefenderMode.PATROL, null, null);
                             }
@@ -628,7 +655,7 @@ public class DefenderUtils {
                         // Teleport home if unable to pathfind back within 30 seconds
                         if (checkStuck(entityUUID, entity, 6)) {
                             Location home = getDefenderHomeLocation(entityUUID);
-                            if (home != null) {
+                            if (Objects.nonNull(home)) {
                                 entity.teleport(home);
                                 setDefenderMode(entityUUID, DefenderMode.PATROL, null, null);
                             }
@@ -636,7 +663,7 @@ public class DefenderUtils {
                         }
 
                         Chunk nearest = findNearestChunk(defenderChunk, assignedChunks);
-                        if (nearest != null) {
+                        if (Objects.nonNull(nearest)) {
                             Location target = nearest.getWorld().getBlockAt(
                                     (nearest.getX() << 4) + 8,
                                     entity.getLocation().getBlockY(),
@@ -669,14 +696,14 @@ public class DefenderUtils {
 
                     // Validate and clear the current target
                     LivingEntity currentTarget = mob.getTarget();
-                    if (currentTarget != null && !currentTarget.isDead()) {
+                    if (Objects.nonNull(currentTarget) && !currentTarget.isDead()) {
                         if (currentTarget instanceof Player currentPlayerTarget) {
                             // Keep the existing player target unless it should no longer be targeted
                             UUID dominionId = entityToDominion.get(entityUUID);
-                            if (dominionId != null && shouldDefenderTarget(dominionId, currentPlayerTarget)) {
+                            if (Objects.nonNull(dominionId) && shouldDefenderTarget(dominionId, currentPlayerTarget)) {
                                 if (mode == DefenderMode.GUARD) {
                                     Location guardPos = entityToGuardPosition.get(entityUUID);
-                                    if (guardPos == null || !guardPos.getWorld().equals(currentPlayerTarget.getLocation().getWorld())
+                                    if (Objects.isNull(guardPos) || !guardPos.getWorld().equals(currentPlayerTarget.getLocation().getWorld())
                                             || guardPos.distanceSquared(currentPlayerTarget.getLocation()) <= 900) {
                                         continue;
                                     }
@@ -695,7 +722,7 @@ public class DefenderUtils {
                                 if (mode == DefenderMode.GUARD) {
                                     // Drop target if it has wandered outside the 30-block guard radius
                                     Location guardPos = entityToGuardPosition.get(entityUUID);
-                                    if (guardPos != null && guardPos.getWorld() != null
+                                    if (Objects.nonNull(guardPos) && Objects.nonNull(guardPos.getWorld())
                                             && guardPos.getWorld().equals(currentTarget.getLocation().getWorld())
                                             && guardPos.distanceSquared(currentTarget.getLocation()) > 900) {
                                         mob.setTarget(null);
@@ -723,7 +750,7 @@ public class DefenderUtils {
                     Location guardPos = null;
                     if (mode == DefenderMode.GUARD) {
                         guardPos = entityToGuardPosition.get(entityUUID);
-                        if (guardPos != null) {
+                        if (Objects.nonNull(guardPos)) {
                             scanRadius = 30;
                             maxGuardDistSq = 900; // 30^2
                         }
@@ -742,8 +769,8 @@ public class DefenderUtils {
                             }
 
                             // Guard mode will reject targets outside 30 blocks of guard position
-                            if (mode == DefenderMode.GUARD && guardPos != null
-                                    && guardPos.getWorld() != null
+                            if (mode == DefenderMode.GUARD && Objects.nonNull(guardPos)
+                                    && Objects.nonNull(guardPos.getWorld())
                                     && guardPos.getWorld().equals(nearby.getLocation().getWorld())
                                     && guardPos.distanceSquared(nearby.getLocation()) > maxGuardDistSq) {
                                 continue;
@@ -756,9 +783,9 @@ public class DefenderUtils {
                                 boolean isPriority = false;
                                 if (mode == DefenderMode.FOLLOW) {
                                     UUID followId = entityToFollowPlayer.get(entityUUID);
-                                    isPriority = followId != null
+                                    isPriority = Objects.nonNull(followId)
                                             && targetPlayer.getUniqueId().equals(followId);
-                                } else if (dominion != null) {
+                                } else if (Objects.nonNull(dominion)) {
                                     isPriority = dominion.getMembers().contains(targetPlayer.getUniqueId());
                                 }
                                 if (isPriority && distSq < priorityDistSq) {
@@ -774,18 +801,18 @@ public class DefenderUtils {
                         }
                     }
 
-                    LivingEntity chosen = priorityTarget != null ? priorityTarget : fallbackTarget;
+                    LivingEntity chosen = Objects.nonNull(priorityTarget) ? priorityTarget : fallbackTarget;
 
                     // Breeze and Blaze don't reliably acquire player targets via vanilla AI,
                     // so actively scan for valid player targets when no monster target was found
-                    if (chosen == null && (defType == DefenderType.BREEZE || defType == DefenderType.BLAZE)) {
+                    if (Objects.isNull(chosen) && (defType == DefenderType.BREEZE || defType == DefenderType.BLAZE)) {
                         double closestPlayerDistSq = Double.MAX_VALUE;
                         for (Entity nearby : mob.getNearbyEntities(scanRadius, 8, scanRadius)) {
                             if (!(nearby instanceof Player nearbyPlayer)) {
                                 continue;
                             }
-                            if (mode == DefenderMode.GUARD && guardPos != null
-                                    && guardPos.getWorld() != null
+                            if (mode == DefenderMode.GUARD && Objects.nonNull(guardPos)
+                                    && Objects.nonNull(guardPos.getWorld())
                                     && guardPos.getWorld().equals(nearby.getLocation().getWorld())
                                     && guardPos.distanceSquared(nearby.getLocation()) > maxGuardDistSq) {
                                 continue;
@@ -801,7 +828,7 @@ public class DefenderUtils {
                         }
                     }
 
-                    if (chosen != null) {
+                    if (Objects.nonNull(chosen)) {
                         mob.setTarget(chosen);
                     }
                 }
@@ -830,7 +857,7 @@ public class DefenderUtils {
                     }
 
                     Player followPlayer = Bukkit.getPlayer(followPlayerId);
-                    if (followPlayer == null || !followPlayer.isOnline()) {
+                    if (Objects.isNull(followPlayer) || !followPlayer.isOnline()) {
                         continue;
                     }
 
@@ -857,7 +884,7 @@ public class DefenderUtils {
                     } else if (distSq > 1024) { // If more than 32 blocks, teleport immediately
                         entity.teleport(followPlayer.getLocation());
                         clearStuckState(entityUUID);
-                    } else if (distSq > 25) { // 5–32 blocks, try to pathfind
+                    } else if (distSq > 25) { // 5-32 blocks, try to pathfind
                         mob.getPathfinder().moveTo(followPlayer.getLocation(), 1.3);
                         // Teleport to the player if exceeding 30 seconds
                         if (checkStuck(entityUUID, entity, 15)) {
@@ -891,7 +918,7 @@ public class DefenderUtils {
                     }
 
                     // If actively chasing a target, leave it alone
-                    if (mob.getTarget() != null && !mob.getTarget().isDead()) {
+                    if (Objects.nonNull(mob.getTarget()) && !mob.getTarget().isDead()) {
                         continue;
                     }
 
@@ -925,7 +952,7 @@ public class DefenderUtils {
                         continue;
                     }
                     LivingEntity fireTarget = mob.getTarget();
-                    if (fireTarget == null || fireTarget.isDead()) {
+                    if (Objects.isNull(fireTarget) || fireTarget.isDead()) {
                         continue;
                     }
                     Location eyeLoc = mob.getLocation().add(0, 1, 0);
@@ -955,7 +982,7 @@ public class DefenderUtils {
                         continue;
                     }
                     LivingEntity fireTarget = findBreezeFireTarget(mob, entityUUID);
-                    if (fireTarget == null || fireTarget.isDead()) {
+                    if (Objects.isNull(fireTarget) || fireTarget.isDead()) {
                         continue;
                     }
                     Location eyeLoc = mob.getLocation().add(0, 1, 0);
@@ -985,8 +1012,8 @@ public class DefenderUtils {
             if (!(nearby instanceof LivingEntity nearbyLiving) || nearbyLiving.isDead()) {
                 continue;
             }
-            if (mode == DefenderMode.GUARD && guardPos != null
-                    && guardPos.getWorld() != null
+            if (mode == DefenderMode.GUARD && Objects.nonNull(guardPos)
+                    && Objects.nonNull(guardPos.getWorld())
                     && guardPos.getWorld().equals(nearby.getLocation().getWorld())
                     && guardPos.distanceSquared(nearby.getLocation()) > 900) {
                 continue;
@@ -994,11 +1021,11 @@ public class DefenderUtils {
 
             boolean valid = false;
             if (nearby instanceof Player nearbyPlayer) {
-                valid = dominionId != null && shouldDefenderTarget(dominionId, nearbyPlayer);
+                valid = Objects.nonNull(dominionId) && shouldDefenderTarget(dominionId, nearbyPlayer);
             } else if (nearby instanceof Monster) {
                 UUID nUUID = nearby.getUniqueId();
                 // Skip same-dominion defenders
-                if (isDefender(nUUID) && dominionId != null && dominionId.equals(entityToDominion.get(nUUID))) {
+                if (isDefender(nUUID) && Objects.nonNull(dominionId) && dominionId.equals(entityToDominion.get(nUUID))) {
                     continue;
                 }
                 valid = true;
@@ -1026,7 +1053,7 @@ public class DefenderUtils {
      */
     public static Location findEndermanTeleportLocation(Dominion dominion) {
         List<Chunk> dominionChunks = dominion.getChunks();
-        if (dominionChunks == null || dominionChunks.isEmpty()) {
+        if (Objects.isNull(dominionChunks) || dominionChunks.isEmpty()) {
             return null;
         }
 
@@ -1092,7 +1119,7 @@ public class DefenderUtils {
                         defenderDominionId = getDefenderDominionId(nearby.getUniqueId());
                         break;
                     }
-                    if (defenderDominionId == null) {
+                    if (Objects.isNull(defenderDominionId)) {
                         continue;
                     }
                     if (AranarthUtils.isWearingArmorType(player, "aquatic")
@@ -1139,7 +1166,7 @@ public class DefenderUtils {
     private static boolean checkStuck(UUID entityUUID, Entity entity, int threshold) {
         Location lastLoc = entityToStuckCheckLoc.get(entityUUID);
         Location currentLoc = entity.getLocation();
-        if (lastLoc != null && lastLoc.getWorld() != null
+        if (Objects.nonNull(lastLoc) && Objects.nonNull(lastLoc.getWorld())
                 && lastLoc.getWorld().equals(currentLoc.getWorld())
                 && lastLoc.distanceSquared(currentLoc) < 4.0) {
             if (entityToStuckCount.merge(entityUUID, 1, Integer::sum) >= threshold) {
@@ -1158,7 +1185,7 @@ public class DefenderUtils {
      */
     private static void decrementCount(UUID dominionId, DefenderType type) {
         Map<DefenderType, Integer> typeCounts = counts.get(dominionId);
-        if (typeCounts == null) {
+        if (Objects.isNull(typeCounts)) {
             return;
         }
         int newCount = typeCounts.getOrDefault(type, 1) - 1;

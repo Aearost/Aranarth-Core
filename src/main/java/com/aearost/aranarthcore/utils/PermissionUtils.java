@@ -17,7 +17,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionAttachment;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -35,7 +40,7 @@ public class PermissionUtils {
 
     public static void clearPlayerAttachments(UUID uuid) {
         List<PermissionAttachment> attachments = playerAttachments.remove(uuid);
-        if (attachments != null) {
+        if (Objects.nonNull(attachments)) {
             for (PermissionAttachment attachment : attachments) {
                 try {
                     attachment.remove();
@@ -53,14 +58,14 @@ public class PermissionUtils {
      */
     public static boolean hasShulkerAssist(UUID uuid) {
         Player player = Bukkit.getPlayer(uuid);
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             return player.hasPermission("aranarth.shulker");
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-        if (aranarthPlayer == null) {
+        if (Objects.isNull(aranarthPlayer)) {
             return false;
         }
-        if (aranarthPlayer.getPerks() != null && aranarthPlayer.getPerks().getOrDefault(Perk.SHULKER, 0) == 1) {
+        if (Objects.nonNull(aranarthPlayer.getPerks()) && aranarthPlayer.getPerks().getOrDefault(Perk.SHULKER, 0) == 1) {
             return true;
         }
         // Saint 2 grants the perk, and Council 2 includes Saint 2
@@ -100,20 +105,22 @@ public class PermissionUtils {
 
         Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
         // If the player is the avatar
-        if (currentAvatar != null && currentAvatar.getUuid().equals(player.getUniqueId())) {
+        if (Objects.nonNull(currentAvatar) && currentAvatar.getUuid().equals(player.getUniqueId())) {
             // Must be applied before ProjectKorra loads the player on join, otherwise it unbinds their Avatar abilities
             setAvatarPermissions(perms);
             updateAvatarPermissions(player.getUniqueId(), false);
-        }
-        // If elements were removed while the old avatar was offline, only applies to the actual previous avatar
-        else {
+        } else {
+            // If elements were removed while the old avatar was offline, only applies to the actual previous avatar
             restoreOldAvatarElement(player);
         }
 
-        // Grant the SMP map link and SMP creative world access to original players
+        // Grant the SMP map link, SMP creative world access and schematic transfers to original players
         if (AranarthUtils.isOriginalPlayer(player.getUniqueId())) {
             perms.setPermission("aranarth.smpmap", true);
             perms.setPermission("aranarth.smpcreative", true);
+            // Only /ac schemtransfer, CommandAC limits players without aranarth.ac.council to it
+            perms.setPermission("aranarth.ac", true);
+            perms.setPermission("aranarth.schemtransfer", true);
         }
 
         setCreativeWorldEditPermissions(player, perms, aranarthPlayer);
@@ -129,16 +136,15 @@ public class PermissionUtils {
 
         // Re-apply active elemental world event permissions so rank-ups/reloads don't strip them
         WorldEvent activeWorldEvent = AranarthUtils.getActiveWorldEvent();
-        if (activeWorldEvent != null && activeWorldEvent.isElementalEvent()
-                && WorldEventManager.getInstance() != null) {
+        if (Objects.nonNull(activeWorldEvent) && activeWorldEvent.isElementalEvent()
+                && Objects.nonNull(WorldEventManager.getInstance())) {
             WorldEventManager.getInstance().applyElementalEventToPlayer(player, activeWorldEvent);
         }
 
         AranarthUtils.updateTab();
         player.updateCommands();
-        Bukkit.getLogger().info("[AC] " + player.getName() + "'s permissions have been evaluated");
+        AranarthCore.getInstance().getLogger().info(player.getName() + "'s permissions have been evaluated");
     }
-
 
     /**
      * Updates the player's sub-elements based on their current permissions.
@@ -149,7 +155,7 @@ public class PermissionUtils {
         // Updates the sub-elements and abilities according to their current rank
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
 
-        if (bendingPlayer != null) {
+        if (Objects.nonNull(bendingPlayer)) {
             for (Element element : bendingPlayer.getElements()) {
                 for (Element.SubElement subElement : Element.getSubElements(element)) {
                     if (bendingPlayer.hasSubElementPermission(subElement)) {
@@ -161,7 +167,7 @@ public class PermissionUtils {
 
                         // Removes sub-elements with the exception of the avatar, who only loses those that always
                         // follow their permission, i.e blood and flight in the arena and blue fire when toggled
-                        if (currentAvatar == null || !currentAvatar.getUuid().equals(player.getUniqueId())
+                        if (Objects.isNull(currentAvatar) || !currentAvatar.getUuid().equals(player.getUniqueId())
                                 || subElement == Element.SubElement.BLOOD || subElement == Element.SubElement.FLIGHT
                                 || subElement == Element.SubElement.BLUE_FIRE) {
                             bendingPlayer.getSubElements().remove(subElement);
@@ -174,7 +180,7 @@ public class PermissionUtils {
             // so it must be handled explicitly. The avatar always has access; other airbenders need rank >= Duke.
             if (bendingPlayer.getElements().contains(Element.AIR)) {
                 Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-                boolean isAvatar = currentAvatar != null && currentAvatar.getUuid().equals(player.getUniqueId());
+                boolean isAvatar = Objects.nonNull(currentAvatar) && currentAvatar.getUuid().equals(player.getUniqueId());
                 if (isAvatar || player.hasPermission("bending.air.sound")) {
                     if (!bendingPlayer.hasSubElement(SoundAbility.SOUND)) {
                         bendingPlayer.addSubElement(SoundAbility.SOUND);
@@ -187,7 +193,7 @@ public class PermissionUtils {
             // Custom fire sub-elements (cosmetic) - only the active FireType sub-element should be present
             if (bendingPlayer.getElements().contains(Element.FIRE)) {
                 AranarthPlayer apForFire = AranarthUtils.getPlayer(player.getUniqueId());
-                FireType activeFireType = apForFire != null ? apForFire.getFireType() : FireType.DEFAULT;
+                FireType activeFireType = Objects.nonNull(apForFire) ? apForFire.getFireType() : FireType.DEFAULT;
 
                 boolean wantWhite = player.hasPermission("aranarth.whitefire") && activeFireType == FireType.WHITE;
                 if (wantWhite) {
@@ -207,7 +213,6 @@ public class PermissionUtils {
                     bendingPlayer.getSubElements().remove(FireParticleRegistry.PRISMATIC_FIRE_SUB);
                 }
             }
-
 
             Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), new Runnable() {
                 @Override
@@ -229,7 +234,7 @@ public class PermissionUtils {
     /**
      * Handles adding and removing all sub-element permissions as players enter and exit the arena world.
      *
-     * @param player         The player.
+     * @param player The player.
      * @param isInArenaWorld Whether the player is actively in the arena world.
      */
     public static void toggleArenaBendingPermissions(Player player, boolean isInArenaWorld) {
@@ -276,6 +281,7 @@ public class PermissionUtils {
             // Aranarth abilities now rank-gated
             perms.setPermission("bending.ability.airsnipe", true);
             perms.setPermission("bending.ability.jetstream", true);
+            perms.setPermission("bending.ability.aircrush", true);
             perms.setPermission("bending.ability.astralprojection", true);
             perms.setPermission("bending.ability.astralshot", true);
             perms.setPermission("bending.ability.vinewhip", true);
@@ -314,13 +320,12 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.disalignment", true);
             perms.setPermission("bending.ability.liferip", true);
 
-            // Disable blood and flight bending in the arena
-            perms.setPermission("bending.water.bloodbending", false);
-            perms.setPermission("bending.ability.BloodPuppet", false);
-            perms.setPermission("bending.ability.bloodgrip", false);
-            perms.setPermission("bending.ability.bloodfreeze", false);
-            perms.setPermission("bending.ability.disalignment", false);
-            perms.setPermission("bending.ability.liferip", false);
+            // Bloodbending is allowed in the arena
+            perms.setPermission("bending.water.bloodbending", true);
+            perms.setPermission("bending.ability.BloodPuppet", true);
+            perms.setPermission("bending.ability.bloodgrip", true);
+
+            // Disable flight bending in the arena
             perms.setPermission("bending.air.flight", false);
             perms.setPermission("bending.ability.SwiftStream", false);
         } else {
@@ -347,10 +352,9 @@ public class PermissionUtils {
      * Sets the default permissions for all players.
      *
      * @param player The player whose permissions are being evaluated.
-     * @param perms  The permissions the player will have access to.
+     * @param perms The permissions the player will have access to.
      */
     private static void setDefaultPermissions(Player player, PermissionAttachment perms) {
-
         // Explicitly grant bending.player so that all basic bending ability permissions
         // (bending.ability.FireBlast, etc.) are set via Bukkit's child resolution even on
         // servers using LuckPerms or other managers that don't apply plugin.yml defaults.
@@ -388,6 +392,7 @@ public class PermissionUtils {
 
         // All ability permissions are set to true so every ability is always visible
         perms.setPermission("bending.ability.waterarms", true);
+        perms.setPermission("bending.ability.illumination", true);
         perms.setPermission("bending.ability.firecomet", true);
         perms.setPermission("bending.ability.suffocate", true);
         perms.setPermission("bending.ability.LavaFlux", true);
@@ -440,6 +445,7 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.daggervolley", true);
         perms.setPermission("bending.ability.airsnipe", true);
         perms.setPermission("bending.ability.jetstream", true);
+        perms.setPermission("bending.ability.aircrush", true);
         perms.setPermission("bending.ability.mendingwaters", true);
         perms.setPermission("bending.ability.healinghelix", true);
         perms.setPermission("bending.ability.corruptinghelix", true);
@@ -489,7 +495,7 @@ public class PermissionUtils {
         perms.setPermission("aranarth.homepad", true);
         perms.setPermission("aranarth.essences", true);
         perms.setPermission("aranarth.info", true);
-        perms.setPermission("aranarth.keyclaim", true);
+        perms.setPermission("aranarth.claim", true);
         perms.setPermission("aranarth.kills", true);
         perms.setPermission("aranarth.lock", true);
         perms.setPermission("aranarth.mail", true);
@@ -505,6 +511,7 @@ public class PermissionUtils {
         perms.setPermission("aranarth.quests", true);
         perms.setPermission("aranarth.ranks", true);
         perms.setPermission("aranarth.rankup", true);
+        perms.setPermission("aranarth.relic", true);
         perms.setPermission("aranarth.reply", true);
         perms.setPermission("aranarth.resource", true);
         perms.setPermission("aranarth.rules", true);
@@ -540,6 +547,7 @@ public class PermissionUtils {
         perms.setPermission("aranarth.marketvalue", true);
         perms.setPermission("aranarth.creative", true);
         perms.setPermission("aranarth.plot", true);
+        perms.setPermission("aranarth.itemupgrade", true);
 
         // Disable aranarth functionality
         perms.setPermission("aranarth.ac", false);
@@ -607,10 +615,12 @@ public class PermissionUtils {
         perms.setPermission("aranarth.interactivechat", false);
         perms.setPermission("aranarth.invswap", false);
         perms.setPermission("aranarth.jobs.admin", false);
+        perms.setPermission("aranarth.relic.admin", false);
         perms.setPermission("aranarth.mount.harness", false);
         perms.setPermission("aranarth.og", false);
         perms.setPermission("aranarth.plot.spawn", false);
         perms.setPermission("aranarth.questnpc", false);
+        perms.setPermission("aranarth.schemtransfer", false);
         perms.setPermission("aranarth.shop.biome", false);
         perms.setPermission("aranarth.trees.regen", false);
         perms.setPermission("aranarth.sit.toggle", false);
@@ -667,12 +677,12 @@ public class PermissionUtils {
     public static void restoreOldAvatarElement(Player player) {
         Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
         Avatar previousAvatar = AvatarUtils.getPreviousAvatar();
-        if (previousAvatar == null || !previousAvatar.getUuid().equals(player.getUniqueId())
-                || (currentAvatar != null && currentAvatar.getUuid().equals(player.getUniqueId()))) {
+        if (Objects.isNull(previousAvatar) || !previousAvatar.getUuid().equals(player.getUniqueId())
+                || (Objects.nonNull(currentAvatar) && currentAvatar.getUuid().equals(player.getUniqueId()))) {
             return;
         }
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        if (bendingPlayer != null && bendingPlayer.getElements().size() > 1) {
+        if (Objects.nonNull(bendingPlayer) && bendingPlayer.getElements().size() > 1) {
             AvatarUtils.logWarning(AvatarUtils.describe(player.getUniqueId()) + " still has all elements after their reign, restoring their element");
             updateAvatarPermissions(player.getUniqueId(), true);
         }
@@ -681,7 +691,7 @@ public class PermissionUtils {
     /**
      * Updates the elements and sub-elements for either removing an avatar or for a new avatar.
      *
-     * @param uuid      The player's UUID.
+     * @param uuid The player's UUID.
      * @param isRemoval Whether the player's reign has ended.
      */
     public static void updateAvatarPermissions(UUID uuid, boolean isRemoval) {
@@ -697,14 +707,14 @@ public class PermissionUtils {
         boolean wasLoaded = future.isDone();
         AvatarUtils.logInfo("Updating elements of " + AvatarUtils.describe(uuid) + ", isRemoval=" + isRemoval + ", dataAlreadyLoaded=" + wasLoaded);
         future.thenAccept(bendingPlayer -> {
-            if (bendingPlayer == null) {
+            if (Objects.isNull(bendingPlayer)) {
                 AvatarUtils.logWarning("No bending data was loaded for " + AvatarUtils.describe(uuid) + ", isRemoval=" + isRemoval);
                 return;
             }
 
             // Remove the old avatar's permissions
             if (isRemoval) {
-                if (previousAvatar == null) {
+                if (Objects.isNull(previousAvatar)) {
                     AvatarUtils.logWarning("Cannot restore the element of " + AvatarUtils.describe(uuid) + ", there is no previous Avatar");
                     return;
                 }
@@ -734,9 +744,8 @@ public class PermissionUtils {
                 if (player.isOnline()) {
                     evaluatePlayerPermissions(player.getPlayer());
                 }
-            }
-            // A new avatar
-            else {
+            } else {
+                // A new avatar
                 if (!bendingPlayer.getElements().contains(Element.AIR)) {
                     bendingPlayer.addElement(Element.AIR);
                 }
@@ -826,6 +835,7 @@ public class PermissionUtils {
         // Aranarth abilities now rank-gated
         perms.setPermission("bending.ability.airsnipe", true);
         perms.setPermission("bending.ability.jetstream", true);
+        perms.setPermission("bending.ability.aircrush", true);
         perms.setPermission("bending.ability.astralprojection", true);
         perms.setPermission("bending.ability.astralshot", true);
         perms.setPermission("bending.ability.vinewhip", true);
@@ -879,14 +889,14 @@ public class PermissionUtils {
     /**
      * Adds the permissions for a player's additional perks.
      *
-     * @param perms  The permissions the player will have access to.
+     * @param perms The permissions the player will have access to.
      * @param player The player.
      */
     private static void refreshPlayerPerks(PermissionAttachment perms, Player player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         HashMap<Perk, Integer> perks = aranarthPlayer.getPerks();
 
-        if (perks == null) {
+        if (Objects.isNull(perks)) {
             perks = new HashMap<>();
             aranarthPlayer.setPerks(perks);
             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
@@ -894,7 +904,7 @@ public class PermissionUtils {
         }
 
         for (Perk perk : Perk.values()) {
-            if (perks.get(perk) == null) {
+            if (Objects.isNull(perks.get(perk))) {
                 perks.put(perk, 0);
             }
         }
@@ -995,7 +1005,7 @@ public class PermissionUtils {
      * Sets the permissions for all in-game ranks.
      *
      * @param perms The permissions the player will have access to.
-     * @param rank  The player's in-game rank.
+     * @param rank The player's in-game rank.
      */
     private static void setRankPermissions(PermissionAttachment perms, int rank) {
         // Esquire
@@ -1072,6 +1082,7 @@ public class PermissionUtils {
             perms.setPermission("bending.air.sound", true);
             perms.setPermission("bending.earth.lavabending", true);
             perms.setPermission("bending.ability.suffocate", true);
+            perms.setPermission("bending.ability.aircrush", true);            // air combo
             perms.setPermission("bending.ability.astralprojection", true);    // spiritual
             perms.setPermission("bending.ability.astralshot", true);          // spiritual combo
             perms.setPermission("bending.ability.petalstorm", true);          // plant combo
@@ -1170,7 +1181,7 @@ public class PermissionUtils {
     /**
      * Sets the permissions for the Saint donor ranks.
      *
-     * @param perms     The permissions the player will have access to.
+     * @param perms The permissions the player will have access to.
      * @param saintRank The player's Saint rank.
      */
     private static void setSaintPermissions(PermissionAttachment perms, int saintRank) {
@@ -1239,25 +1250,41 @@ public class PermissionUtils {
     }
 
     /**
+     * The WorldEdit nodes for saving, loading, listing and deleting schematics, without sharing them online.
+     */
+    private static final List<String> SCHEMATIC_NODES = List.of(
+            "worldedit.schematic.save", "worldedit.schematic.load", "worldedit.schematic.list",
+            "worldedit.schematic.delete", "worldedit.schematic.formats",
+            "worldedit.clipboard.save", "worldedit.clipboard.load");
+
+    /**
      * Sets the WorldEdit permissions for the player's current world.
      *
-     * @param player         The player.
-     * @param perms          The permissions the player will have access to.
+     * @param player The player.
+     * @param perms The permissions the player will have access to.
      * @param aranarthPlayer The player's AranarthPlayer.
      */
     private static void setCreativeWorldEditPermissions(Player player, PermissionAttachment perms, AranarthPlayer aranarthPlayer) {
         String worldName = player.getWorld().getName();
-        boolean isArchitectEditing = aranarthPlayer.getArchitectRank() >= 1 && aranarthPlayer.isInArchitectMode();
+        // Architects and Council both use /architect, and isInArchitectMode() already requires one of those ranks
+        boolean isArchitectEditing = aranarthPlayer.isInArchitectMode();
+        boolean isOriginalPlayer = AranarthUtils.isOriginalPlayer(player.getUniqueId());
         if (PlotUtils.isSmpCreativeWorld(worldName)) {
             perms.setPermission("worldedit.*", true);
             if (aranarthPlayer.getCouncilRank() == 0 && !isArchitectEditing) {
                 // Nothing that reaches another world, the server's files, or other players' mobs
-                for (String node : List.of("worldedit.world", "worldedit.schematic.*", "worldedit.schematic.load",
-                        "worldedit.schematic.save", "worldedit.schematic.delete", "worldedit.schematic.list",
-                        "worldedit.regen", "worldedit.butcher", "worldedit.remove", "worldedit.calc",
-                        "worldedit.generation.shape", "worldedit.generation.shape.biome", "worldedit.scripting.execute",
-                        "worldedit.scripting.execute.last", "worldedit.snapshots.restore", "worldedit.snapshots.list")) {
+                for (String node : List.of("worldedit.world", "worldedit.regen", "worldedit.butcher", "worldedit.remove",
+                        "worldedit.calc", "worldedit.generation.shape", "worldedit.generation.shape.biome",
+                        "worldedit.scripting.execute", "worldedit.scripting.execute.last", "worldedit.snapshots.restore",
+                        "worldedit.snapshots.list", "worldedit.schematic.share", "worldedit.clipboard.share")) {
                     perms.setPermission(node, false);
+                }
+                // OG players can save and load schematics so they can be sent between servers with /ac schemtransfer
+                if (!isOriginalPlayer) {
+                    for (String node : SCHEMATIC_NODES) {
+                        perms.setPermission(node, false);
+                    }
+                    perms.setPermission("worldedit.schematic.*", false);
                 }
             }
             return;
@@ -1276,6 +1303,20 @@ public class PermissionUtils {
 
         // Negate everything first so that only the permissions below are granted
         perms.setPermission("worldedit.*", false);
+
+        // OG players can create and paste schematics in their plots, which the plot mask keeps them inside of
+        if (isOriginalPlayer) {
+            for (String node : SCHEMATIC_NODES) {
+                perms.setPermission(node, true);
+            }
+            for (String node : List.of("worldedit.wand", "worldedit.wand.toggle", "worldedit.selection.pos",
+                    "worldedit.selection.hpos", "worldedit.clipboard.copy", "worldedit.clipboard.paste",
+                    "worldedit.clipboard.rotate", "worldedit.clipboard.flip", "worldedit.clipboard.clear",
+                    "worldedit.history.undo", "worldedit.history.redo")) {
+                perms.setPermission(node, true);
+            }
+        }
+
         int tier = aranarthPlayer.getSaintRank();
         if (tier == 0) {
             return;
@@ -1323,7 +1364,7 @@ public class PermissionUtils {
     /**
      * Sets the permissions for the Council staff ranks.
      *
-     * @param perms       The permissions the player will have access to.
+     * @param perms The permissions the player will have access to.
      * @param councilRank The player's Council rank.
      */
     private static void setCouncilPermissions(PermissionAttachment perms, int councilRank) {
@@ -1347,6 +1388,7 @@ public class PermissionUtils {
             perms.setPermission("aranarth.councilchat", true);
             perms.setPermission("aranarth.interactivechat", true);
             perms.setPermission("aranarth.smpcreative", true);
+            perms.setPermission("aranarth.schemtransfer", true);
             perms.setPermission("aranarth.speed", true);
             perms.setPermission("aranarth.toggle.bypass", true);
             setSaintPermissions(perms, 1);
@@ -1394,6 +1436,7 @@ public class PermissionUtils {
             perms.setPermission("aranarth.enchant", true);
             perms.setPermission("aranarth.invswap", true);
             perms.setPermission("aranarth.jobs.admin", true);
+            perms.setPermission("aranarth.relic.admin", true);
             perms.setPermission("aranarth.og", true);
             perms.setPermission("aranarth.plot.spawn", true);
             perms.setPermission("aranarth.questnpc", true);
@@ -1454,7 +1497,7 @@ public class PermissionUtils {
     /**
      * Sets the permissions for the Architect staff ranks.
      *
-     * @param perms         The permissions the player will have access to.
+     * @param perms The permissions the player will have access to.
      * @param architectRank The player's Architect rank.
      */
     private static void setArchitectPermissions(PermissionAttachment perms, int architectRank) {
@@ -1474,5 +1517,4 @@ public class PermissionUtils {
             perms.setPermission("aranarth.nick", true);
         }
     }
-
 }

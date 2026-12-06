@@ -2,17 +2,54 @@ package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.database.DatabaseManager;
-import com.aearost.aranarthcore.enums.*;
+import com.aearost.aranarthcore.enums.FireType;
+import com.aearost.aranarthcore.enums.JobType;
+import com.aearost.aranarthcore.enums.Month;
+import com.aearost.aranarthcore.enums.Pronouns;
+import com.aearost.aranarthcore.enums.WorldEvent;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.NetworkPlayer;
-import com.aearost.aranarthcore.objects.*;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.objects.AranarthVote;
+import com.aearost.aranarthcore.objects.Avatar;
+import com.aearost.aranarthcore.objects.BlacklistPreset;
+import com.aearost.aranarthcore.objects.Boost;
+import com.aearost.aranarthcore.objects.CreativePlot;
+import com.aearost.aranarthcore.objects.DefenderMode;
+import com.aearost.aranarthcore.objects.DefenderType;
+import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.objects.DominionPermission;
+import com.aearost.aranarthcore.objects.DominionPermissions;
+import com.aearost.aranarthcore.objects.DominionRank;
+import com.aearost.aranarthcore.objects.DominionResourceCategory;
+import com.aearost.aranarthcore.objects.Gate;
+import com.aearost.aranarthcore.objects.Home;
+import com.aearost.aranarthcore.objects.JobData;
+import com.aearost.aranarthcore.objects.LockedContainer;
+import com.aearost.aranarthcore.objects.Mail;
+import com.aearost.aranarthcore.objects.MarketDynamics;
+import com.aearost.aranarthcore.objects.Mount;
+import com.aearost.aranarthcore.objects.Outpost;
+import com.aearost.aranarthcore.objects.Perk;
+import com.aearost.aranarthcore.objects.PlayerKillDeathScore;
+import com.aearost.aranarthcore.objects.PlayerQuestBoard;
+import com.aearost.aranarthcore.objects.Punishment;
+import com.aearost.aranarthcore.objects.Sentinel;
+import com.aearost.aranarthcore.objects.Shop;
+import com.aearost.aranarthcore.objects.TradeMarketData;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.OfflineBendingPlayer;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Tag;
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
@@ -29,7 +66,20 @@ import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Scanner;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -97,7 +147,7 @@ public class PersistenceUtils {
             String fieldName;
             String fieldValue;
 
-            Bukkit.getLogger().info("[AC] Attempting to read the homepads file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the homepads file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -120,14 +170,14 @@ public class PersistenceUtils {
                 Material icon = Material.valueOf(fields[7]);
 
                 Location location = new Location(Bukkit.getWorld(toBukkitWorldName(worldName)), x, y, z, yaw, pitch);
-                String effectiveName = (homeName == null || homeName.equals("NEW")) ? "NEW" : homeName;
+                String effectiveName = (Objects.isNull(homeName) || homeName.equals("NEW")) ? "NEW" : homeName;
                 AranarthUtils.getHomepads().add(new Home(effectiveName, location, icon, worldName));
             }
 
-            Bukkit.getLogger().info("[AC] All homepads have been initialized");
+            AranarthCore.getInstance().getLogger().info("All homepads have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the homepads!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the homepads!");
         }
     }
 
@@ -152,10 +202,10 @@ public class PersistenceUtils {
                 try {
                     // If the file isn't already there
                     if (file.createNewFile()) {
-                        Bukkit.getLogger().info("[AC] A new homepads.txt file has been generated");
+                        AranarthCore.getInstance().getLogger().info("A new homepads.txt file has been generated");
                     }
                 } catch (IOException e) {
-                    Bukkit.getLogger().info("[AC] An error occurred in the creation of homepads.txt");
+                    AranarthCore.getInstance().getLogger().info("An error occurred in the creation of homepads.txt");
                 }
 
                 try {
@@ -178,7 +228,7 @@ public class PersistenceUtils {
                     }
                     writer.close();
                 } catch (IOException e) {
-                    Bukkit.getLogger().info("[AC] There was an error in saving the homepads");
+                    AranarthCore.getInstance().getLogger().info("There was an error in saving the homepads");
                 }
             }
         }
@@ -205,7 +255,7 @@ public class PersistenceUtils {
         Scanner reader;
         try {
             reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the aranarth_players file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the aranarth_players file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -278,11 +328,11 @@ public class PersistenceUtils {
                     }
 
                     // Only 1 empty index if no homes are set
-                    if (homesStrings != null) {
+                    if (Objects.nonNull(homesStrings)) {
                         for (String home : homesStrings) {
                             String[] homeParts = home.split("\\*");
                             if (homeParts.length < 8) {
-                                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Skipping malformed home entry: " + home);
+                                AranarthCore.getInstance().getLogger().warning("Skipping malformed home entry: " + home);
                                 continue;
                             }
                             String homeName = homeParts[0];
@@ -404,15 +454,15 @@ public class PersistenceUtils {
                     AranarthUtils.getPlayer(uuid).setLifeRipGain(lifeRipGain);
                 } catch (Exception e) {
                     // Skip malformed rows without aborting the rest of the load
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Load] Skipping malformed player row (first 40 chars: "
+                    AranarthCore.getInstance().getLogger().warning("[Load] Skipping malformed player row (first 40 chars: "
                             + (row.length() > 40 ? row.substring(0, 40) : row) + "): " + e.getMessage());
                 }
             }
-            Bukkit.getLogger().info("[AC] All aranarth players have been initialized");
+            AranarthCore.getInstance().getLogger().info("All aranarth players have been initialized");
             reader.close();
             loadAllBlacklistPresetsFromDatabase();
         } catch (Exception e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the aranarth players!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the aranarth players!");
         }
     }
 
@@ -423,7 +473,7 @@ public class PersistenceUtils {
     public static String buildAranarthPlayerRow(UUID uuid, AranarthPlayer aranarthPlayer) {
         String uuidStr = uuid.toString();
         String nickname = aranarthPlayer.getNickname();
-        if (nickname == null) {
+        if (Objects.isNull(nickname)) {
             nickname = "";
         } else if (nickname.equals(aranarthPlayer.getUsername())) {
             nickname = "";
@@ -434,7 +484,7 @@ public class PersistenceUtils {
         String creativeInventory = aranarthPlayer.getCreativeInventory();
 
         String potions = "";
-        if (aranarthPlayer.getPotions() != null && !aranarthPlayer.getPotions().isEmpty()) {
+        if (Objects.nonNull(aranarthPlayer.getPotions()) && !aranarthPlayer.getPotions().isEmpty()) {
             for (ItemStack potion : aranarthPlayer.getPotions().keySet()) {
                 int amount = aranarthPlayer.getPotions().get(potion);
                 String part = ItemUtils.itemStackArrayToBase64(new ItemStack[]{potion});
@@ -466,7 +516,7 @@ public class PersistenceUtils {
         String council = aranarthPlayer.getCouncilRank() + "";
         String architect = aranarthPlayer.getArchitectRank() + "";
         List<String> homes = new ArrayList<>();
-        if (aranarthPlayer.getHomes() != null) {
+        if (Objects.nonNull(aranarthPlayer.getHomes())) {
             for (Home home : aranarthPlayer.getHomes()) {
                 String name = home.getName();
                 String worldName = home.getWorldName();
@@ -541,7 +591,7 @@ public class PersistenceUtils {
      */
     public static String buildPlayerRowForTransfer(UUID uuid) {
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return null;
         }
         return buildAranarthPlayerRow(uuid, ap);
@@ -568,10 +618,10 @@ public class PersistenceUtils {
                 try {
                     // If the file isn't already there
                     if (file.createNewFile()) {
-                        Bukkit.getLogger().info("[AC] A new aranarth_players.txt file has been generated");
+                        AranarthCore.getInstance().getLogger().info("A new aranarth_players.txt file has been generated");
                     }
                 } catch (IOException e) {
-                    Bukkit.getLogger().info("[AC] An error occurred in the creation of aranarth_players.txt");
+                    AranarthCore.getInstance().getLogger().info("An error occurred in the creation of aranarth_players.txt");
                 }
 
                 // Write to a temp file first; only replace the real file if the entire
@@ -583,7 +633,8 @@ public class PersistenceUtils {
                 boolean writeSucceeded = false;
                 try (FileWriter writer = new FileWriter(tempFile)) {
                     // Template line
-                    writer.write("#uuid|nickname|survivalInventory|arenaInventory|creativeInventory|potions|arrows|blacklist|isDeletingBlacklistedItems|balance|rank|saint|council|architect|homes|muteEndDate|particles|perks|saintExpirationDate|isCompressingItems|votePointsSpent|spawnBoostValue|firstJoinDate|conquestDisbandCooldownEnd|survivalEnderChest|survivalHealth|survivalFoodLevel|survivalSaturation|survivalExpLevel|survivalExpProgress|barbarianValue|barbarianCooldownEnd|permanentSaintRank|survivalEffects|lifeRipDrain|lifeRipGain|pronouns\n");
+                    writer.write(
+                            "#uuid|nickname|survivalInventory|arenaInventory|creativeInventory|potions|arrows|blacklist|isDeletingBlacklistedItems|balance|rank|saint|council|architect|homes|muteEndDate|particles|perks|saintExpirationDate|isCompressingItems|votePointsSpent|spawnBoostValue|firstJoinDate|conquestDisbandCooldownEnd|survivalEnderChest|survivalHealth|survivalFoodLevel|survivalSaturation|survivalExpLevel|survivalExpProgress|barbarianValue|barbarianCooldownEnd|permanentSaintRank|survivalEffects|lifeRipDrain|lifeRipGain|pronouns\n");
 
                     for (Map.Entry<UUID, AranarthPlayer> entry : aranarthPlayers.entrySet()) {
                         String row = buildAranarthPlayerRow(entry.getKey(), entry.getValue()) + "\n";
@@ -591,10 +642,9 @@ public class PersistenceUtils {
                     }
                     writeSucceeded = true;
                 } catch (Exception e) {
-                    Bukkit.getLogger().severe(AranarthCore.LOG_PREFIX
-                            + "Error saving aranarth players (live file unchanged): " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().severe("Error saving aranarth players (live file unchanged): " + e.getMessage());
                     if (!tempFile.delete()) {
-                        Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Could not delete temp file: " + tempFile.getPath());
+                        AranarthCore.getInstance().getLogger().warning("Could not delete temp file: " + tempFile.getPath());
                     }
                 }
                 // Writer is now closed - safe to move on Windows.
@@ -602,10 +652,9 @@ public class PersistenceUtils {
                     try {
                         Files.move(tempFile.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
                     } catch (Exception e) {
-                        Bukkit.getLogger().severe(AranarthCore.LOG_PREFIX
-                                + "Error replacing aranarth players file: " + e.getMessage());
+                        AranarthCore.getInstance().getLogger().severe("Error replacing aranarth players file: " + e.getMessage());
                         if (!tempFile.delete()) {
-                            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Could not delete temp file: " + tempFile.getPath());
+                            AranarthCore.getInstance().getLogger().warning("Could not delete temp file: " + tempFile.getPath());
                         }
                     }
                 }
@@ -622,7 +671,6 @@ public class PersistenceUtils {
      * Initializes the toggled features based on the contents of toggled.txt.
      */
     public static void loadToggledFeatures() {
-
         String currentPath = System.getProperty("user.dir");
         String filePath = currentPath + File.separator + "plugins" + File.separator + "AranarthCore" + File.separator
                 + "toggled.txt";
@@ -636,7 +684,7 @@ public class PersistenceUtils {
         Scanner reader;
         try {
             reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the toggled file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the toggled file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -653,7 +701,7 @@ public class PersistenceUtils {
                 UUID uuid = UUID.fromString(fields[0]);
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
 
-                if (aranarthPlayer == null) {
+                if (Objects.isNull(aranarthPlayer)) {
                     continue;
                 }
 
@@ -939,10 +987,10 @@ public class PersistenceUtils {
 
                 AranarthUtils.setPlayer(uuid, aranarthPlayer);
             }
-            Bukkit.getLogger().info("[AC] All toggled features have been initialized");
+            AranarthCore.getInstance().getLogger().info("All toggled features have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the toggled features!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the toggled features!");
         }
     }
 
@@ -967,16 +1015,17 @@ public class PersistenceUtils {
                 try {
                     // If the file isn't already there
                     if (file.createNewFile()) {
-                        Bukkit.getLogger().info("[AC] A new toggled.txt file has been generated");
+                        AranarthCore.getInstance().getLogger().info("A new toggled.txt file has been generated");
                     }
                 } catch (IOException e) {
-                    Bukkit.getLogger().info("[AC] An error occurred in the creation of toggled.txt");
+                    AranarthCore.getInstance().getLogger().info("An error occurred in the creation of toggled.txt");
                 }
 
                 try {
                     FileWriter writer = new AtomicFileWriter(filePath);
                     // Template line
-                    writer.write("#uuid|chat|messages|teleport|spawnboost|changeclaim|inventory|shulker|blacklist|compressing|chestlock|firetype|gradientchatenabled|gradientchatcolors|daymessage|weathermessage|dominionmsgcompact|joinsound|leavesound|votesound|cratesound|weathersound|newdaysound|newmonthsound|privatemsgsound|teleportsound|avatarsound|dominionSound|aranarthiumsound|chatgamesound|chestsortsound|jobssound|expstoresponud|interactivechat|emojienabled|sizescaleenabled|servertipsdisabled|sitdisabled|sitcushioncolor|prefixstyles\n");
+                    writer.write(
+                            "#uuid|chat|messages|teleport|spawnboost|changeclaim|inventory|shulker|blacklist|compressing|chestlock|firetype|gradientchatenabled|gradientchatcolors|daymessage|weathermessage|dominionmsgcompact|joinsound|leavesound|votesound|cratesound|weathersound|newdaysound|newmonthsound|privatemsgsound|teleportsound|avatarsound|dominionSound|aranarthiumsound|chatgamesound|chestsortsound|jobssound|expstoresponud|interactivechat|emojienabled|sizescaleenabled|servertipsdisabled|sitdisabled|sitcushioncolor|prefixstyles\n");
 
                     for (Map.Entry<UUID, AranarthPlayer> entry : aranarthPlayers.entrySet()) {
                         AranarthPlayer aranarthPlayer = entry.getValue();
@@ -1036,7 +1085,7 @@ public class PersistenceUtils {
                     }
                     writer.close();
                 } catch (IOException e) {
-                    Bukkit.getLogger().info("[AC] There was an error in saving the toggled features!");
+                    AranarthCore.getInstance().getLogger().info("There was an error in saving the toggled features!");
                 }
             }
         }
@@ -1064,7 +1113,7 @@ public class PersistenceUtils {
         try {
             reader = new Scanner(file);
 
-            Bukkit.getLogger().info("[AC] Attempting to read the shops file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the shops file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -1088,7 +1137,7 @@ public class PersistenceUtils {
                 try {
                     item = ItemUtils.itemStackArrayFromBase64(fields[5])[0];
                 } catch (IOException e) {
-                    Bukkit.getLogger().info("[AC] There was an issue initializing a shop item!");
+                    AranarthCore.getInstance().getLogger().info("There was an issue initializing a shop item!");
                     item = new ItemStack(Material.AIR, 1);
                 }
                 int quantity = Integer.parseInt(fields[6]);
@@ -1100,10 +1149,10 @@ public class PersistenceUtils {
                 playerShop.setWorldName(worldName);
                 ShopUtils.addShop(uuid, playerShop);
             }
-            Bukkit.getLogger().info("[AC] All shops have been initialized");
+            AranarthCore.getInstance().getLogger().info("All shops have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the shops!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the shops!");
         }
     }
 
@@ -1112,7 +1161,7 @@ public class PersistenceUtils {
      */
     public static void saveShops() {
         HashMap<UUID, List<Shop>> playerShops = ShopUtils.getShops();
-        if (playerShops != null) {
+        if (Objects.nonNull(playerShops)) {
             String currentPath = System.getProperty("user.dir");
             String filePath = currentPath + File.separator + "plugins" + File.separator + "AranarthCore"
                     + File.separator + "shops.txt";
@@ -1128,10 +1177,10 @@ public class PersistenceUtils {
                 try {
                     // If the file isn't already there
                     if (file.createNewFile()) {
-                        Bukkit.getLogger().info("[AC] A new shops.txt file has been generated");
+                        AranarthCore.getInstance().getLogger().info("A new shops.txt file has been generated");
                     }
                 } catch (IOException e) {
-                    Bukkit.getLogger().info("[AC] An error occurred in the creation of shops.txt");
+                    AranarthCore.getInstance().getLogger().info("An error occurred in the creation of shops.txt");
                 }
 
                 try {
@@ -1140,9 +1189,8 @@ public class PersistenceUtils {
 
                     for (UUID uuid : playerShops.keySet()) {
                         for (Shop shop : ShopUtils.getShops().get(uuid)) {
-
                             String uuidString = "";
-                            if (uuid != null) {
+                            if (Objects.nonNull(uuid)) {
                                 uuidString = uuid.toString();
                             }
                             String worldName = shop.getWorldName();
@@ -1162,7 +1210,7 @@ public class PersistenceUtils {
 
                     writer.close();
                 } catch (IOException e) {
-                    Bukkit.getLogger().info("[AC] There was an error in saving the shops");
+                    AranarthCore.getInstance().getLogger().info("There was an error in saving the shops");
                 }
             }
         }
@@ -1171,7 +1219,7 @@ public class PersistenceUtils {
             Map<UUID, JsonArray> ownShops = getOwnShopsJson();
             JsonArray ownServerShops = ownShops.remove(null);
             runDbSync(() -> syncShopsToDatabase(ownShops));
-            runDbSync(() -> syncServerShopsToDatabase(ownServerShops != null ? ownServerShops : new JsonArray()));
+            runDbSync(() -> syncServerShopsToDatabase(Objects.nonNull(ownServerShops) ? ownServerShops : new JsonArray()));
         }
     }
 
@@ -1201,7 +1249,7 @@ public class PersistenceUtils {
             WorldEvent worldEventType = null;
             int worldEventIntensity = 1;
 
-            Bukkit.getLogger().info("[AC] Attempting to read the serverdate file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the serverdate file...");
 
             while (reader.hasNextLine()) {
                 String line = reader.nextLine();
@@ -1249,14 +1297,14 @@ public class PersistenceUtils {
                 }
             }
             AranarthUtils.setWorldEventStartTime(worldEventStartTime);
-            if (worldEventType != null && worldEventStartTime > 0) {
+            if (Objects.nonNull(worldEventType) && worldEventStartTime > 0) {
                 AranarthUtils.setActiveWorldEvent(worldEventType);
                 AranarthUtils.setActiveWorldEventIntensity(worldEventIntensity);
             }
-            Bukkit.getLogger().info("[AC] The server date has been initialized");
+            AranarthCore.getInstance().getLogger().info("The server date has been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the server date!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the server date!");
         }
     }
 
@@ -1279,10 +1327,10 @@ public class PersistenceUtils {
             try {
                 // If the file isn't already there
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new serverdate.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new serverdate.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of serverdate.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of serverdate.txt");
             }
 
             try {
@@ -1295,14 +1343,14 @@ public class PersistenceUtils {
                 writer.write("lastResourceWorldResetTime:" + AranarthUtils.getLastResourceWorldResetTime() + "\n");
                 writer.write("worldEventStartTime:" + AranarthUtils.getWorldEventStartTime() + "\n");
                 WorldEvent activeEvent = AranarthUtils.getActiveWorldEvent();
-                if (activeEvent != null) {
+                if (Objects.nonNull(activeEvent)) {
                     writer.write("worldEventType:" + activeEvent.name() + "\n");
                     writer.write("worldEventIntensity:" + AranarthUtils.getActiveWorldEventIntensity());
                 }
 
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the serverdate");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the serverdate");
             }
         }
         // MySQL sync
@@ -1329,7 +1377,7 @@ public class PersistenceUtils {
         try {
             reader = new Scanner(file);
 
-            Bukkit.getLogger().info("[AC] Attempting to read the lockedcontainers file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the lockedcontainers file...");
 
             while (reader.hasNextLine()) {
                 String line = reader.nextLine();
@@ -1374,10 +1422,10 @@ public class PersistenceUtils {
                 lockedContainer.setWorldName(worldName);
                 AranarthUtils.addLockedContainer(lockedContainer);
             }
-            Bukkit.getLogger().info("[AC] All lockedcontainers have been initialized");
+            AranarthCore.getInstance().getLogger().info("All lockedcontainers have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the lockedcontainers!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the lockedcontainers!");
         }
     }
 
@@ -1401,10 +1449,10 @@ public class PersistenceUtils {
             try {
                 // If the file isn't already there
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new lockedcontainers.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new lockedcontainers.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of lockedcontainers.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of lockedcontainers.txt");
             }
 
             List<LockedContainer> lockedContainers = AranarthUtils.getLockedContainers();
@@ -1413,7 +1461,7 @@ public class PersistenceUtils {
                 FileWriter writer = new AtomicFileWriter(filePath);
                 writer.write("#owner|trusted|worldName|x1|y1|z1|x2|y2|z2\n");
 
-                if (lockedContainers != null && !lockedContainers.isEmpty()) {
+                if (Objects.nonNull(lockedContainers) && !lockedContainers.isEmpty()) {
                     for (LockedContainer container : lockedContainers) {
                         String owner = container.getOwner().toString();
                         StringBuilder trusted = new StringBuilder();
@@ -1427,8 +1475,8 @@ public class PersistenceUtils {
                         String trustedString = trusted.toString();
                         Location[] locations = container.getLocations();
                         String worldName = container.getWorldName();
-                        if (worldName == null) {
-                            Bukkit.getLogger().warning("[AC] Skipping locked container save: unknown world");
+                        if (Objects.isNull(worldName)) {
+                            AranarthCore.getInstance().getLogger().warning("Skipping locked container save: unknown world");
                             continue;
                         }
                         String x1 = locations[0].getBlockX() + "";
@@ -1437,7 +1485,7 @@ public class PersistenceUtils {
                         String x2 = "";
                         String y2 = "";
                         String z2 = "";
-                        if (locations[1] != null) {
+                        if (Objects.nonNull(locations[1])) {
                             x2 = locations[1].getBlockX() + "";
                             y2 = locations[1].getBlockY() + "";
                             z2 = locations[1].getBlockZ() + "";
@@ -1449,7 +1497,7 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the lockedcontainers");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the lockedcontainers");
             }
         }
         // MySQL sync
@@ -1462,7 +1510,6 @@ public class PersistenceUtils {
      * Initializes the dominions list based on the contents of dominions.txt.
      */
     public static void loadDominions() {
-
         String currentPath = System.getProperty("user.dir");
         String filePath = currentPath + File.separator + "plugins" + File.separator + "AranarthCore" + File.separator
                 + "dominions.txt";
@@ -1476,7 +1523,7 @@ public class PersistenceUtils {
         Scanner reader;
         try {
             reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the dominions file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the dominions file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -1532,7 +1579,7 @@ public class PersistenceUtils {
                 String lookupName = (worldName.startsWith("smp:") && AranarthCore.isSmpServer())
                         ? worldName.substring(4) : worldName;
                 World world = Bukkit.getWorld(lookupName);
-                if (world == null) {
+                if (Objects.isNull(world)) {
                     // This dominion's home world does not exist on this server (e.g. SMP dominion on Survival server).
                     continue;
                 }
@@ -1662,7 +1709,7 @@ public class PersistenceUtils {
                 if (boughtOutpostChunks > 0) {
                     double refund = OutpostUtils.calculateBuyOutpostChunksCost(0, boughtOutpostChunks, dominion);
                     dominion.setBalance(dominion.getBalance() + refund);
-                    Bukkit.getLogger().info("[AC] Refunded " + boughtOutpostChunks + " legacy outpost chunks to dominion " + dominion.getName()
+                    AranarthCore.getInstance().getLogger().info("Refunded " + boughtOutpostChunks + " legacy outpost chunks to dominion " + dominion.getName()
                             + " ($" + Math.round(refund) + ")");
                 }
                 dominion.setBoughtOutpostChunks(0);
@@ -1684,12 +1731,12 @@ public class PersistenceUtils {
                 DominionUtils.resizeFoodArray(dominion);
                 DominionUtils.createDominion(dominion);
             }
-            Bukkit.getLogger().info("[AC] All dominions have been initialized");
+            AranarthCore.getInstance().getLogger().info("All dominions have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the dominions!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the dominions!");
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with instantiating a dominion's food");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with instantiating a dominion's food");
         }
     }
 
@@ -1714,17 +1761,18 @@ public class PersistenceUtils {
                 try {
                     // If the file isn't already there
                     if (file.createNewFile()) {
-                        Bukkit.getLogger().info("[AC] A new dominions.txt file has been generated");
+                        AranarthCore.getInstance().getLogger().info("A new dominions.txt file has been generated");
                     }
                 } catch (IOException e) {
-                    Bukkit.getLogger().info("[AC] An error occurred in the creation of dominions.txt");
+                    AranarthCore.getInstance().getLogger().info("An error occurred in the creation of dominions.txt");
                 }
 
                 List<Dominion> dominions = DominionUtils.getDominions();
                 try (FileWriter writer = new AtomicFileWriter(filePath)) {
-                    writer.write("#id|name|leader|members|allied|truced|enemied|world|chunks|x|y|z|yaw|pitch|food|claimableResources|conquered|balance|memberRanks|memberPvpEnabled|mobSpawningEnabled|conqueredRequestTimestamp|lastConquerAttemptTimestamp|rebelRequestTimestamp|conqueredRequestDefenderLastSeen|rebelRequestConquerorLastSeen|lastRebelAttemptTimestamp|conqueredTimestamp|boughtChunks|dominionLevel|cachedFarmlandCount|cachedLivestockCount|foundedTimestamp|levelDropTimestamp|boughtOutpostChunks|cachedLivestockByWorld|bendingEnabled|conqueredRequest|rebelRequest\n");
+                    writer.write(
+                            "#id|name|leader|members|allied|truced|enemied|world|chunks|x|y|z|yaw|pitch|food|claimableResources|conquered|balance|memberRanks|memberPvpEnabled|mobSpawningEnabled|conqueredRequestTimestamp|lastConquerAttemptTimestamp|rebelRequestTimestamp|conqueredRequestDefenderLastSeen|rebelRequestConquerorLastSeen|lastRebelAttemptTimestamp|conqueredTimestamp|boughtChunks|dominionLevel|cachedFarmlandCount|cachedLivestockCount|foundedTimestamp|levelDropTimestamp|boughtOutpostChunks|cachedLivestockByWorld|bendingEnabled|conqueredRequest|rebelRequest\n");
 
-                    if (dominions != null && !dominions.isEmpty()) {
+                    if (Objects.nonNull(dominions) && !dominions.isEmpty()) {
                         for (Dominion dominion : dominions) {
                             // Skip dominions that belong to the other server
                             if (dominion.getChunks().isEmpty()) {
@@ -1734,13 +1782,13 @@ public class PersistenceUtils {
                                 String row = buildDominionRow(dominion) + "\n";
                                 writer.write(row);
                             } catch (Exception rowEx) {
-                                Bukkit.getLogger().warning("[AC] Failed to serialize dominion "
+                                AranarthCore.getInstance().getLogger().warning("Failed to serialize dominion "
                                         + dominion.getId() + " (" + dominion.getName() + ") to file: " + rowEx.getMessage());
                             }
                         }
                     }
                 } catch (IOException e) {
-                    Bukkit.getLogger().warning("[AC] There was an error saving dominions.txt: " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("There was an error saving dominions.txt: " + e.getMessage());
                 }
             }
         }
@@ -1864,16 +1912,16 @@ public class PersistenceUtils {
                 .map(e -> e.getKey() + "=" + e.getValue())
                 .collect(Collectors.joining(";"))
                 + "|" + (dominion.isBendingEnabled() ? "1" : "0")
-                + "|" + (dominion.getConqueredRequest() != null ? dominion.getConqueredRequest().toString() : "")
-                + "|" + (dominion.getRebelRequest() != null ? dominion.getRebelRequest().toString() : "")
+                + "|" + (Objects.nonNull(dominion.getConqueredRequest()) ? dominion.getConqueredRequest().toString() : "")
+                + "|" + (Objects.nonNull(dominion.getRebelRequest()) ? dominion.getRebelRequest().toString() : "")
                 + "|" + dominion.getMapColor()
                 + "|" + (dominion.isExplosionEnabled() ? "1" : "0")
                 + "|" + dominion.getClaimFoodYields().stream()
                 .map(v -> String.format("%.4f", v))
-                .collect(java.util.stream.Collectors.joining(","))
+                .collect(Collectors.joining(","))
                 + "|" + dominion.getDisabledResourceCategories().stream()
                 .map(Enum::name)
-                .collect(java.util.stream.Collectors.joining(","))
+                .collect(Collectors.joining(","))
                 + "|" + dominion.getCrumbleNotifiedChunks();
     }
 
@@ -1894,7 +1942,7 @@ public class PersistenceUtils {
         Scanner reader;
         try {
             reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the dominions_permissions file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the dominions_permissions file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -1911,7 +1959,7 @@ public class PersistenceUtils {
 
                 UUID dominionId = UUID.fromString(fields[0]);
                 Dominion dominion = DominionUtils.getDominionById(dominionId);
-                if (dominion == null) {
+                if (Objects.isNull(dominion)) {
                     continue;
                 }
 
@@ -1953,10 +2001,10 @@ public class PersistenceUtils {
                 }
                 dominion.setDominionPermissions(new DominionPermissions(allPerms));
             }
-            Bukkit.getLogger().info("[AC] All dominion permissions have been initialized");
+            AranarthCore.getInstance().getLogger().info("All dominion permissions have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading dominion permissions!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading dominion permissions!");
         }
     }
 
@@ -1965,7 +2013,7 @@ public class PersistenceUtils {
      */
     public static void saveDominionPermissions() {
         List<Dominion> dominions = DominionUtils.getDominions();
-        if (dominions == null || dominions.isEmpty()) {
+        if (Objects.isNull(dominions) || dominions.isEmpty()) {
             return;
         }
 
@@ -1983,10 +2031,10 @@ public class PersistenceUtils {
             try {
                 // If the file isn't already there
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new dominions_permissions.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new dominions_permissions.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred creating dominions_permissions.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred creating dominions_permissions.txt");
                 return;
             }
 
@@ -1997,7 +2045,7 @@ public class PersistenceUtils {
 
                 for (Dominion dominion : dominions) {
                     DominionPermissions perms = dominion.getDominionPermissions();
-                    if (perms == null) {
+                    if (Objects.isNull(perms)) {
                         continue;
                     }
 
@@ -2017,7 +2065,7 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error saving dominion permissions!");
+                AranarthCore.getInstance().getLogger().info("There was an error saving dominion permissions!");
             }
         }
         // MySQL sync
@@ -2042,7 +2090,7 @@ public class PersistenceUtils {
         Scanner reader;
         try {
             reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the dominions_player_permissions file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the dominions_player_permissions file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -2063,7 +2111,7 @@ public class PersistenceUtils {
                 }
 
                 Dominion dominion = DominionUtils.getDominionById(dominionId);
-                if (dominion == null) {
+                if (Objects.isNull(dominion)) {
                     continue;
                 }
 
@@ -2107,10 +2155,10 @@ public class PersistenceUtils {
                 dominion.setPlayerPermissionOverrides(allOverrides);
             }
 
-            Bukkit.getLogger().info("[AC] All dominion player permissions have been initialized");
+            AranarthCore.getInstance().getLogger().info("All dominion player permissions have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading dominion player permissions!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading dominion player permissions!");
         }
     }
 
@@ -2119,7 +2167,7 @@ public class PersistenceUtils {
      */
     public static void saveDominionPlayerPermissions() {
         List<Dominion> dominions = DominionUtils.getDominions();
-        if (dominions == null || dominions.isEmpty()) {
+        if (Objects.isNull(dominions) || dominions.isEmpty()) {
             return;
         }
 
@@ -2136,10 +2184,10 @@ public class PersistenceUtils {
         if (isDirectoryCreated) {
             try {
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new dominions_player_permissions.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new dominions_player_permissions.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred creating dominions_player_permissions.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred creating dominions_player_permissions.txt");
                 return;
             }
 
@@ -2179,7 +2227,7 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error saving dominion player permissions!");
+                AranarthCore.getInstance().getLogger().info("There was an error saving dominion player permissions!");
             }
         }
         // MySQL sync
@@ -2201,7 +2249,7 @@ public class PersistenceUtils {
         // Regions were previously called plots, so an old file is renamed and used
         File legacyFile = new File(file.getParentFile(), "dominions_plots.txt");
         if (!file.exists() && legacyFile.exists() && legacyFile.renameTo(file)) {
-            Bukkit.getLogger().info("[AC] Renamed dominions_plots.txt to dominions_regions.txt");
+            AranarthCore.getInstance().getLogger().info("Renamed dominions_plots.txt to dominions_regions.txt");
         }
 
         if (!file.exists()) {
@@ -2211,7 +2259,7 @@ public class PersistenceUtils {
         Scanner reader;
         try {
             reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the dominions_regions file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the dominions_regions file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -2232,7 +2280,7 @@ public class PersistenceUtils {
                 }
 
                 Dominion dominion = DominionUtils.getDominionById(dominionId);
-                if (dominion == null) {
+                if (Objects.isNull(dominion)) {
                     continue;
                 }
 
@@ -2240,9 +2288,9 @@ public class PersistenceUtils {
             }
 
             reader.close();
-            Bukkit.getLogger().info("[AC] Dominion regions initialized from file");
+            AranarthCore.getInstance().getLogger().info("Dominion regions initialized from file");
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] dominions_regions.txt not found, skipping");
+            AranarthCore.getInstance().getLogger().info("dominions_regions.txt not found, skipping");
         }
     }
 
@@ -2251,7 +2299,7 @@ public class PersistenceUtils {
      */
     public static void saveDominionRegions() {
         List<Dominion> dominions = DominionUtils.getDominions();
-        if (dominions == null || dominions.isEmpty()) {
+        if (Objects.isNull(dominions) || dominions.isEmpty()) {
             return;
         }
 
@@ -2268,17 +2316,18 @@ public class PersistenceUtils {
         if (isDirectoryCreated) {
             try {
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new dominions_regions.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new dominions_regions.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred creating dominions_regions.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred creating dominions_regions.txt");
                 return;
             }
 
             try {
                 FileWriter writer = new AtomicFileWriter(filePath);
                 writer.write("#dominionId|regions\n");
-                writer.write("#format: dominionId|regionName=uuid1,uuid2+world:chunkX:chunkZ,world:chunkX:chunkZ+public|private+mapColor+icon;regionName2=...\n");
+                writer.write(
+                        "#format: dominionId|regionName=uuid1,uuid2+world:chunkX:chunkZ,world:chunkX:chunkZ+public|private+mapColor+icon;regionName2=...\n");
 
                 for (Dominion dominion : dominions) {
                     Map<String, Set<UUID>> regions = dominion.getRegionMembers();
@@ -2290,7 +2339,7 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error saving dominion regions!");
+                AranarthCore.getInstance().getLogger().info("There was an error saving dominion regions!");
             }
         }
         // MySQL sync
@@ -2308,7 +2357,7 @@ public class PersistenceUtils {
         }
         DatabaseManager db = DatabaseManager.getInstance();
         List<Dominion> dominions = DominionUtils.getDominions();
-        if (dominions == null) {
+        if (Objects.isNull(dominions)) {
             return;
         }
         for (Dominion dominion : dominions) {
@@ -2325,7 +2374,7 @@ public class PersistenceUtils {
                     db.saveDominionRegions(dominion.getId(), buildDominionRegionsString(dominion));
                 }
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync dominion regions for " + dominion.getId() + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync dominion regions for " + dominion.getId() + ": " + e.getMessage());
             }
         }
     }
@@ -2340,20 +2389,20 @@ public class PersistenceUtils {
             loadDominionRegions();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading dominion regions from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading dominion regions from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             UUID dominionId = entry.getKey();
             Dominion dominion = DominionUtils.getDominionById(dominionId);
-            if (dominion == null) {
+            if (Objects.isNull(dominion)) {
                 continue;
             }
             try {
                 applyDominionRegionsString(entry.getValue(), dominion);
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse dominion regions for " + dominionId + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse dominion regions for " + dominionId + ": " + e.getMessage());
             }
         }
-        Bukkit.getLogger().info("[AC] Dominion regions initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Dominion regions initialized from MySQL");
     }
 
     /**
@@ -2368,7 +2417,7 @@ public class PersistenceUtils {
         Set<String> publicRegions = new HashSet<>();
         Map<String, String> regionMapColors = new HashMap<>();
         Map<String, Material> regionIcons = new HashMap<>();
-        if (raw != null && !raw.isBlank()) {
+        if (Objects.nonNull(raw) && !raw.isBlank()) {
             for (String regionEntry : raw.split(";")) {
                 String[] nameParts = regionEntry.split("=", 2);
                 if (nameParts.length != 2) {
@@ -2402,7 +2451,7 @@ public class PersistenceUtils {
                 }
                 if (dataParts.length == 5 && !dataParts[4].isBlank()) {
                     Material icon = Material.matchMaterial(dataParts[4]);
-                    if (icon != null) {
+                    if (Objects.nonNull(icon)) {
                         regionIcons.put(regionName, icon);
                     }
                 }
@@ -2439,9 +2488,9 @@ public class PersistenceUtils {
             sb.append("+").append(dominion.isRegionPublic(regionName) ? "public" : "private");
             // The map color and icon are left empty when the region has none of its own
             String mapColor = dominion.getRegionMapColors().get(regionName);
-            sb.append("+").append(mapColor != null ? mapColor : "");
+            sb.append("+").append(Objects.nonNull(mapColor) ? mapColor : "");
             Material icon = dominion.getRegionIcons().get(regionName);
-            sb.append("+").append(icon != null ? icon.name() : "");
+            sb.append("+").append(Objects.nonNull(icon) ? icon.name() : "");
         }
         return sb.toString();
     }
@@ -2475,18 +2524,18 @@ public class PersistenceUtils {
                 }
                 if (!fileUuids.isEmpty()) {
                     DatabaseManager.getInstance().mergeOriginalPlayers(fileUuids);
-                    Bukkit.getLogger().info("[AC] Merged " + fileUuids.size() + " original players from file into database");
+                    AranarthCore.getInstance().getLogger().info("Merged " + fileUuids.size() + " original players from file into database");
                 }
                 // Retire the file so a later /ac og remove is not undone by re-merging it on the next startup
                 File migratedFile = new File(filePath + ".migrated");
                 if (!file.renameTo(migratedFile)) {
-                    Bukkit.getLogger().warning("[AC] Could not rename original_players.txt after migrating it to the database");
+                    AranarthCore.getInstance().getLogger().warning("Could not rename original_players.txt after migrating it to the database");
                 }
             }
 
             List<UUID> uuids = DatabaseManager.getInstance().loadAllOriginalPlayers();
             AranarthUtils.setOriginalPlayers(uuids);
-            Bukkit.getLogger().info("[AC] All original players have been initialized from database (" + uuids.size() + " entries)");
+            AranarthCore.getInstance().getLogger().info("All original players have been initialized from database (" + uuids.size() + " entries)");
         }
     }
 
@@ -2498,7 +2547,7 @@ public class PersistenceUtils {
             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
                     () -> DatabaseManager.getInstance().setOriginalPlayer(uuid, isOriginal));
         } else {
-            Bukkit.getLogger().warning("[AC] Database is not active, original players could not be saved!");
+            AranarthCore.getInstance().getLogger().warning("Database is not active, original players could not be saved!");
         }
     }
 
@@ -2520,7 +2569,7 @@ public class PersistenceUtils {
         try {
             reader = new Scanner(file);
 
-            Bukkit.getLogger().info("[AC] Attempting to read the warps file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the warps file...");
             List<Home> warps = new ArrayList<>();
 
             while (reader.hasNextLine()) {
@@ -2548,10 +2597,10 @@ public class PersistenceUtils {
                 warps.add(warp);
             }
             AranarthUtils.setWarps(warps);
-            Bukkit.getLogger().info("[AC] All warps have been initialized");
+            AranarthCore.getInstance().getLogger().info("All warps have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the warps!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the warps!");
         }
     }
 
@@ -2560,7 +2609,7 @@ public class PersistenceUtils {
      */
     public static void saveWarps() {
         List<Home> warps = AranarthUtils.getWarps();
-        if (warps != null) {
+        if (Objects.nonNull(warps)) {
             String currentPath = System.getProperty("user.dir");
             String filePath = currentPath + File.separator + "plugins" + File.separator + "AranarthCore"
                     + File.separator + "warps.txt";
@@ -2576,10 +2625,10 @@ public class PersistenceUtils {
                 try {
                     // If the file isn't already there
                     if (file.createNewFile()) {
-                        Bukkit.getLogger().info("[AC] A new warps.txt file has been generated");
+                        AranarthCore.getInstance().getLogger().info("A new warps.txt file has been generated");
                     }
                 } catch (IOException e) {
-                    Bukkit.getLogger().info("[AC] An error occurred in the creation of warps.txt");
+                    AranarthCore.getInstance().getLogger().info("An error occurred in the creation of warps.txt");
                 }
 
                 try {
@@ -2603,7 +2652,7 @@ public class PersistenceUtils {
 
                     writer.close();
                 } catch (IOException e) {
-                    Bukkit.getLogger().info("[AC] There was an error in saving the warps");
+                    AranarthCore.getInstance().getLogger().info("There was an error in saving the warps");
                 }
             }
         }
@@ -2631,7 +2680,7 @@ public class PersistenceUtils {
         try {
             reader = new Scanner(file);
 
-            Bukkit.getLogger().info("[AC] Attempting to read the punishments file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the punishments file...");
             HashMap<UUID, List<Punishment>> punishments = new HashMap<>();
 
             while (reader.hasNextLine()) {
@@ -2657,10 +2706,10 @@ public class PersistenceUtils {
                 Punishment punishment = new Punishment(uuid, date, type, reason, appliedBy, category);
                 AranarthUtils.addPunishment(uuid, punishment, true);
             }
-            Bukkit.getLogger().info("[AC] All punishments have been initialized");
+            AranarthCore.getInstance().getLogger().info("All punishments have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the punishments!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the punishments!");
         }
     }
 
@@ -2683,10 +2732,10 @@ public class PersistenceUtils {
             try {
                 // If the file isn't already there
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new punishments.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new punishments.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of punishments.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of punishments.txt");
             }
 
             try {
@@ -2701,13 +2750,13 @@ public class PersistenceUtils {
                         String reason = punishment.getReason();
                         UUID appliedByUuid = punishment.getAppliedBy();
                         String appliedBy = "";
-                        if (appliedByUuid == null) {
+                        if (Objects.isNull(appliedByUuid)) {
                             appliedBy = "CONSOLE";
                         } else {
                             appliedBy = appliedByUuid.toString();
                         }
 
-                        String category = punishment.getCategory() != null ? "|" + punishment.getCategory() : "";
+                        String category = Objects.nonNull(punishment.getCategory()) ? "|" + punishment.getCategory() : "";
                         String row = uuidString + "|" + date + "|" + type + "|" + reason + "|" + appliedBy + category + "\n";
                         writer.write(row);
                     }
@@ -2715,7 +2764,7 @@ public class PersistenceUtils {
 
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the punishments");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the punishments");
             }
         }
         // MySQL sync
@@ -2743,7 +2792,7 @@ public class PersistenceUtils {
         try {
             reader = new Scanner(file);
 
-            Bukkit.getLogger().info("[AC] Attempting to read the avatars file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the avatars file...");
             HashMap<UUID, List<Punishment>> punishments = new HashMap<>();
 
             while (reader.hasNextLine()) {
@@ -2761,9 +2810,10 @@ public class PersistenceUtils {
                         String[] parts = noHashtag.split("\\*");
 
                         Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-                        if (currentAvatar != null) {
-                            OfflineBendingPlayer bendingPlayer = BendingPlayer.getOfflineBendingPlayer(Bukkit.getOfflinePlayer(currentAvatar.getUuid()).getName());
-                            if (bendingPlayer != null) {
+                        if (Objects.nonNull(currentAvatar)) {
+                            OfflineBendingPlayer bendingPlayer = BendingPlayer.getOfflineBendingPlayer(
+                                    Bukkit.getOfflinePlayer(currentAvatar.getUuid()).getName());
+                            if (Objects.nonNull(bendingPlayer)) {
                                 bendingPlayer.bindAbility(parts[1], Integer.parseInt(parts[0]));
                             }
                         }
@@ -2787,10 +2837,10 @@ public class PersistenceUtils {
                 avatar.setEndedByInactivity(fields.length > 6 && Boolean.parseBoolean(fields[6]));
                 AvatarUtils.addAvatar(avatar);
             }
-            Bukkit.getLogger().info("[AC] All avatars have been initialized");
+            AranarthCore.getInstance().getLogger().info("All avatars have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the avatars!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the avatars!");
         }
     }
 
@@ -2813,10 +2863,10 @@ public class PersistenceUtils {
             try {
                 // If the file isn't already there
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new avatars.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new avatars.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of avatars.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of avatars.txt");
             }
 
             try {
@@ -2824,9 +2874,9 @@ public class PersistenceUtils {
 
                 // Saving the avatar's binds to ensure they are not reset upon relogging
                 Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-                if (currentAvatar != null) {
+                if (Objects.nonNull(currentAvatar)) {
                     OfflineBendingPlayer currentAvatarBendingPlayer = BendingPlayer.getBendingPlayer(Bukkit.getOfflinePlayer(currentAvatar.getUuid()));
-                    if (currentAvatarBendingPlayer != null) {
+                    if (Objects.nonNull(currentAvatarBendingPlayer)) {
                         for (int index : currentAvatarBendingPlayer.getAbilities().keySet()) {
                             writer.write("#" + index + "*" + currentAvatarBendingPlayer.getAbilities().get(index) + "\n");
                         }
@@ -2836,7 +2886,7 @@ public class PersistenceUtils {
                 writer.write("#uuid|startInGame|endInGame|startInRealLife|endInRealLife|element|endedByInactivity\n");
 
                 for (Avatar avatar : AvatarUtils.getAvatars()) {
-                    if (avatar == null) {
+                    if (Objects.isNull(avatar)) {
                         writer.write("none\n");
                     } else {
                         String uuid = avatar.getUuid().toString();
@@ -2852,7 +2902,7 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the avatars");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the avatars");
             }
         }
         // MySQL sync
@@ -2879,7 +2929,7 @@ public class PersistenceUtils {
         try {
             reader = new Scanner(file);
 
-            Bukkit.getLogger().info("[AC] Attempting to read the avatar_binds file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the avatar_binds file...");
             HashMap<UUID, List<Punishment>> punishments = new HashMap<>();
 
             while (reader.hasNextLine()) {
@@ -2888,17 +2938,17 @@ public class PersistenceUtils {
                 // Applies the avatar's binds to ensure they are not reset upon relogging
                 String[] parts = row.split("\\*");
                 Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-                if (currentAvatar != null) {
+                if (Objects.nonNull(currentAvatar)) {
                     OfflineBendingPlayer bendingPlayer = BendingPlayer.getOfflineBendingPlayer(Bukkit.getOfflinePlayer(currentAvatar.getUuid()).getName());
-                    if (bendingPlayer != null) {
+                    if (Objects.nonNull(bendingPlayer)) {
                         bendingPlayer.bindAbility(parts[1], Integer.parseInt(parts[0]));
                     }
                 }
             }
-            Bukkit.getLogger().info("[AC] The avatar's binds have been initialized");
+            AranarthCore.getInstance().getLogger().info("The avatar's binds have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the avatar's binds!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the avatar's binds!");
         }
     }
 
@@ -2921,10 +2971,10 @@ public class PersistenceUtils {
             try {
                 // If the file isn't already there
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new avatar_binds.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new avatar_binds.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of avatar_binds.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of avatar_binds.txt");
             }
 
             try {
@@ -2932,9 +2982,9 @@ public class PersistenceUtils {
 
                 // Saving the avatar's binds to ensure they are not reset upon relogging
                 Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-                if (currentAvatar != null) {
+                if (Objects.nonNull(currentAvatar)) {
                     BendingPlayer currentAvatarBendingPlayer = BendingPlayer.getBendingPlayer(Bukkit.getOfflinePlayer(currentAvatar.getUuid()));
-                    if (currentAvatarBendingPlayer != null) {
+                    if (Objects.nonNull(currentAvatarBendingPlayer)) {
                         for (int index : currentAvatarBendingPlayer.getAbilities().keySet()) {
                             writer.write(index + "*" + currentAvatarBendingPlayer.getAbilities().get(index) + "\n");
                         }
@@ -2942,7 +2992,7 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the avatar binds");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the avatar binds");
             }
         }
         // MySQL sync (updates the same server_avatars table)
@@ -2969,7 +3019,7 @@ public class PersistenceUtils {
         try {
             reader = new Scanner(file);
 
-            Bukkit.getLogger().info("[AC] Attempting to read the server boosts file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the server boosts file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -2978,16 +3028,16 @@ public class PersistenceUtils {
                 Boost boost = Boost.valueOf(parts[0]);
                 LocalDateTime end = LocalDateTime.ofInstant(Instant.ofEpochMilli(Long.parseLong(parts[1])), ZoneId.systemDefault());
                 if (end.isBefore(LocalDateTime.now())) {
-                    Bukkit.getLogger().info("[AC] Skipping expired boost on load: " + boost.name() + " (expired=" + end + ")");
+                    AranarthCore.getInstance().getLogger().info("Skipping expired boost on load: " + boost.name() + " (expired=" + end + ")");
                     continue;
                 }
-                Bukkit.getLogger().info("[AC] Loading boost from file: " + boost.name() + " expires=" + end);
+                AranarthCore.getInstance().getLogger().info("Loading boost from file: " + boost.name() + " expires=" + end);
                 AranarthUtils.addServerBoost(boost, end, null, false);
             }
-            Bukkit.getLogger().info("[AC] The server boosts have been initialized");
+            AranarthCore.getInstance().getLogger().info("The server boosts have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the server boosts");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the server boosts");
         }
     }
 
@@ -3010,10 +3060,10 @@ public class PersistenceUtils {
             try {
                 // If the file isn't already there
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new boosts.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new boosts.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of boosts.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of boosts.txt");
             }
 
             try {
@@ -3028,7 +3078,7 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the server boosts");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the server boosts");
             }
         }
         // MySQL sync
@@ -3056,7 +3106,7 @@ public class PersistenceUtils {
         try {
             reader = new Scanner(file);
 
-            Bukkit.getLogger().info("[AC] Attempting to read the compressible items lists file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the compressible items lists file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -3067,10 +3117,10 @@ public class PersistenceUtils {
                     AranarthUtils.addCompressibleItem(uuid, material);
                 }
             }
-            Bukkit.getLogger().info("[AC] The compressible items lists have been initialized");
+            AranarthCore.getInstance().getLogger().info("The compressible items lists have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the compressible items lists");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the compressible items lists");
         }
     }
 
@@ -3093,10 +3143,10 @@ public class PersistenceUtils {
             try {
                 // If the file isn't already there
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new compressible.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new compressible.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of compressible.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of compressible.txt");
             }
 
             try {
@@ -3121,7 +3171,7 @@ public class PersistenceUtils {
 
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the compressible items lists");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the compressible items lists");
             }
         }
         // MySQL sync
@@ -3148,7 +3198,7 @@ public class PersistenceUtils {
         try {
             reader = new Scanner(file);
 
-            Bukkit.getLogger().info("[AC] Attempting to read the shop locations file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the shop locations file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -3180,14 +3230,14 @@ public class PersistenceUtils {
                     AranarthUtils.addShopIslandCenter(uuid, centerX, centerZ);
                 }
 
-                if (customName != null && !customName.isEmpty()) {
+                if (Objects.nonNull(customName) && !customName.isEmpty()) {
                     AranarthUtils.setShopName(uuid, customName);
                 }
             }
-            Bukkit.getLogger().info("[AC] The shop locations have been initialized");
+            AranarthCore.getInstance().getLogger().info("The shop locations have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the shop locations");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the shop locations");
         }
     }
 
@@ -3210,10 +3260,10 @@ public class PersistenceUtils {
             try {
                 // If the file isn't already there
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new shop_locations.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new shop_locations.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of shop_locations.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of shop_locations.txt");
             }
 
             try {
@@ -3222,8 +3272,8 @@ public class PersistenceUtils {
                 HashMap<UUID, int[]> shopIslandCenters = AranarthUtils.getShopIslandCenters();
                 for (UUID uuid : shopLocations.keySet()) {
                     Location location = shopLocations.get(uuid);
-                    if (location.getWorld() == null) {
-                        Bukkit.getLogger().warning("[AC] Skipping shop island location save for " + uuid + ": null world (shutdown race)");
+                    if (Objects.isNull(location.getWorld())) {
+                        AranarthCore.getInstance().getLogger().warning("Skipping shop island location save for " + uuid + ": null world (shutdown race)");
                         continue;
                     }
                     String shopLocation = uuid + "_";
@@ -3235,12 +3285,12 @@ public class PersistenceUtils {
                     shopLocation += location.getPitch();
                     // Append island center if available
                     int[] center = shopIslandCenters.get(uuid);
-                    if (center != null) {
+                    if (Objects.nonNull(center)) {
                         shopLocation += "_" + center[0] + "_" + center[1];
                     }
                     // Append custom shop name if set
                     String customName = AranarthUtils.getShopNames().get(uuid);
-                    if (customName != null && !customName.isEmpty()) {
+                    if (Objects.nonNull(customName) && !customName.isEmpty()) {
                         shopLocation += "|" + customName;
                     }
                     writer.write(shopLocation + "\n");
@@ -3248,7 +3298,7 @@ public class PersistenceUtils {
 
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the shop locations");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the shop locations");
             }
         }
         // MySQL sync
@@ -3279,12 +3329,13 @@ public class PersistenceUtils {
         }
 
         if (minSafe > counter) {
-            Bukkit.getLogger().warning("[AC] Shop island counter in config.yml (" + counter + ") is behind the highest known island index. Correcting to " + minSafe + ".");
+            AranarthCore.getInstance().getLogger().warning(
+                    "Shop island counter in config.yml (" + counter + ") is behind the highest known island index. Correcting to " + minSafe + ".");
             counter = minSafe;
         }
 
         AranarthUtils.setShopIslandCounter(counter);
-        Bukkit.getLogger().info("[AC] Shop island counter loaded: " + counter);
+        AranarthCore.getInstance().getLogger().info("Shop island counter loaded: " + counter);
     }
 
     /**
@@ -3311,7 +3362,7 @@ public class PersistenceUtils {
         Scanner reader;
         try {
             reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the shop collaborators file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the shop collaborators file...");
             while (reader.hasNextLine()) {
                 String row = reader.nextLine().trim();
                 if (row.isEmpty() || row.startsWith("#")) {
@@ -3330,9 +3381,9 @@ public class PersistenceUtils {
                 }
             }
             reader.close();
-            Bukkit.getLogger().info("[AC] Shop collaborators have been initialized");
+            AranarthCore.getInstance().getLogger().info("Shop collaborators have been initialized");
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading shop collaborators");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading shop collaborators");
         }
     }
 
@@ -3353,10 +3404,10 @@ public class PersistenceUtils {
         if (isDirectoryCreated) {
             try {
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new shop_collaborators.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new shop_collaborators.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of shop_collaborators.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of shop_collaborators.txt");
             }
 
             try {
@@ -3371,7 +3422,7 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving shop collaborators");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving shop collaborators");
             }
         }
         // MySQL sync
@@ -3398,7 +3449,7 @@ public class PersistenceUtils {
         try {
             reader = new Scanner(file);
 
-            Bukkit.getLogger().info("[AC] Attempting to read the votes file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the votes file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -3413,10 +3464,10 @@ public class PersistenceUtils {
                 long timestamp = Long.parseLong(parts[2]);
                 AranarthUtils.addVote(new AranarthVote(uuid, keyNum, timestamp));
             }
-            Bukkit.getLogger().info("[AC] The votes have been initialized");
+            AranarthCore.getInstance().getLogger().info("The votes have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the votes");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the votes");
         }
     }
 
@@ -3439,10 +3490,10 @@ public class PersistenceUtils {
             try {
                 // If the file isn't already there
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new votes.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new votes.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of votes.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of votes.txt");
             }
 
             try {
@@ -3457,7 +3508,7 @@ public class PersistenceUtils {
 
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the votes");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the votes");
             }
         }
         // MySQL sync
@@ -3485,14 +3536,14 @@ public class PersistenceUtils {
         try {
             reader = new Scanner(file);
 
-            Bukkit.getLogger().info("[AC] Attempting to read the sentinels file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the sentinels file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
                 String[] playerParts = row.split("\\|");
                 UUID playerUuid = UUID.fromString(playerParts[0]);
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(playerUuid);
-                if (aranarthPlayer == null) {
+                if (Objects.isNull(aranarthPlayer)) {
                     continue;
                 }
 
@@ -3549,10 +3600,10 @@ public class PersistenceUtils {
                 aranarthPlayer.setSentinels(sentinels);
                 AranarthUtils.setPlayer(playerUuid, aranarthPlayer);
             }
-            Bukkit.getLogger().info("[AC] The sentinels have been initialized");
+            AranarthCore.getInstance().getLogger().info("The sentinels have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the sentinels");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the sentinels");
         }
     }
 
@@ -3575,10 +3626,10 @@ public class PersistenceUtils {
             try {
                 // If the file isn't already there
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new sentinels.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new sentinels.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of sentinels.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of sentinels.txt");
             }
 
             try {
@@ -3587,14 +3638,14 @@ public class PersistenceUtils {
                 for (UUID uuid : aranarthPlayers.keySet()) {
                     AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
                     HashMap<EntityType, List<Sentinel>> sentinels = aranarthPlayer.getSentinels();
-                    if (sentinels == null || sentinels.isEmpty()) {
+                    if (Objects.isNull(sentinels) || sentinels.isEmpty()) {
                         continue;
                     }
 
                     String playerSentinels = uuid + "|";
 
                     // Ensures that all types of sentinels have been initialized
-                    if (sentinels.get(EntityType.HORSE) == null) {
+                    if (Objects.isNull(sentinels.get(EntityType.HORSE))) {
                         sentinels.put(EntityType.HORSE, new ArrayList<>());
                     }
                     playerSentinels += EntityType.HORSE.name() + "___";
@@ -3608,7 +3659,7 @@ public class PersistenceUtils {
                     }
                     playerSentinels += "|";
 
-                    if (sentinels.get(EntityType.IRON_GOLEM) == null) {
+                    if (Objects.isNull(sentinels.get(EntityType.IRON_GOLEM))) {
                         sentinels.put(EntityType.IRON_GOLEM, new ArrayList<>());
                     }
                     playerSentinels += EntityType.IRON_GOLEM.name() + "___";
@@ -3622,7 +3673,7 @@ public class PersistenceUtils {
                     }
                     playerSentinels += "|";
 
-                    if (sentinels.get(EntityType.WOLF) == null) {
+                    if (Objects.isNull(sentinels.get(EntityType.WOLF))) {
                         sentinels.put(EntityType.WOLF, new ArrayList<>());
                     }
                     playerSentinels += EntityType.WOLF.name() + "___";
@@ -3641,7 +3692,7 @@ public class PersistenceUtils {
 
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the sentinels");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the sentinels");
             }
         }
         // MySQL sync
@@ -3668,7 +3719,7 @@ public class PersistenceUtils {
         try {
             reader = new Scanner(file);
 
-            Bukkit.getLogger().info("[AC] Attempting to read the kills and deaths file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the kills and deaths file...");
             HashMap<UUID, List<Punishment>> punishments = new HashMap<>();
 
             while (reader.hasNextLine()) {
@@ -3690,10 +3741,10 @@ public class PersistenceUtils {
                 PlayerKillDeathScore pkds = new PlayerKillDeathScore(uuid, worldPrefix, kills, deaths);
                 AranarthUtils.addPlayerKillDeathScore(pkds);
             }
-            Bukkit.getLogger().info("[AC] All kills and deaths have been initialized");
+            AranarthCore.getInstance().getLogger().info("All kills and deaths have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the kills and deaths!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the kills and deaths!");
         }
     }
 
@@ -3716,10 +3767,10 @@ public class PersistenceUtils {
             try {
                 // If the file isn't already there
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new kills_and_deaths.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new kills_and_deaths.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of kills_and_deaths.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of kills_and_deaths.txt");
             }
 
             try {
@@ -3738,7 +3789,7 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the kills and deaths");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the kills and deaths");
             }
         }
         // MySQL sync
@@ -3762,7 +3813,7 @@ public class PersistenceUtils {
         }
 
         try (Scanner reader = new Scanner(file)) {
-            Bukkit.getLogger().info("[AC] Attempting to read the chat game guesses file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the chat game guesses file...");
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
                 if (row.startsWith("#")) {
@@ -3792,9 +3843,9 @@ public class PersistenceUtils {
                     }
                 }
             }
-            Bukkit.getLogger().info("[AC] All chat game guesses have been initialized");
+            AranarthCore.getInstance().getLogger().info("All chat game guesses have been initialized");
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the chat game guesses!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the chat game guesses!");
         }
     }
 
@@ -3815,10 +3866,10 @@ public class PersistenceUtils {
         if (isDirectoryCreated) {
             try {
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new chat_game_guesses.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new chat_game_guesses.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of chat_game_guesses.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of chat_game_guesses.txt");
             }
 
             try (FileWriter writer = new AtomicFileWriter(filePath)) {
@@ -3830,7 +3881,7 @@ public class PersistenceUtils {
                     writer.write(entry.getKey() + "|" + entry.getValue() + "|" + earnings + "|" + bestTime + "|" + highestStreak + "\n");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the chat game guesses");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the chat game guesses");
             }
         }
     }
@@ -3852,7 +3903,7 @@ public class PersistenceUtils {
         Scanner reader;
         try {
             reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the vote keys file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the vote keys file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -3865,10 +3916,10 @@ public class PersistenceUtils {
                 int amount = Integer.parseInt(parts[1]);
                 AranarthUtils.setPendingVoteKeys(uuid, amount);
             }
-            Bukkit.getLogger().info("[AC] All pending vote keys have been initialized");
+            AranarthCore.getInstance().getLogger().info("All pending vote keys have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the vote keys!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the vote keys!");
         }
     }
 
@@ -3891,10 +3942,10 @@ public class PersistenceUtils {
             try {
                 // If the file isn't already there
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new vote_keys.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new vote_keys.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of vote_keys.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of vote_keys.txt");
             }
 
             try {
@@ -3905,7 +3956,7 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the vote keys");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the vote keys");
             }
         }
     }
@@ -3919,7 +3970,7 @@ public class PersistenceUtils {
             return;
         }
         try {
-            Bukkit.getLogger().info("[AC] Attempting to read the rare keys file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the rare keys file...");
             Scanner reader = new Scanner(file);
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -3930,9 +3981,9 @@ public class PersistenceUtils {
                 AranarthUtils.setPendingRareKeys(UUID.fromString(parts[0]), Integer.parseInt(parts[1]));
             }
             reader.close();
-            Bukkit.getLogger().info("[AC] All pending rare keys have been initialized");
+            AranarthCore.getInstance().getLogger().info("All pending rare keys have been initialized");
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the rare keys!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the rare keys!");
         }
     }
 
@@ -3946,10 +3997,10 @@ public class PersistenceUtils {
         if (isDirectoryCreated) {
             try {
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new rare_keys.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new rare_keys.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of rare_keys.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of rare_keys.txt");
             }
             try {
                 FileWriter writer = new AtomicFileWriter(filePath);
@@ -3959,7 +4010,7 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the rare keys");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the rare keys");
             }
         }
     }
@@ -3973,7 +4024,7 @@ public class PersistenceUtils {
             return;
         }
         try {
-            Bukkit.getLogger().info("[AC] Attempting to read the epic keys file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the epic keys file...");
             Scanner reader = new Scanner(file);
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -3984,9 +4035,9 @@ public class PersistenceUtils {
                 AranarthUtils.setPendingEpicKeys(UUID.fromString(parts[0]), Integer.parseInt(parts[1]));
             }
             reader.close();
-            Bukkit.getLogger().info("[AC] All pending epic keys have been initialized");
+            AranarthCore.getInstance().getLogger().info("All pending epic keys have been initialized");
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the epic keys!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the epic keys!");
         }
     }
 
@@ -4000,10 +4051,10 @@ public class PersistenceUtils {
         if (isDirectoryCreated) {
             try {
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new epic_keys.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new epic_keys.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of epic_keys.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of epic_keys.txt");
             }
             try {
                 FileWriter writer = new AtomicFileWriter(filePath);
@@ -4013,14 +4064,10 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the epic keys");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the epic keys");
             }
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Quest State Persistence
-    // -------------------------------------------------------------------------
 
     public static void loadGodlyKeys() {
         String currentPath = System.getProperty("user.dir");
@@ -4031,7 +4078,7 @@ public class PersistenceUtils {
             return;
         }
         try {
-            Bukkit.getLogger().info("[AC] Attempting to read the godly keys file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the godly keys file...");
             Scanner reader = new Scanner(file);
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -4042,9 +4089,9 @@ public class PersistenceUtils {
                 AranarthUtils.setPendingGodlyKeys(UUID.fromString(parts[0]), Integer.parseInt(parts[1]));
             }
             reader.close();
-            Bukkit.getLogger().info("[AC] All pending godly keys have been initialized");
+            AranarthCore.getInstance().getLogger().info("All pending godly keys have been initialized");
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the godly keys!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the godly keys!");
         }
     }
 
@@ -4058,10 +4105,10 @@ public class PersistenceUtils {
         if (isDirectoryCreated) {
             try {
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new godly_keys.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new godly_keys.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of godly_keys.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of godly_keys.txt");
             }
             try {
                 FileWriter writer = new AtomicFileWriter(filePath);
@@ -4071,7 +4118,7 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the godly keys");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the godly keys");
             }
         }
         // MySQL sync (covers votes + all key types)
@@ -4080,10 +4127,6 @@ public class PersistenceUtils {
                     PersistenceUtils::syncVotesToDatabase);
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Quest Progress Persistence
-    // -------------------------------------------------------------------------
 
     /**
      * Loads reset timestamps from quest_state.txt.
@@ -4101,7 +4144,7 @@ public class PersistenceUtils {
         Scanner reader;
         try {
             reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the quest_state file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the quest_state file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine().trim();
@@ -4116,10 +4159,10 @@ public class PersistenceUtils {
                 }
             }
 
-            Bukkit.getLogger().info("[AC] Quest state has been initialized");
+            AranarthCore.getInstance().getLogger().info("Quest state has been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the quest state!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the quest state!");
         }
     }
 
@@ -4144,10 +4187,10 @@ public class PersistenceUtils {
         try {
             // If the file isn't already there
             if (file.createNewFile()) {
-                Bukkit.getLogger().info("[AC] A new quest_state.txt file has been generated");
+                AranarthCore.getInstance().getLogger().info("A new quest_state.txt file has been generated");
             }
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] An error occurred in the creation of quest_state.txt");
+            AranarthCore.getInstance().getLogger().info("An error occurred in the creation of quest_state.txt");
         }
 
         try {
@@ -4157,7 +4200,7 @@ public class PersistenceUtils {
             writer.write("lastWeeklyReset|" + QuestUtils.getLastWeeklyReset() + "\n");
             writer.close();
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] There was an error in saving the quest state");
+            AranarthCore.getInstance().getLogger().info("There was an error in saving the quest state");
         }
         // MySQL sync is handled by saveQuestProgress() which runs immediately after this call
         // in every save path. Running it here too would cause duplicate DB writes for every
@@ -4180,7 +4223,7 @@ public class PersistenceUtils {
         }
 
         try (Scanner reader = new Scanner(file)) {
-            Bukkit.getLogger().info("[AC] Attempting to read the quest_progress file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the quest_progress file...");
             int loaded = 0;
             while (reader.hasNextLine()) {
                 String row = reader.nextLine().trim();
@@ -4192,15 +4235,15 @@ public class PersistenceUtils {
                     continue;
                 }
                 PlayerQuestBoard board = QuestBoardSerializer.fromJson(row.substring(separator + 1));
-                if (board == null) {
+                if (Objects.isNull(board)) {
                     continue;
                 }
                 QuestUtils.setBoard(UUID.fromString(row.substring(0, separator)), board);
                 loaded++;
             }
-            Bukkit.getLogger().info("[AC] Quest progress has been initialized for " + loaded + " players");
+            AranarthCore.getInstance().getLogger().info("Quest progress has been initialized for " + loaded + " players");
         } catch (FileNotFoundException | IllegalArgumentException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading quest progress!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading quest progress!");
         }
     }
 
@@ -4230,7 +4273,7 @@ public class PersistenceUtils {
             }
             writer.close();
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] There was an error in saving quest progress");
+            AranarthCore.getInstance().getLogger().info("There was an error in saving quest progress");
         }
         // MySQL sync - snapshot UUIDs now so async dispatch doesn't miss any removed after this call
         if (DatabaseManager.isActive()) {
@@ -4256,7 +4299,7 @@ public class PersistenceUtils {
         Scanner reader;
         try {
             reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the login_streaks file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the login_streaks file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine().trim();
@@ -4279,10 +4322,10 @@ public class PersistenceUtils {
                 LoginStreakUtils.setLastLoginEpochDay(uuid, lastLogin);
             }
 
-            Bukkit.getLogger().info("[AC] Login streaks have been initialized");
+            AranarthCore.getInstance().getLogger().info("Login streaks have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading login streaks!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading login streaks!");
         }
     }
 
@@ -4307,10 +4350,10 @@ public class PersistenceUtils {
 
         try {
             if (file.createNewFile()) {
-                Bukkit.getLogger().info("[AC] A new login_streaks.txt file has been generated");
+                AranarthCore.getInstance().getLogger().info("A new login_streaks.txt file has been generated");
             }
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] An error occurred in the creation of login_streaks.txt");
+            AranarthCore.getInstance().getLogger().info("An error occurred in the creation of login_streaks.txt");
         }
 
         try {
@@ -4339,7 +4382,7 @@ public class PersistenceUtils {
 
             writer.close();
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] There was an error in saving login streaks");
+            AranarthCore.getInstance().getLogger().info("There was an error in saving login streaks");
         }
         // MySQL sync
         if (DatabaseManager.isActive()) {
@@ -4368,7 +4411,7 @@ public class PersistenceUtils {
         Scanner reader;
         try {
             reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the gates file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the gates file...");
 
             while (reader.hasNextLine()) {
                 String line = reader.nextLine();
@@ -4383,7 +4426,7 @@ public class PersistenceUtils {
 
                 UUID id = UUID.fromString(fields[0]);
                 UUID owner = UUID.fromString(fields[1]);
-                // Backward compat: "true" → METAL, "false" → WOODEN; new saves use GateType names.
+                // Backward compat: "true" - METAL, "false" - WOODEN; new saves use GateType names.
                 Gate.GateType gateType = switch (fields[2]) {
                     case "true", "METAL" -> Gate.GateType.METAL;
                     case "NETHER_BRICK" -> Gate.GateType.NETHER_BRICK;
@@ -4396,7 +4439,7 @@ public class PersistenceUtils {
                 String blocksField = fields[6];
 
                 World world = Bukkit.getWorld(worldName);
-                if (world == null) {
+                if (Objects.isNull(world)) {
                     continue;
                 }
 
@@ -4421,7 +4464,7 @@ public class PersistenceUtils {
                         Material mat;
                         if (parts.length >= 4) {
                             mat = Material.matchMaterial(parts[3]);
-                            if (mat == null) {
+                            if (Objects.isNull(mat)) {
                                 mat = fallbackMaterial(gateType);
                             }
                         } else {
@@ -4443,10 +4486,10 @@ public class PersistenceUtils {
                 GateUtils.addGate(gate);
             }
 
-            Bukkit.getLogger().info("[AC] All gates have been initialized");
+            AranarthCore.getInstance().getLogger().info("All gates have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading the gates!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading the gates!");
         }
     }
 
@@ -4468,10 +4511,10 @@ public class PersistenceUtils {
         if (isDirectoryCreated) {
             try {
                 if (file.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new gates.txt file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new gates.txt file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] An error occurred in the creation of gates.txt");
+                AranarthCore.getInstance().getLogger().info("An error occurred in the creation of gates.txt");
             }
 
             try {
@@ -4483,7 +4526,7 @@ public class PersistenceUtils {
                         continue;
                     }
                     Location anyBlock = gate.getBlocks().iterator().next();
-                    if (anyBlock.getWorld() == null) {
+                    if (Objects.isNull(anyBlock.getWorld())) {
                         continue;
                     }
 
@@ -4491,7 +4534,7 @@ public class PersistenceUtils {
                     String owner = gate.getOwner().toString();
                     String gateType = gate.getGateType().name();
                     String isOpen = String.valueOf(gate.isOpen());
-                    String axis = gate.getAxis() == null ? "NONE" : gate.getAxis().name();
+                    String axis = Objects.isNull(gate.getAxis()) ? "NONE" : gate.getAxis().name();
                     String world = anyBlock.getWorld().getName();
 
                     StringBuilder blocksSB = new StringBuilder();
@@ -4509,7 +4552,7 @@ public class PersistenceUtils {
                 }
                 writer.close();
             } catch (IOException e) {
-                Bukkit.getLogger().info("[AC] There was an error in saving the gates");
+                AranarthCore.getInstance().getLogger().info("There was an error in saving the gates");
             }
         }
         // MySQL sync
@@ -4542,7 +4585,7 @@ public class PersistenceUtils {
 
         try {
             Scanner reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the petprogress file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the petprogress file...");
             while (reader.hasNextLine()) {
                 String row = reader.nextLine().trim();
                 if (row.startsWith("#") || row.isEmpty()) {
@@ -4581,9 +4624,9 @@ public class PersistenceUtils {
                 }
             }
             reader.close();
-            Bukkit.getLogger().info("[AC] Mount progress has been initialised");
+            AranarthCore.getInstance().getLogger().info("Mount progress has been initialised");
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading petprogress.txt!");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading petprogress.txt!");
         }
     }
 
@@ -4606,10 +4649,10 @@ public class PersistenceUtils {
 
         try {
             if (file.createNewFile()) {
-                Bukkit.getLogger().info("[AC] A new petprogress.txt file has been generated");
+                AranarthCore.getInstance().getLogger().info("A new petprogress.txt file has been generated");
             }
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] An error occurred in the creation of petprogress.txt");
+            AranarthCore.getInstance().getLogger().info("An error occurred in the creation of petprogress.txt");
         }
 
         try {
@@ -4636,7 +4679,7 @@ public class PersistenceUtils {
             }
             writer.close();
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] There was an error in saving mount progress");
+            AranarthCore.getInstance().getLogger().info("There was an error in saving mount progress");
         }
         // MySQL sync - snapshot on the main thread, write async
         if (DatabaseManager.isActive()) {
@@ -4660,7 +4703,7 @@ public class PersistenceUtils {
 
         try {
             Scanner reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the mail file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the mail file...");
             HashMap<UUID, List<Mail>> mailData = new HashMap<>();
             while (reader.hasNextLine()) {
                 String row = reader.nextLine().trim();
@@ -4683,9 +4726,9 @@ public class PersistenceUtils {
             }
             reader.close();
             MailUtils.setAllMail(mailData);
-            Bukkit.getLogger().info("[AC] Mail has been initialised");
+            AranarthCore.getInstance().getLogger().info("Mail has been initialised");
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().info("[AC] Something went wrong with loading mail.txt");
+            AranarthCore.getInstance().getLogger().info("Something went wrong with loading mail.txt");
         }
     }
 
@@ -4711,10 +4754,10 @@ public class PersistenceUtils {
 
         try {
             if (file.createNewFile()) {
-                Bukkit.getLogger().info("[AC] A new mail.txt file has been generated");
+                AranarthCore.getInstance().getLogger().info("A new mail.txt file has been generated");
             }
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] An error occurred in the creation of mail.txt");
+            AranarthCore.getInstance().getLogger().info("An error occurred in the creation of mail.txt");
         }
 
         try {
@@ -4729,7 +4772,7 @@ public class PersistenceUtils {
             }
             writer.close();
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] There was an error in saving mail data");
+            AranarthCore.getInstance().getLogger().info("There was an error in saving mail data");
         }
         // MySQL sync
         if (DatabaseManager.isActive()) {
@@ -4755,7 +4798,7 @@ public class PersistenceUtils {
         Scanner reader;
         try {
             reader = new Scanner(file);
-            Bukkit.getLogger().info("[AC] Attempting to read the outposts file...");
+            AranarthCore.getInstance().getLogger().info("Attempting to read the outposts file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
@@ -4787,7 +4830,7 @@ public class PersistenceUtils {
                 // If world is null the outpost lives on a different server. Still register it
                 // (with an empty chunk list) so tab-complete and cross-server teleport work.
                 List<Chunk> chunks = new ArrayList<>();
-                if (world != null && !fields[10].isEmpty()) {
+                if (Objects.nonNull(world) && !fields[10].isEmpty()) {
                     for (String chunkEntry : fields[10].split("\\*\\*\\*")) {
                         String[] parts = chunkEntry.split(",");
                         int cx = Integer.parseInt(parts[0]);
@@ -4824,10 +4867,10 @@ public class PersistenceUtils {
                 OutpostUtils.registerOutpost(outpost);
             }
 
-            Bukkit.getLogger().info("[AC] All outposts have been initialized");
+            AranarthCore.getInstance().getLogger().info("All outposts have been initialized");
             reader.close();
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().warning("outposts.txt not found - skipping outpost load.");
+            AranarthCore.getInstance().getLogger().warning("outposts.txt not found - skipping outpost load.");
         }
     }
 
@@ -4851,16 +4894,17 @@ public class PersistenceUtils {
 
         try {
             if (file.createNewFile()) {
-                Bukkit.getLogger().info("[AC] A new outposts.txt file has been generated");
+                AranarthCore.getInstance().getLogger().info("A new outposts.txt file has been generated");
             }
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] An error occurred creating outposts.txt");
+            AranarthCore.getInstance().getLogger().info("An error occurred creating outposts.txt");
             return;
         }
 
         try {
             FileWriter writer = new AtomicFileWriter(filePath);
-            writer.write("#id|dominionId|name|outpostIndex|worldName|homeX|homeY|homeZ|homeYaw|homePitch|chunks|createdTimestamp|boughtChunks|icon|mobSpawningEnabled|memberPvpEnabled|bendingEnabled|explosionEnabled\n");
+            writer.write(
+                    "#id|dominionId|name|outpostIndex|worldName|homeX|homeY|homeZ|homeYaw|homePitch|chunks|createdTimestamp|boughtChunks|icon|mobSpawningEnabled|memberPvpEnabled|bendingEnabled|explosionEnabled\n");
 
             for (Dominion dominion : DominionUtils.getDominions()) {
                 // Skip cross-server stubs to avoid overwriting valid outpost data
@@ -4877,8 +4921,8 @@ public class PersistenceUtils {
                     }
 
                     Location home = outpost.getHome();
-                    if (home.getWorld() == null) {
-                        Bukkit.getLogger().warning("[AC] Skipping outpost save for " + outpost.getId() + ": null world (shutdown race)");
+                    if (Objects.isNull(home.getWorld())) {
+                        AranarthCore.getInstance().getLogger().warning("Skipping outpost save for " + outpost.getId() + ": null world (shutdown race)");
                         continue;
                     }
                     String row = outpost.getId() + "|"
@@ -4904,7 +4948,7 @@ public class PersistenceUtils {
             }
             writer.close();
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] There was an error saving outposts!");
+            AranarthCore.getInstance().getLogger().info("There was an error saving outposts!");
         }
         // MySQL sync
         if (DatabaseManager.isActive()) {
@@ -5002,9 +5046,8 @@ public class PersistenceUtils {
                 }
             }
             reader.close();
-
         } catch (FileNotFoundException e) {
-            Bukkit.getLogger().warning("Something went wrong with loading defenders.txt");
+            AranarthCore.getInstance().getLogger().warning("Something went wrong with loading defenders.txt");
             return;
         }
 
@@ -5014,18 +5057,18 @@ public class PersistenceUtils {
             public void run() {
                 for (DefenderEntry entry : entries) {
                     Dominion dominion = DominionUtils.getDominionById(entry.dominionId());
-                    if (dominion == null) {
+                    if (Objects.isNull(dominion)) {
                         continue;
                     }
 
                     // Always spawn at dominion home when in follow mode
                     Location spawnLoc;
                     if (entry.mode() == DefenderMode.FOLLOW
-                            && dominion.getDominionHome() != null) {
+                            && Objects.nonNull(dominion.getDominionHome())) {
                         spawnLoc = dominion.getDominionHome();
                     } else {
                         World world = Bukkit.getWorld(entry.worldName());
-                        if (world == null) {
+                        if (Objects.isNull(world)) {
                             continue;
                         }
                         spawnLoc = new Location(world, entry.x(), entry.y(), entry.z());
@@ -5033,9 +5076,9 @@ public class PersistenceUtils {
 
                     // Resolve guard position
                     Location guardPos = null;
-                    if (entry.guardWorld() != null) {
+                    if (Objects.nonNull(entry.guardWorld())) {
                         World gWorld = Bukkit.getWorld(entry.guardWorld());
-                        if (gWorld != null) {
+                        if (Objects.nonNull(gWorld)) {
                             guardPos = new Location(gWorld, entry.guardX(), entry.guardY(), entry.guardZ());
                         }
                     }
@@ -5067,10 +5110,10 @@ public class PersistenceUtils {
 
         try {
             if (file.createNewFile()) {
-                Bukkit.getLogger().info("[AC] A new defenders.txt file has been generated");
+                AranarthCore.getInstance().getLogger().info("A new defenders.txt file has been generated");
             }
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] An error occurred creating defenders.txt");
+            AranarthCore.getInstance().getLogger().info("An error occurred creating defenders.txt");
             return;
         }
 
@@ -5082,7 +5125,7 @@ public class PersistenceUtils {
                 UUID entityUUID = entry.getKey();
                 UUID dominionId = entry.getValue();
                 DefenderType type = DefenderUtils.getDefenderType(entityUUID);
-                if (type == null) {
+                if (Objects.isNull(type)) {
                     continue;
                 }
                 Entity entity = Bukkit.getEntity(entityUUID);
@@ -5090,10 +5133,10 @@ public class PersistenceUtils {
                     continue;
                 }
                 // Use live location if the chunk is loaded, otherwise fall back to last known cached location
-                Location loc = (entity != null)
+                Location loc = (Objects.nonNull(entity))
                         ? entity.getLocation()
                         : DefenderUtils.getEntityToLastLocation().get(entityUUID);
-                if (loc == null || loc.getWorld() == null) {
+                if (Objects.isNull(loc) || Objects.isNull(loc.getWorld())) {
                     continue;
                 }
 
@@ -5102,13 +5145,13 @@ public class PersistenceUtils {
                 Location guardPos = DefenderUtils.getGuardPosition(entityUUID);
                 UUID assignedOutpostId = DefenderUtils.getAssignedOutpostId(entityUUID);
 
-                String followStr = followPlayerId != null ? followPlayerId.toString() : "";
-                String guardWorldStr = (guardPos != null && guardPos.getWorld() != null)
+                String followStr = Objects.nonNull(followPlayerId) ? followPlayerId.toString() : "";
+                String guardWorldStr = (Objects.nonNull(guardPos) && Objects.nonNull(guardPos.getWorld()))
                         ? guardPos.getWorld().getName() : "";
-                String guardX = guardPos != null ? String.valueOf(guardPos.getX()) : "0";
-                String guardY = guardPos != null ? String.valueOf(guardPos.getY()) : "0";
-                String guardZ = guardPos != null ? String.valueOf(guardPos.getZ()) : "0";
-                String assignedOutpostStr = assignedOutpostId != null ? assignedOutpostId.toString() : "";
+                String guardX = Objects.nonNull(guardPos) ? String.valueOf(guardPos.getX()) : "0";
+                String guardY = Objects.nonNull(guardPos) ? String.valueOf(guardPos.getY()) : "0";
+                String guardZ = Objects.nonNull(guardPos) ? String.valueOf(guardPos.getZ()) : "0";
+                String assignedOutpostStr = Objects.nonNull(assignedOutpostId) ? assignedOutpostId.toString() : "";
 
                 writer.write(dominionId + "|" + type.name() + "|"
                         + loc.getWorld().getName() + "|"
@@ -5120,7 +5163,7 @@ public class PersistenceUtils {
 
             writer.close();
         } catch (IOException e) {
-            Bukkit.getLogger().info("[AC] There was an error saving the defenders");
+            AranarthCore.getInstance().getLogger().info("There was an error saving the defenders");
         }
         // MySQL sync
         if (DatabaseManager.isActive()) {
@@ -5146,34 +5189,34 @@ public class PersistenceUtils {
             // We store a JSON snapshot that is sufficient for cross-server awareness
             // (rank, nickname, balance, etc.). The full pipe-delimited row is kept in files.
             String username = ap.getUsername();
-            if (username == null) {
+            if (Objects.isNull(username)) {
                 username = Bukkit.getOfflinePlayer(uuid).getName();
             }
-            if (username == null) {
+            if (Objects.isNull(username)) {
                 continue; // no name resolvable, skip
             }
             JsonObject json = new JsonObject();
             json.addProperty("username", username);
-            json.addProperty("nickname", ap.getNickname() != null ? ap.getNickname() : "");
+            json.addProperty("nickname", Objects.nonNull(ap.getNickname()) ? ap.getNickname() : "");
             json.addProperty("balance", ap.getBalance());
             json.addProperty("rank", ap.getRank());
             json.addProperty("saintRank", ap.getSaintRank());
             json.addProperty("councilRank", ap.getCouncilRank());
             json.addProperty("architectRank", ap.getArchitectRank());
-            json.addProperty("muteEndDate", ap.getMuteEndDate() != null ? ap.getMuteEndDate() : "");
+            json.addProperty("muteEndDate", Objects.nonNull(ap.getMuteEndDate()) ? ap.getMuteEndDate() : "");
             json.addProperty("saintExpireDate", ap.getSaintExpireDate());
             json.addProperty("permanentSaintRank", ap.getPermanentSaintRank());
-            json.addProperty("firstJoinDate", ap.getFirstJoinDate() != null ? ap.getFirstJoinDate() : "");
+            json.addProperty("firstJoinDate", Objects.nonNull(ap.getFirstJoinDate()) ? ap.getFirstJoinDate() : "");
             json.addProperty("votePointsSpent", ap.getVotePointsSpent());
             json.addProperty("isCompressingItems", ap.isCompressingItems());
             json.addProperty("isUsingSpawnBoost", ap.isUsingSpawnBoost());
-            json.addProperty("pronouns", ap.getPronouns() != null ? ap.getPronouns().name() : "MALE");
+            json.addProperty("pronouns", Objects.nonNull(ap.getPronouns()) ? ap.getPronouns().name() : "MALE");
             json.addProperty("conquestDisbandCooldownEnd", ap.getConquestDisbandCooldownEnd());
             try {
                 db.saveAranarthPlayer(uuid, username, GSON.toJson(json));
                 // raw_data (inventory) is intentionally NOT written here
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync player " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync player " + uuid + ": " + e.getMessage());
             }
         }
     }
@@ -5187,19 +5230,19 @@ public class PersistenceUtils {
             return;
         }
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         // Only the server the player is online on holds an up-to-date copy of their row. Writing the
         // full row from any other server would overwrite their homes, inventory, etc. with stale data,
         // so a non-authoritative server only persists its local balance change.
-        if (NetworkManager.isActive() && Bukkit.getPlayer(uuid) == null) {
+        if (NetworkManager.isActive() && Objects.isNull(Bukkit.getPlayer(uuid))) {
             double snapshot = ap.getBalanceSnapshot();
             double delta = snapshot >= 0.0 ? ap.getBalance() - snapshot : 0.0;
             ap.setBalanceSnapshot(ap.getBalance());
             // If they are online on the other server, that server persists the delta it receives
             // via publishBalanceAdjust; otherwise this server is responsible for it
-            if (delta != 0.0 && NetworkManager.getInstance().getRemotePlayer(uuid) == null) {
+            if (delta != 0.0 && Objects.isNull(NetworkManager.getInstance().getRemotePlayer(uuid))) {
                 DatabaseManager db = DatabaseManager.getInstance();
                 Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
                         db.adjustRawBalance(uuid, delta)
@@ -5210,7 +5253,7 @@ public class PersistenceUtils {
         String rawRow = buildAranarthPlayerRow(uuid, ap);
         // Advance the snapshot to reflect what we are about to write
         ap.setBalanceSnapshot(ap.getBalance());
-        String apUsername = ap.getUsername() != null ? ap.getUsername() : "";
+        String apUsername = Objects.nonNull(ap.getUsername()) ? ap.getUsername() : "";
         DatabaseManager db = DatabaseManager.getInstance();
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
                 db.saveAranarthPlayerRaw(uuid, apUsername, rawRow)
@@ -5226,8 +5269,8 @@ public class PersistenceUtils {
     public static String serializePerks(HashMap<Perk, Integer> perks) {
         StringBuilder serialized = new StringBuilder();
         for (int i = 0; i < Perk.values().length; i++) {
-            Integer value = perks == null ? null : perks.get(Perk.values()[i]);
-            serialized.append(value == null ? 0 : value);
+            Integer value = Objects.isNull(perks) ? null : perks.get(Perk.values()[i]);
+            serialized.append(Objects.isNull(value) ? 0 : value);
             if (i < Perk.values().length - 1) {
                 serialized.append("*");
             }
@@ -5243,7 +5286,7 @@ public class PersistenceUtils {
      */
     public static HashMap<Perk, Integer> deserializePerks(String serialized) {
         HashMap<Perk, Integer> perks = new HashMap<>();
-        if (serialized == null || serialized.isEmpty()) {
+        if (Objects.isNull(serialized) || serialized.isEmpty()) {
             return perks;
         }
         String[] perksValues = serialized.split("\\*");
@@ -5263,16 +5306,16 @@ public class PersistenceUtils {
         if (!DatabaseManager.isActive()) {
             return;
         }
-        if (Bukkit.getPlayer(uuid) != null) {
+        if (Objects.nonNull(Bukkit.getPlayer(uuid))) {
             saveAranarthPlayerImmediately(uuid);
             return;
         }
         // The other server saves it when the perk update arrives there
-        if (NetworkManager.isActive() && NetworkManager.getInstance().getRemotePlayer(uuid) != null) {
+        if (NetworkManager.isActive() && Objects.nonNull(NetworkManager.getInstance().getRemotePlayer(uuid))) {
             return;
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-        if (aranarthPlayer == null) {
+        if (Objects.isNull(aranarthPlayer)) {
             return;
         }
         String perks = serializePerks(aranarthPlayer.getPerks());
@@ -5291,17 +5334,17 @@ public class PersistenceUtils {
         }
         try {
             String rawRow = DatabaseManager.getInstance().loadAranarthPlayerRaw(uuid);
-            if (rawRow != null) {
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[DB] reloadPlayerFromDatabase " + uuid
+            if (Objects.nonNull(rawRow)) {
+                AranarthCore.getInstance().getLogger().info("[DB] reloadPlayerFromDatabase " + uuid
                         + " - raw_data length=" + rawRow.length() + " (non-null, will parse)");
                 parseAndAddAranarthPlayer(rawRow);
             } else {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] reloadPlayerFromDatabase " + uuid
+                AranarthCore.getInstance().getLogger().warning("[DB] reloadPlayerFromDatabase " + uuid
                         + " - raw_data is NULL in MySQL; in-memory snapshot unchanged");
             }
             loadBlacklistPresetsForPlayer(uuid);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to reload player " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to reload player " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -5313,8 +5356,8 @@ public class PersistenceUtils {
             return;
         }
         String rawRow = DatabaseManager.getInstance().loadAranarthPlayerRaw(uuid);
-        if (rawRow != null && reloadPlayerFromRow(uuid, rawRow)) {
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[DB] Loaded " + uuid + " from MySQL as they were missing on this server");
+        if (Objects.nonNull(rawRow) && reloadPlayerFromRow(uuid, rawRow)) {
+            AranarthCore.getInstance().getLogger().info("[DB] Loaded " + uuid + " from MySQL as they were missing on this server");
         }
     }
 
@@ -5327,12 +5370,12 @@ public class PersistenceUtils {
             return;
         }
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         String rawRow = buildAranarthPlayerRow(uuid, ap);
         ap.setBalanceSnapshot(ap.getBalance());
-        String apUsername = ap.getUsername() != null ? ap.getUsername() : "";
+        String apUsername = Objects.nonNull(ap.getUsername()) ? ap.getUsername() : "";
         DatabaseManager db = DatabaseManager.getInstance();
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
                 db.saveAranarthPlayerRaw(uuid, apUsername, rawRow)
@@ -5364,7 +5407,7 @@ public class PersistenceUtils {
             loadBlacklistPresetsForPlayer(uuid);
             return true;
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to apply player row for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to apply player row for " + uuid + ": " + e.getMessage());
             return false;
         }
     }
@@ -5379,17 +5422,17 @@ public class PersistenceUtils {
         }
         try {
             String[] row = DatabaseManager.getInstance().loadQuestData(uuid);
-            if (row == null || row[1] == null) {
+            if (Objects.isNull(row) || Objects.isNull(row[1])) {
                 return;
             }
             PlayerQuestBoard board = QuestBoardSerializer.fromJson(row[1]);
-            if (board == null) {
+            if (Objects.isNull(board)) {
                 return;
             }
             QuestUtils.setBoard(uuid, board);
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Quest] Reloaded quest board from DB for " + uuid);
+            AranarthCore.getInstance().getLogger().info("[Quest] Reloaded quest board from DB for " + uuid);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to reload quest progress for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to reload quest progress for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -5410,7 +5453,7 @@ public class PersistenceUtils {
             try {
                 db.saveKillDeathData(uuid, data);
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync kill/death for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync kill/death for " + uuid + ": " + e.getMessage());
             }
         }
     }
@@ -5430,7 +5473,7 @@ public class PersistenceUtils {
                 int highestStreak = AranarthUtils.getChatGameHighestStreak(entry.getKey());
                 db.saveChatGameGuessCount(entry.getKey(), entry.getValue(), earnings, bestTime, highestStreak);
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync chat game guess for " + entry.getKey() + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync chat game guess for " + entry.getKey() + ": " + e.getMessage());
             }
         }
     }
@@ -5458,14 +5501,14 @@ public class PersistenceUtils {
         // Load existing DB histories to merge against. This prevents a server with a stale
         // in-memory list from clobbering entries the other server already committed to the DB.
         Map<UUID, String> dbHistories = db.loadAllVoteHistories();
-        if (dbHistories == null) {
+        if (Objects.isNull(dbHistories)) {
             dbHistories = new HashMap<>();
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] syncVotesToDatabase: loadAllVoteHistories failed - writing in-memory only without merge");
+            AranarthCore.getInstance().getLogger().warning("[DB] syncVotesToDatabase: loadAllVoteHistories failed - writing in-memory only without merge");
         }
 
         // Only iterate players who have votes - key counts are intentionally excluded from
         // this periodic sync. Pending key counts are exclusively written by
-        // syncVoteKeysForPlayerToDatabase (called on vote receipt and after /keyclaim),
+        // syncVoteKeysForPlayerToDatabase (called on vote receipt and after /claim),
         // which is the authoritative source. Writing in-memory key counts here would race
         // against a claim on the other server and silently restore claimed keys in the DB.
         for (UUID uuid : inMemoryCounts.keySet()) {
@@ -5474,15 +5517,16 @@ public class PersistenceUtils {
                 // then overlay in-memory entries (in-memory wins same-timestamp conflicts).
                 Map<Long, Integer> merged = new LinkedHashMap<>();
                 String dbJson = dbHistories.get(uuid);
-                if (dbJson != null && !dbJson.isEmpty()) {
+                if (Objects.nonNull(dbJson) && !dbJson.isEmpty()) {
                     try {
                         JsonArray dbArr = GSON.fromJson(dbJson, JsonArray.class);
-                        for (com.google.gson.JsonElement el : dbArr) {
+                        for (JsonElement el : dbArr) {
                             JsonObject v = el.getAsJsonObject();
                             merged.put(v.get("timestamp").getAsLong(), v.get("keyNum").getAsInt());
                         }
                     } catch (Exception parseEx) {
-                        Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to parse DB vote history for " + uuid + " during merge: " + parseEx.getMessage());
+                        AranarthCore.getInstance().getLogger().warning(
+                                "[DB] Failed to parse DB vote history for " + uuid + " during merge: " + parseEx.getMessage());
                     }
                 }
                 for (AranarthVote vote : AranarthUtils.getVotes()) {
@@ -5494,7 +5538,7 @@ public class PersistenceUtils {
                 int mergedTotal = merged.size();
                 int inMemTotal = inMemoryCounts.get(uuid);
                 if (mergedTotal > inMemTotal) {
-                    Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[VOTE] Merge preserved " + (mergedTotal - inMemTotal)
+                    AranarthCore.getInstance().getLogger().info("[VOTE] Merge preserved " + (mergedTotal - inMemTotal)
                             + " DB-only entry(s) for " + uuid + " (in-memory=" + inMemTotal + ", merged=" + mergedTotal + ")");
                 }
                 // Sort by timestamp for a stable, readable order
@@ -5510,14 +5554,14 @@ public class PersistenceUtils {
                 db.saveVoteCountOnly(uuid, history.size());
                 db.saveVoteHistory(uuid, GSON.toJson(history));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync vote data for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync vote data for " + uuid + ": " + e.getMessage());
             }
         }
     }
 
     /**
      * Immediately persists the current pending key counts for a single player to MySQL.
-     * Called after a vote is received or after /keyclaim processes keys so that the other
+     * Called after a vote is received or after /claim processes keys so that the other
      * server sees an up-to-date state without waiting for the 30-minute save cycle.
      * Must be called from an async thread.
      */
@@ -5531,15 +5575,15 @@ public class PersistenceUtils {
         // then overlay in-memory entries (in-memory wins same-timestamp conflicts).
         Map<Long, Integer> merged = new LinkedHashMap<>();
         String dbHistoryJson = db.loadVoteHistoryForPlayer(uuid);
-        if (dbHistoryJson != null && !dbHistoryJson.isEmpty()) {
+        if (Objects.nonNull(dbHistoryJson) && !dbHistoryJson.isEmpty()) {
             try {
                 JsonArray dbArr = GSON.fromJson(dbHistoryJson, JsonArray.class);
-                for (com.google.gson.JsonElement el : dbArr) {
+                for (JsonElement el : dbArr) {
                     JsonObject v = el.getAsJsonObject();
                     merged.put(v.get("timestamp").getAsLong(), v.get("keyNum").getAsInt());
                 }
             } catch (Exception parseEx) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to parse DB vote history for " + uuid + " during merge: " + parseEx.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to parse DB vote history for " + uuid + " during merge: " + parseEx.getMessage());
             }
         }
         for (AranarthVote vote : AranarthUtils.getVotes()) {
@@ -5562,22 +5606,22 @@ public class PersistenceUtils {
         int rk = AranarthUtils.getPendingRareKeys().getOrDefault(uuid, 0);
         int ek = AranarthUtils.getPendingEpicKeys().getOrDefault(uuid, 0);
         int gk = AranarthUtils.getPendingGodlyKeys().getOrDefault(uuid, 0);
-        Bukkit.getLogger().info("[AC] [VOTE] Syncing vote data to DB for " + uuid
+        AranarthCore.getInstance().getLogger().info("[VOTE] Syncing vote data to DB for " + uuid
                 + " - vote_count=" + vc + ", history_entries=" + history.size()
                 + ", pendingVoteKeys=" + vk + ", pendingRareKeys=" + rk
                 + ", pendingEpicKeys=" + ek + ", pendingGodlyKeys=" + gk);
         try {
             db.saveVoteData(uuid, vc, vk, rk, ek, gk);
             db.saveVoteHistory(uuid, GSON.toJson(history));
-            Bukkit.getLogger().info("[AC] [VOTE] DB sync complete for " + uuid);
+            AranarthCore.getInstance().getLogger().info("[VOTE] DB sync complete for " + uuid);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync vote keys for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync vote keys for " + uuid + ": " + e.getMessage());
         }
     }
 
     /**
      * Reads the pending key counts for a single player from MySQL and updates the in-memory maps.
-     * Called at the start of /keyclaim so the command always operates on authoritative DB state,
+     * Called at the start of /claim so the command always operates on authoritative DB state,
      * regardless of which server processed the vote.
      * May be called synchronously (blocks the calling thread briefly for the DB query).
      */
@@ -5586,7 +5630,7 @@ public class PersistenceUtils {
             return;
         }
         int[] data = DatabaseManager.getInstance().loadVoteData(uuid);
-        if (data == null) {
+        if (Objects.isNull(data)) {
             return;
         }
         // data[0]=voteCount, [1]=voteKeys, [2]=rareKeys, [3]=epicKeys, [4]=godlyKeys
@@ -5629,7 +5673,7 @@ public class PersistenceUtils {
      */
     public static void syncAllQuestDataToDatabase() {
         Set<UUID> uuids = new HashSet<>(QuestUtils.getSessionModifiedUuids());
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Quest] Shutdown DB sync: writing "
+        AranarthCore.getInstance().getLogger().info("[Quest] Shutdown DB sync: writing "
                 + uuids.size() + " session-modified player(s) to MySQL.");
         syncQuestDataToDatabase(uuids);
     }
@@ -5644,9 +5688,9 @@ public class PersistenceUtils {
         if (!DatabaseManager.isActive()) {
             return;
         }
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Quest] Sync-writing quest progress for "
+        AranarthCore.getInstance().getLogger().info("[Quest] Sync-writing quest progress for "
                 + uuid + " (cross-server transfer)");
-        syncQuestDataToDatabase(java.util.Set.of(uuid));
+        syncQuestDataToDatabase(Set.of(uuid));
     }
 
     private static void syncQuestDataToDatabase(Set<UUID> uuidsToSync) {
@@ -5664,20 +5708,20 @@ public class PersistenceUtils {
         try {
             db.saveQuestData(stateUuid, stateJson, null);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync quest state: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync quest state: " + e.getMessage());
         }
 
         // Per-player boards - only sync UUIDs that had quest actions on THIS server this session,
         // so we don't overwrite data for players active on the other server
         for (UUID uuid : uuidsToSync) {
             PlayerQuestBoard board = QuestUtils.getBoardIfPresent(uuid);
-            if (board == null) {
+            if (Objects.isNull(board)) {
                 continue;
             }
             try {
                 db.saveQuestData(uuid, null, QuestBoardSerializer.toJson(board));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync quest progress for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync quest progress for " + uuid + ": " + e.getMessage());
             }
         }
     }
@@ -5699,7 +5743,7 @@ public class PersistenceUtils {
             try {
                 DatabaseManager.getInstance().saveLoginStreak(uuid, json);
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save login streak for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to save login streak for " + uuid + ": " + e.getMessage());
             }
         });
     }
@@ -5719,18 +5763,18 @@ public class PersistenceUtils {
         // Writing all loaded UUIDs would overwrite updates made by other network servers with
         // the stale data this server loaded at startup, corrupting cross-server streak tracking.
         Set<UUID> allUuids = LoginStreakUtils.getLocallyModifiedUuids();
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Streak] MySQL sync: " + allUuids.size() + " locally-modified record(s)");
+        AranarthCore.getInstance().getLogger().info("[Streak] MySQL sync: " + allUuids.size() + " locally-modified record(s)");
         for (UUID uuid : allUuids) {
             int day = days.getOrDefault(uuid, 1);
             long lastClaim = claims.getOrDefault(uuid, 0L);
             long lastLogin = logins.getOrDefault(uuid, lastClaim);
             String json = "{\"day\":" + day + ",\"lastClaim\":" + lastClaim + ",\"lastLogin\":" + lastLogin + "}";
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Streak] MySQL sync: " + uuid
+            AranarthCore.getInstance().getLogger().info("[Streak] MySQL sync: " + uuid
                     + " | day=" + day + " lastClaim=" + lastClaim + " lastLogin=" + lastLogin);
             try {
                 db.saveLoginStreak(uuid, json);
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync login streak for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync login streak for " + uuid + ": " + e.getMessage());
             }
         }
     }
@@ -5746,7 +5790,7 @@ public class PersistenceUtils {
         }
         DatabaseManager db = DatabaseManager.getInstance();
         Set<UUID> modified = MailUtils.getLocallyModifiedMailUuids();
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Mail] MySQL sync: " + modified.size() + " locally-modified recipient(s)");
+        AranarthCore.getInstance().getLogger().info("[Mail] MySQL sync: " + modified.size() + " locally-modified recipient(s)");
         for (UUID recipientUuid : modified) {
             List<Mail> mailList = MailUtils.getMail(recipientUuid);
             JsonArray arr = new JsonArray();
@@ -5760,9 +5804,9 @@ public class PersistenceUtils {
             }
             try {
                 db.saveAllMail(recipientUuid, GSON.toJson(arr));
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Mail] MySQL sync: wrote " + mailList.size() + " message(s) for " + recipientUuid);
+                AranarthCore.getInstance().getLogger().info("[Mail] MySQL sync: wrote " + mailList.size() + " message(s) for " + recipientUuid);
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync mail for " + recipientUuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync mail for " + recipientUuid + ": " + e.getMessage());
             }
         }
     }
@@ -5786,9 +5830,9 @@ public class PersistenceUtils {
         }
         try {
             DatabaseManager.getInstance().saveAllMail(uuid, GSON.toJson(arr));
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Mail] Immediate MySQL sync complete for " + uuid + " (" + mailList.size() + " message(s))");
+            AranarthCore.getInstance().getLogger().info("[Mail] Immediate MySQL sync complete for " + uuid + " (" + mailList.size() + " message(s))");
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync mail for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync mail for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -5811,15 +5855,15 @@ public class PersistenceUtils {
             m.addProperty("message", mail.getMessage());
             arr.add(m);
         }
-        final String json = GSON.toJson(arr);
-        final int count = mailList.size();
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Mail] Queuing immediate MySQL sync for " + uuid + " (" + count + " message(s))");
+        String json = GSON.toJson(arr);
+        int count = mailList.size();
+        AranarthCore.getInstance().getLogger().info("[Mail] Queuing immediate MySQL sync for " + uuid + " (" + count + " message(s))");
         runDbSync(() -> {
             try {
                 DatabaseManager.getInstance().saveAllMail(uuid, json);
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Mail] Immediate MySQL sync complete for " + uuid + " (" + count + " message(s))");
+                AranarthCore.getInstance().getLogger().info("[Mail] Immediate MySQL sync complete for " + uuid + " (" + count + " message(s))");
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync mail for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync mail for " + uuid + ": " + e.getMessage());
             }
         });
     }
@@ -5835,18 +5879,18 @@ public class PersistenceUtils {
         }
         int previousCount = MailUtils.getMail(uuid).size();
         String json = DatabaseManager.getInstance().loadAllMail(uuid);
-        if (json == null) {
+        if (Objects.isNull(json)) {
             // No row in MySQL - player has no mail
             MailUtils.setMailForPlayer(uuid, new ArrayList<>());
             MailUtils.getLocallyModifiedMailUuids().remove(uuid);
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Mail] Reloaded from MySQL for " + uuid
+            AranarthCore.getInstance().getLogger().info("[Mail] Reloaded from MySQL for " + uuid
                     + " | previousCount=" + previousCount + " newCount=0 (no row)");
             return;
         }
         try {
             JsonArray arr = GSON.fromJson(json, JsonArray.class);
             List<Mail> list = new ArrayList<>();
-            for (com.google.gson.JsonElement el : arr) {
+            for (JsonElement el : arr) {
                 JsonObject m = el.getAsJsonObject();
                 UUID sender = UUID.fromString(m.get("sender").getAsString());
                 long timestamp = m.get("timestamp").getAsLong();
@@ -5855,10 +5899,10 @@ public class PersistenceUtils {
             }
             MailUtils.setMailForPlayer(uuid, list);
             MailUtils.getLocallyModifiedMailUuids().remove(uuid);
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Mail] Reloaded from MySQL for " + uuid
+            AranarthCore.getInstance().getLogger().info("[Mail] Reloaded from MySQL for " + uuid
                     + " | previousCount=" + previousCount + " newCount=" + list.size());
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to reload mail for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to reload mail for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -5872,7 +5916,7 @@ public class PersistenceUtils {
             return;
         }
         String json = DatabaseManager.getInstance().loadLoginStreak(uuid);
-        if (json == null) {
+        if (Objects.isNull(json)) {
             return;
         }
         try {
@@ -5886,10 +5930,10 @@ public class PersistenceUtils {
             // Remove from locallyModified so this server doesn't write stale data back to MySQL
             // if the player quits before modifying their streak here
             LoginStreakUtils.getLocallyModifiedUuids().remove(uuid);
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Streak] Reloaded from MySQL for " + uuid
+            AranarthCore.getInstance().getLogger().info("[Streak] Reloaded from MySQL for " + uuid
                     + " | day=" + day + " lastClaim=" + lastClaim + " lastLogin=" + lastLogin);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to reload streak for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to reload streak for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -5915,7 +5959,7 @@ public class PersistenceUtils {
             try {
                 db.saveMountData(entry.getKey(), entry.getValue());
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync mount data for " + entry.getKey() + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync mount data for " + entry.getKey() + ": " + e.getMessage());
             }
         }
     }
@@ -5930,7 +5974,7 @@ public class PersistenceUtils {
         Map<UUID, String> result = new HashMap<>();
         for (Player player : Bukkit.getOnlinePlayers()) {
             Map<String, Mount> playerMounts = MountUtils.getAllMounts().get(player.getUniqueId());
-            if (playerMounts != null && !playerMounts.isEmpty()) {
+            if (Objects.nonNull(playerMounts) && !playerMounts.isEmpty()) {
                 result.put(player.getUniqueId(), serializePlayerMounts(playerMounts));
             }
         }
@@ -5951,7 +5995,7 @@ public class PersistenceUtils {
             m.addProperty("rechargeEnd", pm.getRechargeEndMs());
             m.addProperty("curHealth", pm.getCurrentHealth());
             m.addProperty("nickname", pm.hasNickname() ? pm.getNickname() : "");
-            m.addProperty("harnessColor", pm.getHarnessColor() != null ? pm.getHarnessColor() : "");
+            m.addProperty("harnessColor", Objects.nonNull(pm.getHarnessColor()) ? pm.getHarnessColor() : "");
             playerMounts.add(elementEntry.getKey(), m);
         }
         return GSON.toJson(playerMounts);
@@ -5968,7 +6012,7 @@ public class PersistenceUtils {
             return;
         }
         Map<String, Mount> playerMounts = MountUtils.getAllMounts().get(uuid);
-        if (playerMounts == null || playerMounts.isEmpty()) {
+        if (Objects.isNull(playerMounts) || playerMounts.isEmpty()) {
             return;
         }
         pendingMountWrites.put(uuid, serializePlayerMounts(playerMounts));
@@ -5984,7 +6028,7 @@ public class PersistenceUtils {
             return;
         }
         Map<String, Mount> playerMounts = MountUtils.getAllMounts().get(uuid);
-        if (playerMounts == null || playerMounts.isEmpty()) {
+        if (Objects.isNull(playerMounts) || playerMounts.isEmpty()) {
             return;
         }
         String json = serializePlayerMounts(playerMounts);
@@ -6003,7 +6047,7 @@ public class PersistenceUtils {
         for (UUID uuid : new ArrayList<>(pendingMountWrites.keySet())) {
             synchronized (MOUNT_WRITE_LOCK) {
                 String json = pendingMountWrites.remove(uuid);
-                if (json != null) {
+                if (Objects.nonNull(json)) {
                     writeMountRow(uuid, json);
                 }
             }
@@ -6014,7 +6058,7 @@ public class PersistenceUtils {
         try {
             DatabaseManager.getInstance().saveMountData(uuid, json);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save mount data for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save mount data for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -6029,7 +6073,7 @@ public class PersistenceUtils {
         }
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             String json = DatabaseManager.getInstance().loadMountData(uuid);
-            if (json == null || json.isEmpty()) {
+            if (Objects.isNull(json) || json.isEmpty()) {
                 return;
             }
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> applyPlayerMountsJson(uuid, json));
@@ -6039,7 +6083,7 @@ public class PersistenceUtils {
     private static void applyPlayerMountsJson(UUID uuid, String json) {
         try {
             JsonObject playerMounts = GSON.fromJson(json, JsonObject.class);
-            for (Map.Entry<String, com.google.gson.JsonElement> me : playerMounts.entrySet()) {
+            for (Map.Entry<String, JsonElement> me : playerMounts.entrySet()) {
                 String element = me.getKey();
                 JsonObject m = me.getValue().getAsJsonObject();
                 Mount pm = new Mount(
@@ -6058,7 +6102,7 @@ public class PersistenceUtils {
                 MountUtils.put(uuid, element, pm);
             }
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] Failed to parse mounts for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to parse mounts for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -6068,14 +6112,14 @@ public class PersistenceUtils {
     public static String buildPunishmentsJson(UUID uuid) {
         JsonArray arr = new JsonArray();
         List<Punishment> punishments = AranarthUtils.getPunishments(uuid);
-        if (punishments != null) {
+        if (Objects.nonNull(punishments)) {
             for (Punishment p : punishments) {
                 JsonObject po = new JsonObject();
-                po.addProperty("date", p.getDate().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli());
+                po.addProperty("date", p.getDate().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
                 po.addProperty("type", p.getType());
                 po.addProperty("reason", p.getReason());
-                po.addProperty("appliedBy", p.getAppliedBy() != null ? p.getAppliedBy().toString() : "CONSOLE");
-                if (p.getCategory() != null) {
+                po.addProperty("appliedBy", Objects.nonNull(p.getAppliedBy()) ? p.getAppliedBy().toString() : "CONSOLE");
+                if (Objects.nonNull(p.getCategory())) {
                     po.addProperty("category", p.getCategory());
                 }
                 arr.add(po);
@@ -6093,7 +6137,7 @@ public class PersistenceUtils {
             try {
                 db.savePunishments(uuid, buildPunishmentsJson(uuid));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync punishments for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync punishments for " + uuid + ": " + e.getMessage());
             }
         }
     }
@@ -6108,18 +6152,18 @@ public class PersistenceUtils {
         }
         DatabaseManager db = DatabaseManager.getInstance();
         JsonArray arr = new JsonArray();
-        for (Map.Entry<Boost, java.time.LocalDateTime> entry : AranarthUtils.getServerBoosts().entrySet()) {
+        for (Map.Entry<Boost, LocalDateTime> entry : AranarthUtils.getServerBoosts().entrySet()) {
             JsonObject bo = new JsonObject();
             bo.addProperty("boost", entry.getKey().name());
-            bo.addProperty("end", entry.getValue().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli());
+            bo.addProperty("end", entry.getValue().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
             arr.add(bo);
         }
         try {
             String json = GSON.toJson(arr);
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[DB] Saving boosts to MySQL: " + json);
+            AranarthCore.getInstance().getLogger().info("[DB] Saving boosts to MySQL: " + json);
             db.saveBoosts(json);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync boosts: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync boosts: " + e.getMessage());
         }
     }
 
@@ -6147,7 +6191,7 @@ public class PersistenceUtils {
         try {
             db.saveHomepads(GSON.toJson(arr));
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync homepads: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync homepads: " + e.getMessage());
         }
     }
 
@@ -6164,7 +6208,7 @@ public class PersistenceUtils {
         DatabaseManager db = DatabaseManager.getInstance();
         for (Map.Entry<UUID, AranarthPlayer> entry : AranarthUtils.getAranarthPlayers().entrySet()) {
             UUID uuid = entry.getKey();
-            if (Bukkit.getPlayer(uuid) == null) {
+            if (Objects.isNull(Bukkit.getPlayer(uuid))) {
                 continue;
             }
             AranarthPlayer ap = entry.getValue();
@@ -6177,6 +6221,7 @@ public class PersistenceUtils {
             obj.addProperty("inventory", ap.isTogglingInventoryAssist());
             obj.addProperty("shulker", ap.isAddingToShulker());
             obj.addProperty("blacklistMethod", ap.getBlacklistingMethod());
+            obj.addProperty("blacklistLastMethod", ap.getLastActiveBlacklistingMethod());
             obj.addProperty("compressing", ap.isCompressingItems());
             obj.addProperty("chestLock", ap.isAutoLockingChests());
             obj.addProperty("fireType", ap.getFireType().name());
@@ -6213,15 +6258,17 @@ public class PersistenceUtils {
             obj.addProperty("sitDisabled", ap.isSitDisabled());
             obj.addProperty("jobsMessageDisabled", ap.isJobsMessageDisabled());
             obj.addProperty("bigTreeDisabled", ap.isBigTreeDisabled());
+            obj.addProperty("aranarthiumParticlesDisabled", ap.isAranarthiumParticlesDisabled());
             obj.addProperty("disabledTrees", ap.getEncodedDisabledTrees());
             obj.addProperty("armorHidden", ap.isArmorHidden());
             obj.addProperty("sitCushionColor", ap.getSitCushionColor());
             obj.addProperty("prefixStyles", ap.getEncodedPrefixStyles());
             obj.addProperty("language", ap.getLanguage());
+            RandomizerUtils.writeToJson(obj, ap);
             try {
                 db.savePlayerToggles(uuid, GSON.toJson(obj));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync toggles for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync toggles for " + uuid + ": " + e.getMessage());
             }
         }
     }
@@ -6238,7 +6285,7 @@ public class PersistenceUtils {
         Map<UUID, String> merged = DatabaseManager.getInstance().mergePlayerShops(stored -> {
             Set<UUID> uuids = new HashSet<>(stored.keySet());
             for (UUID uuid : ownShops.keySet()) {
-                if (uuid != null) {
+                if (Objects.nonNull(uuid)) {
                     uuids.add(uuid);
                 }
             }
@@ -6248,7 +6295,7 @@ public class PersistenceUtils {
             }
             return result;
         });
-        if (merged != null) {
+        if (Objects.nonNull(merged)) {
             runOnMainThread(() -> merged.forEach(PersistenceUtils::refreshOtherServerShops));
         }
     }
@@ -6263,7 +6310,7 @@ public class PersistenceUtils {
             return;
         }
         String merged = DatabaseManager.getInstance().mergeServerShops(stored -> GSON.toJson(mergeShopsJson(stored, ownShops)));
-        if (merged != null) {
+        if (Objects.nonNull(merged)) {
             runOnMainThread(() -> refreshOtherServerShops(null, merged));
         }
     }
@@ -6326,8 +6373,8 @@ public class PersistenceUtils {
     private static JsonArray mergeShopsJson(String storedJson, JsonArray ownShops) {
         String thisServer = getThisServerName();
         JsonArray merged = new JsonArray();
-        if (storedJson != null && !storedJson.isBlank()) {
-            for (com.google.gson.JsonElement el : GSON.fromJson(storedJson, JsonArray.class)) {
+        if (Objects.nonNull(storedJson) && !storedJson.isBlank()) {
+            for (JsonElement el : GSON.fromJson(storedJson, JsonArray.class)) {
                 JsonObject s = el.getAsJsonObject();
                 boolean isOwnShop = s.has("serverName")
                         ? thisServer.equals(s.get("serverName").getAsString())
@@ -6337,7 +6384,7 @@ public class PersistenceUtils {
                 }
             }
         }
-        if (ownShops != null) {
+        if (Objects.nonNull(ownShops)) {
             merged.addAll(ownShops);
         }
         return merged;
@@ -6347,8 +6394,8 @@ public class PersistenceUtils {
      * Builds a shop from its saved JSON.
      * Shops on the other server have no world, so they are not treated as a shop at the same spot on this server.
      *
-     * @param uuid          The owner, or null for a server shop.
-     * @param s             The saved shop.
+     * @param uuid The owner, or null for a server shop.
+     * @param s The saved shop.
      * @param resolveLegacy Whether a shop saved before shops recorded their server is checked for its sign on this server.
      */
     private static Shop shopFromJson(UUID uuid, JsonObject s, boolean resolveLegacy) {
@@ -6376,7 +6423,7 @@ public class PersistenceUtils {
         } else if (resolveLegacy) {
             // Both servers have worlds with the same names, so the shop belongs to whichever server has its sign
             World world = Bukkit.getWorld(worldName);
-            if (world != null && Tag.ALL_SIGNS.isTagged(world.getBlockAt(x, y, z).getType())) {
+            if (Objects.nonNull(world) && Tag.ALL_SIGNS.isTagged(world.getBlockAt(x, y, z).getType())) {
                 serverName = thisServer;
                 claimedLegacyShops.add(locationKey);
             }
@@ -6401,7 +6448,7 @@ public class PersistenceUtils {
         String thisServer = getThisServerName();
         List<Shop> shops = new ArrayList<>();
         List<Shop> current = ShopUtils.getShops().get(uuid);
-        if (current != null) {
+        if (Objects.nonNull(current)) {
             for (Shop shop : current) {
                 if (thisServer.equals(shop.getServerName())) {
                     shops.add(shop);
@@ -6409,14 +6456,14 @@ public class PersistenceUtils {
             }
         }
         try {
-            for (com.google.gson.JsonElement el : GSON.fromJson(json, JsonArray.class)) {
+            for (JsonElement el : GSON.fromJson(json, JsonArray.class)) {
                 Shop shop = shopFromJson(uuid, el.getAsJsonObject(), false);
                 if (!thisServer.equals(shop.getServerName())) {
                     shops.add(shop);
                 }
             }
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to refresh shops for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to refresh shops for " + uuid + ": " + e.getMessage());
             return;
         }
         if (shops.isEmpty()) {
@@ -6442,14 +6489,14 @@ public class PersistenceUtils {
         obj.addProperty("lastResourceWorldResetTime", AranarthUtils.getLastResourceWorldResetTime());
         obj.addProperty("worldEventStartTime", AranarthUtils.getWorldEventStartTime());
         WorldEvent activeEvent = AranarthUtils.getActiveWorldEvent();
-        if (activeEvent != null) {
+        if (Objects.nonNull(activeEvent)) {
             obj.addProperty("worldEventType", activeEvent.name());
             obj.addProperty("worldEventIntensity", AranarthUtils.getActiveWorldEventIntensity());
         }
         try {
             db.saveServerDate(GSON.toJson(obj));
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync server date: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync server date: " + e.getMessage());
         }
     }
 
@@ -6463,11 +6510,11 @@ public class PersistenceUtils {
         DatabaseManager db = DatabaseManager.getInstance();
         JsonArray arr = new JsonArray();
         List<LockedContainer> containers = AranarthUtils.getLockedContainers();
-        if (containers != null) {
+        if (Objects.nonNull(containers)) {
             for (LockedContainer container : containers) {
                 Location[] locations = container.getLocations();
                 String worldName = container.getWorldName();
-                if (worldName == null) {
+                if (Objects.isNull(worldName)) {
                     continue;
                 }
                 JsonObject obj = new JsonObject();
@@ -6481,7 +6528,7 @@ public class PersistenceUtils {
                 obj.addProperty("x1", locations[0].getBlockX());
                 obj.addProperty("y1", locations[0].getBlockY());
                 obj.addProperty("z1", locations[0].getBlockZ());
-                if (locations[1] != null) {
+                if (Objects.nonNull(locations[1])) {
                     obj.addProperty("x2", locations[1].getBlockX());
                     obj.addProperty("y2", locations[1].getBlockY());
                     obj.addProperty("z2", locations[1].getBlockZ());
@@ -6492,7 +6539,7 @@ public class PersistenceUtils {
         try {
             db.saveLockedContainers(GSON.toJson(arr));
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync locked containers: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync locked containers: " + e.getMessage());
         }
     }
 
@@ -6505,7 +6552,7 @@ public class PersistenceUtils {
         }
         DatabaseManager db = DatabaseManager.getInstance();
         List<Dominion> dominions = DominionUtils.getDominions();
-        if (dominions == null) {
+        if (Objects.isNull(dominions)) {
             return;
         }
         for (Dominion dominion : dominions) {
@@ -6518,7 +6565,7 @@ public class PersistenceUtils {
                 String row = buildDominionRow(dominion);
                 db.saveDominion(dominion.getId(), row);
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync dominion " + dominion.getId() + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync dominion " + dominion.getId() + ": " + e.getMessage());
             }
         }
     }
@@ -6642,7 +6689,7 @@ public class PersistenceUtils {
         UUID id = dominion.getId();
         boolean hosted = DominionUtils.isHostedHere(dominion);
         String row = buildDominionRow(dominion);
-        String perms = dominion.getDominionPermissions() != null ? buildDominionPermissionsString(dominion) : null;
+        String perms = Objects.nonNull(dominion.getDominionPermissions()) ? buildDominionPermissionsString(dominion) : null;
         String playerPerms = buildDominionPlayerPermsString(dominion);
         String regions = buildDominionRegionsString(dominion);
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
@@ -6657,7 +6704,7 @@ public class PersistenceUtils {
             if (!saved) {
                 return;
             }
-            if (perms != null) {
+            if (Objects.nonNull(perms)) {
                 db.saveDominionPermissions(id, perms);
             }
             if (playerPerms.isEmpty()) {
@@ -6690,7 +6737,7 @@ public class PersistenceUtils {
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             DatabaseManager db = DatabaseManager.getInstance();
             String raw = db.loadDominion(dominionId);
-            if (raw == null) {
+            if (Objects.isNull(raw)) {
                 return;
             }
             String permsData = db.loadDominionPermissionsById(dominionId);
@@ -6698,20 +6745,20 @@ public class PersistenceUtils {
             String regionsData = db.loadDominionRegionsById(dominionId);
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                 Dominion live = DominionUtils.getDominionById(dominionId);
-                if (live == null) {
+                if (Objects.isNull(live)) {
                     loadSingleDominionFromDatabase(dominionId);
                     return;
                 }
                 try {
                     Dominion loaded = parseDominionRow(raw, false);
-                    loaded.setDominionPermissions(permsData != null && !permsData.isEmpty()
+                    loaded.setDominionPermissions(Objects.nonNull(permsData) && !permsData.isEmpty()
                             ? parseDominionPermissions(permsData) : live.getDominionPermissions());
-                    loaded.setPlayerPermissionOverrides(playerPermsData != null && !playerPermsData.isEmpty()
+                    loaded.setPlayerPermissionOverrides(Objects.nonNull(playerPermsData) && !playerPermsData.isEmpty()
                             ? parseDominionPlayerPerms(playerPermsData) : new HashMap<>());
                     applyDominionRegionsString(regionsData, loaded);
                     DominionUtils.applySyncedDominion(live, loaded, !DominionUtils.isHostedHere(live));
                 } catch (Exception e) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to refresh dominion " + dominionId + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("[DB] Failed to refresh dominion " + dominionId + ": " + e.getMessage());
                 }
             });
         });
@@ -6726,7 +6773,7 @@ public class PersistenceUtils {
         }
         DatabaseManager db = DatabaseManager.getInstance();
         List<Dominion> dominions = DominionUtils.getDominions();
-        if (dominions == null) {
+        if (Objects.isNull(dominions)) {
             return;
         }
         for (Dominion dominion : dominions) {
@@ -6734,13 +6781,13 @@ public class PersistenceUtils {
             if (!DominionUtils.isHostedHere(dominion)) {
                 continue;
             }
-            if (dominion.getDominionPermissions() == null) {
+            if (Objects.isNull(dominion.getDominionPermissions())) {
                 continue;
             }
             try {
                 db.saveDominionPermissions(dominion.getId(), buildDominionPermissionsString(dominion));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync dominion permissions for " + dominion.getId() + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync dominion permissions for " + dominion.getId() + ": " + e.getMessage());
             }
         }
     }
@@ -6754,7 +6801,7 @@ public class PersistenceUtils {
         }
         DatabaseManager db = DatabaseManager.getInstance();
         List<Dominion> dominions = DominionUtils.getDominions();
-        if (dominions == null) {
+        if (Objects.isNull(dominions)) {
             return;
         }
         for (Dominion dominion : dominions) {
@@ -6767,7 +6814,7 @@ public class PersistenceUtils {
                 try {
                     db.saveDominionPlayerPerms(dominion.getId(), overrides);
                 } catch (Exception e) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync dominion player perms for " + dominion.getId() + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync dominion player perms for " + dominion.getId() + ": " + e.getMessage());
                 }
             }
         }
@@ -6782,7 +6829,7 @@ public class PersistenceUtils {
         }
         DatabaseManager db = DatabaseManager.getInstance();
         List<Home> warps = AranarthUtils.getWarps();
-        if (warps == null) {
+        if (Objects.isNull(warps)) {
             return;
         }
         JsonArray arr = new JsonArray();
@@ -6801,7 +6848,7 @@ public class PersistenceUtils {
         try {
             db.saveWarps(GSON.toJson(arr));
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync warps: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync warps: " + e.getMessage());
         }
     }
 
@@ -6815,10 +6862,10 @@ public class PersistenceUtils {
         // Read before going async, as the BendingPlayer is removed shortly after the Avatar quits
         JsonArray avatarsArr = avatarsToJson();
         Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-        UUID avatarUuid = currentAvatar != null ? currentAvatar.getUuid() : null;
-        BendingPlayer bp = avatarUuid != null ? BendingPlayer.getBendingPlayer(Bukkit.getOfflinePlayer(avatarUuid)) : null;
+        UUID avatarUuid = Objects.nonNull(currentAvatar) ? currentAvatar.getUuid() : null;
+        BendingPlayer bp = Objects.nonNull(avatarUuid) ? BendingPlayer.getBendingPlayer(Bukkit.getOfflinePlayer(avatarUuid)) : null;
         JsonArray onlineBinds = new JsonArray();
-        if (bp != null) {
+        if (Objects.nonNull(bp)) {
             for (Map.Entry<Integer, String> bindEntry : bp.getAbilities().entrySet()) {
                 JsonObject bind = new JsonObject();
                 bind.addProperty("slot", bindEntry.getKey());
@@ -6826,14 +6873,14 @@ public class PersistenceUtils {
                 onlineBinds.add(bind);
             }
         }
-        boolean isAvatarHere = bp != null;
+        boolean isAvatarHere = Objects.nonNull(bp);
 
         runDbSync(() -> {
             JsonArray bindsArr = onlineBinds;
             // The Avatar is not on this server, so the binds saved by the server they are on are kept
-            if (avatarUuid != null && !isAvatarHere) {
+            if (Objects.nonNull(avatarUuid) && !isAvatarHere) {
                 JsonArray storedBinds = loadStoredAvatarBinds(avatarUuid);
-                if (storedBinds != null) {
+                if (Objects.nonNull(storedBinds)) {
                     bindsArr = storedBinds;
                 }
             }
@@ -6845,7 +6892,7 @@ public class PersistenceUtils {
                 AvatarUtils.logInfo("Saved to MySQL: entries=" + avatarsArr.size() + ", binds=" + bindsArr.size()
                         + (isAvatarHere ? " from this server" : " kept from the last save"));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync avatars: " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync avatars: " + e.getMessage());
             }
         });
     }
@@ -6858,8 +6905,8 @@ public class PersistenceUtils {
     public static JsonArray avatarsToJson() {
         JsonArray avatarsArr = new JsonArray();
         for (Avatar avatar : AvatarUtils.getAvatars()) {
-            if (avatar == null) {
-                avatarsArr.add((com.google.gson.JsonElement) null);
+            if (Objects.isNull(avatar)) {
+                avatarsArr.add((JsonElement) null);
             } else {
                 JsonObject a = new JsonObject();
                 a.addProperty("uuid", avatar.getUuid().toString());
@@ -6883,7 +6930,7 @@ public class PersistenceUtils {
      */
     public static List<Avatar> avatarsFromJson(JsonArray avatarsArr) {
         List<Avatar> avatars = new ArrayList<>();
-        for (com.google.gson.JsonElement el : avatarsArr) {
+        for (JsonElement el : avatarsArr) {
             if (el.isJsonNull()) {
                 avatars.add(null);
             } else {
@@ -6912,7 +6959,7 @@ public class PersistenceUtils {
     private static JsonArray loadStoredAvatarBinds(UUID avatarUuid) {
         try {
             String json = DatabaseManager.getInstance().loadAvatars();
-            if (json == null || json.isEmpty()) {
+            if (Objects.isNull(json) || json.isEmpty()) {
                 return null;
             }
             JsonObject root = GSON.fromJson(json, JsonObject.class);
@@ -6920,13 +6967,13 @@ public class PersistenceUtils {
                 return null;
             }
             List<Avatar> storedAvatars = avatarsFromJson(root.getAsJsonArray("avatars"));
-            if (storedAvatars.isEmpty() || storedAvatars.getLast() == null
+            if (storedAvatars.isEmpty() || Objects.isNull(storedAvatars.getLast())
                     || !storedAvatars.getLast().getUuid().equals(avatarUuid)) {
                 return null;
             }
             return root.getAsJsonArray("binds");
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to read the stored avatar binds: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to read the stored avatar binds: " + e.getMessage());
             return null;
         }
     }
@@ -6937,7 +6984,7 @@ public class PersistenceUtils {
      */
     public static void applyAvatarBindsOnJoin() {
         Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-        if (currentAvatar == null) {
+        if (Objects.isNull(currentAvatar)) {
             return;
         }
         UUID uuid = currentAvatar.getUuid();
@@ -6949,17 +6996,17 @@ public class PersistenceUtils {
             }
             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
                 JsonArray bindsArr = loadStoredAvatarBinds(uuid);
-                if (bindsArr == null) {
+                if (Objects.isNull(bindsArr)) {
                     AvatarUtils.logInfo("No stored binds to apply for " + uuid + ", keeping their ProjectKorra binds");
                     return;
                 }
                 Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                     OfflineBendingPlayer bendingPlayer = BendingPlayer.getOfflineBendingPlayer(Bukkit.getOfflinePlayer(uuid).getName());
-                    if (bendingPlayer == null) {
+                    if (Objects.isNull(bendingPlayer)) {
                         AvatarUtils.logWarning("Could not apply the stored binds of " + uuid + ", they left or never loaded");
                         return;
                     }
-                    for (com.google.gson.JsonElement bindEl : bindsArr) {
+                    for (JsonElement bindEl : bindsArr) {
                         JsonObject bind = bindEl.getAsJsonObject();
                         bendingPlayer.bindAbility(bind.get("ability").getAsString(), bind.get("slot").getAsInt());
                     }
@@ -6989,7 +7036,7 @@ public class PersistenceUtils {
             try {
                 db.savePlayerCompressible(uuid, GSON.toJson(arr));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync compressible for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync compressible for " + uuid + ": " + e.getMessage());
             }
         }
     }
@@ -7006,11 +7053,11 @@ public class PersistenceUtils {
         HashMap<UUID, int[]> shopIslandCenters = AranarthUtils.getShopIslandCenters();
         for (Map.Entry<UUID, Location> entry : shopLocations.entrySet()) {
             UUID uuid = entry.getKey();
-            if (uuid == null) {
+            if (Objects.isNull(uuid)) {
                 continue; // server shops have no island location
             }
             Location loc = entry.getValue();
-            if (loc.getWorld() == null) {
+            if (Objects.isNull(loc.getWorld())) {
                 continue;
             }
             JsonObject obj = new JsonObject();
@@ -7021,18 +7068,18 @@ public class PersistenceUtils {
             obj.addProperty("yaw", loc.getYaw());
             obj.addProperty("pitch", loc.getPitch());
             int[] center = shopIslandCenters.get(uuid);
-            if (center != null) {
+            if (Objects.nonNull(center)) {
                 obj.addProperty("centerX", center[0]);
                 obj.addProperty("centerZ", center[1]);
             }
             String shopName = AranarthUtils.getShopNames().get(uuid);
-            if (shopName != null) {
+            if (Objects.nonNull(shopName)) {
                 obj.addProperty("name", shopName);
             }
             try {
                 db.savePlayerShopLocation(uuid, GSON.toJson(obj));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync shop location for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync shop location for " + uuid + ": " + e.getMessage());
             }
         }
     }
@@ -7048,12 +7095,13 @@ public class PersistenceUtils {
         try {
             db.deletePlayerShopLocation(uuid);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to delete shop location for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to delete shop location for " + uuid + ": " + e.getMessage());
         }
     }
 
     /**
      * Adds the amount to the shop owner's net shop earnings in MySQL.
+     *
      * @param uuid The shop owner's UUID.
      * @param amount The amount earned (positive) or paid out (negative).
      */
@@ -7066,6 +7114,7 @@ public class PersistenceUtils {
 
     /**
      * Loads every shop owner's net shop earnings from MySQL. Must not be called on the main thread.
+     *
      * @return The earnings of each shop owner, or an empty map if the database is unavailable.
      */
     public static Map<UUID, Double> loadShopEarningsFromDatabase() {
@@ -7095,7 +7144,7 @@ public class PersistenceUtils {
             try {
                 db.savePlayerShopCollaborators(uuid, GSON.toJson(arr));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync shop collaborators for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync shop collaborators for " + uuid + ": " + e.getMessage());
             }
         }
     }
@@ -7112,7 +7161,7 @@ public class PersistenceUtils {
             UUID uuid = entry.getKey();
             AranarthPlayer ap = entry.getValue();
             HashMap<EntityType, List<Sentinel>> sentinels = ap.getSentinels();
-            if (sentinels == null || sentinels.isEmpty()) {
+            if (Objects.isNull(sentinels) || sentinels.isEmpty()) {
                 continue;
             }
             JsonObject obj = new JsonObject();
@@ -7134,7 +7183,7 @@ public class PersistenceUtils {
             try {
                 db.savePlayerSentinels(uuid, GSON.toJson(obj));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync sentinels for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync sentinels for " + uuid + ": " + e.getMessage());
             }
         }
     }
@@ -7148,11 +7197,11 @@ public class PersistenceUtils {
             return;
         }
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         HashMap<EntityType, List<Sentinel>> sentinels = ap.getSentinels();
-        if (sentinels == null || sentinels.isEmpty()) {
+        if (Objects.isNull(sentinels) || sentinels.isEmpty()) {
             return;
         }
         JsonObject obj = new JsonObject();
@@ -7171,12 +7220,12 @@ public class PersistenceUtils {
             }
             obj.add(typeEntry.getKey().name(), arr);
         }
-        final String json = GSON.toJson(obj);
+        String json = GSON.toJson(obj);
         runDbSync(() -> {
             try {
                 DatabaseManager.getInstance().savePlayerSentinels(uuid, json);
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync sentinels for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync sentinels for " + uuid + ": " + e.getMessage());
             }
         });
     }
@@ -7191,11 +7240,11 @@ public class PersistenceUtils {
         }
         try {
             String raw = DatabaseManager.getInstance().loadPlayerSentinels(uuid);
-            if (raw == null) {
+            if (Objects.isNull(raw)) {
                 return;
             }
             AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-            if (ap == null) {
+            if (Objects.isNull(ap)) {
                 return;
             }
             JsonObject obj = GSON.fromJson(raw, JsonObject.class);
@@ -7203,7 +7252,7 @@ public class PersistenceUtils {
             for (EntityType type : new EntityType[]{EntityType.HORSE, EntityType.IRON_GOLEM, EntityType.WOLF}) {
                 List<Sentinel> list = new ArrayList<>();
                 if (obj.has(type.name())) {
-                    for (com.google.gson.JsonElement el : obj.getAsJsonArray(type.name())) {
+                    for (JsonElement el : obj.getAsJsonArray(type.name())) {
                         JsonObject s = el.getAsJsonObject();
                         UUID sentinelUuid = UUID.fromString(s.get("uuid").getAsString());
                         String worldName = s.get("worldName").getAsString();
@@ -7225,7 +7274,7 @@ public class PersistenceUtils {
             ap.setSentinels(sentinels);
             AranarthUtils.setPlayer(uuid, ap);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to reload sentinels for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to reload sentinels for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -7243,7 +7292,7 @@ public class PersistenceUtils {
                 continue;
             }
             Location anyBlock = gate.getBlocks().iterator().next();
-            if (anyBlock.getWorld() == null) {
+            if (Objects.isNull(anyBlock.getWorld())) {
                 continue;
             }
             JsonObject g = new JsonObject();
@@ -7251,7 +7300,7 @@ public class PersistenceUtils {
             g.addProperty("owner", gate.getOwner().toString());
             g.addProperty("gateType", gate.getGateType().name());
             g.addProperty("isOpen", gate.isOpen());
-            g.addProperty("axis", gate.getAxis() == null ? "NONE" : gate.getAxis().name());
+            g.addProperty("axis", Objects.isNull(gate.getAxis()) ? "NONE" : gate.getAxis().name());
             g.addProperty("world", anyBlock.getWorld().getName());
             JsonArray blocks = new JsonArray();
             for (Location loc : gate.getBlocks()) {
@@ -7268,7 +7317,7 @@ public class PersistenceUtils {
         try {
             db.saveGates(GSON.toJson(arr));
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync gates: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync gates: " + e.getMessage());
         }
     }
 
@@ -7283,11 +7332,11 @@ public class PersistenceUtils {
         obj.addProperty("name", outpost.getName());
         obj.addProperty("outpostIndex", outpost.getOutpostIndex());
         String worldName = outpost.getHomeWorldName();
-        if (worldName == null && home != null && home.getWorld() != null) {
+        if (Objects.isNull(worldName) && Objects.nonNull(home) && Objects.nonNull(home.getWorld())) {
             worldName = AranarthUtils.toStoredDominionWorldName(home.getWorld().getName());
         }
-        obj.addProperty("worldName", worldName != null ? worldName : "");
-        if (home != null) {
+        obj.addProperty("worldName", Objects.nonNull(worldName) ? worldName : "");
+        if (Objects.nonNull(home)) {
             obj.addProperty("homeX", home.getX());
             obj.addProperty("homeY", home.getY());
             obj.addProperty("homeZ", home.getZ());
@@ -7321,7 +7370,7 @@ public class PersistenceUtils {
     public static void loadSingleOutpostFromJson(JsonObject obj) {
         try {
             UUID id = UUID.fromString(obj.get("id").getAsString());
-            if (OutpostUtils.getOutpostById(id) != null) {
+            if (Objects.nonNull(OutpostUtils.getOutpostById(id))) {
                 return;
             }
             UUID dominionId = UUID.fromString(obj.get("dominionId").getAsString());
@@ -7350,8 +7399,8 @@ public class PersistenceUtils {
             if (obj.has("chunks")) {
                 JsonArray chunkArr = obj.getAsJsonArray("chunks");
                 jsonChunkCount = chunkArr.size();
-                if (world != null) {
-                    for (com.google.gson.JsonElement cEl : chunkArr) {
+                if (Objects.nonNull(world)) {
+                    for (JsonElement cEl : chunkArr) {
                         JsonObject c = cEl.getAsJsonObject();
                         chunks.add(world.getChunkAt(c.get("x").getAsInt(), c.get("z").getAsInt()));
                     }
@@ -7371,7 +7420,7 @@ public class PersistenceUtils {
             outpost.setExplosionEnabled(explosionEnabled);
             OutpostUtils.registerOutpost(outpost);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Net] Failed to parse outpost from JSON: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[Net] Failed to parse outpost from JSON: " + e.getMessage());
         }
     }
 
@@ -7398,14 +7447,14 @@ public class PersistenceUtils {
             localDominionIds.add(dominion.getId());
             for (Outpost outpost : OutpostUtils.getDominionOutposts(dominion.getId())) {
                 Location home = outpost.getHome();
-                if (home.getWorld() == null) {
+                if (Objects.isNull(home.getWorld())) {
                     continue;
                 }
                 localOutpostIds.add(outpost.getId());
                 try {
                     db.saveOutpost(outpost.getId(), GSON.toJson(buildOutpostDataJson(outpost)));
                 } catch (Exception e) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync outpost " + outpost.getId() + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync outpost " + outpost.getId() + ": " + e.getMessage());
                 }
             }
         }
@@ -7431,7 +7480,7 @@ public class PersistenceUtils {
                     }
                 }
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Outpost reconciliation failed: " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Outpost reconciliation failed: " + e.getMessage());
             }
         }
     }
@@ -7450,17 +7499,17 @@ public class PersistenceUtils {
             UUID entityUUID = entry.getKey();
             UUID dominionId = entry.getValue();
             DefenderType type = DefenderUtils.getDefenderType(entityUUID);
-            if (type == null) {
+            if (Objects.isNull(type)) {
                 continue;
             }
             Entity entity = Bukkit.getEntity(entityUUID);
             if (entity instanceof LivingEntity le && le.isDead()) {
                 continue;
             }
-            Location loc = (entity != null)
+            Location loc = (Objects.nonNull(entity))
                     ? entity.getLocation()
                     : DefenderUtils.getEntityToLastLocation().get(entityUUID);
-            if (loc == null || loc.getWorld() == null) {
+            if (Objects.isNull(loc) || Objects.isNull(loc.getWorld())) {
                 continue;
             }
             DefenderMode mode = DefenderUtils.getDefenderMode(entityUUID);
@@ -7473,9 +7522,9 @@ public class PersistenceUtils {
             d.addProperty("x", loc.getX());
             d.addProperty("y", loc.getY());
             d.addProperty("z", loc.getZ());
-            d.addProperty("mode", mode != null ? mode.name() : DefenderMode.PATROL.name());
-            d.addProperty("followPlayerId", followPlayerId != null ? followPlayerId.toString() : "");
-            if (guardPos != null && guardPos.getWorld() != null) {
+            d.addProperty("mode", Objects.nonNull(mode) ? mode.name() : DefenderMode.PATROL.name());
+            d.addProperty("followPlayerId", Objects.nonNull(followPlayerId) ? followPlayerId.toString() : "");
+            if (Objects.nonNull(guardPos) && Objects.nonNull(guardPos.getWorld())) {
                 d.addProperty("guardWorld", guardPos.getWorld().getName());
                 d.addProperty("guardX", guardPos.getX());
                 d.addProperty("guardY", guardPos.getY());
@@ -7483,14 +7532,14 @@ public class PersistenceUtils {
             } else {
                 d.addProperty("guardWorld", "");
             }
-            d.addProperty("assignedOutpostId", assignedOutpostId != null ? assignedOutpostId.toString() : "");
+            d.addProperty("assignedOutpostId", Objects.nonNull(assignedOutpostId) ? assignedOutpostId.toString() : "");
             byDominion.computeIfAbsent(dominionId, k -> new JsonArray()).add(d);
         }
         for (Map.Entry<UUID, JsonArray> entry : byDominion.entrySet()) {
             try {
                 db.saveDefendersForDominion(entry.getKey(), GSON.toJson(entry.getValue()));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to sync defenders for dominion " + entry.getKey() + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to sync defenders for dominion " + entry.getKey() + ": " + e.getMessage());
             }
         }
     }
@@ -7504,29 +7553,29 @@ public class PersistenceUtils {
     private static String resolveUsername(UUID uuid, String storedUsername) {
         // Only reads this server's playerdata file, which players who never joined this server do not have
         String username = Bukkit.getOfflinePlayer(uuid).getName();
-        if (username != null) {
+        if (Objects.nonNull(username)) {
             return username;
         }
         // The server's usercache.json, without any web request
         PlayerProfile profile = Bukkit.createProfile(uuid);
         profile.completeFromCache();
-        if (profile.getName() != null && !profile.getName().isEmpty()) {
+        if (Objects.nonNull(profile.getName()) && !profile.getName().isEmpty()) {
             return profile.getName();
         }
         if (NetworkManager.isActive()) {
             NetworkPlayer remote = NetworkManager.getInstance().getRemotePlayer(uuid);
-            if (remote != null && !remote.getUsername().isEmpty()) {
+            if (Objects.nonNull(remote) && !remote.getUsername().isEmpty()) {
                 return remote.getUsername();
             }
         }
         AranarthPlayer existing = AranarthUtils.getLoadedPlayer(uuid);
-        if (existing != null && existing.getUsername() != null) {
+        if (Objects.nonNull(existing) && Objects.nonNull(existing.getUsername())) {
             return existing.getUsername();
         }
-        if (storedUsername == null && DatabaseManager.isActive()) {
+        if (Objects.isNull(storedUsername) && DatabaseManager.isActive()) {
             storedUsername = DatabaseManager.getInstance().loadPlayerUsername(uuid);
         }
-        return storedUsername == null || storedUsername.isEmpty() ? null : storedUsername;
+        return Objects.isNull(storedUsername) || storedUsername.isEmpty() ? null : storedUsername;
     }
 
     /**
@@ -7589,11 +7638,11 @@ public class PersistenceUtils {
             homesStrings = fields[14].split("\\*\\*\\*");
         }
 
-        if (homesStrings != null) {
+        if (Objects.nonNull(homesStrings)) {
             for (String home : homesStrings) {
                 String[] homeParts = home.split("\\*");
                 if (homeParts.length < 8) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Skipping malformed home entry: " + home);
+                    AranarthCore.getInstance().getLogger().warning("Skipping malformed home entry: " + home);
                     continue;
                 }
                 String homeName = homeParts[0];
@@ -7666,14 +7715,14 @@ public class PersistenceUtils {
         }
 
         if (survivalInventory.isEmpty() && (!creativeInventory.isEmpty() || !arenaInventory.isEmpty())) {
-            Bukkit.getLogger().warning("[AC] [Inv] Loaded " + uuid + " from DB with empty survivalInventory"
+            AranarthCore.getInstance().getLogger().warning("[Inv] Loaded " + uuid + " from DB with empty survivalInventory"
                     + " (creativeInventory=" + (creativeInventory.isEmpty() ? "empty" : "set")
                     + ", arenaInventory=" + (arenaInventory.isEmpty() ? "empty" : "set") + ")"
                     + " - will skip clear if they switch to survival");
         }
         // Vanish is not stored in MySQL, so the in-memory state (kept in sync between servers) must survive the reload
         AranarthPlayer previous = AranarthUtils.getLoadedPlayer(uuid);
-        boolean wasVanished = previous != null && previous.isVanished();
+        boolean wasVanished = Objects.nonNull(previous) && previous.isVanished();
         AranarthUtils.addPlayer(uuid, new AranarthPlayer(resolveUsername(uuid, storedUsername), nickname,
                 survivalInventory, arenaInventory, creativeInventory, potions, arrows, blacklist,
                 blacklistingMethod, balance, rank, saintRank, councilRank, architectRank, homes,
@@ -7718,11 +7767,11 @@ public class PersistenceUtils {
         DatabaseManager db = DatabaseManager.getInstance();
         Map<UUID, String> rawRows = db.loadAllAranarthPlayersRaw();
         if (rawRows.isEmpty()) {
-            Bukkit.getLogger().info("[AC] No raw player data in DB, will load from file");
+            AranarthCore.getInstance().getLogger().info("No raw player data in DB, will load from file");
             loadAranarthPlayers();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading " + rawRows.size() + " players from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading " + rawRows.size() + " players from MySQL...");
         // Loaded in one query, as Bukkit does not know the names of players who have never joined this server
         Map<UUID, String> usernames = db.loadAllPlayerUsernames();
         int failCount = 0;
@@ -7731,13 +7780,13 @@ public class PersistenceUtils {
                 parseAndAddAranarthPlayer(entry.getValue(), usernames.getOrDefault(entry.getKey(), ""));
             } catch (Exception e) {
                 failCount++;
-                Bukkit.getLogger().warning("[AC] Failed to parse DB player row for " + entry.getKey() + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse DB player row for " + entry.getKey() + ": " + e.getMessage());
             }
         }
         // If the majority of rows failed to parse, the raw_data is likely in an incompatible
         // format. Fall back to the flat file so startup isn't crippled.
         if (failCount > 0 && failCount >= rawRows.size() / 2) {
-            Bukkit.getLogger().severe("[AC] " + failCount + "/" + rawRows.size()
+            AranarthCore.getInstance().getLogger().severe(failCount + "/" + rawRows.size()
                     + " player rows failed to parse - raw_data format is incompatible. Falling back to flat file.");
             AranarthUtils.getAranarthPlayers().clear();
             loadAranarthPlayers();
@@ -7745,7 +7794,7 @@ public class PersistenceUtils {
         }
         // Supplement with flat file entries for any players whose raw_data is still null
         loadFlatFilePlayersForMissing();
-        Bukkit.getLogger().info("[AC] All aranarth players have been initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("All aranarth players have been initialized from MySQL");
         loadAllBlacklistPresetsFromDatabase();
     }
 
@@ -7779,7 +7828,8 @@ public class PersistenceUtils {
                         // don't require this player to log in first.
                         if (DatabaseManager.isActive()) {
                             AranarthPlayer recoveredAp = AranarthUtils.getPlayer(uuid);
-                            String recoveredUsername = recoveredAp != null && recoveredAp.getUsername() != null ? recoveredAp.getUsername() : "";
+                            String recoveredUsername =
+                                    Objects.nonNull(recoveredAp) && Objects.nonNull(recoveredAp.getUsername()) ? recoveredAp.getUsername() : "";
                             DatabaseManager.getInstance().saveAranarthPlayerRaw(uuid, recoveredUsername, row);
                         }
                         recovered++;
@@ -7789,11 +7839,10 @@ public class PersistenceUtils {
                 }
             }
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                    + "[Load] Error reading flat file for missing-player recovery: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[Load] Error reading flat file for missing-player recovery: " + e.getMessage());
         }
         if (recovered > 0) {
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Load] Recovered " + recovered
+            AranarthCore.getInstance().getLogger().info("[Load] Recovered " + recovered
                     + " player(s) from flat file (raw_data was null in MySQL)");
         }
     }
@@ -7808,14 +7857,14 @@ public class PersistenceUtils {
             loadKillDeathCount();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading kill/death data from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading kill/death data from MySQL...");
         for (Map.Entry<UUID, Map<String, int[]>> entry : all.entrySet()) {
             UUID uuid = entry.getKey();
             for (Map.Entry<String, int[]> kd : entry.getValue().entrySet()) {
                 AranarthUtils.addPlayerKillDeathScore(new PlayerKillDeathScore(uuid, kd.getKey(), kd.getValue()[0], kd.getValue()[1]));
             }
         }
-        Bukkit.getLogger().info("[AC] Kill/death data initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Kill/death data initialized from MySQL");
     }
 
     /**
@@ -7828,7 +7877,7 @@ public class PersistenceUtils {
             loadChatGameGuesses();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading chat game guesses from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading chat game guesses from MySQL...");
         for (Map.Entry<UUID, DatabaseManager.ChatGameEntry> entry : all.entrySet()) {
             for (int i = 0; i < entry.getValue().guessCount(); i++) {
                 AranarthUtils.addChatGameGuess(entry.getKey());
@@ -7841,7 +7890,7 @@ public class PersistenceUtils {
                 AranarthUtils.setChatGameHighestStreak(entry.getKey(), entry.getValue().highestStreak());
             }
         }
-        Bukkit.getLogger().info("[AC] Chat game guesses initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Chat game guesses initialized from MySQL");
         ChatGameUtils.loadGlobalBestFromDatabase();
     }
 
@@ -7852,9 +7901,9 @@ public class PersistenceUtils {
         DatabaseManager db = DatabaseManager.getInstance();
         Map<UUID, String> histories = db.loadAllVoteHistories();
         Map<UUID, int[]> counts = db.loadAllVoteCounts();
-        if (counts == null) {
+        if (Objects.isNull(counts)) {
             // DB query failed so fall back to flat files so the server is not left with no data
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] loadAllVoteCounts failed; falling back to flat files");
+            AranarthCore.getInstance().getLogger().warning("[DB] loadAllVoteCounts failed; falling back to flat files");
             loadVotes();
             loadVoteKeys();
             loadRareKeys();
@@ -7863,21 +7912,21 @@ public class PersistenceUtils {
             return;
         }
         if (counts.isEmpty()) {
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[DB] No vote rows in MySQL - starting with empty vote data");
+            AranarthCore.getInstance().getLogger().info("[DB] No vote rows in MySQL - starting with empty vote data");
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading vote data from MySQL - " + counts.size() + " player row(s), "
-                + (histories != null ? histories.size() : 0) + " with history_json");
+        AranarthCore.getInstance().getLogger().info("Loading vote data from MySQL - " + counts.size() + " player row(s), "
+                + (Objects.nonNull(histories) ? histories.size() : 0) + " with history_json");
         // Restore individual vote history
-        if (histories == null) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] loadAllVoteHistories failed; vote history will be empty this session");
+        if (Objects.isNull(histories)) {
+            AranarthCore.getInstance().getLogger().warning("[DB] loadAllVoteHistories failed; vote history will be empty this session");
         } else {
             int totalRestoredVotes = 0;
             for (Map.Entry<UUID, String> entry : histories.entrySet()) {
                 UUID uuid = entry.getKey();
                 try {
                     JsonArray arr = GSON.fromJson(entry.getValue(), JsonArray.class);
-                    for (com.google.gson.JsonElement el : arr) {
+                    for (JsonElement el : arr) {
                         JsonObject v = el.getAsJsonObject();
                         int keyNum = v.get("keyNum").getAsInt();
                         long timestamp = v.get("timestamp").getAsLong();
@@ -7885,16 +7934,17 @@ public class PersistenceUtils {
                         totalRestoredVotes++;
                     }
                 } catch (Exception e) {
-                    Bukkit.getLogger().warning("[AC] Failed to parse vote history for " + uuid + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("Failed to parse vote history for " + uuid + ": " + e.getMessage());
                 }
             }
-            Bukkit.getLogger().info("[AC] [VOTE] Restored " + totalRestoredVotes + " vote record(s) across " + histories.size() + " player(s) from history_json");
+            AranarthCore.getInstance().getLogger().info(
+                    "[VOTE] Restored " + totalRestoredVotes + " vote record(s) across " + histories.size() + " player(s) from history_json");
             // Warn about players who have a vote_count in DB but no history_json
             for (Map.Entry<UUID, int[]> entry : counts.entrySet()) {
                 UUID uuid = entry.getKey();
                 int dbVoteCount = entry.getValue()[0];
                 if (dbVoteCount > 0 && !histories.containsKey(uuid)) {
-                    Bukkit.getLogger().warning("[AC] [VOTE] Player " + uuid + " has vote_count=" + dbVoteCount
+                    AranarthCore.getInstance().getLogger().warning("[VOTE] Player " + uuid + " has vote_count=" + dbVoteCount
                             + " in DB but no history_json - their vote points will show as 0 this session!");
                 }
             }
@@ -7921,7 +7971,7 @@ public class PersistenceUtils {
                 totalGodly += vals[4];
             }
         }
-        Bukkit.getLogger().info("[AC] Vote data initialized from MySQL - " + counts.size() + " player(s) with pending keys"
+        AranarthCore.getInstance().getLogger().info("Vote data initialized from MySQL - " + counts.size() + " player(s) with pending keys"
                 + " (vote=" + totalVote + ", rare=" + totalRare + ", epic=" + totalEpic + ", godly=" + totalGodly + ")");
     }
 
@@ -7937,11 +7987,11 @@ public class PersistenceUtils {
         }
         UUID stateKey = new UUID(0L, 0L);
         String[] stateRow = all.get(stateKey);
-        if (stateRow == null || stateRow[0] == null) {
+        if (Objects.isNull(stateRow) || Objects.isNull(stateRow[0])) {
             loadQuestState();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading quest state from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading quest state from MySQL...");
         try {
             JsonObject state = GSON.fromJson(stateRow[0], JsonObject.class);
             if (state.has("lastDailyReset")) {
@@ -7950,9 +8000,9 @@ public class PersistenceUtils {
             if (state.has("lastWeeklyReset")) {
                 QuestUtils.setLastWeeklyReset(state.get("lastWeeklyReset").getAsLong());
             }
-            Bukkit.getLogger().info("[AC] Quest state initialized from MySQL");
+            AranarthCore.getInstance().getLogger().info("Quest state initialized from MySQL");
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] Failed to parse quest state from DB: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to parse quest state from DB: " + e.getMessage());
             loadQuestState();
         }
     }
@@ -7968,7 +8018,7 @@ public class PersistenceUtils {
             loadQuestProgress();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading quest progress from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading quest progress from MySQL...");
         UUID stateKey = new UUID(0L, 0L);
         int loaded = 0;
         for (Map.Entry<UUID, String[]> entry : all.entrySet()) {
@@ -7977,13 +8027,13 @@ public class PersistenceUtils {
                 continue;
             }
             PlayerQuestBoard board = QuestBoardSerializer.fromJson(entry.getValue()[1]);
-            if (board == null) {
+            if (Objects.isNull(board)) {
                 continue;
             }
             QuestUtils.setBoard(uuid, board);
             loaded++;
         }
-        Bukkit.getLogger().info("[AC] Quest progress loaded from MySQL: " + loaded + " players");
+        AranarthCore.getInstance().getLogger().info("Quest progress loaded from MySQL: " + loaded + " players");
     }
 
     /**
@@ -7996,7 +8046,7 @@ public class PersistenceUtils {
             loadLoginStreaks();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading login streaks from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading login streaks from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             UUID uuid = entry.getKey();
             try {
@@ -8008,10 +8058,10 @@ public class PersistenceUtils {
                 LoginStreakUtils.setLastClaimEpochDay(uuid, lastClaim);
                 LoginStreakUtils.setLastLoginEpochDay(uuid, lastLogin);
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse login streak for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse login streak for " + uuid + ": " + e.getMessage());
             }
         }
-        Bukkit.getLogger().info("[AC] Login streaks initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Login streaks initialized from MySQL");
     }
 
     /**
@@ -8020,9 +8070,9 @@ public class PersistenceUtils {
     public static void loadMailFromDatabase() {
         DatabaseManager db = DatabaseManager.getInstance();
         Map<UUID, String> all = db.loadAllMailData();
-        if (all == null) {
+        if (Objects.isNull(all)) {
             // DB query failed - fall back to flat file as best-effort. #195
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] loadAllMailData failed; falling back to flat file");
+            AranarthCore.getInstance().getLogger().warning("[DB] loadAllMailData failed; falling back to flat file");
             loadMail();
             return;
         }
@@ -8030,17 +8080,17 @@ public class PersistenceUtils {
             // Table is genuinely empty (e.g. everyone has cleared their mail). Do NOT fall back
             // to mail.txt - the file may contain old mail that was already read/deleted from DB,
             // and loading it would resurface it. #195
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[DB] No mail rows in MySQL - starting with empty mailbox");
+            AranarthCore.getInstance().getLogger().info("[DB] No mail rows in MySQL - starting with empty mailbox");
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading mail from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading mail from MySQL...");
         HashMap<UUID, List<Mail>> mailData = new HashMap<>();
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             UUID recipientUuid = entry.getKey();
             try {
                 JsonArray arr = GSON.fromJson(entry.getValue(), JsonArray.class);
                 List<Mail> list = new ArrayList<>();
-                for (com.google.gson.JsonElement el : arr) {
+                for (JsonElement el : arr) {
                     JsonObject m = el.getAsJsonObject();
                     UUID sender = UUID.fromString(m.get("sender").getAsString());
                     long timestamp = m.get("timestamp").getAsLong();
@@ -8049,12 +8099,12 @@ public class PersistenceUtils {
                 }
                 mailData.put(recipientUuid, list);
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse mail for " + recipientUuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse mail for " + recipientUuid + ": " + e.getMessage());
             }
         }
         MailUtils.setAllMail(mailData);
         int totalMessages = mailData.values().stream().mapToInt(List::size).sum();
-        Bukkit.getLogger().info("[AC] Mail initialized from MySQL - " + mailData.size() + " recipient(s), " + totalMessages + " message(s)");
+        AranarthCore.getInstance().getLogger().info("Mail initialized from MySQL - " + mailData.size() + " recipient(s), " + totalMessages + " message(s)");
     }
 
     /**
@@ -8067,11 +8117,11 @@ public class PersistenceUtils {
             loadMounts();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading mounts from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading mounts from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             applyPlayerMountsJson(entry.getKey(), entry.getValue());
         }
-        Bukkit.getLogger().info("[AC] Mounts initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Mounts initialized from MySQL");
     }
 
     /**
@@ -8084,16 +8134,16 @@ public class PersistenceUtils {
             loadPunishments();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading punishments from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading punishments from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             UUID uuid = entry.getKey();
             try {
                 JsonArray arr = GSON.fromJson(entry.getValue(), JsonArray.class);
-                for (com.google.gson.JsonElement el : arr) {
+                for (JsonElement el : arr) {
                     JsonObject po = el.getAsJsonObject();
-                    java.time.LocalDateTime date = java.time.LocalDateTime.ofInstant(
-                            java.time.Instant.ofEpochMilli(po.get("date").getAsLong()),
-                            java.time.ZoneId.systemDefault());
+                    LocalDateTime date = LocalDateTime.ofInstant(
+                            Instant.ofEpochMilli(po.get("date").getAsLong()),
+                            ZoneId.systemDefault());
                     String type = po.get("type").getAsString();
                     String reason = po.get("reason").getAsString();
                     UUID appliedBy = po.get("appliedBy").getAsString().equals("CONSOLE") ? null
@@ -8102,10 +8152,10 @@ public class PersistenceUtils {
                     AranarthUtils.addPunishment(uuid, new Punishment(uuid, date, type, reason, appliedBy, category), true);
                 }
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse punishments for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse punishments for " + uuid + ": " + e.getMessage());
             }
         }
-        Bukkit.getLogger().info("[AC] Punishments initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Punishments initialized from MySQL");
     }
 
     /**
@@ -8114,31 +8164,31 @@ public class PersistenceUtils {
     public static void loadBoostsFromDatabase() {
         DatabaseManager db = DatabaseManager.getInstance();
         String json = db.loadBoosts();
-        if (json == null || json.isEmpty()) {
-            Bukkit.getLogger().info("[AC] Loading boosts from MySQL... DB returned empty, falling back to file");
+        if (Objects.isNull(json) || json.isEmpty()) {
+            AranarthCore.getInstance().getLogger().info("Loading boosts from MySQL... DB returned empty, falling back to file");
             loadBoosts();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading boosts from MySQL... raw=" + json);
+        AranarthCore.getInstance().getLogger().info("Loading boosts from MySQL... raw=" + json);
         try {
             JsonArray arr = GSON.fromJson(json, JsonArray.class);
             int loaded = 0;
-            for (com.google.gson.JsonElement el : arr) {
+            for (JsonElement el : arr) {
                 JsonObject bo = el.getAsJsonObject();
                 Boost boost = Boost.valueOf(bo.get("boost").getAsString());
-                java.time.LocalDateTime end = java.time.LocalDateTime.ofInstant(
-                        java.time.Instant.ofEpochMilli(bo.get("end").getAsLong()),
-                        java.time.ZoneId.systemDefault());
-                if (end.isBefore(java.time.LocalDateTime.now())) {
-                    Bukkit.getLogger().info("[AC] Skipping expired boost on load: " + boost.name() + " (expired=" + end + ")");
+                LocalDateTime end = LocalDateTime.ofInstant(
+                        Instant.ofEpochMilli(bo.get("end").getAsLong()),
+                        ZoneId.systemDefault());
+                if (end.isBefore(LocalDateTime.now())) {
+                    AranarthCore.getInstance().getLogger().info("Skipping expired boost on load: " + boost.name() + " (expired=" + end + ")");
                     continue;
                 }
                 AranarthUtils.addServerBoost(boost, end, null, false);
                 loaded++;
             }
-            Bukkit.getLogger().info("[AC] Boosts initialized from MySQL: " + loaded + " active");
+            AranarthCore.getInstance().getLogger().info("Boosts initialized from MySQL: " + loaded + " active");
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] Failed to parse boosts from DB: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to parse boosts from DB: " + e.getMessage());
             loadBoosts();
         }
     }
@@ -8149,14 +8199,14 @@ public class PersistenceUtils {
     public static void loadHomepadsFromDatabase() {
         DatabaseManager db = DatabaseManager.getInstance();
         String json = db.loadHomepads();
-        if (json == null || json.isEmpty()) {
+        if (Objects.isNull(json) || json.isEmpty()) {
             loadHomepads();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading homepads from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading homepads from MySQL...");
         try {
             JsonArray arr = GSON.fromJson(json, JsonArray.class);
-            for (com.google.gson.JsonElement el : arr) {
+            for (JsonElement el : arr) {
                 JsonObject h = el.getAsJsonObject();
                 String homeName = h.get("name").getAsString();
                 String worldName = h.get("worldName").getAsString();
@@ -8167,12 +8217,12 @@ public class PersistenceUtils {
                 float pitch = h.get("pitch").getAsFloat();
                 Material icon = Material.valueOf(h.get("icon").getAsString());
                 Location location = new Location(Bukkit.getWorld(toBukkitWorldName(worldName)), x, y, z, yaw, pitch);
-                String effectiveName = (homeName == null || homeName.equals("NEW")) ? "NEW" : homeName;
+                String effectiveName = (Objects.isNull(homeName) || homeName.equals("NEW")) ? "NEW" : homeName;
                 AranarthUtils.getHomepads().add(new Home(effectiveName, location, icon, worldName));
             }
-            Bukkit.getLogger().info("[AC] Homepads initialized from MySQL");
+            AranarthCore.getInstance().getLogger().info("Homepads initialized from MySQL");
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] Failed to parse homepads from DB: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to parse homepads from DB: " + e.getMessage());
             loadHomepads();
         }
     }
@@ -8188,11 +8238,11 @@ public class PersistenceUtils {
             loadToggledFeatures();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading toggled features from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading toggled features from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             UUID uuid = entry.getKey();
             AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-            if (ap == null) {
+            if (Objects.isNull(ap)) {
                 continue;
             }
             try {
@@ -8220,6 +8270,9 @@ public class PersistenceUtils {
                 }
                 if (obj.has("blacklistMethod")) {
                     ap.setBlacklistingMethod(obj.get("blacklistMethod").getAsInt());
+                }
+                if (obj.has("blacklistLastMethod")) {
+                    ap.setLastActiveBlacklistingMethod(obj.get("blacklistLastMethod").getAsInt());
                 }
                 if (obj.has("compressing")) {
                     ap.setCompressingItems(obj.get("compressing").getAsBoolean());
@@ -8332,6 +8385,9 @@ public class PersistenceUtils {
                 if (obj.has("bigTreeDisabled")) {
                     ap.setBigTreeDisabled(obj.get("bigTreeDisabled").getAsBoolean());
                 }
+                if (obj.has("aranarthiumParticlesDisabled")) {
+                    ap.setAranarthiumParticlesDisabled(obj.get("aranarthiumParticlesDisabled").getAsBoolean());
+                }
                 if (obj.has("disabledTrees")) {
                     ap.setEncodedDisabledTrees(obj.get("disabledTrees").getAsString());
                 }
@@ -8347,12 +8403,13 @@ public class PersistenceUtils {
                 if (obj.has("language")) {
                     ap.setLanguage(obj.get("language").getAsString());
                 }
+                RandomizerUtils.readFromJson(obj, ap);
                 AranarthUtils.setPlayer(uuid, ap);
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse toggles for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse toggles for " + uuid + ": " + e.getMessage());
             }
         }
-        Bukkit.getLogger().info("[AC] Toggled features initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Toggled features initialized from MySQL");
     }
 
     /**
@@ -8361,10 +8418,10 @@ public class PersistenceUtils {
      */
     public static String buildPlayerToggleJson(UUID uuid) {
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return null;
         }
-        com.google.gson.JsonObject obj = new com.google.gson.JsonObject();
+        JsonObject obj = new JsonObject();
         obj.addProperty("chat", ap.isTogglingChat());
         obj.addProperty("messages", ap.isTogglingMessages());
         obj.addProperty("teleport", ap.isTogglingTp());
@@ -8373,6 +8430,7 @@ public class PersistenceUtils {
         obj.addProperty("inventory", ap.isTogglingInventoryAssist());
         obj.addProperty("shulker", ap.isAddingToShulker());
         obj.addProperty("blacklistMethod", ap.getBlacklistingMethod());
+        obj.addProperty("blacklistLastMethod", ap.getLastActiveBlacklistingMethod());
         obj.addProperty("compressing", ap.isCompressingItems());
         obj.addProperty("chestLock", ap.isAutoLockingChests());
         obj.addProperty("fireType", ap.getFireType().name());
@@ -8413,11 +8471,13 @@ public class PersistenceUtils {
         obj.addProperty("sitDisabled", ap.isSitDisabled());
         obj.addProperty("jobsMessageDisabled", ap.isJobsMessageDisabled());
         obj.addProperty("bigTreeDisabled", ap.isBigTreeDisabled());
+        obj.addProperty("aranarthiumParticlesDisabled", ap.isAranarthiumParticlesDisabled());
         obj.addProperty("disabledTrees", ap.getEncodedDisabledTrees());
         obj.addProperty("armorHidden", ap.isArmorHidden());
         obj.addProperty("sitCushionColor", ap.getSitCushionColor());
         obj.addProperty("prefixStyles", ap.getEncodedPrefixStyles());
         obj.addProperty("language", ap.getLanguage());
+        RandomizerUtils.writeToJson(obj, ap);
         return GSON.toJson(obj);
     }
 
@@ -8430,15 +8490,15 @@ public class PersistenceUtils {
             return;
         }
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         try {
             String json = DatabaseManager.getInstance().loadPlayerToggles(uuid);
-            if (json == null || json.isEmpty()) {
+            if (Objects.isNull(json) || json.isEmpty()) {
                 return;
             }
-            com.google.gson.JsonObject obj = GSON.fromJson(json, com.google.gson.JsonObject.class);
+            JsonObject obj = GSON.fromJson(json, JsonObject.class);
             if (obj.has("chat")) {
                 ap.setTogglingChat(obj.get("chat").getAsBoolean());
             }
@@ -8462,6 +8522,9 @@ public class PersistenceUtils {
             }
             if (obj.has("blacklistMethod")) {
                 ap.setBlacklistingMethod(obj.get("blacklistMethod").getAsInt());
+            }
+            if (obj.has("blacklistLastMethod")) {
+                ap.setLastActiveBlacklistingMethod(obj.get("blacklistLastMethod").getAsInt());
             }
             if (obj.has("compressing")) {
                 ap.setCompressingItems(obj.get("compressing").getAsBoolean());
@@ -8586,6 +8649,9 @@ public class PersistenceUtils {
             if (obj.has("bigTreeDisabled")) {
                 ap.setBigTreeDisabled(obj.get("bigTreeDisabled").getAsBoolean());
             }
+            if (obj.has("aranarthiumParticlesDisabled")) {
+                ap.setAranarthiumParticlesDisabled(obj.get("aranarthiumParticlesDisabled").getAsBoolean());
+            }
             if (obj.has("disabledTrees")) {
                 ap.setEncodedDisabledTrees(obj.get("disabledTrees").getAsString());
             }
@@ -8601,15 +8667,16 @@ public class PersistenceUtils {
             if (obj.has("language")) {
                 ap.setLanguage(obj.get("language").getAsString());
             }
+            RandomizerUtils.readFromJson(obj, ap);
             AranarthUtils.setPlayer(uuid, ap);
             // Toggles load after the join permissions, and an Architect's permissions depend on architect mode
             Player player = Bukkit.getPlayer(uuid);
-            if (player != null && ap.getArchitectRank() >= 1) {
+            if (Objects.nonNull(player) && ap.getArchitectRank() >= 1) {
                 PermissionUtils.evaluatePlayerPermissions(player);
                 AranarthUtils.removeRevokedGameMode(player);
             }
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load toggles for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load toggles for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -8623,19 +8690,19 @@ public class PersistenceUtils {
             loadShops();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading shops from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading shops from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             UUID uuid = entry.getKey();
             try {
                 JsonArray arr = GSON.fromJson(entry.getValue(), JsonArray.class);
-                for (com.google.gson.JsonElement el : arr) {
+                for (JsonElement el : arr) {
                     ShopUtils.addShop(uuid, shopFromJson(uuid, el.getAsJsonObject(), true));
                 }
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse shops for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse shops for " + uuid + ": " + e.getMessage());
             }
         }
-        Bukkit.getLogger().info("[AC] Shops initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Shops initialized from MySQL");
     }
 
     /**
@@ -8644,18 +8711,18 @@ public class PersistenceUtils {
     public static void loadServerShopsFromDatabase() {
         DatabaseManager db = DatabaseManager.getInstance();
         String json = db.loadServerShops();
-        if (json == null || json.isEmpty()) {
+        if (Objects.isNull(json) || json.isEmpty()) {
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading server shops from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading server shops from MySQL...");
         try {
             JsonArray arr = GSON.fromJson(json, JsonArray.class);
-            for (com.google.gson.JsonElement el : arr) {
+            for (JsonElement el : arr) {
                 ShopUtils.addShop(null, shopFromJson(null, el.getAsJsonObject(), true));
             }
-            Bukkit.getLogger().info("[AC] Server shops initialized from MySQL");
+            AranarthCore.getInstance().getLogger().info("Server shops initialized from MySQL");
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] Failed to parse server shops from DB: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to parse server shops from DB: " + e.getMessage());
         }
     }
 
@@ -8673,7 +8740,7 @@ public class PersistenceUtils {
             MarketDynamics data = new MarketDynamics(shopKey, defaultSellPrice, modifier, pressure);
             // Keeps sales made since the last price tick from being treated as already applied
             MarketDynamics previous = MarketUtils.getMarketData(shopKey);
-            if (previous != null) {
+            if (Objects.nonNull(previous)) {
                 data.setAppliedPressure(previous.getAppliedPressure());
             }
             MarketUtils.addMarketData(data);
@@ -8682,14 +8749,14 @@ public class PersistenceUtils {
         // Auto-create entries for any server shop that has no market dynamics row yet,
         // and immediately persist them so addMarketSellPressure (an UPDATE) can find the row.
         List<Shop> serverShops = ShopUtils.getShops().get(null);
-        if (serverShops != null) {
+        if (Objects.nonNull(serverShops)) {
             for (Shop shop : serverShops) {
                 if (shop.getSellPrice() <= 0) {
                     continue;
                 }
                 String key = MarketUtils.getShopKey(shop);
                 MarketDynamics existing = MarketUtils.getMarketData(key);
-                if (existing == null) {
+                if (Objects.isNull(existing)) {
                     MarketDynamics data = new MarketDynamics(key, shop.getSellPrice(), 1.0, 0.0);
                     MarketUtils.addMarketData(data);
                     db.saveMarketDynamic(key, shop.getSellPrice(), 1.0, 0.0);
@@ -8702,7 +8769,7 @@ public class PersistenceUtils {
             }
         }
 
-        Bukkit.getLogger().info("[AC] Market dynamics initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Market dynamics initialized from MySQL");
     }
 
     /**
@@ -8737,11 +8804,11 @@ public class PersistenceUtils {
     public static void loadServerDateFromDatabase() {
         DatabaseManager db = DatabaseManager.getInstance();
         String json = db.loadServerDate();
-        if (json == null || json.isEmpty()) {
+        if (Objects.isNull(json) || json.isEmpty()) {
             loadServerDate();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading server date from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading server date from MySQL...");
         try {
             JsonObject obj = GSON.fromJson(json, JsonObject.class);
             if (obj.has("day")) {
@@ -8770,9 +8837,9 @@ public class PersistenceUtils {
                 } catch (IllegalArgumentException ignored) {
                 }
             }
-            Bukkit.getLogger().info("[AC] Server date initialized from MySQL");
+            AranarthCore.getInstance().getLogger().info("Server date initialized from MySQL");
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] Failed to parse server date from DB: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to parse server date from DB: " + e.getMessage());
             loadServerDate();
         }
     }
@@ -8783,18 +8850,18 @@ public class PersistenceUtils {
     public static void loadLockedContainersFromDatabase() {
         DatabaseManager db = DatabaseManager.getInstance();
         String json = db.loadLockedContainers();
-        if (json == null || json.isEmpty()) {
+        if (Objects.isNull(json) || json.isEmpty()) {
             loadLockedContainers();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading locked containers from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading locked containers from MySQL...");
         try {
             JsonArray arr = GSON.fromJson(json, JsonArray.class);
-            for (com.google.gson.JsonElement el : arr) {
+            for (JsonElement el : arr) {
                 JsonObject obj = el.getAsJsonObject();
                 UUID owner = UUID.fromString(obj.get("owner").getAsString());
                 List<UUID> trusted = new ArrayList<>();
-                for (com.google.gson.JsonElement t : obj.get("trusted").getAsJsonArray()) {
+                for (JsonElement t : obj.get("trusted").getAsJsonArray()) {
                     trusted.add(UUID.fromString(t.getAsString()));
                 }
                 String worldName = obj.get("worldName").getAsString();
@@ -8810,9 +8877,9 @@ public class PersistenceUtils {
                 lc.setWorldName(worldName);
                 AranarthUtils.addLockedContainer(lc);
             }
-            Bukkit.getLogger().info("[AC] Locked containers initialized from MySQL");
+            AranarthCore.getInstance().getLogger().info("Locked containers initialized from MySQL");
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] Failed to parse locked containers from DB: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to parse locked containers from DB: " + e.getMessage());
             loadLockedContainers();
         }
     }
@@ -8829,7 +8896,7 @@ public class PersistenceUtils {
      * Parses a stored dominion row without registering it.
      *
      * @param resolveChunks False to skip loading the claimed chunks, for example when only the other
-     *                      fields of an already loaded dominion are being refreshed.
+     * fields of an already loaded dominion are being refreshed.
      */
     private static Dominion parseDominionRow(String row, boolean resolveChunks) throws Exception {
         String[] fields = row.split("\\|");
@@ -8852,19 +8919,25 @@ public class PersistenceUtils {
         List<UUID> allies = new ArrayList<>();
         String[] alliesParts = fields[4].split("\\*\\*\\*");
         if (!alliesParts[0].isEmpty()) {
-            for (String ally : alliesParts) allies.add(UUID.fromString(ally));
+            for (String ally : alliesParts) {
+                allies.add(UUID.fromString(ally));
+            }
         }
 
         List<UUID> truced = new ArrayList<>();
         String[] trucedParts = fields[5].split("\\*\\*\\*");
         if (!trucedParts[0].isEmpty()) {
-            for (String truce : trucedParts) truced.add(UUID.fromString(truce));
+            for (String truce : trucedParts) {
+                truced.add(UUID.fromString(truce));
+            }
         }
 
         List<UUID> enemies = new ArrayList<>();
         String[] enemyParts = fields[6].split("\\*\\*\\*");
         if (!enemyParts[0].isEmpty()) {
-            for (String enemy : enemyParts) enemies.add(UUID.fromString(enemy));
+            for (String enemy : enemyParts) {
+                enemies.add(UUID.fromString(enemy));
+            }
         }
 
         String worldName = fields[7];
@@ -8899,7 +8972,7 @@ public class PersistenceUtils {
             int cx = Integer.parseInt(coordinates[0]);
             int cz = Integer.parseInt(coordinates[1]);
             rawChunkCount++;
-            if (world != null) {
+            if (Objects.nonNull(world)) {
                 chunks.add(world.getChunkAt(cx, cz));
             }
         }
@@ -9015,7 +9088,7 @@ public class PersistenceUtils {
         if (boughtOutpostChunks > 0) {
             double refund = OutpostUtils.calculateBuyOutpostChunksCost(0, boughtOutpostChunks, dominion);
             dominion.setBalance(dominion.getBalance() + refund);
-            Bukkit.getLogger().info("[AC] Refunded " + boughtOutpostChunks + " legacy outpost chunks to dominion " + dominion.getName()
+            AranarthCore.getInstance().getLogger().info("Refunded " + boughtOutpostChunks + " legacy outpost chunks to dominion " + dominion.getName()
                     + " ($" + Math.round(refund) + ")");
         }
         dominion.setBoughtOutpostChunks(0);
@@ -9048,7 +9121,7 @@ public class PersistenceUtils {
             loadDominions();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading " + all.size() + " dominions from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading " + all.size() + " dominions from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             try {
                 parseAndAddDominionRow(entry.getValue());
@@ -9056,12 +9129,12 @@ public class PersistenceUtils {
                 // Log enough detail to diagnose the root cause - the raw row is
                 // included so the data can be recovered manually if needed.
                 String raw = entry.getValue();
-                String preview = raw != null && raw.length() > 200 ? raw.substring(0, 200) + "..." : raw;
-                Bukkit.getLogger().warning("[AC] Failed to parse DB dominion row for " + entry.getKey()
+                String preview = Objects.nonNull(raw) && raw.length() > 200 ? raw.substring(0, 200) + "..." : raw;
+                AranarthCore.getInstance().getLogger().warning("Failed to parse DB dominion row for " + entry.getKey()
                         + ": " + e.getMessage() + " | row preview: " + preview);
             }
         }
-        Bukkit.getLogger().info("[AC] All dominions initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("All dominions initialized from MySQL");
     }
 
     /**
@@ -9084,11 +9157,11 @@ public class PersistenceUtils {
             try {
                 String row = buildDominionRow(dominion);
                 DatabaseManager.getInstance().saveDominion(dominion.getId(), row);
-                if (afterSave != null) {
+                if (Objects.nonNull(afterSave)) {
                     afterSave.run();
                 }
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to immediately save new dominion " + dominion.getId() + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to immediately save new dominion " + dominion.getId() + ": " + e.getMessage());
             }
         });
     }
@@ -9101,17 +9174,17 @@ public class PersistenceUtils {
         if (!DatabaseManager.isActive()) {
             return;
         }
-        if (DominionUtils.getDominionById(dominionId) != null) {
+        if (Objects.nonNull(DominionUtils.getDominionById(dominionId))) {
             return;
         }
         String raw = DatabaseManager.getInstance().loadDominion(dominionId);
-        if (raw == null) {
+        if (Objects.isNull(raw)) {
             return;
         }
         try {
             parseAndAddDominionRow(raw);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to parse dominion row for " + dominionId + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to parse dominion row for " + dominionId + ": " + e.getMessage());
         }
     }
 
@@ -9122,7 +9195,7 @@ public class PersistenceUtils {
         if (!DatabaseManager.isActive()) {
             return;
         }
-        if (DominionUtils.getPlayerDominion(playerUuid) != null) {
+        if (Objects.nonNull(DominionUtils.getPlayerDominion(playerUuid))) {
             return;
         }
 
@@ -9130,7 +9203,7 @@ public class PersistenceUtils {
         String uuidStr = playerUuid.toString();
         Map<UUID, String> all = db.loadAllDominions();
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
-            if (DominionUtils.getDominionById(entry.getKey()) != null) {
+            if (Objects.nonNull(DominionUtils.getDominionById(entry.getKey()))) {
                 continue;
             }
             // Check only the leader and member list
@@ -9153,13 +9226,13 @@ public class PersistenceUtils {
             try {
                 parseAndAddDominionRow(entry.getValue());
                 Dominion loaded = DominionUtils.getPlayerDominion(playerUuid);
-                if (loaded == null) {
+                if (Objects.isNull(loaded)) {
                     continue;
                 }
 
                 // Load rank permissions for this dominion
                 String permsData = db.loadDominionPermissionsById(loaded.getId());
-                if (permsData != null && !permsData.isEmpty()) {
+                if (Objects.nonNull(permsData) && !permsData.isEmpty()) {
                     Map<DominionRank, Set<DominionPermission>> allPerms = new EnumMap<>(DominionRank.class);
                     for (String rankEntry : permsData.split(";")) {
                         String[] parts = rankEntry.split(":", 2);
@@ -9196,7 +9269,7 @@ public class PersistenceUtils {
 
                 // Load per-player permission overrides
                 String playerPermsData = db.loadDominionPlayerPermsById(loaded.getId());
-                if (playerPermsData != null && !playerPermsData.isEmpty()) {
+                if (Objects.nonNull(playerPermsData) && !playerPermsData.isEmpty()) {
                     Map<UUID, Map<DominionPermission, Boolean>> allOverrides = new HashMap<>();
                     for (String playerEntry : playerPermsData.split(";")) {
                         String[] parts = playerEntry.split(":", 2);
@@ -9228,13 +9301,13 @@ public class PersistenceUtils {
 
                 // Load region assignments
                 String regionsData = db.loadDominionRegionsById(loaded.getId());
-                if (regionsData != null && !regionsData.isEmpty()) {
+                if (Objects.nonNull(regionsData) && !regionsData.isEmpty()) {
                     applyDominionRegionsString(regionsData, loaded);
                 }
 
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "Reloaded dominion '" + loaded.getName() + "' from MySQL for cross-server player " + playerUuid);
+                AranarthCore.getInstance().getLogger().info("Reloaded dominion '" + loaded.getName() + "' from MySQL for cross-server player " + playerUuid);
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to reload dominion for player " + playerUuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[DB] Failed to reload dominion for player " + playerUuid + ": " + e.getMessage());
             }
             break; // A player belongs to at most one dominion
         }
@@ -9251,11 +9324,11 @@ public class PersistenceUtils {
             loadDominionPermissions();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading dominion permissions from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading dominion permissions from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             UUID dominionId = entry.getKey();
             Dominion dominion = DominionUtils.getDominionById(dominionId);
-            if (dominion == null) {
+            if (Objects.isNull(dominion)) {
                 continue;
             }
             try {
@@ -9294,10 +9367,10 @@ public class PersistenceUtils {
                 }
                 dominion.setDominionPermissions(new DominionPermissions(allPerms));
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse dominion permissions for " + dominionId + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse dominion permissions for " + dominionId + ": " + e.getMessage());
             }
         }
-        Bukkit.getLogger().info("[AC] Dominion permissions initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Dominion permissions initialized from MySQL");
     }
 
     /**
@@ -9310,11 +9383,11 @@ public class PersistenceUtils {
             loadDominionPlayerPermissions();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading dominion player permissions from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading dominion player permissions from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             UUID dominionId = entry.getKey();
             Dominion dominion = DominionUtils.getDominionById(dominionId);
-            if (dominion == null) {
+            if (Objects.isNull(dominion)) {
                 continue;
             }
             try {
@@ -9351,10 +9424,10 @@ public class PersistenceUtils {
                 }
                 dominion.setPlayerPermissionOverrides(allOverrides);
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse dominion player perms for " + dominionId + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse dominion player perms for " + dominionId + ": " + e.getMessage());
             }
         }
-        Bukkit.getLogger().info("[AC] Dominion player permissions initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Dominion player permissions initialized from MySQL");
     }
 
     /**
@@ -9363,15 +9436,15 @@ public class PersistenceUtils {
     public static void loadWarpsFromDatabase() {
         DatabaseManager db = DatabaseManager.getInstance();
         String json = db.loadWarps();
-        if (json == null || json.isEmpty()) {
+        if (Objects.isNull(json) || json.isEmpty()) {
             loadWarps();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading warps from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading warps from MySQL...");
         try {
             JsonArray arr = GSON.fromJson(json, JsonArray.class);
             List<Home> warps = new ArrayList<>();
-            for (com.google.gson.JsonElement el : arr) {
+            for (JsonElement el : arr) {
                 JsonObject w = el.getAsJsonObject();
                 String warpName = w.get("name").getAsString();
                 String worldName = w.get("worldName").getAsString();
@@ -9385,9 +9458,9 @@ public class PersistenceUtils {
                 warps.add(new Home(warpName, location, icon, worldName));
             }
             AranarthUtils.setWarps(warps);
-            Bukkit.getLogger().info("[AC] Warps initialized from MySQL");
+            AranarthCore.getInstance().getLogger().info("Warps initialized from MySQL");
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] Failed to parse warps from DB: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to parse warps from DB: " + e.getMessage());
             loadWarps();
         }
     }
@@ -9398,13 +9471,13 @@ public class PersistenceUtils {
     public static void loadAvatarsFromDatabase() {
         DatabaseManager db = DatabaseManager.getInstance();
         String json = db.loadAvatars();
-        if (json == null || json.isEmpty()) {
+        if (Objects.isNull(json) || json.isEmpty()) {
             loadAvatars();
             loadAvatarBinds();
             AvatarUtils.logWarning("MySQL had no avatars, loaded from the files instead: " + AvatarUtils.describeState());
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading avatars from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading avatars from MySQL...");
         try {
             JsonObject root = GSON.fromJson(json, JsonObject.class);
             for (Avatar avatar : avatarsFromJson(root.getAsJsonArray("avatars"))) {
@@ -9412,12 +9485,12 @@ public class PersistenceUtils {
             }
             // Restore binds
             Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-            if (currentAvatar != null && root.has("binds")) {
+            if (Objects.nonNull(currentAvatar) && root.has("binds")) {
                 JsonArray bindsArr = root.getAsJsonArray("binds");
                 OfflineBendingPlayer bendingPlayer =
                         BendingPlayer.getOfflineBendingPlayer(Bukkit.getOfflinePlayer(currentAvatar.getUuid()).getName());
-                if (bendingPlayer != null) {
-                    for (com.google.gson.JsonElement bindEl : bindsArr) {
+                if (Objects.nonNull(bendingPlayer)) {
+                    for (JsonElement bindEl : bindsArr) {
                         JsonObject bind = bindEl.getAsJsonObject();
                         int slot = bind.get("slot").getAsInt();
                         String ability = bind.get("ability").getAsString();
@@ -9425,7 +9498,7 @@ public class PersistenceUtils {
                     }
                 }
             }
-            Bukkit.getLogger().info("[AC] Avatars initialized from MySQL");
+            AranarthCore.getInstance().getLogger().info("Avatars initialized from MySQL");
             AvatarUtils.logInfo("Loaded from MySQL: " + AvatarUtils.describeState());
         } catch (Exception e) {
             AvatarUtils.logError("FAILED to parse the avatars from MySQL, falling back to the files", e);
@@ -9444,12 +9517,12 @@ public class PersistenceUtils {
             loadCompressible();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading compressible items from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading compressible items from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             UUID uuid = entry.getKey();
             try {
                 JsonArray arr = GSON.fromJson(entry.getValue(), JsonArray.class);
-                for (com.google.gson.JsonElement el : arr) {
+                for (JsonElement el : arr) {
                     try {
                         Material mat = Material.valueOf(el.getAsString());
                         AranarthUtils.addCompressibleItem(uuid, mat);
@@ -9457,10 +9530,10 @@ public class PersistenceUtils {
                     }
                 }
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse compressible for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse compressible for " + uuid + ": " + e.getMessage());
             }
         }
-        Bukkit.getLogger().info("[AC] Compressible items initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Compressible items initialized from MySQL");
     }
 
     /**
@@ -9473,7 +9546,7 @@ public class PersistenceUtils {
             loadShopLocations();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading shop locations from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading shop locations from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             UUID uuid = entry.getKey();
             try {
@@ -9493,10 +9566,10 @@ public class PersistenceUtils {
                     AranarthUtils.setShopName(uuid, obj.get("name").getAsString());
                 }
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse shop location for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse shop location for " + uuid + ": " + e.getMessage());
             }
         }
-        Bukkit.getLogger().info("[AC] Shop locations initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Shop locations initialized from MySQL");
     }
 
     /**
@@ -9509,22 +9582,22 @@ public class PersistenceUtils {
             loadShopCollaborators();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading shop collaborators from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading shop collaborators from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             UUID uuid = entry.getKey();
             try {
                 JsonArray arr = GSON.fromJson(entry.getValue(), JsonArray.class);
-                for (com.google.gson.JsonElement el : arr) {
+                for (JsonElement el : arr) {
                     try {
                         AranarthUtils.addShopCollaborator(uuid, UUID.fromString(el.getAsString()));
                     } catch (IllegalArgumentException ignored) {
                     }
                 }
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse shop collaborators for " + uuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse shop collaborators for " + uuid + ": " + e.getMessage());
             }
         }
-        Bukkit.getLogger().info("[AC] Shop collaborators initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Shop collaborators initialized from MySQL");
     }
 
     /**
@@ -9538,11 +9611,11 @@ public class PersistenceUtils {
             loadSentinels();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading sentinels from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading sentinels from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             UUID playerUuid = entry.getKey();
             AranarthPlayer ap = AranarthUtils.getPlayer(playerUuid);
-            if (ap == null) {
+            if (Objects.isNull(ap)) {
                 continue;
             }
             try {
@@ -9551,7 +9624,7 @@ public class PersistenceUtils {
                 for (EntityType type : new EntityType[]{EntityType.HORSE, EntityType.IRON_GOLEM, EntityType.WOLF}) {
                     List<Sentinel> list = new ArrayList<>();
                     if (obj.has(type.name())) {
-                        for (com.google.gson.JsonElement el : obj.getAsJsonArray(type.name())) {
+                        for (JsonElement el : obj.getAsJsonArray(type.name())) {
                             JsonObject s = el.getAsJsonObject();
                             UUID sentinelUuid = UUID.fromString(s.get("uuid").getAsString());
                             String worldName = s.get("worldName").getAsString();
@@ -9573,10 +9646,10 @@ public class PersistenceUtils {
                 ap.setSentinels(sentinels);
                 AranarthUtils.setPlayer(playerUuid, ap);
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse sentinels for " + playerUuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse sentinels for " + playerUuid + ": " + e.getMessage());
             }
         }
-        Bukkit.getLogger().info("[AC] Sentinels initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Sentinels initialized from MySQL");
     }
 
     /**
@@ -9585,15 +9658,15 @@ public class PersistenceUtils {
     public static void loadGatesFromDatabase() {
         DatabaseManager db = DatabaseManager.getInstance();
         String json = db.loadGates();
-        if (json == null || json.isEmpty()) {
+        if (Objects.isNull(json) || json.isEmpty()) {
             loadGates();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading gates from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading gates from MySQL...");
         GateUtils.clearGates();
         try {
             JsonArray arr = GSON.fromJson(json, JsonArray.class);
-            for (com.google.gson.JsonElement el : arr) {
+            for (JsonElement el : arr) {
                 JsonObject g = el.getAsJsonObject();
                 UUID id = UUID.fromString(g.get("id").getAsString());
                 UUID owner = UUID.fromString(g.get("owner").getAsString());
@@ -9607,7 +9680,7 @@ public class PersistenceUtils {
                 String axisStr = g.get("axis").getAsString();
                 String worldName = g.get("world").getAsString();
                 World world = Bukkit.getWorld(worldName);
-                if (world == null) {
+                if (Objects.isNull(world)) {
                     continue;
                 }
                 Gate.Axis axis = null;
@@ -9617,11 +9690,11 @@ public class PersistenceUtils {
                     axis = Gate.Axis.Z;
                 }
                 Map<Location, Material> blockMaterials = new HashMap<>();
-                for (com.google.gson.JsonElement bEl : g.getAsJsonArray("blocks")) {
+                for (JsonElement bEl : g.getAsJsonArray("blocks")) {
                     JsonObject b = bEl.getAsJsonObject();
                     Location loc = new Location(world, b.get("x").getAsInt(), b.get("y").getAsInt(), b.get("z").getAsInt());
                     Material mat = Material.matchMaterial(b.get("mat").getAsString());
-                    if (mat == null) {
+                    if (Objects.isNull(mat)) {
                         mat = fallbackMaterial(gateType);
                     }
                     blockMaterials.put(loc, mat);
@@ -9636,16 +9709,12 @@ public class PersistenceUtils {
                 gate.setOpen(isOpen);
                 GateUtils.addGate(gate);
             }
-            Bukkit.getLogger().info("[AC] Gates initialized from MySQL");
+            AranarthCore.getInstance().getLogger().info("Gates initialized from MySQL");
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] Failed to parse gates from DB: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to parse gates from DB: " + e.getMessage());
             loadGates();
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Job Data (MySQL only - shared across servers)
-    // -------------------------------------------------------------------------
 
     /**
      * Loads the Creative plots from MySQL.
@@ -9660,10 +9729,10 @@ public class PersistenceUtils {
             try {
                 PlotUtils.loadPlot(PlotUtils.fromJson(GSON.fromJson(entry.getValue(), JsonObject.class)));
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse creative plot " + entry.getKey() + " from DB: " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse creative plot " + entry.getKey() + " from DB: " + e.getMessage());
             }
         }
-        Bukkit.getLogger().info("[AC] " + all.size() + " creative plots initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info(all.size() + " creative plots initialized from MySQL");
     }
 
     /**
@@ -9676,15 +9745,15 @@ public class PersistenceUtils {
         }
         try {
             JsonArray array = GSON.fromJson(Files.readString(file.toPath()), JsonArray.class);
-            if (array == null) {
+            if (Objects.isNull(array)) {
                 return;
             }
             for (int i = 0; i < array.size(); i++) {
                 PlotUtils.loadPlot(PlotUtils.fromJson(array.get(i).getAsJsonObject()));
             }
-            Bukkit.getLogger().info("[AC] " + array.size() + " creative plots initialized from creative_plots.json");
+            AranarthCore.getInstance().getLogger().info(array.size() + " creative plots initialized from creative_plots.json");
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] Failed to load creative_plots.json: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to load creative_plots.json: " + e.getMessage());
         }
     }
 
@@ -9722,7 +9791,7 @@ public class PersistenceUtils {
         try (FileWriter writer = new AtomicFileWriter(new File(folder, "creative_plots.json"))) {
             writer.write(GSON.toJson(array));
         } catch (IOException e) {
-            Bukkit.getLogger().warning("[AC] Failed to save creative_plots.json: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to save creative_plots.json: " + e.getMessage());
         }
     }
 
@@ -9737,16 +9806,16 @@ public class PersistenceUtils {
             loadOutposts();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading outposts from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading outposts from MySQL...");
         for (Map.Entry<UUID, String> entry : all.entrySet()) {
             try {
                 JsonObject obj = GSON.fromJson(entry.getValue(), JsonObject.class);
                 loadSingleOutpostFromJson(obj);
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse outpost " + entry.getKey() + " from DB: " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse outpost " + entry.getKey() + " from DB: " + e.getMessage());
             }
         }
-        Bukkit.getLogger().info("[AC] Outposts initialized from MySQL");
+        AranarthCore.getInstance().getLogger().info("Outposts initialized from MySQL");
     }
 
     /**
@@ -9760,7 +9829,7 @@ public class PersistenceUtils {
             loadDefenders();
             return;
         }
-        Bukkit.getLogger().info("[AC] Loading defenders from MySQL...");
+        AranarthCore.getInstance().getLogger().info("Loading defenders from MySQL...");
 
         record DefenderEntry(
                 UUID dominionId, DefenderType type,
@@ -9776,7 +9845,7 @@ public class PersistenceUtils {
             UUID dominionId = entry.getKey();
             try {
                 JsonArray arr = GSON.fromJson(entry.getValue(), JsonArray.class);
-                for (com.google.gson.JsonElement el : arr) {
+                for (JsonElement el : arr) {
                     JsonObject d = el.getAsJsonObject();
                     DefenderType type = DefenderType.valueOf(d.get("type").getAsString());
                     String worldName = d.get("world").getAsString();
@@ -9812,7 +9881,7 @@ public class PersistenceUtils {
                             guardWorld.isEmpty() ? null : guardWorld, guardX, guardY, guardZ, assignedOutpostId));
                 }
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to parse defenders for dominion " + dominionId + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to parse defenders for dominion " + dominionId + ": " + e.getMessage());
             }
         }
 
@@ -9821,23 +9890,23 @@ public class PersistenceUtils {
             public void run() {
                 for (DefenderEntry entry : entries) {
                     Dominion dominion = DominionUtils.getDominionById(entry.dominionId());
-                    if (dominion == null) {
+                    if (Objects.isNull(dominion)) {
                         continue;
                     }
                     Location spawnLoc;
-                    if (entry.mode() == DefenderMode.FOLLOW && dominion.getDominionHome() != null) {
+                    if (entry.mode() == DefenderMode.FOLLOW && Objects.nonNull(dominion.getDominionHome())) {
                         spawnLoc = dominion.getDominionHome();
                     } else {
                         World world = Bukkit.getWorld(entry.worldName());
-                        if (world == null) {
+                        if (Objects.isNull(world)) {
                             continue;
                         }
                         spawnLoc = new Location(world, entry.x(), entry.y(), entry.z());
                     }
                     Location guardPos = null;
-                    if (entry.guardWorld() != null) {
+                    if (Objects.nonNull(entry.guardWorld())) {
                         World gWorld = Bukkit.getWorld(entry.guardWorld());
-                        if (gWorld != null) {
+                        if (Objects.nonNull(gWorld)) {
                             guardPos = new Location(gWorld, entry.guardX(), entry.guardY(), entry.guardZ());
                         }
                     }
@@ -9846,7 +9915,7 @@ public class PersistenceUtils {
                 }
             }
         }.runTaskLater(AranarthCore.getInstance(), 1L);
-        Bukkit.getLogger().info("[AC] Defenders scheduled to spawn from MySQL");
+        AranarthCore.getInstance().getLogger().info("Defenders scheduled to spawn from MySQL");
     }
 
     public static void loadJobDataForPlayer(UUID uuid) {
@@ -9854,31 +9923,31 @@ public class PersistenceUtils {
             return;
         }
         String name = playerName(uuid);
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Jobs] Loading job data for " + name
+        AranarthCore.getInstance().getLogger().info("[Jobs] Loading job data for " + name
                 + " (thread=" + Thread.currentThread().getName() + ")");
         try {
             String json = DatabaseManager.getInstance().loadJobData(uuid);
             AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-            if (ap == null) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Jobs] Load skipped for " + name
+            if (Objects.isNull(ap)) {
+                AranarthCore.getInstance().getLogger().warning("[Jobs] Load skipped for " + name
                         + " - AranarthPlayer not in memory");
                 return;
             }
-            if (json != null && !json.isEmpty()) {
+            if (Objects.nonNull(json) && !json.isEmpty()) {
                 JobData loaded = deserializeJobData(json);
                 ap.setJobData(loaded);
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Jobs] Loaded for " + name
+                AranarthCore.getInstance().getLogger().info("[Jobs] Loaded for " + name
                         + " - jobs=" + loaded.getActiveJobs()
                         + " levels=" + loaded.getLevels());
             } else {
                 ap.setJobData(new JobData());
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Jobs] No DB row for " + name
+                AranarthCore.getInstance().getLogger().info("[Jobs] No DB row for " + name
                         + " - initialised with empty JobData");
             }
             ap.setJobDataLoaded(true);
             AranarthUtils.setPlayer(uuid, ap);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Jobs] Failed to load job data for " + name + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[Jobs] Failed to load job data for " + name + ": " + e.getMessage());
         }
     }
 
@@ -9887,29 +9956,29 @@ public class PersistenceUtils {
             return;
         }
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         if (!ap.isJobDataLoaded()) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Jobs] Skipping async save for " + playerName(uuid)
+            AranarthCore.getInstance().getLogger().warning("[Jobs] Skipping async save for " + playerName(uuid)
                     + " - job data not yet loaded from DB (join-time async load still pending)");
             return;
         }
         String json = serializeJobData(ap.getJobData());
         String name = playerName(uuid);
         if (AranarthCore.getInstance().isEnabled()) {
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Jobs] Dispatching async save for " + name
+            AranarthCore.getInstance().getLogger().info("[Jobs] Dispatching async save for " + name
                     + " - jobs=" + ap.getJobData().getActiveJobs());
             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
                 try {
                     DatabaseManager.getInstance().saveJobData(uuid, json);
-                    Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Jobs] Async save completed for " + name);
+                    AranarthCore.getInstance().getLogger().info("[Jobs] Async save completed for " + name);
                 } catch (Exception e) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Jobs] Async save FAILED for " + name + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("[Jobs] Async save FAILED for " + name + ": " + e.getMessage());
                 }
             });
         } else {
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Jobs] Saving sync (plugin disabled) for " + name
+            AranarthCore.getInstance().getLogger().info("[Jobs] Saving sync (plugin disabled) for " + name
                     + " - jobs=" + ap.getJobData().getActiveJobs());
             DatabaseManager.getInstance().saveJobData(uuid, json);
         }
@@ -9925,24 +9994,24 @@ public class PersistenceUtils {
             return;
         }
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         if (!ap.isJobDataLoaded()) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Jobs] Skipping sync save for " + playerName(uuid)
+            AranarthCore.getInstance().getLogger().warning("[Jobs] Skipping sync save for " + playerName(uuid)
                     + " - job data not yet loaded from DB (join-time async load still pending)");
             return;
         }
         String name = playerName(uuid);
         String json = serializeJobData(ap.getJobData());
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Jobs] Saving sync for " + name
+        AranarthCore.getInstance().getLogger().info("[Jobs] Saving sync for " + name
                 + " - jobs=" + ap.getJobData().getActiveJobs()
                 + " thread=" + Thread.currentThread().getName());
         try {
             DatabaseManager.getInstance().saveJobData(uuid, json);
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Jobs] Sync save completed for " + name);
+            AranarthCore.getInstance().getLogger().info("[Jobs] Sync save completed for " + name);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Jobs] Sync save FAILED for " + name + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[Jobs] Sync save FAILED for " + name + ": " + e.getMessage());
         }
     }
 
@@ -9950,8 +10019,8 @@ public class PersistenceUtils {
         if (!DatabaseManager.isActive()) {
             return;
         }
-        java.util.Collection<? extends Player> online = Bukkit.getOnlinePlayers();
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Jobs] saveAllJobData - " + online.size() + " online player(s)");
+        Collection<? extends Player> online = Bukkit.getOnlinePlayers();
+        AranarthCore.getInstance().getLogger().info("[Jobs] saveAllJobData - " + online.size() + " online player(s)");
         for (Player player : online) {
             // saveJobData dispatches async when the plugin is enabled (periodic saves)
             // and falls back to sync when the plugin is disabled (shutdown path), avoiding
@@ -9965,7 +10034,7 @@ public class PersistenceUtils {
      */
     private static String playerName(UUID uuid) {
         Player p = Bukkit.getPlayer(uuid);
-        if (p != null) {
+        if (Objects.nonNull(p)) {
             return p.getName() + "(" + uuid + ")";
         }
         return uuid.toString();
@@ -9973,7 +10042,7 @@ public class PersistenceUtils {
 
     public static String serializeJobData(JobData jobData) {
         JsonObject obj = new JsonObject();
-        com.google.gson.JsonArray activeJobs = new com.google.gson.JsonArray();
+        JsonArray activeJobs = new JsonArray();
         for (JobType job : jobData.getActiveJobs()) {
             activeJobs.add(job.name());
         }
@@ -9991,12 +10060,12 @@ public class PersistenceUtils {
         JobData jobData = new JobData();
         try {
             JsonObject obj = JOB_GSON.fromJson(json, JsonObject.class);
-            if (obj == null) {
+            if (Objects.isNull(obj)) {
                 return jobData;
             }
             if (obj.has("activeJobs")) {
                 List<JobType> activeJobs = new ArrayList<>();
-                for (var el : obj.getAsJsonArray("activeJobs")) {
+                for (JsonElement el : obj.getAsJsonArray("activeJobs")) {
                     try {
                         activeJobs.add(JobType.valueOf(el.getAsString()));
                     } catch (Exception ignored) {
@@ -10043,12 +10112,12 @@ public class PersistenceUtils {
                     int clampedLevel = Math.max(1, Math.min(level, 10));
                     double totalXp = OLD_CUMULATIVE_XP[clampedLevel - 1] + within;
                     jobData.setTotalXp(job, totalXp);
-                    Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Jobs] Migrated " + job.name()
+                    AranarthCore.getInstance().getLogger().info("[Jobs] Migrated " + job.name()
                             + ": old level=" + level + " within=" + within + " → totalXp=" + totalXp);
                 }
             }
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Jobs: Failed to parse job data JSON: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Jobs: Failed to parse job data JSON: " + e.getMessage());
         }
         return jobData;
     }
@@ -10061,7 +10130,7 @@ public class PersistenceUtils {
             return;
         }
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
 
@@ -10077,7 +10146,8 @@ public class PersistenceUtils {
                 try {
                     itemsBase64 = ItemUtils.itemStackArrayToBase64(preset.getItems().toArray(new ItemStack[0]));
                 } catch (Exception ex) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Blacklist] Failed to encode items for preset " + i + " of " + uuid + ": " + ex.getMessage());
+                    AranarthCore.getInstance().getLogger().warning(
+                            "[Blacklist] Failed to encode items for preset " + i + " of " + uuid + ": " + ex.getMessage());
                 }
             }
             p.addProperty("items", itemsBase64);
@@ -10100,7 +10170,7 @@ public class PersistenceUtils {
         for (Map.Entry<UUID, Object[]> entry : rows.entrySet()) {
             UUID uuid = entry.getKey();
             AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-            if (ap == null) {
+            if (Objects.isNull(ap)) {
                 continue;
             }
             applyBlacklistPresetRow(ap, uuid, entry.getValue());
@@ -10112,14 +10182,14 @@ public class PersistenceUtils {
             if (!ap.getBlacklistPresets().isEmpty()) {
                 continue; // Already loaded
             }
-            if (ap.getBlacklist() != null && !ap.getBlacklist().isEmpty()) {
+            if (Objects.nonNull(ap.getBlacklist()) && !ap.getBlacklist().isEmpty()) {
                 // Migrate to preset 0
                 List<BlacklistPreset> presets = new ArrayList<>();
                 presets.add(new BlacklistPreset("Default", new ArrayList<>(ap.getBlacklist())));
                 ap.setBlacklistPresets(presets);
                 ap.setActivePresetIndex(0);
                 saveBlacklistPresetsAsync(uuid);
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Blacklist] Migrated legacy blacklist for " + uuid + " to Preset 1");
+                AranarthCore.getInstance().getLogger().info("[Blacklist] Migrated legacy blacklist for " + uuid + " to Preset 1");
             }
         }
     }
@@ -10132,13 +10202,13 @@ public class PersistenceUtils {
             return;
         }
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         Object[] row = DatabaseManager.getInstance().loadBlacklistPresets(uuid);
-        if (row == null) {
+        if (Objects.isNull(row)) {
             // Migrate if they have legacy data
-            if (ap.getBlacklist() != null && !ap.getBlacklist().isEmpty() && ap.getBlacklistPresets().isEmpty()) {
+            if (Objects.nonNull(ap.getBlacklist()) && !ap.getBlacklist().isEmpty() && ap.getBlacklistPresets().isEmpty()) {
                 List<BlacklistPreset> presets = new ArrayList<>();
                 presets.add(new BlacklistPreset("Default", new ArrayList<>(ap.getBlacklist())));
                 ap.setBlacklistPresets(presets);
@@ -10155,7 +10225,7 @@ public class PersistenceUtils {
         String json = (String) row[1];
 
         List<BlacklistPreset> presets = new ArrayList<>();
-        if (json != null && !json.isEmpty() && !json.equals("{}")) {
+        if (Objects.nonNull(json) && !json.isEmpty() && !json.equals("{}")) {
             try {
                 JsonObject presetsJson = GSON.fromJson(json, JsonObject.class);
                 // Find max index
@@ -10182,15 +10252,14 @@ public class PersistenceUtils {
                         }
                         presets.set(idx, new BlacklistPreset(name, items));
                     } catch (Exception ex) {
-                        Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Blacklist] Failed to parse preset key for " + uuid + ": " + ex.getMessage());
+                        AranarthCore.getInstance().getLogger().warning("[Blacklist] Failed to parse preset key for " + uuid + ": " + ex.getMessage());
                     }
                 }
             } catch (Exception ex) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Blacklist] Failed to parse preset JSON for " + uuid + ": " + ex.getMessage());
+                AranarthCore.getInstance().getLogger().warning("[Blacklist] Failed to parse preset JSON for " + uuid + ": " + ex.getMessage());
             }
         }
         ap.setBlacklistPresets(presets);
         ap.setActivePresetIndex(activeIndex);
     }
-
 }

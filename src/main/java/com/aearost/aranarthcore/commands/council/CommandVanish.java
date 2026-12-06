@@ -13,34 +13,33 @@ import org.bukkit.entity.Player;
  */
 public class CommandVanish {
 
-	/**
-	 * @param sender The user that entered the command.
-	 * @param args The arguments of the command.
-	 */
-	public static boolean onCommand(CommandSender sender, String[] args) {
-		if (sender instanceof Player player) {
-			AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-			if (!player.hasPermission("aranarth.vanish")) {
-				player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
-				return false;
-			}
+    /**
+     * @param sender The user that entered the command.
+     * @param args The arguments of the command.
+     */
+    public static boolean onCommand(CommandSender sender, String[] args) {
+        if (sender instanceof Player player) {
+            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+            if (!player.hasPermission("aranarth.vanish")) {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
+                return false;
+            }
 
-			aranarthPlayer.setVanished(!aranarthPlayer.isVanished());
-			player.setInvisible(aranarthPlayer.isVanished());
-			String langKey = aranarthPlayer.isVanished() ? "vanish.now_vanished" : "vanish.no_longer_vanished";
-			player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, langKey)));
+            aranarthPlayer.setVanished(!aranarthPlayer.isVanished());
+            player.setInvisible(aranarthPlayer.isVanished());
+            String langKey = aranarthPlayer.isVanished() ? "vanish.now_vanished" : "vanish.no_longer_vanished";
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, langKey)));
 
-			AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-			if (NetworkManager.isActive()) {
-				NetworkManager.getInstance().publishVanishUpdate(player.getUniqueId(), aranarthPlayer.isVanished());
-			}
-			// Hides or shows the player right away rather than on the next periodic tab update
-			AranarthUtils.updateTab();
-			return true;
-		} else {
-			sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
-			return true;
-		}
-	}
-
+            AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+            if (NetworkManager.isActive()) {
+                NetworkManager.getInstance().publishVanishUpdate(player.getUniqueId(), aranarthPlayer.isVanished());
+            }
+            // Hides or shows the player right away rather than on the next periodic tab update
+            AranarthUtils.updateTab();
+            return true;
+        } else {
+            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
+            return true;
+        }
+    }
 }

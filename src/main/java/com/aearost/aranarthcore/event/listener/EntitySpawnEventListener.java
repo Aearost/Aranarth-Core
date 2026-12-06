@@ -9,6 +9,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.EntityType;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntitySpawnEvent;
 
@@ -20,8 +21,12 @@ public class EntitySpawnEventListener implements Listener {
 
     /**
      * Centralizes all logic to be called by an entity spawning.
+     * <p>
+     * Runs at {@code HIGH} so Dominion, spawn, plot and shop protections have already cancelled blocked spawns.
+     *
+     * @param e The event.
      */
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGH)
     public void onEntitySpawn(EntitySpawnEvent e) {
         if (e.getEntityType() == EntityType.WITHER && e.getLocation().getWorld().getName().startsWith("world")) {
             e.setCancelled(true);
@@ -38,6 +43,4 @@ public class EntitySpawnEventListener implements Listener {
             new VentivorBreezeSpawn().execute(e);
         }
     }
-
-
 }

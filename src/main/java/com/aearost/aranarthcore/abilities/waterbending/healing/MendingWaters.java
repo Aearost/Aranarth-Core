@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -85,23 +86,24 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
      * A single in-flight water projectile.
      */
     private static final class WaterShot {
+
         Location location;
         double distanceTraveled;
 
-        WaterShot(final Location origin) {
+        WaterShot(Location origin) {
             this.location = origin.clone();
             this.distanceTraveled = 0.0;
         }
     }
 
-    public MendingWaters(final Player player) {
+    public MendingWaters(Player player) {
         super(player);
 
         if (!bPlayer.canBend(this)) {
             return;
         }
 
-        final boolean bottleSource = !PENDING_SOURCES.containsKey(player.getUniqueId());
+        boolean bottleSource = !PENDING_SOURCES.containsKey(player.getUniqueId());
         if (bottleSource && !WaterReturn.hasWaterBottle(player)) {
             return;
         }
@@ -131,11 +133,16 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
     }
 
     /**
-     * Returns the per-hit heal amount for this cast, scaled by the user's rank.
+     * Returns the per-hit heal amount for this cast, scaled by the user's rank outside of the arena.
      */
     private double computeHealAmount() {
-        final AranarthPlayer ap = AranarthUtils.getAranarthPlayers().get(player.getUniqueId());
-        final int rank = (ap != null) ? ap.getRank() : 0;
+        // Every rank heals the same in the arena so fights stay even
+        if (player.getWorld().getName().equalsIgnoreCase("arena")) {
+            return baseHeal;
+        }
+
+        AranarthPlayer ap = AranarthUtils.getAranarthPlayers().get(player.getUniqueId());
+        int rank = (Objects.nonNull(ap)) ? ap.getRank() : 0;
         return baseHeal * RANK_MULTIPLIERS[Math.min(rank, RANK_MULTIPLIERS.length - 1)];
     }
 
@@ -186,22 +193,22 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
     }
 
     private void progressShots() {
-        final Vector lookDir = player.getEyeLocation().getDirection().normalize();
+        Vector lookDir = player.getEyeLocation().getDirection().normalize();
 
         for (int i = shots.size() - 1; i >= 0; i--) {
-            final WaterShot shot = shots.get(i);
+            WaterShot shot = shots.get(i);
             boolean remove = false;
             LivingEntity hitEntity = null;
             Location hitPos = null;
 
             double remaining = speed;
             while (remaining > 0 && !remove) {
-                final double step = Math.min(STEP, remaining);
+                double step = Math.min(STEP, remaining);
                 shot.location.add(lookDir.clone().multiply(step));
                 shot.distanceTraveled += step;
                 remaining -= step;
 
-                final double fraction = Math.min(shot.distanceTraveled / range, 1.0);
+                double fraction = Math.min(shot.distanceTraveled / range, 1.0);
 
                 spawnShotParticle(shot.location, fraction);
 
@@ -216,7 +223,7 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
                     break;
                 }
 
-                for (final Entity entity : shot.location.getWorld().getNearbyEntities(
+                for (Entity entity : shot.location.getWorld().getNearbyEntities(
                         shot.location, hitRadius, hitRadius, hitRadius)) {
                     if (!(entity instanceof LivingEntity living)) {
                         continue;
@@ -231,7 +238,7 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
                 }
             }
 
-            if (hitEntity != null) {
+            if (Objects.nonNull(hitEntity)) {
                 applyHealingHit(hitEntity, hitPos);
             }
             if (remove) {
@@ -246,14 +253,14 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
      * @param target The entity that was struck.
      * @param hitPos The world position of the collision.
      */
-    private void applyHealingHit(final LivingEntity target, final Location hitPos) {
+    private void applyHealingHit(LivingEntity target, Location hitPos) {
         target.setHealth(Math.min(target.getHealth() + healAmount, target.getMaxHealth()));
 
-        final double selfHeal = healAmount / 2.0;
+        double selfHeal = healAmount / 2.0;
         player.setHealth(Math.min(player.getHealth() + selfHeal, player.getMaxHealth()));
 
         AranarthBendingUtils.spawnParticle(hitPos.getWorld(), Particle.DUST, hitPos, 12, 0.25, 0.25, 0.25, 0, AQUA_DUST_BRIGHT);
-        final Location heartPos = target.getLocation().clone().add(0, target.getEyeHeight() * 0.5, 0);
+        Location heartPos = target.getLocation().clone().add(0, target.getEyeHeight() * 0.5, 0);
         AranarthBendingUtils.spawnParticle(heartPos.getWorld(), Particle.HEART, heartPos, 3, 0.2, 0.3, 0.2, 0);
         target.getWorld().playSound(target.getLocation(), Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 0.5f, 1.8f);
     }
@@ -263,16 +270,16 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
      *
      * @param ready {@code true} once the charge is complete and shots can be fired.
      */
-    private void spawnHandParticles(final boolean ready) {
-        final Location hand = GeneralMethods.getRightSide(player.getLocation(), 0.55)
+    private void spawnHandParticles(boolean ready) {
+        Location hand = GeneralMethods.getRightSide(player.getLocation(), 0.55)
                 .add(0, player.getEyeHeight() - 0.5, 0);
 
         if (ready) {
-            final double time = System.currentTimeMillis() / 800.0;
+            double time = System.currentTimeMillis() / 800.0;
             for (int i = 0; i < 4; i++) {
-                final double angle = time + (i * Math.PI / 2.0);
-                final Location p = hand.clone().add(0.22 * Math.cos(angle), 0.0, 0.22 * Math.sin(angle));
-                final Particle.DustOptions dust = (i % 2 == 0)
+                double angle = time + (i * Math.PI / 2.0);
+                Location p = hand.clone().add(0.22 * Math.cos(angle), 0.0, 0.22 * Math.sin(angle));
+                Particle.DustOptions dust = (i % 2 == 0)
                         ? AranarthBendingUtils.WATER_DUST : AranarthBendingUtils.WATER_DUST_DARK;
                 AranarthBendingUtils.spawnParticle(p.getWorld(), Particle.DUST, p, 1, 0, 0, 0, 0, dust);
             }
@@ -286,11 +293,11 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
     /**
      * Spawns a single trail particle whose colour blends from dark blue to aqua.
      *
-     * @param pos      World position of the particle.
+     * @param pos World position of the particle.
      * @param fraction Distance travelled as a fraction of maximum range [0, 1].
      */
-    private void spawnShotParticle(final Location pos, final double fraction) {
-        final Particle.DustOptions dust;
+    private void spawnShotParticle(Location pos, double fraction) {
+        Particle.DustOptions dust;
         if (Math.random() < fraction) {
             dust = (Math.random() < 0.35) ? AQUA_DUST_BRIGHT : AQUA_DUST;
         } else {
@@ -311,13 +318,13 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
             return;
         }
 
-        final long now = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
         if (now - lastShotTime < shotCooldown) {
             return;
         }
         lastShotTime = now;
 
-        final Location origin = GeneralMethods.getRightSide(player.getLocation(), 0.55)
+        Location origin = GeneralMethods.getRightSide(player.getLocation(), 0.55)
                 .add(0, player.getEyeHeight() - 0.5, 0);
 
         shots.add(new WaterShot(origin));
@@ -338,10 +345,10 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
      * Attempts to register the block as the pending water or plant source for the player.
      * Must be a water, ice, snow, or plant block within range (plant requires canPlantbend).
      */
-    public static void trySelectSource(final Player player, final Block block) {
-        final BendingPlayer bp = BendingPlayer.getBendingPlayer(player);
+    public static void trySelectSource(Player player, Block block) {
+        BendingPlayer bp = BendingPlayer.getBendingPlayer(player);
         boolean isWater = VALID_SOURCES.contains(block.getType());
-        boolean isPlant = !isWater && bp != null && bp.canPlantbend()
+        boolean isPlant = !isWater && Objects.nonNull(bp) && bp.canPlantbend()
                 && AranarthBendingUtils.isPlantSource(block.getType());
         if (!isWater && !isPlant) {
             return;
@@ -353,15 +360,15 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
             return;
         }
 
-        if (bp != null && bp.isOnCooldown("MendingWaters")) {
+        if (Objects.nonNull(bp) && bp.isOnCooldown("MendingWaters")) {
             return;
         }
 
         clearPendingSource(player.getUniqueId());
         PENDING_SOURCES.put(player.getUniqueId(), block);
 
-        final Location smokeLoc = block.getLocation().clone().add(0.5, 0.5, 0.5);
-        final BukkitRunnable smokeTask = new BukkitRunnable() {
+        Location smokeLoc = block.getLocation().clone().add(0.5, 0.5, 0.5);
+        BukkitRunnable smokeTask = new BukkitRunnable() {
             @Override
             public void run() {
                 if (!PENDING_SOURCES.containsKey(player.getUniqueId())) {
@@ -375,14 +382,14 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
         PENDING_SOURCE_TASKS.put(player.getUniqueId(), smokeTask);
     }
 
-    public static boolean hasPendingSource(final UUID uuid) {
+    public static boolean hasPendingSource(UUID uuid) {
         return PENDING_SOURCES.containsKey(uuid);
     }
 
-    public static void clearPendingSource(final UUID uuid) {
+    public static void clearPendingSource(UUID uuid) {
         PENDING_SOURCES.remove(uuid);
-        final BukkitRunnable task = PENDING_SOURCE_TASKS.remove(uuid);
-        if (task != null) {
+        BukkitRunnable task = PENDING_SOURCE_TASKS.remove(uuid);
+        if (Objects.nonNull(task)) {
             task.cancel();
         }
     }
@@ -401,16 +408,16 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
 
     @Override
     public void stop() {
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             ACTIVE_INSTANCES.remove(player.getUniqueId());
         }
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static MendingWaters getActiveInstance(final UUID uuid) {
+    public static MendingWaters getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 

@@ -25,238 +25,252 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
  * Prevents players from adding non-arrow and non-firework items to the arrows inventory.
  */
 public class GuiQuiverClick {
-	public void execute(InventoryClickEvent e) {
-		Player viewer = (Player) e.getWhoClicked();
-		String title = ChatUtils.stripColorFormatting(e.getView().getTitle());
-		if (title.equals(Lang.getFor(viewer, "gui.quiver.title"))) {
-			// If the user did not click a slot
-			if (e.getClickedInventory() == null) {
-				return;
-			}
 
-			// Prevent all hotbar swapping in a Quiver GUI
-			if (e.getAction() == InventoryAction.HOTBAR_SWAP) {
-				e.setCancelled(true);
-				return;
-			}
+    public void execute(InventoryClickEvent e) {
+        Player viewer = (Player) e.getWhoClicked();
+        String title = ChatUtils.stripColorFormatting(e.getView().getTitle());
+        if (title.equals(Lang.getFor(viewer, "gui.quiver.title"))) {
+            // If the user did not click a slot
+            if (Objects.isNull(e.getClickedInventory())) {
+                return;
+            }
 
-			ItemStack clickedItem = e.getClickedInventory().getItem(e.getSlot());
-			// Ensures a non-empty slot is clicked
-			if (clickedItem != null) {
-				// If adding a new item to the arrows inventory
-				if (e.getClickedInventory().getType() == InventoryType.PLAYER) {
-					// If placing an arrow back into player slots
-					if (Objects.nonNull(e.getCursor()) && isItemArrow(e.getCursor())) {
-						return;
-					}
+            // Prevent all hotbar swapping in a Quiver GUI
+            if (e.getAction() == InventoryAction.HOTBAR_SWAP) {
+                e.setCancelled(true);
+                return;
+            }
 
-					if (!isItemArrow(clickedItem)) {
-						e.setCancelled(true);
-					}
-				} else if (e.getClickedInventory().getType() == InventoryType.CHEST) {
-					if (clickedItem.getType() == Material.BLACK_STAINED_GLASS_PANE) {
-						e.setCancelled(true);
-					}
-				}
-			}
-		} else if (title.equals(Lang.getFor(viewer, "gui.quiver.title_select")) && e.getView().getType() == InventoryType.CHEST) {
-			// If the user did not click a slot
-			if (e.getClickedInventory() == null) {
-				return;
-			}
+            ItemStack clickedItem = e.getClickedInventory().getItem(e.getSlot());
+            // Ensures a non-empty slot is clicked
+            if (Objects.nonNull(clickedItem)) {
+                // If adding a new item to the arrows inventory
+                if (e.getClickedInventory().getType() == InventoryType.PLAYER) {
+                    // If placing an arrow back into player slots
+                    if (Objects.nonNull(e.getCursor()) && isItemArrow(e.getCursor())) {
+                        return;
+                    }
 
-			// Prevent inventory updates
-			e.setCancelled(true);
+                    if (!isItemArrow(clickedItem)) {
+                        e.setCancelled(true);
+                    }
+                } else if (e.getClickedInventory().getType() == InventoryType.CHEST) {
+                    if (clickedItem.getType() == Material.BLACK_STAINED_GLASS_PANE) {
+                        e.setCancelled(true);
+                    }
+                }
+            }
+        } else if (title.equals(Lang.getFor(viewer, "gui.quiver.title_select")) && e.getView().getType() == InventoryType.CHEST) {
+            // If the user did not click a slot
+            if (Objects.isNull(e.getClickedInventory())) {
+                return;
+            }
 
-			// Handles logic to switch slots if inventory contains that kind of arrow
-			if (e.getClickedInventory().getType() == InventoryType.CHEST) {
-				if (e.getWhoClicked() instanceof Player player) {
-					ItemStack[] playerInventory = player.getInventory().getContents();
-					for (int i = 0; i < playerInventory.length; i++) {
-						if (playerInventory[i] != null) {
-							// Gets the first arrow (or firework rocket if one was selected) in the player's inventory
-							if (isSameCategory(playerInventory[i], e.getCurrentItem())) {
-								ItemStack selectedArrow = e.getCurrentItem();
-								AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-								List<ItemStack> playerArrows = aranarthPlayer.getArrows();
+            // Prevent inventory updates
+            e.setCancelled(true);
 
-								for (int j = 0; j < playerArrows.size(); j++) {
-									if (selectedArrow != null && playerArrows.get(j) != null) {
+            // Handles logic to switch slots if inventory contains that kind of arrow
+            if (e.getClickedInventory().getType() == InventoryType.CHEST) {
+                if (e.getWhoClicked() instanceof Player player) {
+                    ItemStack[] playerInventory = player.getInventory().getContents();
+                    for (int i = 0; i < playerInventory.length; i++) {
+                        if (Objects.nonNull(playerInventory[i])) {
+                            // Gets the first arrow (or firework rocket if one was selected) in the player's inventory
+                            if (isSameCategory(playerInventory[i], e.getCurrentItem())) {
+                                ItemStack selectedArrow = e.getCurrentItem();
+                                AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+                                List<ItemStack> playerArrows = aranarthPlayer.getArrows();
 
-										// Finds first stack in quiver matching what was clicked
-										if (AranarthUtils.verifyIsSameArrow(playerArrows.get(j), selectedArrow) != null) {
-											ItemStack stackFromQuiver = playerArrows.get(j).clone();
-											// Updates quiver stack with what's in inventory
-											playerArrows.set(j, playerInventory[i]);
-											// Updates inventory stack with what's in the quiver
-											player.getInventory().setItem(i, stackFromQuiver);
+                                for (int j = 0; j < playerArrows.size(); j++) {
+                                    if (Objects.nonNull(selectedArrow) && Objects.nonNull(playerArrows.get(j))) {
+                                        // Finds first stack in quiver matching what was clicked
+                                        if (Objects.nonNull(AranarthUtils.verifyIsSameArrow(playerArrows.get(j), selectedArrow))) {
+                                            ItemStack stackFromQuiver = playerArrows.get(j).clone();
+                                            // Updates quiver stack with what's in inventory
+                                            playerArrows.set(j, playerInventory[i]);
+                                            // Updates inventory stack with what's in the quiver
+                                            player.getInventory().setItem(i, stackFromQuiver);
 
-											if (stackFromQuiver.getItemMeta() instanceof FireworkMeta fireworkMeta) {
-												player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_firework", "duration", fireworkMeta.getPower())));
-												player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
-											} else if (stackFromQuiver.hasItemMeta()) {
-												// Tipped arrows
-												if (stackFromQuiver.getItemMeta() instanceof PotionMeta meta) {
-													// If mcMMO arrow
-													if (meta.hasCustomEffects()) {
-														String arrowName = meta.getCustomEffects().getFirst().getType().getKey().getKey();
-														String newName = arrowName.substring(0, 1).toUpperCase();
-														newName = newName + arrowName.substring(1);
+                                            if (stackFromQuiver.getItemMeta() instanceof FireworkMeta fireworkMeta) {
+                                                player.sendMessage(
+                                                        ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_firework", "duration", fireworkMeta.getPower())));
+                                                player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
+                                            } else if (stackFromQuiver.hasItemMeta()) {
+                                                // Tipped arrows
+                                                if (stackFromQuiver.getItemMeta() instanceof PotionMeta meta) {
+                                                    // If mcMMO arrow
+                                                    if (meta.hasCustomEffects()) {
+                                                        String arrowName = meta.getCustomEffects().getFirst().getType().getKey().getKey();
+                                                        String newName = arrowName.substring(0, 1).toUpperCase();
+                                                        newName = newName + arrowName.substring(1);
 
-														Color color = meta.getCustomEffects().getFirst().getType().getColor();
-														String rgbAsHex = String.format("#%02X%02X%02X", color.getRed(), color.getGreen(), color.getBlue());
-														player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_custom", "color", rgbAsHex, "name", newName)));
-														player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
-													} else {
-														StringBuilder newNameSB = new StringBuilder();
-														String[] splitArrowName = ChatUtils.getFormattedItemName(meta.getBasePotionType().name()).split(" ");
-														for (int k = 0; k < splitArrowName.length; k++) {
-															if (splitArrowName[k].equals("Long") || splitArrowName[k].equals("Strong")) {
-																continue;
-															}
-															newNameSB.append(splitArrowName[k]);
-															if (k == splitArrowName.length - 1) {
-																break;
-															} else {
-																newNameSB.append(" ");
-															}
-														}
-														// Puts the text in the color of the potion
-														Color color = meta.getBasePotionType().getPotionEffects().getFirst().getType().getColor();
-														String rgbAsHex = String.format("#%02X%02X%02X", color.getRed(), color.getGreen(), color.getBlue());
-														player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_custom", "color", rgbAsHex, "name", newNameSB)));
-														player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
-													}
-												}
-												// Custom Arrows
-												else {
-													if (stackFromQuiver.getItemMeta().getPersistentDataContainer().has(ARROW)) {
-														String type = stackFromQuiver.getItemMeta().getPersistentDataContainer().get(ARROW, PersistentDataType.STRING);
-														ItemStack arrowItem = AranarthUtils.getArrowFromType(type);
-														String arrowName = arrowItem.getItemMeta().getDisplayName() + "s";
-														player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_named", "name", arrowName)));
-														player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
-													}
-												}
-											}
-											// Regular or Spectral Arrows
-											else {
-												if (selectedArrow.getType() == Material.ARROW) {
-													player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_regular")));
-													player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
-												} else if (selectedArrow.getType() == Material.SPECTRAL_ARROW) {
-													player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_spectral")));
-													player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
-												}
-											}
-											break;
-										}
-									}
-								}
-								player.closeInventory();
-								return;
-							}
-						}
-					}
-					// No arrows in player's inventory - try to add selected arrow from quiver
-					ItemStack selectedArrow = e.getCurrentItem();
-					if (selectedArrow != null) {
-						AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-						List<ItemStack> playerArrows = aranarthPlayer.getArrows();
+                                                        Color color = meta.getCustomEffects().getFirst().getType().getColor();
+                                                        String rgbAsHex = String.format("#%02X%02X%02X", color.getRed(), color.getGreen(), color.getBlue());
+                                                        player.sendMessage(ChatUtils.chatMessage(
+                                                                Lang.getFor(player, "arrow.now_custom", "color", rgbAsHex, "name", newName)));
+                                                        player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
+                                                    } else {
+                                                        StringBuilder newNameSB = new StringBuilder();
+                                                        String[] splitArrowName = ChatUtils.getFormattedItemName(meta.getBasePotionType().name()).split(" ");
+                                                        for (int k = 0; k < splitArrowName.length; k++) {
+                                                            if (splitArrowName[k].equals("Long") || splitArrowName[k].equals("Strong")) {
+                                                                continue;
+                                                            }
+                                                            newNameSB.append(splitArrowName[k]);
+                                                            if (k == splitArrowName.length - 1) {
+                                                                break;
+                                                            } else {
+                                                                newNameSB.append(" ");
+                                                            }
+                                                        }
+                                                        // Puts the text in the color of the potion
+                                                        Color color = meta.getBasePotionType().getPotionEffects().getFirst().getType().getColor();
+                                                        String rgbAsHex = String.format("#%02X%02X%02X", color.getRed(), color.getGreen(), color.getBlue());
+                                                        player.sendMessage(ChatUtils.chatMessage(
+                                                                Lang.getFor(player, "arrow.now_custom", "color", rgbAsHex, "name", newNameSB)));
+                                                        player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
+                                                    }
+                                                } else {
+                                                    // Custom Arrows
+                                                    if (stackFromQuiver.getItemMeta().getPersistentDataContainer().has(ARROW)) {
+                                                        String type = stackFromQuiver.getItemMeta().getPersistentDataContainer().get(ARROW,
+                                                                PersistentDataType.STRING);
+                                                        ItemStack arrowItem = AranarthUtils.getArrowFromType(type);
+                                                        // Arrows of a removed type (i.e Sonar) have no item of their own anymore
+                                                        if (Objects.isNull(arrowItem)) {
+                                                            arrowItem = stackFromQuiver;
+                                                        }
+                                                        String arrowName = arrowItem.getItemMeta().getDisplayName() + "s";
+                                                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_named", "name", arrowName)));
+                                                        player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
+                                                    }
+                                                }
+                                            } else {
+                                                // Regular or Spectral Arrows
+                                                if (selectedArrow.getType() == Material.ARROW) {
+                                                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_regular")));
+                                                    player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
+                                                } else if (selectedArrow.getType() == Material.SPECTRAL_ARROW) {
+                                                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_spectral")));
+                                                    player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
+                                                }
+                                            }
+                                            break;
+                                        }
+                                    }
+                                }
+                                player.closeInventory();
+                                return;
+                            }
+                        }
+                    }
+                    // No arrows in player's inventory - try to add selected arrow from quiver
+                    ItemStack selectedArrow = e.getCurrentItem();
+                    if (Objects.nonNull(selectedArrow)) {
+                        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+                        List<ItemStack> playerArrows = aranarthPlayer.getArrows();
 
-						for (int j = 0; j < playerArrows.size(); j++) {
-							if (playerArrows.get(j) != null && AranarthUtils.verifyIsSameArrow(playerArrows.get(j), selectedArrow) != null) {
-								int freeSlot = player.getInventory().firstEmpty();
-								if (freeSlot == -1) {
-									player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "quiver.no_free_slots")));
-								} else {
-									ItemStack stackFromQuiver = playerArrows.get(j).clone();
-									playerArrows.set(j, null);
-									player.getInventory().setItem(freeSlot, stackFromQuiver);
+                        for (int j = 0; j < playerArrows.size(); j++) {
+                            if (Objects.nonNull(playerArrows.get(j)) && Objects.nonNull(AranarthUtils.verifyIsSameArrow(playerArrows.get(j), selectedArrow))) {
+                                int freeSlot = player.getInventory().firstEmpty();
+                                if (freeSlot == -1) {
+                                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "quiver.no_free_slots")));
+                                } else {
+                                    ItemStack stackFromQuiver = playerArrows.get(j).clone();
+                                    playerArrows.set(j, null);
+                                    player.getInventory().setItem(freeSlot, stackFromQuiver);
 
-									if (stackFromQuiver.getItemMeta() instanceof FireworkMeta fireworkMeta) {
-										player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_firework", "duration", fireworkMeta.getPower())));
-										player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
-									} else if (stackFromQuiver.hasItemMeta()) {
-										if (stackFromQuiver.getItemMeta() instanceof PotionMeta meta) {
-											if (meta.hasCustomEffects()) {
-												String arrowName = meta.getCustomEffects().getFirst().getType().getKey().getKey();
-												String newName = arrowName.substring(0, 1).toUpperCase();
-												newName = newName + arrowName.substring(1);
-												Color color = meta.getCustomEffects().getFirst().getType().getColor();
-												String rgbAsHex = String.format("#%02X%02X%02X", color.getRed(), color.getGreen(), color.getBlue());
-												player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_custom", "color", rgbAsHex, "name", newName)));
-												player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
-											} else {
-												StringBuilder newNameSB = new StringBuilder();
-												String[] splitArrowName = ChatUtils.getFormattedItemName(meta.getBasePotionType().name()).split(" ");
-												for (int k = 0; k < splitArrowName.length; k++) {
-													if (splitArrowName[k].equals("Long") || splitArrowName[k].equals("Strong")) {
-														continue;
-													}
-													newNameSB.append(splitArrowName[k]);
-													if (k == splitArrowName.length - 1) {
-														break;
-													} else {
-														newNameSB.append(" ");
-													}
-												}
-												Color color = meta.getBasePotionType().getPotionEffects().getFirst().getType().getColor();
-												String rgbAsHex = String.format("#%02X%02X%02X", color.getRed(), color.getGreen(), color.getBlue());
-												player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_custom", "color", rgbAsHex, "name", newNameSB)));
-												player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
-											}
-										} else {
-											if (stackFromQuiver.getItemMeta().getPersistentDataContainer().has(ARROW)) {
-												String type = stackFromQuiver.getItemMeta().getPersistentDataContainer().get(ARROW, PersistentDataType.STRING);
-												ItemStack arrowItem = AranarthUtils.getArrowFromType(type);
-												String arrowName = arrowItem.getItemMeta().getDisplayName() + "s";
-												player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_named", "name", arrowName)));
-												player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
-											}
-										}
-									} else {
-										if (selectedArrow.getType() == Material.ARROW) {
-											player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_regular")));
-											player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
-										} else if (selectedArrow.getType() == Material.SPECTRAL_ARROW) {
-											player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_spectral")));
-											player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
-										}
-									}
-								}
-								player.closeInventory();
-								return;
-							}
-						}
-					}
-					player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "quiver.must_have_arrow")));
-					player.closeInventory();
-				}
-			}
-		}
-	}
-	
-	private boolean isItemArrow(ItemStack item) {
-		return (item.getType() == Material.ARROW
-				|| item.getType() == Material.TIPPED_ARROW
-				|| item.getType() == Material.SPECTRAL_ARROW
-				|| item.getType() == Material.FIREWORK_ROCKET);
-	}
+                                    if (stackFromQuiver.getItemMeta() instanceof FireworkMeta fireworkMeta) {
+                                        player.sendMessage(
+                                                ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_firework", "duration", fireworkMeta.getPower())));
+                                        player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
+                                    } else if (stackFromQuiver.hasItemMeta()) {
+                                        if (stackFromQuiver.getItemMeta() instanceof PotionMeta meta) {
+                                            if (meta.hasCustomEffects()) {
+                                                String arrowName = meta.getCustomEffects().getFirst().getType().getKey().getKey();
+                                                String newName = arrowName.substring(0, 1).toUpperCase();
+                                                newName = newName + arrowName.substring(1);
+                                                Color color = meta.getCustomEffects().getFirst().getType().getColor();
+                                                String rgbAsHex = String.format("#%02X%02X%02X", color.getRed(), color.getGreen(), color.getBlue());
+                                                player.sendMessage(
+                                                        ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_custom", "color", rgbAsHex, "name", newName)));
+                                                player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
+                                            } else {
+                                                StringBuilder newNameSB = new StringBuilder();
+                                                String[] splitArrowName = ChatUtils.getFormattedItemName(meta.getBasePotionType().name()).split(" ");
+                                                for (int k = 0; k < splitArrowName.length; k++) {
+                                                    if (splitArrowName[k].equals("Long") || splitArrowName[k].equals("Strong")) {
+                                                        continue;
+                                                    }
+                                                    newNameSB.append(splitArrowName[k]);
+                                                    if (k == splitArrowName.length - 1) {
+                                                        break;
+                                                    } else {
+                                                        newNameSB.append(" ");
+                                                    }
+                                                }
+                                                Color color = meta.getBasePotionType().getPotionEffects().getFirst().getType().getColor();
+                                                String rgbAsHex = String.format("#%02X%02X%02X", color.getRed(), color.getGreen(), color.getBlue());
+                                                player.sendMessage(
+                                                        ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_custom", "color", rgbAsHex, "name", newNameSB)));
+                                                player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
+                                            }
+                                        } else {
+                                            if (stackFromQuiver.getItemMeta().getPersistentDataContainer().has(ARROW)) {
+                                                String type = stackFromQuiver.getItemMeta().getPersistentDataContainer().get(ARROW, PersistentDataType.STRING);
+                                                ItemStack arrowItem = AranarthUtils.getArrowFromType(type);
+                                                // Arrows of a removed type (i.e Sonar) have no item of their own anymore
+                                                if (Objects.isNull(arrowItem)) {
+                                                    arrowItem = stackFromQuiver;
+                                                }
+                                                String arrowName = arrowItem.getItemMeta().getDisplayName() + "s";
+                                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_named", "name", arrowName)));
+                                                player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
+                                            }
+                                        }
+                                    } else {
+                                        if (selectedArrow.getType() == Material.ARROW) {
+                                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_regular")));
+                                            player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
+                                        } else if (selectedArrow.getType() == Material.SPECTRAL_ARROW) {
+                                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "arrow.now_spectral")));
+                                            player.playSound(player, Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1F, 1);
+                                        }
+                                    }
+                                }
+                                player.closeInventory();
+                                return;
+                            }
+                        }
+                    }
+                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "quiver.must_have_arrow")));
+                    player.closeInventory();
+                }
+            }
+        }
+    }
 
-	/**
-	 * Determines whether the item is a firework rocket when a firework rocket was selected, otherwise an arrow.
-	 * @param item The item in the player's inventory.
-	 * @param selected The item selected in the GUI.
-	 * @return Whether the item is in the same category as the selected item.
-	 */
-	private boolean isSameCategory(ItemStack item, ItemStack selected) {
-		if (!isItemArrow(item)) {
-			return false;
-		}
-		if (selected == null) {
-			return true;
-		}
-		return (item.getType() == Material.FIREWORK_ROCKET) == (selected.getType() == Material.FIREWORK_ROCKET);
-	}
+    private boolean isItemArrow(ItemStack item) {
+        return (item.getType() == Material.ARROW
+                || item.getType() == Material.TIPPED_ARROW
+                || item.getType() == Material.SPECTRAL_ARROW
+                || item.getType() == Material.FIREWORK_ROCKET);
+    }
+
+    /**
+     * Determines whether the item is a firework rocket when a firework rocket was selected, otherwise an arrow.
+     *
+     * @param item The item in the player's inventory.
+     * @param selected The item selected in the GUI.
+     * @return Whether the item is in the same category as the selected item.
+     */
+    private boolean isSameCategory(ItemStack item, ItemStack selected) {
+        if (!isItemArrow(item)) {
+            return false;
+        }
+        if (Objects.isNull(selected)) {
+            return true;
+        }
+        return (item.getType() == Material.FIREWORK_ROCKET) == (selected.getType() == Material.FIREWORK_ROCKET);
+    }
 }

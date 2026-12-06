@@ -106,11 +106,14 @@ public enum ProduceType {
 
     /**
      * The hunger and saturation a food restores, and how long it takes to eat.
+     *
      * @param nutrition The hunger points restored, where 20 is a full bar.
      * @param saturation The saturation restored.
      * @param seconds How long it takes to eat.
      */
-    public record Food(int nutrition, float saturation, float seconds) {}
+    public record Food(int nutrition, float saturation, float seconds) {
+
+    }
 
     /**
      * Provides what the produce restores when eaten, or null if it is not eaten on its own.
@@ -217,6 +220,7 @@ public enum ProduceType {
 
     /**
      * Provides the produce type from its persistent data id.
+     *
      * @param id The id.
      * @return The produce type, or null if there is none.
      */
@@ -231,6 +235,7 @@ public enum ProduceType {
 
     /**
      * Provides the produce type from its /ac give name.
+     *
      * @param giveName The give name, such as GreenApple.
      * @return The produce type, or null if there is none.
      */

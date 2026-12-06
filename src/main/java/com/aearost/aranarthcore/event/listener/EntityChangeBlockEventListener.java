@@ -25,8 +25,7 @@ public class EntityChangeBlockEventListener implements Listener {
     public void onBlockChange(EntityChangeBlockEvent e) {
         if (e.getEntityType() == EntityType.ENDERMAN) {
             new EndermanPickupCancel().execute(e);
-        }
-        else if (e.getEntity() instanceof FallingBlock fb) {
+        } else if (e.getEntity() instanceof FallingBlock fb) {
             // Prevent IceDiscs projectiles from placing snow blocks on landing
             if (fb.getPersistentDataContainer().has(IceDiscs.getDiscKey(), PersistentDataType.BYTE)) {
                 e.setCancelled(true);
@@ -35,5 +34,4 @@ public class EntityChangeBlockEventListener implements Listener {
             new ConcretePowderGravityPrevent().execute(e);
         }
     }
-
 }

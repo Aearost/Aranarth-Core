@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -52,8 +53,8 @@ public class MobHeadUtils {
 
         YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
         ConfigurationSection section = config.getConfigurationSection("mob-heads");
-        if (section == null) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "mob_heads.yml is missing the 'mob-heads' section");
+        if (Objects.isNull(section)) {
+            AranarthCore.getInstance().getLogger().warning("mob_heads.yml is missing the 'mob-heads' section");
             return;
         }
 
@@ -62,7 +63,7 @@ public class MobHeadUtils {
             try {
                 type = EntityType.valueOf(key);
             } catch (IllegalArgumentException e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + " Unknown entity type '" + key + "' in mob_heads.yml - skipping");
+                AranarthCore.getInstance().getLogger().warning(" Unknown entity type '" + key + "' in mob_heads.yml - skipping");
                 continue;
             }
 
@@ -72,7 +73,7 @@ public class MobHeadUtils {
             headData.put(type, new String[]{name, texture, searchName});
         }
 
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "Loaded " + headData.size()
+        AranarthCore.getInstance().getLogger().info("Loaded " + headData.size()
                 + " custom mob head entries (textures resolved from API) + "
                 + vanillaHeads.size() + " vanilla head types");
     }
@@ -114,7 +115,7 @@ public class MobHeadUtils {
         SkullMeta meta = (SkullMeta) skull.getItemMeta();
         PlayerProfile ownerProfile = owner.getPlayerProfile();
         URL skin = ownerProfile.getTextures().getSkin();
-        if (skin != null) {
+        if (Objects.nonNull(skin)) {
             PlayerProfile profile = Bukkit.createProfile(owner.getUniqueId(), ownerProfile.getName());
             String json = "{\"textures\":{\"SKIN\":{\"url\":\"" + skin + "\"}}}";
             String texture = Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
@@ -138,7 +139,7 @@ public class MobHeadUtils {
         }
 
         String[] data = headData.get(type);
-        if (data == null) {
+        if (Objects.isNull(data)) {
             return null;
         }
 
@@ -151,7 +152,7 @@ public class MobHeadUtils {
             textureValue = HeadsDatabaseManager.getMobHeadTexture(searchName);
         }
 
-        if (textureValue == null || textureValue.isEmpty()) {
+        if (Objects.isNull(textureValue) || textureValue.isEmpty()) {
             return null;
         }
 
@@ -160,15 +161,19 @@ public class MobHeadUtils {
 
     /**
      * Converts an EntityType to a title-case search name for the minecraft-heads.com API.
-     * e.g. CAVE_SPIDER -> "Cave Spider", SHEEP -> "Sheep"
+     * e.g. CAVE_SPIDER - "Cave Spider", SHEEP - "Sheep"
      */
     private static String toSearchName(EntityType type) {
         String[] parts = type.name().split("_");
         StringBuilder sb = new StringBuilder();
         for (String part : parts) {
-            if (!sb.isEmpty()) sb.append(' ');
+            if (!sb.isEmpty()) {
+                sb.append(' ');
+            }
             sb.append(Character.toUpperCase(part.charAt(0)));
-            if (part.length() > 1) sb.append(part.substring(1).toLowerCase());
+            if (part.length() > 1) {
+                sb.append(part.substring(1).toLowerCase());
+            }
         }
         return sb.toString();
     }

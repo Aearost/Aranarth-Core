@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.event.listener.misc;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.FireType;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
@@ -23,6 +24,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
@@ -49,14 +51,14 @@ public class FireParticleListener extends PacketListenerAbstract {
 
     // Prismatic fire
     private static final Particle.DustTransition[] PRISMATIC_PAIRS = {
-        new Particle.DustTransition(Color.fromRGB(235,  40,  40), Color.fromRGB(235, 140,  40), 1.1f), // red - orange
-        new Particle.DustTransition(Color.fromRGB(235, 140,  40), Color.fromRGB(235, 235,  40), 1.1f), // orange - yellow
-        new Particle.DustTransition(Color.fromRGB(235, 235,  40), Color.fromRGB( 40, 210,  40), 1.1f), // yellow - green
-        new Particle.DustTransition(Color.fromRGB( 40, 210,  40), Color.fromRGB( 40, 210, 235), 1.1f), // green - cyan
-        new Particle.DustTransition(Color.fromRGB( 40, 210, 235), Color.fromRGB( 40,  70, 235), 1.1f), // cyan - blue
-        new Particle.DustTransition(Color.fromRGB( 40,  70, 235), Color.fromRGB(150,  40, 210), 1.1f), // blue - violet
-        new Particle.DustTransition(Color.fromRGB(150,  40, 210), Color.fromRGB(235,  40, 185), 1.1f), // violet - magenta
-        new Particle.DustTransition(Color.fromRGB(235,  40, 185), Color.fromRGB(235,  40,  40), 1.1f), // magenta - red
+            new Particle.DustTransition(Color.fromRGB(235, 40, 40), Color.fromRGB(235, 140, 40), 1.1f), // red - orange
+            new Particle.DustTransition(Color.fromRGB(235, 140, 40), Color.fromRGB(235, 235, 40), 1.1f), // orange - yellow
+            new Particle.DustTransition(Color.fromRGB(235, 235, 40), Color.fromRGB(40, 210, 40), 1.1f), // yellow - green
+            new Particle.DustTransition(Color.fromRGB(40, 210, 40), Color.fromRGB(40, 210, 235), 1.1f), // green - cyan
+            new Particle.DustTransition(Color.fromRGB(40, 210, 235), Color.fromRGB(40, 70, 235), 1.1f), // cyan - blue
+            new Particle.DustTransition(Color.fromRGB(40, 70, 235), Color.fromRGB(150, 40, 210), 1.1f), // blue - violet
+            new Particle.DustTransition(Color.fromRGB(150, 40, 210), Color.fromRGB(235, 40, 185), 1.1f), // violet - magenta
+            new Particle.DustTransition(Color.fromRGB(235, 40, 185), Color.fromRGB(235, 40, 40), 1.1f), // magenta - red
     };
 
     // Cycles through PRISMATIC_PAIRS in order
@@ -66,7 +68,7 @@ public class FireParticleListener extends PacketListenerAbstract {
     private static final ConcurrentHashMap<UUID, AtomicInteger> prismaticFlameCounters = new ConcurrentHashMap<>();
     private static final int FLAME_EVERY_N = 7;
 
-    // Position registry: encodePosition key -> [fireType ordinal, timestamp ms]
+    // Position registry: encodePosition key - [fireType ordinal, timestamp ms]
     // Populated each tick from fire-type players' active ability positions and own-fire positions.
     private static final ConcurrentHashMap<Long, long[]> sourceRegistry = new ConcurrentHashMap<>();
     private static final long SOURCE_TTL_MS = 300;
@@ -85,7 +87,9 @@ public class FireParticleListener extends PacketListenerAbstract {
 
             for (Player p : Bukkit.getOnlinePlayers()) {
                 AranarthPlayer ap = AranarthUtils.getPlayer(p.getUniqueId());
-                if (ap == null || ap.getFireType() == FireType.DEFAULT) continue;
+                if (Objects.isNull(ap) || ap.getFireType() == FireType.DEFAULT) {
+                    continue;
+                }
                 FireType ft = ap.getFireType();
 
                 // Player's own position when they are on fire (foot + eye level)
@@ -97,10 +101,16 @@ public class FireParticleListener extends PacketListenerAbstract {
                 // All active fire ability positions for this player (+ y+1 to cover chest/head offsets)
                 UUID pid = p.getUniqueId();
                 for (CoreAbility ability : CoreAbility.getAbilitiesByInstances()) {
-                    if (!(ability instanceof FireAbility)) continue;
-                    if (ability.getPlayer() == null || !ability.getPlayer().getUniqueId().equals(pid)) continue;
+                    if (!(ability instanceof FireAbility)) {
+                        continue;
+                    }
+                    if (Objects.isNull(ability.getPlayer()) || !ability.getPlayer().getUniqueId().equals(pid)) {
+                        continue;
+                    }
                     for (Location loc : ability.getLocations()) {
-                        if (loc == null) continue;
+                        if (Objects.isNull(loc)) {
+                            continue;
+                        }
                         registerFireSource(loc, ft);
                         registerFireSource(loc.clone().add(0, 1, 0), ft);
                     }
@@ -121,7 +131,9 @@ public class FireParticleListener extends PacketListenerAbstract {
     private static FireType lookupSource(Vector3d pos) {
         long key = encodePosition(pos.x, pos.y, pos.z);
         long[] entry = sourceRegistry.get(key);
-        if (entry == null) return null;
+        if (Objects.isNull(entry)) {
+            return null;
+        }
         if (System.currentTimeMillis() - entry[1] > SOURCE_TTL_MS) {
             sourceRegistry.remove(key);
             return null;
@@ -133,7 +145,7 @@ public class FireParticleListener extends PacketListenerAbstract {
         int bx = (int) Math.floor(x);
         int by = (int) Math.floor(y);
         int bz = (int) Math.floor(z);
-        return ((long)(bx & 0xFFFFF) << 40) | ((long)(by & 0xFFFFF) << 20) | (long)(bz & 0xFFFFF);
+        return ((long) (bx & 0xFFFFF) << 40) | ((long) (by & 0xFFFFF) << 20) | (long) (bz & 0xFFFFF);
     }
 
     /**
@@ -161,9 +173,9 @@ public class FireParticleListener extends PacketListenerAbstract {
             SEND_METHOD = CONNECTION_FIELD.getType().getMethod("send", packetInterface);
 
             reflectionReady = true;
-            Bukkit.getLogger().info("[AC] Fire particle reflection initialised successfully");
+            AranarthCore.getInstance().getLogger().info("Fire particle reflection initialised successfully");
         } catch (Exception e) {
-            Bukkit.getLogger().severe("[AC] Fire particle reflection failed - blue fire particles will not work: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().severe("Fire particle reflection failed - blue fire particles will not work: " + e.getMessage());
         }
     }
 
@@ -207,7 +219,7 @@ public class FireParticleListener extends PacketListenerAbstract {
         // Determine the fire type of whoever owns this fire source (ability or self-fire).
         // If no source is registered at this position, let the regular FLAME through.
         FireType sourceType = lookupSource(packet.getPosition());
-        if (sourceType == null || sourceType == FireType.DEFAULT) {
+        if (Objects.isNull(sourceType) || sourceType == FireType.DEFAULT) {
             return;
         }
 
@@ -310,7 +322,7 @@ public class FireParticleListener extends PacketListenerAbstract {
             Object connection = CONNECTION_FIELD.get(serverPlayer);
             SEND_METHOD.invoke(connection, nmsPacket);
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] Failed to send blue fire particle: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to send blue fire particle: " + e.getMessage());
         }
     }
 

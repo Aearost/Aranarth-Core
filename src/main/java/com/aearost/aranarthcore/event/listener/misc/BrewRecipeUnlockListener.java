@@ -16,6 +16,8 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Objects;
+
 /**
  * Detects when a player right-clicks a brew recipe page to unlock the recipe.
  */
@@ -40,7 +42,7 @@ public class BrewRecipeUnlockListener implements Listener {
         }
 
         ItemStack item = e.getItem();
-        if (item == null || item.getType() != Material.FILLED_MAP) {
+        if (Objects.isNull(item) || item.getType() != Material.FILLED_MAP) {
             return;
         }
         if (!item.hasItemMeta()) {
@@ -50,7 +52,7 @@ public class BrewRecipeUnlockListener implements Listener {
         String recipeId = item.getItemMeta()
                 .getPersistentDataContainer()
                 .get(CustomKeys.BREW_RECIPE, PersistentDataType.STRING);
-        if (recipeId == null) {
+        if (Objects.isNull(recipeId)) {
             return;
         }
 
@@ -58,7 +60,7 @@ public class BrewRecipeUnlockListener implements Listener {
 
         Player player = e.getPlayer();
         BrewRecipe recipe = BrewRecipe.fromId(recipeId);
-        if (recipe == null) {
+        if (Objects.isNull(recipe)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "brew.invalid_page")));
             return;
         }

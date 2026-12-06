@@ -12,6 +12,7 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Joins or leaves a voice chat channel if the player has the Simple Voice Chat mod.
@@ -19,10 +20,10 @@ import java.util.List;
 public class CommandVoiceChat implements CommandExecutor {
 
     /**
-     * @param sender  The user that entered the command.
+     * @param sender The user that entered the command.
      * @param command The command itself.
-     * @param alias   The alias of the command.
-     * @param args    The arguments of the command.
+     * @param alias The alias of the command.
+     * @param args The arguments of the command.
      * @return Confirmation of whether the command was a success or not.
      */
     @Override
@@ -40,7 +41,7 @@ public class CommandVoiceChat implements CommandExecutor {
         VoiceChannel currentChannel = VoiceChatManager.getChannel(player.getUniqueId());
 
         if (args.length == 0) {
-            if (currentChannel == null) {
+            if (Objects.isNull(currentChannel)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "voicechat.status_none")));
             } else {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "voicechat.status", "channel", Lang.getFor(player, currentChannel.getLangKey()))));
@@ -76,7 +77,7 @@ public class CommandVoiceChat implements CommandExecutor {
         }
 
         if (args[0].equalsIgnoreCase("leave")) {
-            if (currentChannel == null) {
+            if (Objects.isNull(currentChannel)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "voicechat.not_in_channel")));
             } else {
                 VoiceChatManager.leaveChannel(player, true);
@@ -85,7 +86,7 @@ public class CommandVoiceChat implements CommandExecutor {
         }
 
         VoiceChannel channel = VoiceChannel.fromName(args[0]);
-        if (channel == null) {
+        if (Objects.isNull(channel)) {
             String usage = VoiceChatManager.canUseCouncil(player)
                     ? "vc <global|local|dominion|council|leave|who>" : "vc <global|local|dominion|leave|who>";
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", usage)));
@@ -108,7 +109,7 @@ public class CommandVoiceChat implements CommandExecutor {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "voicechat.already_in", "channel", Lang.getFor(player, channel.getLangKey()))));
             return true;
         }
-        if (channel == VoiceChannel.DOMINION && DominionUtils.getPlayerDominion(player.getUniqueId()) == null) {
+        if (channel == VoiceChannel.DOMINION && Objects.isNull(DominionUtils.getPlayerDominion(player.getUniqueId()))) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
             return true;
         }

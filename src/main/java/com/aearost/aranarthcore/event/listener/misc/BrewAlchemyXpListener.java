@@ -1,8 +1,8 @@
 package com.aearost.aranarthcore.event.listener.misc;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.items.brew.BrewRecipe;
 import com.aearost.aranarthcore.enums.QuestTrigger;
+import com.aearost.aranarthcore.items.brew.BrewRecipe;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.dre.brewery.Brew;
@@ -29,6 +29,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.BREW_ALCHEMY_XP;
@@ -77,7 +78,7 @@ public class BrewAlchemyXpListener implements Listener {
             return;
         }
         Player player = e.getPlayer();
-        if (player == null) {
+        if (Objects.isNull(player)) {
             return;
         }
         // Cooking-only recipes are finished as soon as they are filled into a bottle
@@ -85,11 +86,12 @@ public class BrewAlchemyXpListener implements Listener {
     }
 
     private boolean isPotion(ItemStack item) {
-        return item != null && item.getType() == Material.POTION;
+        return Objects.nonNull(item) && item.getType() == Material.POTION;
     }
 
     /**
      * Awards Alchemy experience for every eligible brew in the player's inventory and on their cursor.
+     *
      * @param player The player.
      */
     private void awardHeldBrews(Player player) {
@@ -120,6 +122,7 @@ public class BrewAlchemyXpListener implements Listener {
 
     /**
      * Awards Alchemy experience for the brew if it is finished, was filled by the player, and has not yet awarded experience.
+     *
      * @param player The player.
      * @param item The item being verified.
      * @return Whether experience was awarded and the item was tagged.
@@ -137,12 +140,12 @@ public class BrewAlchemyXpListener implements Listener {
 
         // Only the player who originally filled this brew from the cauldron receives experience
         String brewerStr = pdc.get(BREW_BREWER, PersistentDataType.STRING);
-        if (brewerStr == null || !brewerStr.equals(player.getUniqueId().toString())) {
+        if (Objects.isNull(brewerStr) || !brewerStr.equals(player.getUniqueId().toString())) {
             return false;
         }
 
         Brew brew = Brew.get(item);
-        if (brew == null || !brew.hasRecipe() || brew.getQuality() <= 0) {
+        if (Objects.isNull(brew) || !brew.hasRecipe() || brew.getQuality() <= 0) {
             return false;
         }
 
@@ -156,7 +159,7 @@ public class BrewAlchemyXpListener implements Listener {
 
         BrewRecipe recipe = BrewRecipe.fromId(bRecipe.getId());
         int baseXp = COMMON_XP;
-        if (recipe != null) {
+        if (Objects.nonNull(recipe)) {
             baseXp = switch (recipe.getTier()) {
                 case COMMON -> COMMON_XP;
                 case RARE -> RARE_XP;
@@ -168,7 +171,7 @@ public class BrewAlchemyXpListener implements Listener {
 
         // mcMMO profile not loaded yet - leave the brew untagged so it can award later
         McMMOPlayer mcMMOPlayer = EventUtils.getMcMMOPlayer(player);
-        if (mcMMOPlayer == null) {
+        if (Objects.isNull(mcMMOPlayer)) {
             return false;
         }
 
@@ -179,7 +182,7 @@ public class BrewAlchemyXpListener implements Listener {
         if (brew.getQuality() >= 8) {
             tags.add("quality4");
         }
-        if (recipe != null && recipe.getTier() == BrewRecipe.Tier.LEGENDARY) {
+        if (Objects.nonNull(recipe) && recipe.getTier() == BrewRecipe.Tier.LEGENDARY) {
             tags.add("legendary");
         }
         QuestUtils.progress(player, QuestTrigger.BREWERY, bRecipe.getId(), Math.max(1, item.getAmount()), tags);

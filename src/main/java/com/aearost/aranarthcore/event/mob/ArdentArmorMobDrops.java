@@ -11,6 +11,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Increases mob drops by 1.5x when the killer is wearing full ardent aranarthium.
@@ -19,7 +20,7 @@ public class ArdentArmorMobDrops {
 
     public void execute(EntityDeathEvent e) {
         Player killer = e.getEntity().getKiller();
-        if (killer == null || !AranarthUtils.isWearingArmorType(killer, "ardent")) {
+        if (Objects.isNull(killer) || !AranarthUtils.isWearingArmorType(killer, "ardent")) {
             return;
         }
 

@@ -13,6 +13,7 @@ import org.bukkit.plugin.Plugin;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -24,6 +25,7 @@ public class RecipeProduce {
 
     /**
      * What each piece of produce is crafted into, and how many.
+     *
      * @param type The produce it is crafted into, or null if it is crafted into a vanilla item.
      * @param vanilla The vanilla item it is crafted into, used when type is null.
      */
@@ -38,7 +40,7 @@ public class RecipeProduce {
         }
 
         ItemStack create() {
-            ItemStack item = type == null ? new ItemStack(vanilla) : new Produce(type).getItem();
+            ItemStack item = Objects.isNull(type) ? new ItemStack(vanilla) : new Produce(type).getItem();
             item.setAmount(amount);
             return item;
         }
@@ -64,6 +66,7 @@ public class RecipeProduce {
 
     /**
      * Creates the recipe.
+     *
      * @param plugin The plugin.
      */
     private void createRecipe(Plugin plugin) {
@@ -82,24 +85,26 @@ public class RecipeProduce {
 
     /**
      * Determines if the crafting grid holds exactly one piece of produce and nothing else.
+     *
      * @param matrix The crafting grid.
      * @return Confirmation of whether the grid holds a single piece of produce.
      */
     public static boolean isSingleProduce(ItemStack[] matrix) {
         ItemStack only = getOnlyItem(matrix);
-        return only != null && Produce.getType(only) != null;
+        return Objects.nonNull(only) && Objects.nonNull(Produce.getType(only));
     }
 
     /**
      * Provides what the crafting grid makes, when it holds exactly one piece of produce that can be crafted and nothing else.
+     *
      * @return The result, or null if the grid makes nothing.
      */
     public static ItemStack getResult(ItemStack[] matrix) {
         ItemStack only = getOnlyItem(matrix);
         // A plain vanilla item is not produce, and the map cannot be searched for null
-        ProduceType type = only == null ? null : Produce.getType(only);
-        Result result = type == null ? null : RESULTS.get(type);
-        return result == null ? null : result.create();
+        ProduceType type = Objects.isNull(only) ? null : Produce.getType(only);
+        Result result = Objects.isNull(type) ? null : RESULTS.get(type);
+        return Objects.isNull(result) ? null : result.create();
     }
 
     /**
@@ -108,10 +113,10 @@ public class RecipeProduce {
     private static ItemStack getOnlyItem(ItemStack[] matrix) {
         ItemStack only = null;
         for (ItemStack item : matrix) {
-            if (item == null || item.getType() == Material.AIR) {
+            if (Objects.isNull(item) || item.getType() == Material.AIR) {
                 continue;
             }
-            if (only != null) {
+            if (Objects.nonNull(only)) {
                 return null;
             }
             only = item;

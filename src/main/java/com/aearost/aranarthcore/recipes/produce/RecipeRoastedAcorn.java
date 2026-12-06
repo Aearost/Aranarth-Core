@@ -24,6 +24,7 @@ public class RecipeRoastedAcorn {
 
     /**
      * Creates the recipes.
+     *
      * @param plugin The plugin.
      */
     private void createRecipes(Plugin plugin) {

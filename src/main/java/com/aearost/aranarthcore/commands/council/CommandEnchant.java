@@ -10,6 +10,8 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
+
 /**
  * Overrides the vanilla /enchant command to allow applying unsafe (over-limit) enchantments.
  */
@@ -33,7 +35,7 @@ public class CommandEnchant implements CommandExecutor {
         }
 
         Player target = Bukkit.getPlayer(args[0]);
-        if (target == null) {
+        if (Objects.isNull(target)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[0])));
             return true;
         }
@@ -45,7 +47,7 @@ public class CommandEnchant implements CommandExecutor {
         }
 
         Enchantment enchantment = Enchantment.getByName(args[1].toUpperCase());
-        if (enchantment == null) {
+        if (Objects.isNull(enchantment)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "enchant.unknown", "name", args[1])));
             return true;
         }
@@ -53,7 +55,9 @@ public class CommandEnchant implements CommandExecutor {
         int level;
         try {
             level = Integer.parseInt(args[2]);
-            if (level < 1) throw new NumberFormatException();
+            if (level < 1) {
+                throw new NumberFormatException();
+            }
         } catch (NumberFormatException e) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.amount_positive")));
             return true;
@@ -62,7 +66,8 @@ public class CommandEnchant implements CommandExecutor {
         item.addUnsafeEnchantment(enchantment, level);
 
         String enchantName = enchantment.getKey().getKey().replace("_", " ");
-        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "enchant.success", "enchantment", enchantName, "level", String.valueOf(level), "player", target.getName())));
+        player.sendMessage(ChatUtils.chatMessage(
+                Lang.getFor(player, "enchant.success", "enchantment", enchantName, "level", String.valueOf(level), "player", target.getName())));
         if (!target.getUniqueId().equals(player.getUniqueId())) {
             target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "enchant.applied", "enchant", enchantName, "level", level)));
         }

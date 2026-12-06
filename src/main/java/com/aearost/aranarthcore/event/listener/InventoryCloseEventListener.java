@@ -1,11 +1,22 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.event.player.*;
+import com.aearost.aranarthcore.event.player.GuiCrateClose;
+import com.aearost.aranarthcore.event.player.GuiDominionFoodClose;
+import com.aearost.aranarthcore.event.player.GuiEnhancedAranarthiumClose;
+import com.aearost.aranarthcore.event.player.GuiFletchingTableClose;
+import com.aearost.aranarthcore.event.player.GuiHeadExchangeClose;
+import com.aearost.aranarthcore.event.player.GuiPetFoodClose;
+import com.aearost.aranarthcore.event.player.GuiPotionAddClose;
+import com.aearost.aranarthcore.event.player.GuiQuiverClose;
+import com.aearost.aranarthcore.event.player.GuiShulkerClose;
+import com.aearost.aranarthcore.event.player.GuiTradeClose;
+import com.aearost.aranarthcore.event.player.ShopContainerClose;
 import com.aearost.aranarthcore.gui.GuiChatSnapshot;
 import com.aearost.aranarthcore.gui.GuiDominionFood;
 import com.aearost.aranarthcore.gui.GuiHeadExchange;
 import com.aearost.aranarthcore.gui.GuiHolder;
+import com.aearost.aranarthcore.gui.GuiShulker;
 import com.aearost.aranarthcore.gui.GuiWrench;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -44,7 +55,7 @@ public class InventoryCloseEventListener implements Listener {
                 new GuiPotionAddClose().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.quiver.title"))) {
                 new GuiQuiverClose().execute(e);
-            } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.shulker.title"))) {
+            } else if (GuiShulker.isOpen(e.getView())) {
                 new GuiShulkerClose().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).startsWith(Lang.getFor(player, "gui.crate.title_vote").split(" - ")[0] + " - ")) {
                 new GuiCrateClose().execute(e);
@@ -57,14 +68,12 @@ public class InventoryCloseEventListener implements Listener {
             } else if (TradeManager.isTradeGuiOpen(player)) {
                 new GuiTradeClose().execute(e);
             }
-        }
-        // Shop containers, which are real blocks and never GUIs
-        else if (!isGui && (e.getView().getType() == InventoryType.CHEST || e.getView().getType() == InventoryType.BARREL
+        } else if (!isGui && (e.getView().getType() == InventoryType.CHEST || e.getView().getType() == InventoryType.BARREL
                 || e.getView().getType() == InventoryType.SHULKER_BOX)) {
+            // Shop containers, which are real blocks and never GUIs
             new ShopContainerClose().execute(e, player);
-        }
-        // Anvils and crafting tables cannot be given a custom title, so these titles can be trusted
-        else if (e.getView().getType() == InventoryType.ANVIL) {
+        } else if (e.getView().getType() == InventoryType.ANVIL) {
+            // Anvils and crafting tables cannot be given a custom title, so these titles can be trusted
             if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals("Aranarthium Anvil")) {
                 new GuiEnhancedAranarthiumClose().execute(e);
             }

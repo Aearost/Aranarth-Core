@@ -8,6 +8,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PlotUtils;
+import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -22,26 +23,49 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.*;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockBurnEvent;
+import org.bukkit.event.block.BlockDispenseEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFertilizeEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.BlockSpreadEvent;
+import org.bukkit.event.block.EntityBlockFormEvent;
+import org.bukkit.event.block.TNTPrimeEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
-import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import org.bukkit.event.entity.EntityPlaceEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.event.entity.ExplosionPrimeEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
-import org.bukkit.event.player.*;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerFishEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.world.StructureGrowEvent;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -49,7 +73,9 @@ import java.util.UUID;
  */
 public class PlotProtectionListener implements Listener {
 
-    /** The plot each player is standing in, so the plot title only shows when entering a different plot. */
+    /**
+     * The plot each player is standing in, so the plot title only shows when entering a different plot.
+     */
     private final Map<UUID, String> currentPlots = new HashMap<>();
 
     public PlotProtectionListener(AranarthCore plugin) {
@@ -97,7 +123,7 @@ public class PlotProtectionListener implements Listener {
     @EventHandler(priority = EventPriority.LOW)
     public void onInteract(PlayerInteractEvent e) {
         Block block = e.getClickedBlock();
-        if (block == null || !PlotUtils.isPlotWorld(block.getWorld()) || PlotUtils.isSpawnPlotLocation(block.getLocation())) {
+        if (Objects.isNull(block) || !PlotUtils.isPlotWorld(block.getWorld()) || PlotUtils.isSpawnPlotLocation(block.getLocation())) {
             return;
         }
         if (!PlotUtils.canBuild(e.getPlayer(), block.getLocation())) {
@@ -125,22 +151,22 @@ public class PlotProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onEntityPlace(EntityPlaceEvent e) {
-        if (e.getPlayer() != null && isDenied(e.getPlayer(), e.getEntity().getLocation())) {
+        if (Objects.nonNull(e.getPlayer()) && isDenied(e.getPlayer(), e.getEntity().getLocation())) {
             e.setCancelled(true);
             return;
         }
-        if (e.getPlayer() != null && isEntityLimitReached(e.getPlayer(), e.getEntity().getLocation())) {
+        if (Objects.nonNull(e.getPlayer()) && isEntityLimitReached(e.getPlayer(), e.getEntity().getLocation())) {
             e.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onHangingPlace(HangingPlaceEvent e) {
-        if (e.getPlayer() != null && isDenied(e.getPlayer(), e.getEntity().getLocation())) {
+        if (Objects.nonNull(e.getPlayer()) && isDenied(e.getPlayer(), e.getEntity().getLocation())) {
             e.setCancelled(true);
             return;
         }
-        if (e.getPlayer() != null && isEntityLimitReached(e.getPlayer(), e.getEntity().getLocation())) {
+        if (Objects.nonNull(e.getPlayer()) && isEntityLimitReached(e.getPlayer(), e.getEntity().getLocation())) {
             e.setCancelled(true);
         }
     }
@@ -171,7 +197,7 @@ public class PlotProtectionListener implements Listener {
     }
 
     private boolean isSpawnEgg(ItemStack item) {
-        return item != null && item.getType().name().endsWith("_SPAWN_EGG");
+        return Objects.nonNull(item) && item.getType().name().endsWith("_SPAWN_EGG");
     }
 
     /**
@@ -293,8 +319,8 @@ public class PlotProtectionListener implements Listener {
             }
         } else if (entity instanceof FallingBlock) {
             // Falling blocks can only land in the plot they started falling in
-            Location origin = entity.getOrigin() != null ? entity.getOrigin() : entity.getLocation();
-            if (PlotUtils.getAreaPlot(e.getBlock().getLocation()) == null
+            Location origin = Objects.nonNull(entity.getOrigin()) ? entity.getOrigin() : entity.getLocation();
+            if (Objects.isNull(PlotUtils.getAreaPlot(e.getBlock().getLocation()))
                     || !PlotUtils.isSameArea(origin, e.getBlock().getLocation())) {
                 e.setCancelled(true);
             }
@@ -424,7 +450,7 @@ public class PlotProtectionListener implements Listener {
             return;
         }
         Location origin = e.getBlock().getLocation();
-        if (e.getPlayer() != null && !PlotUtils.canBuild(e.getPlayer(), origin)) {
+        if (Objects.nonNull(e.getPlayer()) && !PlotUtils.canBuild(e.getPlayer(), origin)) {
             e.setCancelled(true);
             return;
         }
@@ -519,7 +545,7 @@ public class PlotProtectionListener implements Listener {
     private void updateCurrentPlot(Player player, Location to, boolean showSpawnTitle) {
         CreativePlot plot = PlotUtils.getAreaPlot(to);
         UUID uuid = player.getUniqueId();
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             currentPlots.remove(uuid);
             return;
         }
@@ -527,7 +553,8 @@ public class PlotProtectionListener implements Listener {
             // Spawn plots are merged together, so they count as a single area
             if (!"spawn".equals(currentPlots.put(uuid, "spawn")) && showSpawnTitle) {
                 player.sendTitle(ChatUtils.translateToColor(Lang.getFor(player, "plot.title_spawn")),
-                        ChatUtils.translateToColor(Lang.getFor(player, "plot.title_spawn_subtitle")));            }
+                        ChatUtils.translateToColor(Lang.getFor(player, "plot.title_spawn_subtitle")));
+            }
             return;
         }
         // Merged plots share a name, so walking between them does not show the title again

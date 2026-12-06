@@ -27,13 +27,17 @@ import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
+
 /**
  * Lets players pick the fruit of custom trees, by right-clicking it or breaking it or the block it hangs from, and grows
  * picked fruit back slowly.
  */
 public class FruitListener implements Listener {
 
-    /** How often picked fruit is checked to grow back: every minute. */
+    /**
+     * How often picked fruit is checked to grow back: every minute.
+     */
     private static final long REGROW_TICKS = 1200L;
 
     public FruitListener(AranarthCore plugin) {
@@ -61,17 +65,17 @@ public class FruitListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGH)
     public void onPick(PlayerInteractEvent e) {
-        if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getHand() != EquipmentSlot.HAND || e.getClickedBlock() == null) {
+        if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getHand() != EquipmentSlot.HAND || Objects.isNull(e.getClickedBlock())) {
             return;
         }
         Block block = e.getClickedBlock();
-        if (FruitUtils.getRipe(block) == null) {
+        if (Objects.isNull(FruitUtils.getRipe(block))) {
             return;
         }
         Player player = e.getPlayer();
         e.setCancelled(true);
         Dominion dominion = DominionUtils.getDominionOfChunk(block.getChunk());
-        if (dominion != null && !DominionUtils.hasPermission(player, dominion, DominionPermission.MISC_INTERACT)) {
+        if (Objects.nonNull(dominion) && !DominionUtils.hasPermission(player, dominion, DominionPermission.MISC_INTERACT)) {
             return;
         }
         if (FruitUtils.harvest(block, player, 0, false)) {
@@ -89,14 +93,14 @@ public class FruitListener implements Listener {
         Player player = e.getPlayer();
         ItemStack tool = player.getInventory().getItemInMainHand();
         int fortune = tool.getEnchantmentLevel(Enchantment.FORTUNE);
-        if (FruitUtils.getRipe(block) != null) {
+        if (Objects.nonNull(FruitUtils.getRipe(block))) {
             e.setDropItems(false);
             FruitUtils.harvest(block, player, fortune, true);
             return;
         }
         // Breaking a bunch that is still growing back starts it over, and drops nothing
         FruitUtils.Spot growing = FruitUtils.getGrowingBunch(block);
-        if (growing != null) {
+        if (Objects.nonNull(growing)) {
             e.setDropItems(false);
             FruitUtils.restartBunch(block, growing);
         }
@@ -120,11 +124,11 @@ public class FruitListener implements Listener {
         for (Block fruit : FruitUtils.getAttached(block)) {
             FruitUtils.harvest(fruit, null, 0, false);
         }
-        if (FruitUtils.getRipe(block) != null) {
+        if (Objects.nonNull(FruitUtils.getRipe(block))) {
             e.setCancelled(true);
             FruitUtils.dropDecayedBunch(block);
             block.setType(Material.AIR);
-        } else if (FruitUtils.getGrowingBunch(block) != null) {
+        } else if (Objects.nonNull(FruitUtils.getGrowingBunch(block))) {
             FruitUtils.forget(block);
         }
     }
@@ -138,7 +142,7 @@ public class FruitListener implements Listener {
         for (Block fruit : FruitUtils.getAttached(block)) {
             FruitUtils.harvest(fruit, null, 0, false);
         }
-        if (FruitUtils.getStored(block) != null) {
+        if (Objects.nonNull(FruitUtils.getStored(block))) {
             FruitUtils.forget(block);
         }
     }

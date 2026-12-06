@@ -1,0 +1,219 @@
+# AranarthCore Avatar relic values
+# All durations are in milliseconds unless the key says otherwise (Seconds, Minutes, Ticks: 20 ticks = 1 second)
+# All distances are in blocks, and 2 damage = 1 heart
+# Run /ac reload to apply changes - relic items already in the world keep their stats until they are recreated
+# This file is separate on each server, so keep it identical on Survival and SMP
+
+# ==================== Ownership ====================
+
+Ownership:
+  # How long another player must keep a relic in their inventory to become its owner
+  TransferSeconds: 60
+  # After an ownership change, nobody else can become the owner for this long
+  LockMinutes: 180
+  # Mission progress is buffered in memory and written to the database this often
+  ProgressFlushSeconds: 60
+
+# ==================== Paired relics ====================
+# Kyoshi's Fans and Jet's Hook Swords: left-click swings the off-hand twin and right-click the main-hand relic
+
+PairSwing:
+  # A right-click that swings the main-hand relic also bends, exactly as a left-click does (abilities, combo clicks)
+  RightClickBending: true
+  # Abilities that use right-click themselves, so a right-click never bends as a left-click while one of them is on the
+  # slot or in use. Add ":Sneaking" when the ability only uses right-click while sneaking. Any ability that takes a
+  # right-click as a step of a combo (such as RaiseEarth for EarthDome) is found by itself and needs no entry here
+  RightClickAbilities:
+    - EarthSmash:Sneaking
+    - IceBullet
+    - HealingWaters
+    - EarthLine
+    - Locksmithing
+    - MetalFragments
+    - Electrify
+    - Jab
+
+# ==================== Relics ====================
+# AttackDamage and AttackSpeed are the totals shown on the item (a fist is 1 damage, a sword swings at 1.6)
+
+Fans:
+  # Each hit uses 1 durability, like a sword
+  Durability: 500
+  # Durability used each time the ability on the fans' slot starts with the buff
+  DurabilityPerUse: 1
+  # Iron sword damage. Each fan swings on its own at AttackSpeed (1.25 = 0.8 seconds), its cooldown shown on its slot:
+  # left-click swings the off-hand fan and right-click the main-hand one, so alternating them swings twice as often.
+  # A fan folds shut while it cools down
+  AttackDamage: 6.0
+  AttackSpeed: 1.25
+  # The ability bound to the fans' slot gets the buff of its element, only while the off-hand is free for the twin fan
+  Buffs:
+    # Airbending: Range is multiplied by this
+    AirRangeMultiplier: 1.25
+    # Waterbending: the cooldown is multiplied by this
+    WaterCooldownMultiplier: 0.75
+    # Earthbending: damage dealt is multiplied by this
+    EarthDamageMultiplier: 1.25
+    # Firebending: FireTicks is multiplied by this. Abilities without FireTicks double the burn of what they hit instead
+    FireTicksMultiplier: 2.0
+    # The longest burn (in ticks) the doubled burn of abilities without FireTicks can reach
+    FireMaxBurnTicks: 200
+    # Chiblocking: added to ChiBlockChance, in percentage points
+    ChiBlockChanceBonus: 25
+  # Mission: join or create a Dominion (players already in one get it on their next login)
+
+Knives:
+  Durability: 500
+  # How many knives a full set of Knives holds
+  MaxKnives: 32
+  # One knife comes back this often, also while the Knives are stored or their holder is offline
+  RefillSeconds: 10
+  # Damage of one thrown knife. Knives count as bending, so this is multiplied by the thrower's rank bending multiplier:
+  # 6.0 is 3 hearts at Peasant, 7.5 hearts at Emperor. While the Knives are held, DaggerThrow and DaggerVolley throw these
+  # knives instead of arrows: each deals the ability's damage, and the first hit of a throw or volley on a target adds this
+  Damage: 6.0
+  # A knife that hits the head (see Mission.HeadshotMargin) deals its damage times this
+  HeadshotMultiplier: 3.0
+  # A headshot also blinds the target for this long (50 = 2.5 seconds, 0 turns it off)
+  HeadshotBlindnessTicks: 50
+  # Blocks a thrown knife flies each tick, and how much it drops each tick
+  ThrowSpeed: 2.0
+  Gravity: 0.03
+  # How wide a knife is when checking what it hits
+  HitRadius: 0.15
+  # A thrown knife disappears after this long in the air, or this long after sticking into a block (600 = 30 seconds)
+  LifetimeTicks: 100
+  StuckTicks: 600
+  # Time between two throws (2 ticks = 100ms)
+  ThrowCooldownTicks: 2
+  # Sneak + right-click throws this many knives at once, this many degrees apart
+  FanKnives: 5
+  FanSpreadDegrees: 10.0
+  # Every hit knocks the target back this hard. A target that hits a wall within PinWallTicks of the hit is pinned to it:
+  # unable to walk or jump for PinTicks
+  PinKnockback: 0.4
+  PinWallTicks: 10
+  PinTicks: 20
+  # After a pin ends, the target cannot be pinned again for this long
+  PinImmunityTicks: 40
+  Mission:
+    # Kills where the killing blow is a headshot
+    HeadshotKills: 250
+    # A player killed this way counts as this many kills
+    PlayerWorth: 5
+    # The same player only counts for the same thrower once in this many seconds, so a friend cannot be farmed
+    SamePlayerCooldownSeconds: 300
+    # A hit on a player or upright mob counts as a headshot when it lands above their eye-line minus this many blocks (less
+    # on small mobs). Mobs that carry their head at the front (pigs, cows, wolves) must be hit high on the front instead
+    HeadshotMargin: 0.25
+
+Glider:
+  # Each second of gliding uses 1 durability, like an Elytra
+  Durability: 432
+  AttackDamage: 4.0
+  AttackSpeed: 1.6
+  # Built-in attack knockback, equal to the levels of the Knockback enchantment
+  Knockback: 3.0
+  # Jump and hold right-click with the Glider to glide, no Elytra needed (only while the chest piece cannot glide by itself).
+  # Letting go of right-click folds it. Off-hand firework rockets never boost it
+  # Durability used each second of gliding. Like an Elytra, the Glider stops gliding at 1 durability instead of breaking
+  DurabilityPerSecond: 1
+  # Being hit by a player, mob or projectile folds the Glider, and it cannot open again for HitCooldownTicks
+  EndOnHit: true
+  HitCooldownTicks: 40
+  # The open glider shown above the back of a gliding player
+  Wings:
+    # How far along the body (from the feet towards the head) and how far above the back the glider sits
+    Forward: 0.9
+    Up: 0.2
+    Scale: 0.85
+    # Degrees the nose is raised, so the tail leans down towards the heels
+    Tilt: 4.0
+    # The wings are drawn this many ticks of movement ahead, so they keep up with fast gliders
+    LeadTicks: 1.0
+    # Whether the gliding player sees the wings too. In first person the resource pack lifts them overhead, in F5 they sit on the back
+    ShowToSelf: true
+  Mission:
+    ElytraBlocks: 50000
+    # The most blocks a single movement may count for, so teleports and lag spikes add nothing
+    MaxBlocksPerMove: 5.0
+
+Sword:
+  Durability: 2031
+  AttackDamage: 9.0
+  # Faster than a normal sword (1.6, a 0.625s recharge): 2.0 recharges in 0.5s
+  AttackSpeed: 2.0
+  Mission:
+    # Minutes played in total during any stage of Seiko's Comet
+    CometMinutes: 60
+
+Glove:
+  # Each punch uses 1 durability, like a sword
+  Durability: 250
+  AttackDamage: 5.0
+  AttackSpeed: 1.6
+  # The Equalist Gauntlet (its section keeps the old name). Hold right-click for ChargeTicks to charge it (13 = 0.66
+  # seconds); letting go drains the charge at the same rate. A punch at full charge stuns a player at PlayerStunChance
+  # and a mob at MobStunChance, and always empties the charge. Right-click must be let go before the next charge starts
+  ChargeTicks: 13
+  PlayerStunChance: 0.25
+  MobStunChance: 0.75
+  # A stunned target cannot walk, jump, attack or bend for StunTicks (a mob's AI pauses), but still falls. After the stun
+  # it cannot be stunned again for StunImmunityTicks
+  StunTicks: 20
+  StunImmunityTicks: 60
+  Mission:
+    Chiblocks: 250
+    # A chiblocked player counts as this many chiblocks
+    PlayerWorth: 10
+    # The same player only counts for the same chiblocker once in this many seconds, so a friend cannot be farmed
+    SamePlayerCooldownSeconds: 300
+
+HookSwords:
+  Durability: 250
+  AttackDamage: 6.0
+  # Each sword swings on its own at AttackSpeed, its cooldown shown on its slot: left-click swings the off-hand sword and
+  # right-click the main-hand one (villagers, pets and mounts keep their right-click unless they are after you), so
+  # alternating them swings twice as often
+  AttackSpeed: 1.6
+  # Right-click a block above your eyes to hook it with the main-hand sword (left-click for the off-hand one) and hang
+  # beneath it until you sneak (sneak + left-click still mines). While hanging, only the other sword can catch next, on a
+  # block within Reach of the latest hook, so a cliff is climbed hand over hand; jump to climb onto the top once it is in
+  # reach, or click the top of a block to be pulled onto it. Speed is how fast the hooks pull you, in blocks per tick.
+  # Taking damage knocks you off, and the hooks cannot catch again for KnockOffCooldownTicks
+  Hook:
+    Reach: 2.5
+    Speed: 0.5
+    CooldownTicks: 10
+    KnockOffCooldownTicks: 20
+  # Sneak + right-click a player or mob within Range to yank it towards you, where you could attack it. Knockback
+  # resistance weakens the pull like a knockback
+  Pull:
+    Range: 5.0
+    Strength: 1.1
+    Lift: 0.35
+    CooldownTicks: 200
+  # Walk or jump into a log or leaves to climb it like a ladder (blocks per tick); sneak to hold on
+  Climb:
+    Speed: 0.2
+  Mission:
+    RaidsWon: 5
+
+Mask:
+  Durability: 165
+  Armor: 2.0
+  ArmorToughness: 0.0
+  # A wearer holding a sword in each hand (no relics) fights with both: left-click swings the off-hand sword and
+  # right-click the main-hand one, each on its own cooldown from that sword's attack speed. Each hit deals this share of
+  # the sword's damage (its enchantments included), growing evenly from Peasant to Emperor, and never crits or sweeps
+  DualWield:
+    PeasantDamageMultiplier: 0.5
+    EmperorDamageMultiplier: 0.8
+  Mission:
+    # Blocks sneaked at night, on the ground and out of water
+    NightSneakBlocks: 5000
+    # The most blocks a single movement may count for, so ice, streams and lag spikes add little
+    MaxBlocksPerMove: 0.4
+    # Night is from this world time until NightEnd
+    NightStart: 13000
+    NightEnd: 23000

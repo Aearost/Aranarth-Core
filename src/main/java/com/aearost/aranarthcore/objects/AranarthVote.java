@@ -19,6 +19,7 @@ public class AranarthVote {
 
     /**
      * Provides the player's UUID.
+     *
      * @return The player's UUID.
      */
     public UUID getUuid() {
@@ -27,6 +28,7 @@ public class AranarthVote {
 
     /**
      * Sets the player's UUID.
+     *
      * @param uuid The player's UUID.
      */
     public void setUuid(UUID uuid) {
@@ -35,6 +37,7 @@ public class AranarthVote {
 
     /**
      * Provides the number of points rewarded in the vote.
+     *
      * @return The number of points rewarded in the vote.
      */
     public int getPointsRewarded() {
@@ -43,6 +46,7 @@ public class AranarthVote {
 
     /**
      * Updates the number of points rewarded in the vote.
+     *
      * @param pointsRewarded The number of points rewarded in the vote.
      */
     public void setPointsRewarded(int pointsRewarded) {
@@ -51,6 +55,7 @@ public class AranarthVote {
 
     /**
      * Provides the timestamp of the vote.
+     *
      * @return The timestamp of the vote.
      */
     public long getTimestamp() {
@@ -59,6 +64,7 @@ public class AranarthVote {
 
     /**
      * Updates the timestamp of the vote.
+     *
      * @param timestamp Provides the timestamp of the vote.
      */
     public void setTimestamp(long timestamp) {

@@ -14,6 +14,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * GUI showing the dominion's 4 outpost slots.
@@ -26,7 +27,7 @@ public class GuiOutposts {
 
     public static void open(Player player) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -61,7 +62,7 @@ public class GuiOutposts {
         if (!unlocked) {
             return buildLockedItem(player, outpostIndex);
         }
-        if (outpost == null) {
+        if (Objects.isNull(outpost)) {
             return buildEmptySlotItem(player, outpostIndex, dominion);
         }
         return buildActiveOutpostItem(player, outpost, dominion);

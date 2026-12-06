@@ -38,7 +38,7 @@ public class GuiJobsLeave {
     /**
      * Updates an already-open leave-jobs inventory in-place without closing it.
      */
-    public void populateInto(org.bukkit.inventory.Inventory inv) {
+    public void populateInto(Inventory inv) {
         for (int i = 0; i < gui.getSize(); i++) {
             inv.setItem(i, gui.getItem(i));
         }

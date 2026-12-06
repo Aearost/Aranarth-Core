@@ -11,6 +11,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.text.NumberFormat;
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * Displays a player's Reaper Inventory - the items lost on their last death.
@@ -22,24 +23,24 @@ public class GuiReaper {
     private final Inventory inventory;
 
     public GuiReaper(Player player, ItemStack[] drops, double cost, long deathTime, Location deathLocation, boolean deathLocationKnown,
-                     String[] record) {
+            String[] record) {
         this.inventory = initializeGui(player, drops, cost, deathTime, deathLocation, deathLocationKnown, record);
     }
 
     private Inventory initializeGui(Player player, ItemStack[] drops, double cost, long deathTime, Location deathLocation, boolean deathLocationKnown,
-                                    String[] record) {
+            String[] record) {
         Inventory inv = GuiHolder.create(player, 54, Lang.getFor(player, TITLE_KEY));
         // The click handler only ever uses this server-side copy, never what the GUI displays
         ItemStack[] dropsCopy = new ItemStack[drops.length];
         for (int i = 0; i < drops.length; i++) {
-            dropsCopy[i] = drops[i] == null ? null : drops[i].clone();
+            dropsCopy[i] = Objects.isNull(drops[i]) ? null : drops[i].clone();
         }
         GuiHolder.of(inv).setData(new ReaperState(dropsCopy, cost, deathLocation.clone(), deathLocationKnown, deathTime, record.clone()));
 
         // Display the drop items
         int displaySlots = Math.min(drops.length, 45);
         for (int i = 0; i < displaySlots; i++) {
-            if (drops[i] != null) {
+            if (Objects.nonNull(drops[i])) {
                 inv.setItem(i, drops[i].clone());
             }
         }
@@ -70,7 +71,7 @@ public class GuiReaper {
         ItemStack dropButton = new ItemStack(Material.RED_CONCRETE);
         ItemMeta dropMeta = dropButton.getItemMeta();
         dropMeta.setDisplayName(Lang.getFor(player, "gui.reaper.drop"));
-        String worldName = deathLocation.getWorld() != null ? deathLocation.getWorld().getName() : "world";
+        String worldName = Objects.nonNull(deathLocation.getWorld()) ? deathLocation.getWorld().getName() : "world";
         int dx = deathLocation.getBlockX();
         int dy = deathLocation.getBlockY();
         int dz = deathLocation.getBlockZ();
@@ -107,6 +108,6 @@ public class GuiReaper {
      * The Reaper Inventory as it was loaded when the GUI was opened.
      */
     public record ReaperState(ItemStack[] drops, double cost, Location deathLocation, boolean deathLocationKnown, long deathTime,
-                              String[] record) {
+            String[] record) {
     }
 }

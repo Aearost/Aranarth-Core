@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.objects.Punishment;
 import com.aearost.aranarthcore.utils.PunishmentUtils;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The offence categories of the punishment system, each with the ladder of punishments that its
@@ -33,8 +34,8 @@ public enum PunishmentCategory {
     /**
      * A single rung of a category's ladder.
      *
-     * @param type          The punishment type, being WARN, MUTE or BAN.
-     * @param duration      The duration in the format the mute and ban commands take, or -1 when permanent.
+     * @param type The punishment type, being WARN, MUTE or BAN.
+     * @param duration The duration in the format the mute and ban commands take, or -1 when permanent.
      * @param notifyCouncil Whether the Council is alerted about the player when this step is issued.
      */
     public record Step(String type, String duration, boolean notifyCouncil) {
@@ -86,7 +87,7 @@ public enum PunishmentCategory {
      * @return The category, or null if the punishment is not an offence of any category.
      */
     public static PunishmentCategory of(Punishment punishment) {
-        if (punishment.getCategory() != null) {
+        if (Objects.nonNull(punishment.getCategory())) {
             return fromKey(punishment.getCategory());
         }
         return switch (punishment.getType()) {
@@ -99,7 +100,7 @@ public enum PunishmentCategory {
      * Provides how many offences of this category are in the punishment history.
      */
     public int countOffences(List<Punishment> punishments) {
-        if (punishments == null) {
+        if (Objects.isNull(punishments)) {
             return 0;
         }
         int count = 0;

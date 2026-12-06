@@ -18,7 +18,12 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.scheduler.BukkitRunnable;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -49,6 +54,7 @@ public class GuiDominionRegions {
      * A map color that can be picked in the color screen, along with its dye and the name used by /d mapcolor.
      */
     public record ColorOption(Material dye, String code, String name) {
+
     }
 
     public static final List<ColorOption> COLOR_OPTIONS = List.of(
@@ -76,30 +82,35 @@ public class GuiDominionRegions {
      * Marks every Dominion Regions screen.
      */
     public sealed interface Screen permits ListScreen, RegionScreen, MembersScreen, ColorScreen {
+
     }
 
     /**
      * Marks the region list screen, along with the regions in the order they are displayed.
      */
     public record ListScreen(int page, List<String> regions) implements Screen {
+
     }
 
     /**
      * Marks the screen of a single region.
      */
     public record RegionScreen(String regionName) implements Screen {
+
     }
 
     /**
      * Marks a region's members screen, along with the Dominion members in the order they are displayed.
      */
     public record MembersScreen(String regionName, int page, List<UUID> members) implements Screen {
+
     }
 
     /**
      * Marks a region's map color screen.
      */
     public record ColorScreen(String regionName) implements Screen {
+
     }
 
     /**
@@ -129,7 +140,7 @@ public class GuiDominionRegions {
      */
     public static void openList(Player player, int page) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -158,7 +169,7 @@ public class GuiDominionRegions {
      */
     public static void openRegion(Player player, String regionName) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null || !dominion.getRegionMembers().containsKey(regionName)) {
+        if (Objects.isNull(dominion) || !dominion.getRegionMembers().containsKey(regionName)) {
             return;
         }
 
@@ -184,7 +195,7 @@ public class GuiDominionRegions {
      */
     public static void openMembers(Player player, String regionName, int page) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null || !dominion.getRegionMembers().containsKey(regionName)) {
+        if (Objects.isNull(dominion) || !dominion.getRegionMembers().containsKey(regionName)) {
             return;
         }
 
@@ -220,7 +231,7 @@ public class GuiDominionRegions {
      */
     public static void openColor(Player player, String regionName) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null || !dominion.getRegionMembers().containsKey(regionName)) {
+        if (Objects.isNull(dominion) || !dominion.getRegionMembers().containsKey(regionName)) {
             return;
         }
 
@@ -243,7 +254,8 @@ public class GuiDominionRegions {
             ColorOption option = COLOR_OPTIONS.get(i);
             gui.setItem(9 + i, buildColorOptionItem(player, option.dye(), getColorDisplayName(player, option), option.code().equals(current)));
         }
-        gui.setItem(RESET_COLOR_SLOT, buildColorOptionItem(player, Material.BRUSH, Lang.getFor(player, "gui.dominionregions.color_default"), current.isEmpty()));
+        gui.setItem(RESET_COLOR_SLOT,
+                buildColorOptionItem(player, Material.BRUSH, Lang.getFor(player, "gui.dominionregions.color_default"), current.isEmpty()));
         gui.setItem(HEX_COLOR_SLOT, buildHexItem(player, current.startsWith("&#") ? current : null));
     }
 
@@ -272,14 +284,14 @@ public class GuiDominionRegions {
      * Processes a chat message from a player who is typing a hex code for a region's map color.
      *
      * @param player The player who typed.
-     * @param input  The raw chat message.
+     * @param input The raw chat message.
      */
     public static void handleHexInput(Player player, String input) {
         String regionName = awaitingHex.remove(player.getUniqueId());
         // Chat is handled asynchronously, so the change is made on the main thread
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-            if (regionName == null || dominion == null) {
+            if (Objects.isNull(regionName) || Objects.isNull(dominion)) {
                 return;
             }
             // Re-checked, as these may have changed while the player was typing
@@ -305,7 +317,7 @@ public class GuiDominionRegions {
 
             String hex = trimmed.startsWith("#") ? trimmed : "#" + trimmed;
             String colorCode = CommandDominion.parseMapColor(hex.toLowerCase());
-            if (colorCode == null || !colorCode.startsWith("&#")) {
+            if (Objects.isNull(colorCode) || !colorCode.startsWith("&#")) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.region_hex_invalid")));
                 openColor(player, regionName);
                 return;
@@ -319,7 +331,7 @@ public class GuiDominionRegions {
      * Cycles the members button through the heads of the region's members while the region screen is open.
      */
     private static void startMembersCycleTask(Player player, Inventory gui, Dominion dominion, String regionName) {
-        final int[] index = {0};
+        int[] index = {0};
         new BukkitRunnable() {
             @Override
             public void run() {
@@ -329,7 +341,7 @@ public class GuiDominionRegions {
                 }
                 Set<UUID> regionMembers = dominion.getRegionMembers().get(regionName);
                 // The button is hidden while the region is public
-                if (regionMembers == null || dominion.isRegionPublic(regionName)) {
+                if (Objects.isNull(regionMembers) || dominion.isRegionPublic(regionName)) {
                     return;
                 }
                 List<UUID> members = new ArrayList<>(regionMembers);
@@ -405,7 +417,7 @@ public class GuiDominionRegions {
     public static ItemStack buildMembersItem(Player player, Dominion dominion, String regionName, UUID shown) {
         ItemStack skull = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) skull.getItemMeta();
-        if (shown != null) {
+        if (Objects.nonNull(shown)) {
             meta.setOwningPlayer(Bukkit.getOfflinePlayer(shown));
         }
         meta.setDisplayName(Lang.getFor(player, "gui.dominionregions.members_button"));
@@ -435,7 +447,7 @@ public class GuiDominionRegions {
      * Provides the dye shown for a map color.
      */
     private static Material getColorDye(String colorCode) {
-        if (colorCode != null) {
+        if (Objects.nonNull(colorCode)) {
             for (ColorOption option : COLOR_OPTIONS) {
                 if (option.code().equals(colorCode)) {
                     return option.dye();
@@ -452,7 +464,7 @@ public class GuiDominionRegions {
      * Provides the colored name of a map color as it is shown to the player.
      */
     private static String getColorName(Player player, String colorCode) {
-        if (colorCode == null || colorCode.isEmpty()) {
+        if (Objects.isNull(colorCode) || colorCode.isEmpty()) {
             return Lang.getFor(player, "gui.dominionregions.color_default");
         }
         for (ColorOption option : COLOR_OPTIONS) {
@@ -483,12 +495,13 @@ public class GuiDominionRegions {
         ItemMeta meta = item.getItemMeta();
         meta.setDisplayName(Lang.getFor(player, "gui.dominionregions.color_hex"));
         List<String> lore = new ArrayList<>();
-        if (currentHex != null) {
+        if (Objects.nonNull(currentHex)) {
             lore.add(Lang.getFor(player, "gui.dominionregions.color_current", "color", getColorName(player, currentHex)));
         }
-        lore.add(Lang.getFor(player, player.hasPermission("aranarth.chat.gradient") ? "gui.dominionregions.color_hex_lore" : "gui.dominionregions.color_hex_locked"));
+        lore.add(Lang.getFor(player,
+                player.hasPermission("aranarth.chat.gradient") ? "gui.dominionregions.color_hex_lore" : "gui.dominionregions.color_hex_locked"));
         meta.setLore(lore);
-        meta.setEnchantmentGlintOverride(currentHex != null);
+        meta.setEnchantmentGlintOverride(Objects.nonNull(currentHex));
         item.setItemMeta(meta);
         return item;
     }

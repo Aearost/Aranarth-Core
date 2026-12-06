@@ -9,10 +9,11 @@ import java.util.Random;
  * Deals with dropping extra drops during the month of Faunivor.
  */
 public class FaunivorExtraDeathDrops {
-	public void execute(EntityDeathEvent e) {
-		// 50% chance of increasing mob drops during Faunivor
-		if (new Random().nextBoolean()) {
-			AranarthUtils.increaseMobDrops(e);
-		}
-	}
+
+    public void execute(EntityDeathEvent e) {
+        // 50% chance of increasing mob drops during Faunivor
+        if (new Random().nextBoolean()) {
+            AranarthUtils.increaseMobDrops(e);
+        }
+    }
 }

@@ -10,6 +10,8 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 
+import java.util.Objects;
+
 /**
  * Handles clicks in the /trees GUI.
  */
@@ -17,7 +19,7 @@ public class GuiTreesClick {
 
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
-        if (e.getClickedInventory() == null || e.getClickedInventory().getType() == InventoryType.PLAYER) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory().getType() == InventoryType.PLAYER) {
             return;
         }
 
@@ -62,7 +64,7 @@ public class GuiTreesClick {
             }
             default -> {
                 Variant variant = GuiTrees.treeAt(page, slot);
-                if (variant == null) {
+                if (Objects.isNull(variant)) {
                     return;
                 }
                 aranarthPlayer.setTreeDisabled(variant.name(), !aranarthPlayer.isTreeDisabled(variant.name()));

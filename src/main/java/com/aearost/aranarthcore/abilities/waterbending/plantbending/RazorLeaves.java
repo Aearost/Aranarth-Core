@@ -8,7 +8,11 @@ import com.projectkorra.projectkorra.ability.PlantAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.BlockSource;
 import com.projectkorra.projectkorra.util.ClickType;
-import org.bukkit.*;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Leaves;
@@ -17,12 +21,17 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class RazorLeaves extends PlantAbility implements AddonAbility {
 
-    public enum Phase { SOURCED, CASTING }
+    public enum Phase {SOURCED, CASTING}
 
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
@@ -55,6 +64,7 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
             new Particle.DustOptions(Color.fromRGB(0, 90, 10), 0.6f);
 
     private static class LeafProjectile {
+
         Location position;
         final Vector direction;
         double distanceTraveled;
@@ -84,7 +94,7 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         phase = Phase.SOURCED;
 
         Block found = BlockSource.getWaterSourceBlock(player, selectRange, ClickType.SHIFT_DOWN, false, false, bPlayer.canPlantbend());
-        if (found == null || !isValidPlantSource(found)) {
+        if (Objects.isNull(found) || !isValidPlantSource(found)) {
             return;
         }
 
@@ -94,14 +104,10 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         start();
     }
 
-    // -------------------------------------------------------------------------
-    // PK tick
-    // -------------------------------------------------------------------------
-
     @Override
     public void progress() {
         // Check the player is within leash range of the source
-        if (sourceBlock != null) {
+        if (Objects.nonNull(sourceBlock)) {
             Location sourceCenter = sourceBlock.getLocation().add(0.5, 0.5, 0.5);
             if (player.getLocation().distanceSquared(sourceCenter) > sourceLeashRange * sourceLeashRange) {
                 if (phase == Phase.SOURCED) {
@@ -122,10 +128,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Sneak / Re-source
-    // -------------------------------------------------------------------------
-
     /**
      * Called by the listener when the player taps sneak while RazorLeaves is active.
      * In SOURCED phase: tries to swap to a new source block.
@@ -137,7 +139,7 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         }
 
         Block found = BlockSource.getWaterSourceBlock(player, selectRange, ClickType.SHIFT_DOWN, false, false, bPlayer.canPlantbend());
-        if (found == null || !isValidPlantSource(found) || found.equals(sourceBlock)) {
+        if (Objects.isNull(found) || !isValidPlantSource(found) || found.equals(sourceBlock)) {
             return;
         }
 
@@ -145,10 +147,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         sourceBlock = found;
         activateSourceBlock();
     }
-
-    // -------------------------------------------------------------------------
-    // Left-click / Firing
-    // -------------------------------------------------------------------------
 
     /**
      * Called by the listener when the player left-clicks while RazorLeaves is active.
@@ -174,10 +172,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         float pitch = 0.8F + ThreadLocalRandom.current().nextFloat() * (1.1F - 0.8F);
         sourceLocation.getWorld().playSound(sourceLocation, Sound.ENTITY_BREEZE_LAND, 2.0f, pitch);
     }
-
-    // -------------------------------------------------------------------------
-    // Projectile tick
-    // -------------------------------------------------------------------------
 
     /**
      * Advances a leaf projectile by one tick's worth of movement.
@@ -206,7 +200,7 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
 
             // Entity hit
             LivingEntity hit = findNearbyLivingEntity(proj.position, hitRadius);
-            if (hit != null) {
+            if (Objects.nonNull(hit)) {
                 hit.damage(damage, player);
                 return true;
             }
@@ -224,10 +218,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         return false;
     }
 
-    // -------------------------------------------------------------------------
-    // Source block helpers
-    // -------------------------------------------------------------------------
-
     private void activateSourceBlock() {
         sourceOriginalData = sourceBlock.getBlockData().clone();
         Leaves leafData = (Leaves) Material.OAK_LEAVES.createBlockData();
@@ -244,16 +234,12 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
     }
 
     private void restoreSourceBlock() {
-        if (sourceBlock != null && sourceOriginalData != null) {
+        if (Objects.nonNull(sourceBlock) && Objects.nonNull(sourceOriginalData)) {
             sourceBlock.setBlockData(sourceOriginalData);
             sourceOriginalData = null;
             sourceBlock = null;
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Cleanup / end
-    // -------------------------------------------------------------------------
 
     /**
      * Ends the ability and applies the cooldown. Called when all leaves are consumed,
@@ -283,10 +269,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         remove();
     }
 
-    // -------------------------------------------------------------------------
-    // Utility
-    // -------------------------------------------------------------------------
-
     private boolean isValidPlantSource(Block block) {
         Material mat = block.getType();
         return mat != Material.WATER
@@ -307,10 +289,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // Static registry
-    // -------------------------------------------------------------------------
-
     public static boolean hasActiveInstance(UUID uuid) {
         return activeInstances.containsKey(uuid);
     }
@@ -322,10 +300,6 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
     public Phase getPhase() {
         return phase;
     }
-
-    // -------------------------------------------------------------------------
-    // PK ability interface
-    // -------------------------------------------------------------------------
 
     @Override
     public boolean isSneakAbility() {
@@ -349,18 +323,25 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        if (!projectiles.isEmpty()) return projectiles.get(0).position;
-        if (sourceBlock != null) return sourceBlock.getLocation();
+        if (!projectiles.isEmpty()) {
+            return projectiles.get(0).position;
+        }
+        if (Objects.nonNull(sourceBlock)) {
+            return sourceBlock.getLocation();
+        }
         return player.getLocation();
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
     public void stop() {
         restoreSourceBlock();
-        if (player != null) activeInstances.remove(player.getUniqueId());
+        if (Objects.nonNull(player)) {
+            activeInstances.remove(player.getUniqueId());
+        }
     }
 
     @Override

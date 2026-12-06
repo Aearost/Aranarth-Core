@@ -9,14 +9,15 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
  * Opens a GUI to view a villager's inventory when right-clicked while sneaking.
  */
 public class VillagerCamelPickup {
-	public void execute(final PlayerInteractEntityEvent e) {
-		Player player = e.getPlayer();
 
-		if (player.isInsideVehicle()) {
-			Entity mount = player.getVehicle();
-			if (player.getVehicle() instanceof Camel) {
-				mount.addPassenger(e.getRightClicked());
-			}
-		}
-	}
+    public void execute(PlayerInteractEntityEvent e) {
+        Player player = e.getPlayer();
+
+        if (player.isInsideVehicle()) {
+            Entity mount = player.getVehicle();
+            if (player.getVehicle() instanceof Camel) {
+                mount.addPassenger(e.getRightClicked());
+            }
+        }
+    }
 }

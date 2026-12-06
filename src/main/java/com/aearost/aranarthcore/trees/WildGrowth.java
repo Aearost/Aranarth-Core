@@ -47,6 +47,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -58,7 +59,9 @@ import java.util.function.Predicate;
  */
 public class WildGrowth {
 
-    /** The furthest from the centre plants may grow in blocks, so that a world without a border is not grown forever. */
+    /**
+     * The furthest from the centre plants may grow in blocks, so that a world without a border is not grown forever.
+     */
     private static final int MAX_RADIUS = 25_000;
     private static final int CLAIM_BUFFER = 4;
     private static final int CHANCE = 20;
@@ -84,22 +87,35 @@ public class WildGrowth {
      * How the plants of a grouping are laid out.
      */
     private enum Shape {
-        /** Fruit trees in loose rows: small 3-5 (30%), medium 9-15 (50%) or large 20-35 (20%). */
+        /**
+         * Fruit trees in loose rows: small 3-5 (30%), medium 9-15 (50%) or large 20-35 (20%).
+         */
         ORCHARD,
-        /** A few trees close together. */
+        /**
+         * A few trees close together.
+         */
         CLUSTER,
-        /** Plants scattered over an area. */
+        /**
+         * Plants scattered over an area.
+         */
         FIELD,
-        /** A row of bushes. */
+        /**
+         * A row of bushes.
+         */
         HEDGE,
-        /** Plants close together in a small patch. */
+        /**
+         * Plants close together in a small patch.
+         */
         PATCH,
-        /** Plants along the edge of water. */
+        /**
+         * Plants along the edge of water.
+         */
         BANK
     }
 
     /**
      * A kind of grouping that grows wild.
+     *
      * @param shape How its plants are laid out.
      * @param min The fewest plants, unused by orchards.
      * @param max The most plants, unused by orchards.
@@ -110,8 +126,7 @@ public class WildGrowth {
      * @param crops The crops it may be made of, one kind per grouping.
      */
     private record Group(Shape shape, int min, int max, Set<Biome> biomes, Predicate<Block> condition,
-                         Set<Material> ground, List<Variant> trees, List<CropType> crops) {
-
+            Set<Material> ground, List<Variant> trees, List<CropType> crops) {
         boolean isTree() {
             return !trees.isEmpty();
         }
@@ -173,12 +188,12 @@ public class WildGrowth {
     }
 
     private static Group trees(Shape shape, int min, int max, Set<Biome> biomes, Predicate<Block> condition,
-                               Set<Material> ground, Variant... trees) {
+            Set<Material> ground, Variant... trees) {
         return new Group(shape, min, max, biomes, condition, ground, List.of(trees), List.of());
     }
 
     private static Group crops(Shape shape, int min, int max, Set<Biome> biomes, Predicate<Block> condition,
-                               Set<Material> ground, CropType... crops) {
+            Set<Material> ground, CropType... crops) {
         return new Group(shape, min, max, biomes, condition, ground, List.of(), List.of(crops));
     }
 
@@ -186,31 +201,50 @@ public class WildGrowth {
      * A run across one world.
      */
     private static class Run {
+
         final World world;
-        /** The radius chosen when it started, or 0 to fit the world border. */
+        /**
+         * The radius chosen when it started, or 0 to fit the world border.
+         */
         final int radius;
-        /** The chunks plants may grow in, being those wholly inside the area. */
+        /**
+         * The chunks plants may grow in, being those wholly inside the area.
+         */
         final int minCx, maxCx, minCz, maxCz;
         List<int[]> regions;
         int regionIndex;
         int chunkIndex;
         int groups;
-        /** Who started it, told when it finishes, or null for the console. */
+        /**
+         * Who started it, told when it finishes, or null for the console.
+         */
         UUID starter;
-        /** Whether it is waiting for chunks to load. */
+        /**
+         * Whether it is waiting for chunks to load.
+         */
         boolean busy;
-        /** The plants of the grouping being grown, placed a few per tick. */
+        /**
+         * The plants of the grouping being grown, placed a few per tick.
+         */
         final Deque<Placement> queue = new ArrayDeque<>();
-        /** The chunks held loaded for the grouping being grown. */
+        /**
+         * The chunks held loaded for the grouping being grown.
+         */
         final List<Chunk> held = new ArrayList<>();
         Set<Long> claimed = new HashSet<>();
         long claimedAt;
         BukkitTask task;
-        /** The plant the grouping being placed is made of, as its produce id. */
+        /**
+         * The plant the grouping being placed is made of, as its produce id.
+         */
         String plant;
-        /** How many plants of the grouping have grown so far. */
+        /**
+         * How many plants of the grouping have grown so far.
+         */
         int placed;
-        /** Where the first plant of the grouping grew. */
+        /**
+         * Where the first plant of the grouping grew.
+         */
         Block first;
 
         Run(World world, int radius) {
@@ -235,15 +269,19 @@ public class WildGrowth {
 
     /**
      * A plant waiting to be placed.
+     *
      * @param cost How much of a tick's work it takes.
      */
-    private record Placement(int cost, Runnable action) {}
+    private record Placement(int cost, Runnable action) {
+
+    }
 
     /**
      * Starts growing wild plants in the world, or carries on from where it stopped.
+     *
      * @param starter Who started it, or null for the console.
      * @param radius How far from 0,0 plants may grow in every direction, 0 to fit the world border, or null to keep
-     *               the radius it was last started with.
+     * the radius it was last started with.
      * @return Whether it started, false if it was already running.
      */
     public static boolean start(World world, UUID starter, Integer radius) {
@@ -251,11 +289,11 @@ public class WildGrowth {
             return false;
         }
         ConfigurationSection saved = load().getConfigurationSection("worlds." + world.getName());
-        int chosen = radius != null ? radius : saved == null ? 0 : saved.getInt("radius", 0);
+        int chosen = Objects.nonNull(radius) ? radius : Objects.isNull(saved) ? 0 : saved.getInt("radius", 0);
         Run run = new Run(world, chosen);
         run.regions = findRegions(run);
         run.starter = starter;
-        if (saved != null) {
+        if (Objects.nonNull(saved)) {
             String region = saved.getString("region", "");
             for (int i = 0; i < run.regions.size(); i++) {
                 int[] r = run.regions.get(i);
@@ -268,12 +306,12 @@ public class WildGrowth {
             run.groups = saved.getInt("groups", 0);
         }
         RUNS.put(world.getName(), run);
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "Growing wild plants in " + world.getName() + " (chunks "
+        AranarthCore.getInstance().getLogger().info("Growing wild plants in " + world.getName() + " (chunks "
                 + run.minCx + " to " + run.maxCx + " by " + run.minCz + " to " + run.maxCz + "): region "
                 + Math.min(run.regionIndex + 1, run.regions.size()) + "/" + run.regions.size() + ", "
                 + run.groups + " groupings so far");
         run.task = Bukkit.getScheduler().runTaskTimer(AranarthCore.getInstance(), () -> tick(run), 1L, 1L);
-        if (saveTask == null) {
+        if (Objects.isNull(saveTask)) {
             saveTask = Bukkit.getScheduler().runTaskTimer(AranarthCore.getInstance(), WildGrowth::saveAll, SAVE_TICKS,
                     SAVE_TICKS);
         }
@@ -283,11 +321,12 @@ public class WildGrowth {
 
     /**
      * Stops growing wild plants in the world, remembering where it got to.
+     *
      * @return Whether it was running.
      */
     public static boolean stop(String worldName) {
         Run run = RUNS.get(worldName);
-        if (run == null) {
+        if (Objects.isNull(run)) {
             return false;
         }
         saveAll();
@@ -300,11 +339,12 @@ public class WildGrowth {
 
     /**
      * Provides the progress of the run in the world, or null if it is not running.
+     *
      * @return The region it is on, how many regions there are, and how many groupings it has grown.
      */
     public static int[] getProgress(String worldName) {
         Run run = RUNS.get(worldName);
-        return run == null ? null : new int[] {Math.min(run.regionIndex + 1, run.regions.size()), run.regions.size(), run.groups};
+        return Objects.isNull(run) ? null : new int[]{Math.min(run.regionIndex + 1, run.regions.size()), run.regions.size(), run.groups};
     }
 
     /**
@@ -312,15 +352,15 @@ public class WildGrowth {
      */
     public static void resumeAll() {
         ConfigurationSection worlds = load().getConfigurationSection("worlds");
-        if (worlds == null) {
+        if (Objects.isNull(worlds)) {
             return;
         }
         for (String name : worlds.getKeys(false)) {
             World world = Bukkit.getWorld(name);
-            if (world != null && worlds.getBoolean(name + ".running")) {
+            if (Objects.nonNull(world) && worlds.getBoolean(name + ".running")) {
                 String starter = worlds.getString(name + ".starter");
-                start(world, starter == null || starter.isEmpty() ? null : UUID.fromString(starter), null);
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "Resumed growing wild plants in " + name);
+                start(world, Objects.isNull(starter) || starter.isEmpty() ? null : UUID.fromString(starter), null);
+                AranarthCore.getInstance().getLogger().info("Resumed growing wild plants in " + name);
             }
         }
     }
@@ -336,7 +376,7 @@ public class WildGrowth {
     }
 
     private static void end(Run run) {
-        if (run.task != null) {
+        if (Objects.nonNull(run.task)) {
             run.task.cancel();
         }
         run.queue.clear();
@@ -351,10 +391,10 @@ public class WildGrowth {
         config.set("worlds." + run.world.getName() + ".finished", true);
         save(config);
         String groups = String.valueOf(run.groups);
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "Finished growing wild plants in " + run.world.getName() + ": "
+        AranarthCore.getInstance().getLogger().info("Finished growing wild plants in " + run.world.getName() + ": "
                 + groups + " groupings");
-        Player player = run.starter == null ? null : Bukkit.getPlayer(run.starter);
-        if (player != null) {
+        Player player = Objects.isNull(run.starter) ? null : Bukkit.getPlayer(run.starter);
+        if (Objects.nonNull(player)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "trees.regen_done", "world", run.world.getName(),
                     "groups", groups)));
         }
@@ -372,7 +412,7 @@ public class WildGrowth {
                 try {
                     placement.action().run();
                 } catch (RuntimeException e) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "A wild plant failed to grow: " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("A wild plant failed to grow: " + e.getMessage());
                 }
             }
             if (run.queue.isEmpty()) {
@@ -437,7 +477,7 @@ public class WildGrowth {
         run.busy = true;
         World world = run.world;
         world.getChunkAtAsync(cx, cz, false).thenAccept(chunk -> Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
-            if (RUNS.get(world.getName()) != run || chunk == null) {
+            if (RUNS.get(world.getName()) != run || Objects.isNull(chunk)) {
                 run.busy = false;
                 return;
             }
@@ -461,7 +501,7 @@ public class WildGrowth {
             Biome biome = world.getBiome(x, above.getY(), z);
             List<Group> suited = new ArrayList<>();
             for (Group group : GROUPS) {
-                if (group.biomes().contains(biome) && (group.condition() == null || group.condition().test(above))) {
+                if (group.biomes().contains(biome) && (Objects.isNull(group.condition()) || group.condition().test(above))) {
                     suited.add(group);
                 }
             }
@@ -530,7 +570,7 @@ public class WildGrowth {
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                 for (CompletableFuture<Chunk> future : futures) {
                     Chunk chunk = future.getNow(null);
-                    if (chunk != null && chunk.addPluginChunkTicket(AranarthCore.getInstance())) {
+                    if (Objects.nonNull(chunk) && chunk.addPluginChunkTicket(AranarthCore.getInstance())) {
                         run.held.add(chunk);
                     }
                 }
@@ -601,7 +641,7 @@ public class WildGrowth {
             long seed = random.nextLong();
             run.queue.add(new Placement(1, () -> {
                 Block ground = findGround(run, group, spot[0], spot[1], 2);
-                if (ground != null) {
+                if (Objects.nonNull(ground)) {
                     growCrop(run, type, ground, new Random(seed));
                 }
             }));
@@ -620,7 +660,7 @@ public class WildGrowth {
         for (int i = 0; i < count; i++) {
             double gx = (i % side - (side - 1) / 2.0) * 7 + random.nextInt(3) - 1;
             double gz = (i / side - (side - 1) / 2.0) * 7 + random.nextInt(3) - 1;
-            spots.add(new int[] {x + (int) Math.round(gx * cos - gz * sin), z + (int) Math.round(gx * sin + gz * cos)});
+            spots.add(new int[]{x + (int) Math.round(gx * cos - gz * sin), z + (int) Math.round(gx * sin + gz * cos)});
         }
         return spots;
     }
@@ -641,7 +681,7 @@ public class WildGrowth {
                 }
             }
             if (clear) {
-                spots.add(new int[] {sx, sz});
+                spots.add(new int[]{sx, sz});
             }
         }
         return spots;
@@ -655,13 +695,14 @@ public class WildGrowth {
         List<int[]> spots = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             int offset = i - count / 2;
-            spots.add(alongX ? new int[] {x + offset, z} : new int[] {x, z + offset});
+            spots.add(alongX ? new int[]{x + offset, z} : new int[]{x, z + offset});
         }
         return spots;
     }
 
     /**
      * Finds natural ground at the spot with room above it, clearing any grass or flowers growing there.
+     *
      * @param margin How far around the spot must be loaded and usable.
      * @return The ground, or null if nothing may grow there.
      */
@@ -684,6 +725,7 @@ public class WildGrowth {
 
     /**
      * Clears grass, ferns, flowers or snow from the block so that something can grow there.
+     *
      * @return Whether the block is now empty.
      */
     private static boolean clearPlant(Block block) {
@@ -711,7 +753,7 @@ public class WildGrowth {
      */
     private static void growTree(Run run, Group group, Variant variant, int x, int z, Random random) {
         Block ground = findGround(run, group, x, z, EDGE_MARGIN);
-        if (ground == null) {
+        if (Objects.isNull(ground)) {
             return;
         }
         Block base = ground.getRelative(BlockFace.UP);
@@ -729,11 +771,11 @@ public class WildGrowth {
             return;
         }
         TreeBuilder tree = CustomTrees.design(variant, run.world, random, base.getX(), base.getY(), base.getZ(), -1, true);
-        if (tree == null) {
+        if (Objects.isNull(tree)) {
             return;
         }
         List<BlockState> states = tree.resolve(base.getLocation(), new HashSet<>());
-        if (states == null || states.isEmpty()) {
+        if (Objects.isNull(states) || states.isEmpty()) {
             return;
         }
         for (BlockState state : states) {
@@ -818,7 +860,7 @@ public class WildGrowth {
         List<int[]> columns = new ArrayList<>();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                columns.add(new int[] {x + dx, z + dz});
+                columns.add(new int[]{x + dx, z + dz});
             }
         }
         Collections.shuffle(columns, random);
@@ -829,7 +871,7 @@ public class WildGrowth {
             }
         }
         for (int[] column : columns) {
-            if (found.size() >= count || bank == null) {
+            if (found.size() >= count || Objects.isNull(bank)) {
                 break;
             }
             if (!isReady(run, column[0], column[1], 1)) {
@@ -861,7 +903,7 @@ public class WildGrowth {
     }
 
     private static boolean nextToWater(Block block) {
-        for (BlockFace face : new BlockFace[] {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST}) {
+        for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST}) {
             if (block.getRelative(face).getType() == Material.WATER) {
                 return true;
             }
@@ -916,6 +958,7 @@ public class WildGrowth {
 
     /**
      * Provides every region file of the world that overlaps the area of the run, nearest to its centre first.
+     *
      * @return The X and Z of each region.
      */
     private static List<int[]> findRegions(Run run) {
@@ -933,10 +976,10 @@ public class WildGrowth {
         };
         List<int[]> regions = new ArrayList<>();
         File[] files = new File(world.getWorldFolder(), "dimensions/minecraft/" + dimension + "/region").listFiles();
-        if (files == null || files.length == 0) {
+        if (Objects.isNull(files) || files.length == 0) {
             files = new File(world.getWorldFolder(), legacy).listFiles();
         }
-        if (files == null) {
+        if (Objects.isNull(files)) {
             return regions;
         }
         for (File file : files) {
@@ -948,7 +991,7 @@ public class WildGrowth {
                 int rx = Integer.parseInt(parts[1]);
                 int rz = Integer.parseInt(parts[2]);
                 if (rx >= run.minCx >> 5 && rx <= run.maxCx >> 5 && rz >= run.minCz >> 5 && rz <= run.maxCz >> 5) {
-                    regions.add(new int[] {rx, rz});
+                    regions.add(new int[]{rx, rz});
                 }
             } catch (NumberFormatException ignored) {
                 // Not a region file
@@ -974,9 +1017,12 @@ public class WildGrowth {
 
     /**
      * A grouping that grew in the wild.
+     *
      * @param plant The produce id of what it is made of.
      */
-    public record Grown(String world, int x, int y, int z, String plant, int count) {}
+    public record Grown(String world, int x, int y, int z, String plant, int count) {
+
+    }
 
     private static File getLogFile() {
         return new File(AranarthCore.getInstance().getDataFolder(), LOG_NAME);
@@ -993,12 +1039,13 @@ public class WildGrowth {
             Files.writeString(getLogFile().toPath(), line, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
                     StandardOpenOption.APPEND);
         } catch (IOException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to write down a wild grouping: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to write down a wild grouping: " + e.getMessage());
         }
     }
 
     /**
      * Provides the groupings that grew in the world nearest to the spot, nearest first.
+     *
      * @param limit How many to provide at most.
      */
     public static List<Grown> findNearest(String world, int x, int z, int limit) {
@@ -1016,7 +1063,7 @@ public class WildGrowth {
                 }
             }
         } catch (IOException | NumberFormatException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to read the wild groupings: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to read the wild groupings: " + e.getMessage());
         }
         grown.sort(Comparator.comparingLong(g -> (long) (g.x() - x) * (g.x() - x) + (long) (g.z() - z) * (g.z() - z)));
         return grown.subList(0, Math.min(limit, grown.size()));
@@ -1034,7 +1081,7 @@ public class WildGrowth {
         try {
             config.save(getFile());
         } catch (IOException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to save wild growth progress: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to save wild growth progress: " + e.getMessage());
         }
     }
 
@@ -1050,11 +1097,11 @@ public class WildGrowth {
             String path = "worlds." + run.world.getName();
             // The grouping being placed is left out, so a restart only skips it rather than growing it twice
             int[] region = run.regionIndex < run.regions.size() ? run.regions.get(run.regionIndex) : null;
-            config.set(path + ".region", region == null ? "" : region[0] + "," + region[1]);
+            config.set(path + ".region", Objects.isNull(region) ? "" : region[0] + "," + region[1]);
             config.set(path + ".chunk", run.chunkIndex);
             config.set(path + ".groups", run.groups);
             config.set(path + ".running", true);
-            config.set(path + ".starter", run.starter == null ? "" : run.starter.toString());
+            config.set(path + ".starter", Objects.isNull(run.starter) ? "" : run.starter.toString());
             config.set(path + ".radius", run.radius);
         }
         save(config);
@@ -1065,7 +1112,7 @@ public class WildGrowth {
      */
     public static void forget(String worldName) {
         Run run = RUNS.get(worldName);
-        if (run != null) {
+        if (Objects.nonNull(run)) {
             end(run);
         }
         YamlConfiguration config = load();
@@ -1084,7 +1131,7 @@ public class WildGrowth {
             }
             Files.write(file.toPath(), kept, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to forget the wild groupings of " + worldName
+            AranarthCore.getInstance().getLogger().warning("Failed to forget the wild groupings of " + worldName
                     + ": " + e.getMessage());
         }
     }

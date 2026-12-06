@@ -17,8 +17,9 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
-import static com.aearost.aranarthcore.objects.CustomKeys.*;
+import static com.aearost.aranarthcore.objects.CustomKeys.WRENCH;
 
 /**
  * Handles Mending and Unbreaking enchantment support for the Wrench.
@@ -40,7 +41,7 @@ public class WrenchEnchantListener implements Listener {
         ItemStack left = anvil.getItem(0);
         ItemStack right = anvil.getItem(1);
 
-        if (!isWrench(left) || right == null || !right.hasItemMeta()) {
+        if (!isWrench(left) || Objects.isNull(right) || !right.hasItemMeta()) {
             return;
         }
         if (!(right.getItemMeta() instanceof EnchantmentStorageMeta bookMeta)) {
@@ -67,9 +68,9 @@ public class WrenchEnchantListener implements Listener {
 
             int current = resultMeta.getEnchantLevel(ench);
             int newLevel;
-            if (current == bookLevel) {
-                // Combine up to max
-                newLevel = Math.min(bookLevel + 1, ench.getMaxLevel());
+            if (current == bookLevel && bookLevel < ench.getMaxLevel()) {
+                // Combine up to the vanilla max. Over-leveled enchantments never combine higher, but are never lowered either
+                newLevel = bookLevel + 1;
             } else {
                 newLevel = Math.max(current, bookLevel);
             }
@@ -91,7 +92,7 @@ public class WrenchEnchantListener implements Listener {
 
         Player player = e.getPlayer();
         ItemStack wrench = findMendingWrench(player);
-        if (wrench == null) {
+        if (Objects.isNull(wrench)) {
             return;
         }
 
@@ -115,7 +116,7 @@ public class WrenchEnchantListener implements Listener {
     }
 
     private static boolean isWrench(ItemStack item) {
-        if (item == null || !item.hasItemMeta()) {
+        if (Objects.isNull(item) || !item.hasItemMeta()) {
             return false;
         }
         return item.getItemMeta().getPersistentDataContainer().has(WRENCH, PersistentDataType.STRING);

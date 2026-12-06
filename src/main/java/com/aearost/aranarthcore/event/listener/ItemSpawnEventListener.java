@@ -4,13 +4,21 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.block.EssenceMagnetismBlockBreak;
 import com.aearost.aranarthcore.event.block.TrialChamberLuck;
 import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.FansRelicUtils;
+import com.aearost.aranarthcore.utils.GliderRelicUtils;
+import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
+import com.aearost.aranarthcore.utils.RelicTwinUtils;
+import com.aearost.aranarthcore.utils.RelicUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.ItemSpawnEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+
+import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.MAGNETISM_TAG;
 
@@ -25,6 +33,11 @@ public class ItemSpawnEventListener implements Listener {
 
     @EventHandler
     public void onItemSpawn(ItemSpawnEvent e) {
+        RelicTwinUtils.handleItemSpawn(e);
+        if (e.isCancelled()) {
+            return;
+        }
+
         // Dropped sweet berries and glow berries are eaten twice as fast, like every other berry
         ItemStack berries = e.getEntity().getItemStack();
         if (berries.getType() == Material.SWEET_BERRIES || berries.getType() == Material.GLOW_BERRIES) {
@@ -37,10 +50,15 @@ public class ItemSpawnEventListener implements Listener {
 
         // Tag any item spawning at an active magnetism break location so it can be pulled later.
         String toolId = EssenceMagnetismBlockBreak.getToolIdForSpawn(e.getLocation());
-        if (toolId != null) {
+        if (Objects.nonNull(toolId)) {
             e.getEntity().getPersistentDataContainer().set(MAGNETISM_TAG, PersistentDataType.STRING, toolId);
         }
 
         new TrialChamberLuck().execute(e);
+        GliderRelicUtils.handleItemSpawn(e.getEntity());
+        FansRelicUtils.handleItemSpawn(e.getEntity());
+        HookSwordsRelicUtils.handleItemSpawn(e.getEntity());
+        MaskRelicUtils.handleItemSpawn(e.getEntity());
+        RelicUtils.handleItemSpawn(e.getEntity());
     }
 }

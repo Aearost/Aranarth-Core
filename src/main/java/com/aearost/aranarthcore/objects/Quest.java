@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.objects;
 import com.aearost.aranarthcore.enums.QuestType;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -22,13 +23,15 @@ public class Quest {
     private final Set<String> seen = new HashSet<>();
     private final double baseReward;
     private double reward;
-    /** A reward item descriptor such as key:epic or frames:8, or null when the quest pays money. */
+    /**
+     * A reward item descriptor such as key:epic or frames:8, or null when the quest pays money.
+     */
     private String itemReward;
     private boolean isCompleted;
     private boolean isClaimed;
 
     public Quest(String id, boolean isContract, QuestType type, int rank, String[] variants, int[] required,
-                 double baseReward) {
+            double baseReward) {
         this.id = id;
         this.isContract = isContract;
         this.type = type;
@@ -142,7 +145,7 @@ public class Quest {
     }
 
     public boolean hasItemReward() {
-        return itemReward != null;
+        return Objects.nonNull(itemReward);
     }
 
     /**
@@ -150,7 +153,7 @@ public class Quest {
      */
     public void setItemReward(String itemReward) {
         this.itemReward = itemReward;
-        this.reward = itemReward == null ? baseReward : 0;
+        this.reward = Objects.isNull(itemReward) ? baseReward : 0;
     }
 
     public boolean isCompleted() {

@@ -7,6 +7,7 @@ import org.bukkit.block.structure.Mirror;
 import org.bukkit.block.structure.StructureRotation;
 
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * The repeating layout of the Creative plots world.
@@ -27,6 +28,7 @@ public class PlotPattern {
      * Provides whether two neighbouring plots are merged.
      */
     public interface MergeLookup {
+
         boolean isMergedEast(int gridX, int gridZ);
 
         boolean isMergedSouth(int gridX, int gridZ);
@@ -36,6 +38,7 @@ public class PlotPattern {
      * A block of pattern data. Missing entries fall back to the default ground layers.
      */
     public static class PatternGrid {
+
         private final int width;
         private final int depth;
         private final int minY;
@@ -85,7 +88,7 @@ public class PlotPattern {
                 for (int z = 0; z < depth; z++) {
                     for (int y = minY; y <= getMaxY(); y++) {
                         BlockData data = get(x, y, z);
-                        if (data != null) {
+                        if (Objects.nonNull(data)) {
                             BlockData rotated = data.clone();
                             // A transpose is a clockwise rotation followed by an east-west mirror
                             rotated.rotate(StructureRotation.CLOCKWISE_90);
@@ -107,7 +110,7 @@ public class PlotPattern {
                 for (int z = 0; z < depth; z++) {
                     for (int y = minY; y <= getMaxY(); y++) {
                         BlockData data = get(x, y, z);
-                        if (data != null) {
+                        if (Objects.nonNull(data)) {
                             BlockData rotated = data.clone();
                             rotated.rotate(StructureRotation.CLOCKWISE_90);
                             result.set(depth - 1 - z, y, x, rotated);
@@ -123,6 +126,7 @@ public class PlotPattern {
      * The resolved source of one world column.
      */
     public record Column(PatternGrid grid, int localX, int localZ) {
+
     }
 
     private static final Column DEFAULT_COLUMN = new Column(null, 0, 0);
@@ -134,33 +138,37 @@ public class PlotPattern {
     private final PatternGrid mergedRoadNorthSouth;
     private final PatternGrid mergedRoadEastWest;
     private final PatternGrid mergedIntersection;
-    /** The T-junction rotated for a merged side to the south, west, north and east, or null to build it from the road. */
+    /**
+     * The T-junction rotated for a merged side to the south, west, north and east, or null to build it from the road.
+     */
     private final PatternGrid[] tJunctions;
-    /** The corner rotated for the unmerged plot being south-east, south-west, north-west and north-east, or null to build it from the road. */
+    /**
+     * The corner rotated for the unmerged plot being south-east, south-west, north-west and north-east, or null to build it from the road.
+     */
     private final PatternGrid[] corners;
     private final int maxY;
 
     /**
-     * @param plotSize           The width of a plot's buildable area.
-     * @param roadWidth          The width of the roads between plots.
-     * @param tile               The plot tile, plotSize + roadWidth wide on both axes. Only its roads are used.
-     * @param mergedRoad         The road strip between two east-west neighbours once merged (roadWidth by plotSize), or null for plain ground.
+     * @param plotSize The width of a plot's buildable area.
+     * @param roadWidth The width of the roads between plots.
+     * @param tile The plot tile, plotSize + roadWidth wide on both axes. Only its roads are used.
+     * @param mergedRoad The road strip between two east-west neighbours once merged (roadWidth by plotSize), or null for plain ground.
      * @param mergedIntersection The intersection once all four surrounding plots are merged (roadWidth by roadWidth), or null for plain ground.
-     * @param tJunction          The intersection when only the two plots on one side of it are merged (roadWidth by roadWidth),
-     *                           or null to build T-junctions from the road.
-     * @param tJunctionSide      The side of tJunction that the merged plots are on: 0 south, 1 west, 2 north, 3 east.
-     * @param corner             The intersection when three of the plots around it are merged in an L shape (roadWidth by roadWidth),
-     *                           or null to build corners from the road.
-     * @param cornerSide         The corner of the corner schematic that the unmerged plot is in: 0 south-east, 1 south-west, 2 north-west, 3 north-east.
+     * @param tJunction The intersection when only the two plots on one side of it are merged (roadWidth by roadWidth),
+     * or null to build T-junctions from the road.
+     * @param tJunctionSide The side of tJunction that the merged plots are on: 0 south, 1 west, 2 north, 3 east.
+     * @param corner The intersection when three of the plots around it are merged in an L shape (roadWidth by roadWidth),
+     * or null to build corners from the road.
+     * @param cornerSide The corner of the corner schematic that the unmerged plot is in: 0 south-east, 1 south-west, 2 north-west, 3 north-east.
      */
     public PlotPattern(int plotSize, int roadWidth, PatternGrid tile, PatternGrid mergedRoad, PatternGrid mergedIntersection,
-                       PatternGrid tJunction, int tJunctionSide, PatternGrid corner, int cornerSide) {
+            PatternGrid tJunction, int tJunctionSide, PatternGrid corner, int cornerSide) {
         this.plotSize = plotSize;
         this.roadWidth = roadWidth;
         this.tileSize = plotSize + roadWidth;
         this.tile = tile;
         this.mergedRoadNorthSouth = mergedRoad;
-        this.mergedRoadEastWest = mergedRoad == null ? null : mergedRoad.transpose();
+        this.mergedRoadEastWest = Objects.isNull(mergedRoad) ? null : mergedRoad.transpose();
         this.mergedIntersection = mergedIntersection;
         // Each clockwise turn moves a T-junction's merged side from the south to the west, north, then east,
         // and a corner's unmerged plot from the south-east to the south-west, north-west, then north-east
@@ -169,7 +177,7 @@ public class PlotPattern {
 
         int highest = SURFACE_Y;
         for (PatternGrid grid : new PatternGrid[]{tile, mergedRoad, mergedIntersection, tJunction, corner}) {
-            if (grid != null) {
+            if (Objects.nonNull(grid)) {
                 highest = Math.max(highest, grid.getMaxY());
             }
         }
@@ -180,7 +188,7 @@ public class PlotPattern {
      * Provides the grid in all four orientations, indexed so that the given orientation holds the grid unchanged.
      */
     private static PatternGrid[] getRotations(PatternGrid grid, int orientation) {
-        if (grid == null) {
+        if (Objects.isNull(grid)) {
             return null;
         }
         PatternGrid[] rotations = new PatternGrid[4];
@@ -247,26 +255,26 @@ public class PlotPattern {
         // North-south road between (gx, gz) and (gx + 1, gz)
         if (roadX && !roadZ) {
             if (lookup.isMergedEast(gx, gz)) {
-                return mergedRoadNorthSouth == null ? DEFAULT_COLUMN : new Column(mergedRoadNorthSouth, lx - plotSize, lz);
+                return Objects.isNull(mergedRoadNorthSouth) ? DEFAULT_COLUMN : new Column(mergedRoadNorthSouth, lx - plotSize, lz);
             }
             // The ends of the road can belong to a custom intersection at either end
             Column end = getIntersectionArm(x, z, gx, gz - 1, lz, lookup);
-            if (end == null) {
+            if (Objects.isNull(end)) {
                 end = getIntersectionArm(x, z, gx, gz, plotSize - 1 - lz, lookup);
             }
-            return end != null ? end : new Column(tile, lx, lz);
+            return Objects.nonNull(end) ? end : new Column(tile, lx, lz);
         }
 
         // East-west road between (gx, gz) and (gx, gz + 1)
         if (!roadX) {
             if (lookup.isMergedSouth(gx, gz)) {
-                return mergedRoadEastWest == null ? DEFAULT_COLUMN : new Column(mergedRoadEastWest, lx, lz - plotSize);
+                return Objects.isNull(mergedRoadEastWest) ? DEFAULT_COLUMN : new Column(mergedRoadEastWest, lx, lz - plotSize);
             }
             Column end = getIntersectionArm(x, z, gx - 1, gz, lx, lookup);
-            if (end == null) {
+            if (Objects.isNull(end)) {
                 end = getIntersectionArm(x, z, gx, gz, plotSize - 1 - lx, lookup);
             }
-            return end != null ? end : new Column(tile, lx, lz);
+            return Objects.nonNull(end) ? end : new Column(tile, lx, lz);
         }
 
         // Intersection surrounded by (gx, gz), (gx + 1, gz), (gx, gz + 1), (gx + 1, gz + 1)
@@ -276,7 +284,7 @@ public class PlotPattern {
         boolean east = lookup.isMergedSouth(gx + 1, gz);
 
         if (north && south && west && east) {
-            return mergedIntersection == null ? DEFAULT_COLUMN : new Column(mergedIntersection, lx - plotSize, lz - plotSize);
+            return Objects.isNull(mergedIntersection) ? DEFAULT_COLUMN : new Column(mergedIntersection, lx - plotSize, lz - plotSize);
         }
         if (!north && !south && !west && !east) {
             return new Column(tile, lx, lz);
@@ -285,7 +293,7 @@ public class PlotPattern {
         int ix = lx - plotSize;
         int iz = lz - plotSize;
         PatternGrid custom = getCustomIntersection(gx, gz, ix, iz, lookup);
-        if (custom != null) {
+        if (Objects.nonNull(custom)) {
             int margin = getMargin(custom);
             return new Column(custom, ix + margin, iz + margin);
         }
@@ -327,7 +335,7 @@ public class PlotPattern {
      * @param iz The column's Z relative to the intersection's north-west corner, used to pick the half of a straight road.
      */
     private PatternGrid getCustomIntersection(int gx, int gz, int ix, int iz, MergeLookup lookup) {
-        if (tJunctions == null && corners == null) {
+        if (Objects.isNull(tJunctions) && Objects.isNull(corners)) {
             return null;
         }
         boolean north = lookup.isMergedEast(gx, gz);
@@ -335,18 +343,18 @@ public class PlotPattern {
         boolean west = lookup.isMergedSouth(gx, gz);
         boolean east = lookup.isMergedSouth(gx + 1, gz);
         int mergedSides = (north ? 1 : 0) + (south ? 1 : 0) + (west ? 1 : 0) + (east ? 1 : 0);
-        if (mergedSides == 1 && tJunctions != null) {
+        if (mergedSides == 1 && Objects.nonNull(tJunctions)) {
             return tJunctions[south ? 0 : west ? 1 : north ? 2 : 3];
         }
         // Two merged sides that touch form an L, and the road turns around the one unmerged plot
-        if (mergedSides == 2 && north != south && corners != null) {
+        if (mergedSides == 2 && north != south && Objects.nonNull(corners)) {
             if (north) {
                 return corners[west ? 0 : 1];
             }
             return corners[east ? 2 : 3];
         }
         // Two opposite merged sides leave a straight road, built from the closed halves of the two matching T-junctions
-        if (mergedSides == 2 && north == south && tJunctions != null) {
+        if (mergedSides == 2 && north == south && Objects.nonNull(tJunctions)) {
             double half = roadWidth / 2.0;
             if (north) {
                 return tJunctions[iz < half ? 2 : 0];
@@ -366,7 +374,7 @@ public class PlotPattern {
         int ix = x - (gx * tileSize + plotSize);
         int iz = z - (gz * tileSize + plotSize);
         PatternGrid custom = getCustomIntersection(gx, gz, ix, iz, lookup);
-        if (custom == null) {
+        if (Objects.isNull(custom)) {
             return null;
         }
         int margin = getMargin(custom);
@@ -388,10 +396,10 @@ public class PlotPattern {
      */
     public int getIntersectionMargin() {
         int margin = 0;
-        if (tJunctions != null) {
+        if (Objects.nonNull(tJunctions)) {
             margin = getMargin(tJunctions[0]);
         }
-        if (corners != null) {
+        if (Objects.nonNull(corners)) {
             margin = Math.max(margin, getMargin(corners[0]));
         }
         return margin;
@@ -404,9 +412,9 @@ public class PlotPattern {
         if (y <= BEDROCK_Y) {
             return BEDROCK;
         }
-        if (column.grid() != null) {
+        if (Objects.nonNull(column.grid())) {
             BlockData data = column.grid().get(column.localX(), y, column.localZ());
-            if (data != null) {
+            if (Objects.nonNull(data)) {
                 return data;
             }
         }

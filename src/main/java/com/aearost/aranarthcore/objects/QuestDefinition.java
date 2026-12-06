@@ -4,7 +4,13 @@ import com.aearost.aranarthcore.enums.JobType;
 import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.enums.QuestType;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -27,6 +33,7 @@ public class QuestDefinition {
      * A rotating option of a quest, such as the ore or mob it asks for.
      */
     public static class Variant {
+
         private final String key;
         private final TargetMatcher targets;
         private final int level;
@@ -37,7 +44,7 @@ public class QuestDefinition {
         private final int[] weeklyAmount;
 
         public Variant(String key, TargetMatcher targets, int level, int alchemyTier, String month, int dailyWeight,
-                       int[] dailyAmount, int[] weeklyAmount) {
+                int[] dailyAmount, int[] weeklyAmount) {
             this.key = key;
             this.targets = targets;
             this.level = level;
@@ -88,6 +95,7 @@ public class QuestDefinition {
      * A * is a wildcard and a leading ! excludes. An empty list matches everything.
      */
     public static class TargetMatcher {
+
         private final List<Pattern> includes = new ArrayList<>();
         private final List<Pattern> excludes = new ArrayList<>();
 
@@ -146,10 +154,10 @@ public class QuestDefinition {
     private int weight = 1;
 
     public QuestDefinition(String id, List<JobType> jobs, Tier tier, String family, Set<String> acts, QuestTrigger trigger,
-                           TargetMatcher targets, Set<String> tags, boolean distinct, int level, String eligibility,
-                           String boostMonth, int boostWeight, int[] dailyAmount, int[] dailyReward, int[] weeklyAmount,
-                           int[] weeklyReward, boolean weeklyFixed, Map<Integer, int[]> weeklyRange,
-                           LinkedHashMap<String, Variant> variants) {
+            TargetMatcher targets, Set<String> tags, boolean distinct, int level, String eligibility,
+            String boostMonth, int boostWeight, int[] dailyAmount, int[] dailyReward, int[] weeklyAmount,
+            int[] weeklyReward, boolean weeklyFixed, Map<Integer, int[]> weeklyRange,
+            LinkedHashMap<String, Variant> variants) {
         this.id = id;
         this.jobs = jobs;
         this.tier = tier;
@@ -250,14 +258,14 @@ public class QuestDefinition {
     }
 
     public Variant getVariant(String key) {
-        return key == null ? null : variants.get(key);
+        return Objects.isNull(key) ? null : variants.get(key);
     }
 
     /**
      * @return Whether the quest exists for the board type at all.
      */
     public boolean hasType(QuestType type) {
-        return (type == QuestType.DAILY ? dailyAmount : weeklyAmount) != null;
+        return Objects.nonNull((type == QuestType.DAILY ? dailyAmount : weeklyAmount));
     }
 
     /**
@@ -268,10 +276,10 @@ public class QuestDefinition {
      */
     public int getBaseAmount(QuestType type, int rank, String variantKey) {
         Variant variant = getVariant(variantKey);
-        int[] amounts = variant != null && variant.getAmount(type) != null
+        int[] amounts = Objects.nonNull(variant) && Objects.nonNull(variant.getAmount(type))
                 ? variant.getAmount(type)
                 : (type == QuestType.DAILY ? dailyAmount : weeklyAmount);
-        if (amounts == null || rank < 0 || rank >= amounts.length) {
+        if (Objects.isNull(amounts) || rank < 0 || rank >= amounts.length) {
             return 0;
         }
         return amounts[rank];
@@ -279,7 +287,7 @@ public class QuestDefinition {
 
     public int getBaseReward(QuestType type, int rank) {
         int[] rewards = type == QuestType.DAILY ? dailyReward : weeklyReward;
-        if (rewards == null || rank < 0 || rank >= rewards.length) {
+        if (Objects.isNull(rewards) || rank < 0 || rank >= rewards.length) {
             return 0;
         }
         return rewards[rank];
@@ -331,7 +339,7 @@ public class QuestDefinition {
             return false;
         }
         Variant variant = getVariant(variantKey);
-        TargetMatcher matcher = variant != null ? variant.getTargets() : targets;
-        return matcher == null || matcher.matches(key);
+        TargetMatcher matcher = Objects.nonNull(variant) ? variant.getTargets() : targets;
+        return Objects.isNull(matcher) || matcher.matches(key);
     }
 }

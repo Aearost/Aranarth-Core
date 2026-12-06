@@ -10,6 +10,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.Objects;
+
 /**
  * Handles canceling a player's teleportation if they move during the teleportation attempt.
  */
@@ -20,7 +22,7 @@ public class PlayerTeleportCancelByMove {
 
     public void execute(PlayerMoveEvent e) {
         // If they did not move to a different coordinate and only their mouse
-        if (e.getTo() == null) {
+        if (Objects.isNull(e.getTo())) {
             return;
         }
 
@@ -28,15 +30,15 @@ public class PlayerTeleportCancelByMove {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         BukkitTask task = AranarthUtils.getTeleportTask(player.getUniqueId());
         // If they're actively trying to teleport
-        if (task != null) {
+        if (Objects.nonNull(task)) {
             Location anchor = AranarthUtils.getTeleportAnchor(player.getUniqueId());
-            if (anchor == null) {
+            if (Objects.isNull(anchor)) {
                 anchor = e.getFrom();
             }
             Location to = e.getTo();
             // Measured from where the countdown began rather than per packet
             boolean positionChanged;
-            if (anchor.getWorld() == null || !anchor.getWorld().equals(to.getWorld())) {
+            if (Objects.isNull(anchor.getWorld()) || !anchor.getWorld().equals(to.getWorld())) {
                 positionChanged = true;
             } else {
                 double dx = to.getX() - anchor.getX();
@@ -60,19 +62,19 @@ public class PlayerTeleportCancelByMove {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.teleport_moved")));
 
                 // /ac tphere was sent
-                if (aranarthPlayer.getTeleportToUuid() != null) {
+                if (Objects.nonNull(aranarthPlayer.getTeleportToUuid())) {
                     Player target = Bukkit.getPlayer(aranarthPlayer.getTeleportToUuid());
-                    if (target != null) {
+                    if (Objects.nonNull(target)) {
                         target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "tp_request.moved_cancelled", "player", aranarthPlayer.getNickname())));
                     }
-                }
-                // /ac tp was sent
-                else {
+                } else {
+                    // /ac tp was sent
                     for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                         AranarthPlayer aranarthPlayerOnline = AranarthUtils.getPlayer(onlinePlayer.getUniqueId());
-                        if (aranarthPlayerOnline.getTeleportFromUuid() != null) {
+                        if (Objects.nonNull(aranarthPlayerOnline.getTeleportFromUuid())) {
                             if (aranarthPlayerOnline.getTeleportFromUuid().equals(player.getUniqueId())) {
-                                onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "tp_request.moved_cancelled", "player", aranarthPlayer.getNickname())));
+                                onlinePlayer.sendMessage(
+                                        ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "tp_request.moved_cancelled", "player", aranarthPlayer.getNickname())));
                                 return;
                             }
                         }

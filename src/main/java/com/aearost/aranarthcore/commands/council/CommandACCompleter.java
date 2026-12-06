@@ -1,8 +1,8 @@
 package com.aearost.aranarthcore.commands.council;
 
 import com.aearost.aranarthcore.enums.WorldEvent;
-import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
+import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatGameUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.SchematicUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
@@ -27,6 +28,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Objects;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.stream.Collectors;
@@ -39,7 +41,7 @@ public class CommandACCompleter implements TabCompleter {
     private static final List<String> COUNCIL_OPTIONS = List.of(
             "admin", "architect", "ban", "broadcast", "clearchat", "dateset", "disable", "discordreload", "dominionrank",
             "enable", "give", "home", "invsee", "invswap", "msg", "mute", "og", "perks", "punishments", "questnpc", "rankset",
-            "reload", "resetquest", "speed", "spy", "sudo", "time", "tp", "tpf", "tpw", "u", "unban", "unmute",
+            "reload", "resetquest", "schemtransfer", "speed", "spy", "sudo", "time", "tp", "tpf", "tpw", "u", "unban", "unmute",
             "unscramble", "user", "vanish", "vpedit", "warn", "weather", "whereis", "worldevent"
     );
 
@@ -86,19 +88,31 @@ public class CommandACCompleter implements TabCompleter {
     );
 
     /**
-     * @param sender  The user that entered the command.
+     * @param sender The user that entered the command.
      * @param command The command itself.
-     * @param alias   The alias of the command.
-     * @param args    The arguments of the command.
+     * @param alias The alias of the command.
+     * @param args The arguments of the command.
      * @return Confirmation of whether the command was a success or not.
      */
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         boolean isAuthorized = false;
-        boolean isArchitectOnly = false;
+        List<String> nonCouncilOptions = null;
         if (sender instanceof Player player) {
             isAuthorized = player.hasPermission("aranarth.ac");
-            isArchitectOnly = isAuthorized && !player.hasPermission("aranarth.ac.council");
+            if (isAuthorized && !player.hasPermission("aranarth.ac.council")) {
+                // Architects and OG players only see the sub-commands they can use
+                nonCouncilOptions = new ArrayList<>();
+                if (player.hasPermission("aranarth.architect")) {
+                    nonCouncilOptions.add("architect");
+                }
+                if (player.hasPermission("aranarth.councilchat")) {
+                    nonCouncilOptions.add("msg");
+                }
+                if (player.hasPermission("aranarth.schemtransfer")) {
+                    nonCouncilOptions.add("schemtransfer");
+                }
+            }
         } else if (sender instanceof ConsoleCommandSender) {
             isAuthorized = true;
         }
@@ -106,7 +120,7 @@ public class CommandACCompleter implements TabCompleter {
             return List.of();
         }
         if (args.length == 1) {
-            return filter(isArchitectOnly ? List.of("architect", "msg") : COUNCIL_OPTIONS, args[0]);
+            return filter(Objects.nonNull(nonCouncilOptions) ? nonCouncilOptions : COUNCIL_OPTIONS, args[0]);
         }
         return councilArgs(sender, args);
     }
@@ -115,7 +129,7 @@ public class CommandACCompleter implements TabCompleter {
      * Provides completions for the second argument and beyond based on the sub-command.
      *
      * @param sender The user that entered the command.
-     * @param args   The arguments of the command.
+     * @param args The arguments of the command.
      * @return The list of completions to display.
      */
     private List<String> councilArgs(CommandSender sender, String[] args) {
@@ -197,9 +211,9 @@ public class CommandACCompleter implements TabCompleter {
                 }
                 if (args.length >= 3) {
                     OfflinePlayer homeTarget = Bukkit.getOfflinePlayer(AranarthUtils.getUUIDFromUsername(args[1]));
-                    if (homeTarget != null) {
+                    if (Objects.nonNull(homeTarget)) {
                         AranarthPlayer homeTargetAranarthPlayer = AranarthUtils.getPlayer(homeTarget.getUniqueId());
-                        if (homeTargetAranarthPlayer != null) {
+                        if (Objects.nonNull(homeTargetAranarthPlayer)) {
                             String query = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
                             yield homeTargetAranarthPlayer.getHomes().stream()
                                     .map(h -> ChatUtils.stripColorFormatting(h.getName()))
@@ -249,6 +263,18 @@ public class CommandACCompleter implements TabCompleter {
                         .collect(Collectors.toList());
             }
             case "questnpc" -> args.length == 2 ? filter(List.of("spawn", "remove"), args[1]) : List.of();
+            case "schemtransfer" -> {
+                if (sender instanceof Player player && !player.hasPermission("aranarth.schemtransfer")) {
+                    yield List.of();
+                }
+                if (args.length == 2) {
+                    yield filter(SchematicUtils.getSchematicNames(), args[1]);
+                }
+                if (args.length == 3) {
+                    yield filter(List.of("override"), args[2]);
+                }
+                yield List.of();
+            }
             case "unscramble" -> {
                 if (args.length == 2) {
                     yield filter(List.of("add", "remove"), args[1]);
@@ -272,8 +298,7 @@ public class CommandACCompleter implements TabCompleter {
             case "msg" -> args[1].isEmpty() ? List.of("message") : List.of();
             case "speed" -> args.length == 2 ? filter(List.of("1", "10"), args[1]) : List.of();
             case "time" -> args.length == 2 ? filter(List.of("day", "midnight", "night", "noon"), args[1]) : List.of();
-            case "dateset" ->
-                    args.length == 2 ? filter(List.of("day", "month", "weekday", "year"), args[1]) : List.of();
+            case "dateset" -> args.length == 2 ? filter(List.of("day", "month", "weekday", "year"), args[1]) : List.of();
             case "weather" -> {
                 if (args.length == 2) {
                     yield filter(List.of("CLEAR", "DELAY", "DURATION", "RAIN", "THUNDER"), args[1]);

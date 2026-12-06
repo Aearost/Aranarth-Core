@@ -1,9 +1,13 @@
 package com.aearost.aranarthcore.event.player;
 
-
-import com.aearost.aranarthcore.gui.GuiHolder;import com.aearost.aranarthcore.gui.GuiDefenderAreaSelect;
+import com.aearost.aranarthcore.gui.GuiDefenderAreaSelect;
 import com.aearost.aranarthcore.gui.GuiDefenders;
-import com.aearost.aranarthcore.objects.*;
+import com.aearost.aranarthcore.gui.GuiHolder;
+import com.aearost.aranarthcore.objects.DefenderType;
+import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.objects.DominionPermission;
+import com.aearost.aranarthcore.objects.DominionRank;
+import com.aearost.aranarthcore.objects.Outpost;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
@@ -16,6 +20,8 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
+
 /**
  * Handles click events for the Defenders GUI.
  */
@@ -24,26 +30,26 @@ public class GuiDefendersClick {
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null || e.getClickedInventory().getType() != InventoryType.CHEST) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory().getType() != InventoryType.CHEST) {
             return;
         }
 
         Player player = (Player) e.getWhoClicked();
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
         DominionRank memberRank = dominion.getMemberRank(player.getUniqueId());
         boolean canManage = dominion.getLeader().equals(player.getUniqueId())
-                || (memberRank != null && dominion.getDominionPermissions().hasPermission(memberRank, DominionPermission.MANAGE_DEFENDERS));
+                || (Objects.nonNull(memberRank) && dominion.getDominionPermissions().hasPermission(memberRank, DominionPermission.MANAGE_DEFENDERS));
         if (!canManage) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_defenders")));
             return;
         }
 
         ItemStack clicked = e.getCurrentItem();
-        if (clicked == null || !clicked.hasItemMeta() || !clicked.getItemMeta().hasDisplayName()) {
+        if (Objects.isNull(clicked) || !clicked.hasItemMeta() || !clicked.getItemMeta().hasDisplayName()) {
             return;
         }
 
@@ -62,7 +68,7 @@ public class GuiDefendersClick {
                 break;
             }
         }
-        if (clickedType == null) {
+        if (Objects.isNull(clickedType)) {
             return;
         }
 
@@ -82,7 +88,8 @@ public class GuiDefendersClick {
 
         player.sendMessage(ChatUtils.chatMessage(result));
         String openTitle = ChatUtils.stripColorFormatting(player.getOpenInventory().getTitle());
-        String defendersTitlePrefix = ChatUtils.stripColorFormatting(Lang.getFor(player, GuiDefenders.TITLE_PREFIX_KEY, "total", "", "limit", "")).split("\\(")[0].trim();
+        String defendersTitlePrefix = ChatUtils.stripColorFormatting(Lang.getFor(player, GuiDefenders.TITLE_PREFIX_KEY, "total", "", "limit", "")).split(
+                "\\(")[0].trim();
         if (GuiHolder.isGui(player.getOpenInventory()) && openTitle.startsWith(defendersTitlePrefix)) {
             GuiDefenders.populate(player, player.getOpenInventory().getTopInventory(), dominion);
         } else {

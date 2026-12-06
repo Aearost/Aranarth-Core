@@ -11,6 +11,7 @@ import org.bukkit.inventory.EquipmentSlot;
  * Allows for bone meal to re-add bark to stripped logs, and make logs 6-sided bark.
  */
 public class BoneMealWood {
+
     public void execute(PlayerInteractEvent e) {
         if (e.getHand() == EquipmentSlot.HAND) {
             if (isHoldingBoneMeal(e.getPlayer())) {
@@ -19,21 +20,18 @@ public class BoneMealWood {
                 if (name.startsWith("STRIPPED_")) {
                     String nonStrippedItem = name.substring(9);
                     e.getClickedBlock().setType(Material.valueOf(nonStrippedItem));
-                }
-                // Turning logs into six-sided wood
-                else if (name.endsWith("_LOG")) {
+                } else if (name.endsWith("_LOG")) {
+                    // Turning logs into six-sided wood
                     String nonLog = name.substring(0, name.length() - 4);
                     String asWood = nonLog + "_WOOD";
                     e.getClickedBlock().setType(Material.valueOf(asWood));
-                }
-                // Nether mushroom stems
-                else if (e.getClickedBlock().getType() == Material.CRIMSON_STEM || e.getClickedBlock().getType() == Material.WARPED_STEM) {
+                } else if (e.getClickedBlock().getType() == Material.CRIMSON_STEM || e.getClickedBlock().getType() == Material.WARPED_STEM) {
+                    // Nether mushroom stems
                     String nonStem = name.substring(0, name.length() - 5);
                     String asHyphae = nonStem + "_HYPHAE";
                     e.getClickedBlock().setType(Material.valueOf(asHyphae));
-                }
-                // Only apply when clicking on wood
-                else {
+                } else {
+                    // Only apply when clicking on wood
                     return;
                 }
 
@@ -47,6 +45,7 @@ public class BoneMealWood {
 
     /**
      * Determines if the player is holding bone meal or not.
+     *
      * @param player The player.
      * @return Confirmation whether the player is holding bone meal or not.
      */

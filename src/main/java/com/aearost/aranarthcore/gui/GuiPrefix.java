@@ -13,6 +13,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Allows the player to cycle how their council, saint, and rank prefixes are displayed.
@@ -33,7 +34,7 @@ public class GuiPrefix {
 
     public void openGui() {
         player.closeInventory();
-        if (initializedGui != null) {
+        if (Objects.nonNull(initializedGui)) {
             player.openInventory(initializedGui);
         }
     }
@@ -64,7 +65,7 @@ public class GuiPrefix {
 
     /**
      * @param aranarthPlayer The AranarthPlayer that is being analyzed.
-     * @param type           The index of the type in TYPES.
+     * @param type The index of the type in TYPES.
      * @return The player's current style for the type.
      */
     public static PrefixStyle getStyle(AranarthPlayer aranarthPlayer, int type) {
@@ -79,7 +80,7 @@ public class GuiPrefix {
      * Builds the button of a prefix type, showing its current style and a preview of it.
      *
      * @param player The player viewing the GUI.
-     * @param type   The index of the type in TYPES.
+     * @param type The index of the type in TYPES.
      * @return The button of the prefix type.
      */
     public static ItemStack buildTypeItem(Player player, int type) {
@@ -107,5 +108,4 @@ public class GuiPrefix {
         item.setItemMeta(meta);
         return item;
     }
-
 }

@@ -18,24 +18,24 @@ import static com.aearost.aranarthcore.objects.CustomKeys.CLUSTER;
  */
 public class DiamondCluster implements AranarthItem {
 
-	/**
-	 * @return The Diamond Cluster.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.PRISMARINE_CRYSTALS, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "cluster_diamond");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(CLUSTER, PersistentDataType.STRING, "diamond");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			meta.setFireResistant(true);
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
-	
-	public String getName() {
-		return "&#a0f0ed&lDiamond Cluster";
-	}
+    /**
+     * @return The Diamond Cluster.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.PRISMARINE_CRYSTALS, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "cluster_diamond");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(CLUSTER, PersistentDataType.STRING, "diamond");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            meta.setFireResistant(true);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getName() {
+        return "&#a0f0ed&lDiamond Cluster";
+    }
 }

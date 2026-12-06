@@ -1,9 +1,7 @@
 package com.aearost.aranarthcore.event.player;
 
-import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.network.NetworkManager;
-import org.bukkit.Bukkit;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Shop;
 import com.aearost.aranarthcore.utils.AranarthUtils;
@@ -12,11 +10,22 @@ import com.aearost.aranarthcore.utils.CropUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MarketUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
+import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import com.aearost.aranarthcore.utils.TradeMarketUtils;
-import org.bukkit.*;
-import org.bukkit.block.*;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockState;
+import org.bukkit.block.Chest;
+import org.bukkit.block.Container;
+import org.bukkit.block.DoubleChest;
+import org.bukkit.block.ShulkerBox;
+import org.bukkit.block.Sign;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -28,6 +37,8 @@ import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Handles the interacting with a player shop.
@@ -41,12 +52,13 @@ public class ShopInteract {
             AranarthPlayer clickUser = AranarthUtils.getPlayer(player.getUniqueId());
             Location signLocation = e.getClickedBlock().getLocation();
             Block chestBlock = ShopUtils.getChestBlockForSign(e.getClickedBlock());
-            Location locationBelow = chestBlock != null ? chestBlock.getLocation() : null;
+            Location locationBelow = Objects.nonNull(chestBlock) ? chestBlock.getLocation() : null;
             Shop shop = ShopUtils.getShopFromLocation(signLocation);
 
             // Player shop
-            if (locationBelow != null && shop != null && shop.getUuid() != null && AranarthUtils.getPlayer(shop.getUuid()) != null) {
-                if (shop != null) {
+            if (Objects.nonNull(locationBelow) && Objects.nonNull(shop) && Objects.nonNull(shop.getUuid()) &&
+                    Objects.nonNull(AranarthUtils.getPlayer(shop.getUuid()))) {
+                if (Objects.nonNull(shop)) {
                     e.setCancelled(true);
 
                     AranarthPlayer shopUser = AranarthUtils.getPlayer(shop.getUuid());
@@ -68,9 +80,8 @@ public class ShopInteract {
                             }
                             shop = new Shop(shop.getUuid(), shop.getLocation(), shop.getItem().clone(),
                                     clickUser.getBulkTransactionQuantity(), clickUser.getBulkTransactionPrice(), 0);
-                        }
-                        // The user is just toggling the bulk purchase mode
-                        else if (clickUser.getBulkTransactionNum() == 0 && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
+                        } else if (clickUser.getBulkTransactionNum() == 0 && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
+                            // The user is just toggling the bulk purchase mode
                             return;
                         }
 
@@ -99,9 +110,8 @@ public class ShopInteract {
                             }
                             shop = new Shop(shop.getUuid(), shop.getLocation(), shop.getItem().clone(),
                                     clickUser.getBulkTransactionQuantity(), 0, clickUser.getBulkTransactionPrice());
-                        }
-                        // The user is just toggling the bulk sale mode
-                        else if (clickUser.getBulkTransactionNum() == 0 && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
+                        } else if (clickUser.getBulkTransactionNum() == 0 && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
+                            // The user is just toggling the bulk sale mode
                             return;
                         }
 
@@ -114,17 +124,17 @@ public class ShopInteract {
                         }
                     }
                 }
-            }
-            // Server shop
-            // If the clicked block is a sign but the block below is not a chest
-            else {
-                if (shop != null) {
-                    if (shop.getUuid() == null) {
+            } else {
+                // Server shop
+                // If the clicked block is a sign but the block below is not a chest
+                if (Objects.nonNull(shop)) {
+                    if (Objects.isNull(shop.getUuid())) {
                         e.setCancelled(true);
 
                         if (e.getAction() == Action.RIGHT_CLICK_BLOCK) {
                             // If editing a server shop
-                            if (player.hasPermission("aranarth.shop.modify") && AranarthUtils.isPhysicallySneaking(player.getUniqueId()) && player.getGameMode() == GameMode.CREATIVE) {
+                            if (player.hasPermission("aranarth.shop.modify") && AranarthUtils.isPhysicallySneaking(player.getUniqueId()) &&
+                                    player.getGameMode() == GameMode.CREATIVE) {
                                 if (e.getClickedBlock().getState() instanceof Sign sign) {
                                     player.openSign(sign);
                                 }
@@ -141,9 +151,8 @@ public class ShopInteract {
                                 }
                                 shop = new Shop(shop.getUuid(), shop.getLocation(), shop.getItem().clone(),
                                         clickUser.getBulkTransactionQuantity(), clickUser.getBulkTransactionPrice(), 0);
-                            }
-                            // The user is just toggling the bulk purchase mode
-                            else if (clickUser.getBulkTransactionNum() == 0 && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
+                            } else if (clickUser.getBulkTransactionNum() == 0 && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
+                                // The user is just toggling the bulk purchase mode
                                 return;
                             }
 
@@ -166,9 +175,8 @@ public class ShopInteract {
                                 }
                                 shop = new Shop(shop.getUuid(), shop.getLocation(), shop.getItem().clone(),
                                         clickUser.getBulkTransactionQuantity(), 0, clickUser.getBulkTransactionPrice());
-                            }
-                            // The user is just toggling the bulk sale mode
-                            else if (clickUser.getBulkTransactionNum() == 0 && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
+                            } else if (clickUser.getBulkTransactionNum() == 0 && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
+                                // The user is just toggling the bulk sale mode
                                 return;
                             }
                             if (player.getGameMode() != GameMode.CREATIVE) {
@@ -189,9 +197,8 @@ public class ShopInteract {
                     }
                 }
             }
-        }
-        // Left or right-clicking the chest, including opening and breaking
-        else if (isContainer(e.getClickedBlock())) {
+        } else if (isContainer(e.getClickedBlock())) {
+            // Left or right-clicking the chest, including opening and breaking
             // Gets both locations if it is a double chest
             BlockState state = e.getClickedBlock().getState();
             Container container = (Container) state;
@@ -207,13 +214,13 @@ public class ShopInteract {
 
             Shop location1Shop = ShopUtils.getShopForContainer(locations[0].getBlock());
             Shop location2Shop = null;
-            if (locations[1] != null) {
+            if (Objects.nonNull(locations[1])) {
                 location2Shop = ShopUtils.getShopForContainer(locations[1].getBlock());
             }
 
-            if (location1Shop != null || (locations[1] != null && location2Shop != null)) {
-                if (!location1Shop.getUuid().equals(e.getPlayer().getUniqueId()) || (location2Shop != null && !location2Shop.getUuid().equals(e.getPlayer().getUniqueId()))) {
-
+            if (Objects.nonNull(location1Shop) || (Objects.nonNull(locations[1]) && Objects.nonNull(location2Shop))) {
+                if (!location1Shop.getUuid().equals(e.getPlayer().getUniqueId()) ||
+                        (Objects.nonNull(location2Shop) && !location2Shop.getUuid().equals(e.getPlayer().getUniqueId()))) {
                     AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(e.getPlayer().getUniqueId());
                     if (!aranarthPlayer.isInAdminMode()) {
                         // Prevents other players from destroying or opening the chest
@@ -232,17 +239,17 @@ public class ShopInteract {
     /**
      * Handles all logic involving buying from a shop.
      *
-     * @param player        The player buying from the shop.
-     * @param clickUser     The user that clicked the shop sign.
-     * @param shopUser      The user that owns the shop.
-     * @param shop          The shop.
+     * @param player The player buying from the shop.
+     * @param clickUser The user that clicked the shop sign.
+     * @param shopUser The user that owns the shop.
+     * @param shop The shop.
      * @param locationBelow The location below the shop sign.
      */
     private void handleBuyLogic(Player player, AranarthPlayer clickUser, AranarthPlayer shopUser, Shop shop, Location locationBelow) {
         // Buy and edit logic
         if (shop.getBuyPrice() > 0) {
             if (clickUser.getBalance() >= shop.getBuyPrice()) {
-                boolean isPlayerShop = locationBelow != null;
+                boolean isPlayerShop = Objects.nonNull(locationBelow);
                 Inventory chestInventory = null;
                 if (isPlayerShop) {
                     BlockState state = locationBelow.getBlock().getState();
@@ -271,7 +278,7 @@ public class ShopInteract {
                 // Verifies there is enough space in the player's inventory to add the items
                 int spaceForShopItemInPlayerInventory = 0;
                 for (ItemStack inventoryItem : player.getInventory().getStorageContents()) {
-                    if (inventoryItem == null || inventoryItem.getType() == Material.AIR) {
+                    if (Objects.isNull(inventoryItem) || inventoryItem.getType() == Material.AIR) {
                         spaceForShopItemInPlayerInventory += 64;
                         continue;
                     }
@@ -291,7 +298,7 @@ public class ShopInteract {
                         BlockStateMeta bsm = (BlockStateMeta) inventoryItem.getItemMeta();
                         ShulkerBox shulker = (ShulkerBox) bsm.getBlockState();
                         for (ItemStack shulkerItem : shulker.getInventory().getContents()) {
-                            if (shulkerItem == null) {
+                            if (Objects.isNull(shulkerItem)) {
                                 continue;
                             }
                             boolean isSameCropSeed = CropUtils.isSameSeasonalItem(shulkerItem, shop.getItem());
@@ -316,13 +323,13 @@ public class ShopInteract {
                 if (NetworkManager.isActive()) {
                     NetworkManager.getInstance().publishBalanceAdjust(player.getUniqueId(), -shop.getBuyPrice());
                 }
-                if (shopUser != null) {
+                if (Objects.nonNull(shopUser)) {
                     shopUser.setBalance(shopUser.getBalance() + shop.getBuyPrice());
                     // Immediately persist the shop owner's new balance
                     PersistenceUtils.saveAranarthPlayerImmediately(shop.getUuid());
                     // If the owner is on another server, broadcast the delta so their in-memory
                     // balance there is updated before the next periodic save overwrites the DB.
-                    if (Bukkit.getPlayer(shop.getUuid()) == null && NetworkManager.isActive()) {
+                    if (Objects.isNull(Bukkit.getPlayer(shop.getUuid())) && NetworkManager.isActive()) {
                         NetworkManager.getInstance().publishBalanceAdjust(shop.getUuid(), shop.getBuyPrice());
                     }
                     // Ranks the owner's shop island in the shop location GUI
@@ -348,7 +355,7 @@ public class ShopInteract {
 
                         for (int shulkerSlot = 0; shulkerSlot < shulkerInv.getSize() && quantityToDistribute > 0; shulkerSlot++) {
                             ItemStack shulkerItem = shulkerInv.getItem(shulkerSlot);
-                            if (shulkerItem == null) {
+                            if (Objects.isNull(shulkerItem)) {
                                 continue;
                             }
                             boolean isSameCropSeed = CropUtils.isSameSeasonalItem(shulkerItem, shop.getItem());
@@ -388,9 +395,10 @@ public class ShopInteract {
                     }
                 }
 
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.purchased", "amount", shop.getQuantity(), "item", itemname, "price", formatter.format(shop.getBuyPrice()))));
-                if (shop.getUuid() != null && !shop.getUuid().equals(player.getUniqueId())) {
-                    QuestUtils.progress(player, QuestTrigger.SHOP_BUY, "SHOP", 1, java.util.Set.of(), shop.getUuid().toString());
+                player.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(player, "shop.purchased", "amount", shop.getQuantity(), "item", itemname, "price", formatter.format(shop.getBuyPrice()))));
+                if (Objects.nonNull(shop.getUuid()) && !shop.getUuid().equals(player.getUniqueId())) {
+                    QuestUtils.progress(player, QuestTrigger.SHOP_BUY, "SHOP", 1, Set.of(), shop.getUuid().toString());
                 }
                 ItemStack marketBuyItem = shop.getItem().clone();
                 marketBuyItem.setAmount(shop.getQuantity());
@@ -404,10 +412,12 @@ public class ShopInteract {
 
                 // If the shop owner is online
                 if (isPlayerShop) {
-                    if (Bukkit.getPlayer(shop.getUuid()) != null) {
+                    if (Objects.nonNull(Bukkit.getPlayer(shop.getUuid()))) {
                         Player shopPlayer = Bukkit.getPlayer(shop.getUuid());
                         shopPlayer.sendMessage(
-                                ChatUtils.chatMessage(Lang.getFor(shopPlayer, "shop.owner_purchase_notify", "player", player.getName(), "quantity", shop.getQuantity(), "item", itemname, "price", formatter.format(shop.getBuyPrice()))));
+                                ChatUtils.chatMessage(
+                                        Lang.getFor(shopPlayer, "shop.owner_purchase_notify", "player", player.getName(), "quantity", shop.getQuantity(),
+                                                "item", itemname, "price", formatter.format(shop.getBuyPrice()))));
                     }
                     ShopUtils.refreshShopStockAt(shop.getLocation());
                 }
@@ -423,16 +433,16 @@ public class ShopInteract {
     /**
      * Handles all logic involving selling to a shop.
      *
-     * @param e             The event.
-     * @param player        The player selling the shop.
-     * @param clickUser     The user that clicked the shop sign.
-     * @param shopUser      The user that owns the shop.
-     * @param shop          The shop.
+     * @param e The event.
+     * @param player The player selling the shop.
+     * @param clickUser The user that clicked the shop sign.
+     * @param shopUser The user that owns the shop.
+     * @param shop The shop.
      * @param locationBelow The location below the shop sign.
      */
     private void handleSellLogic(PlayerInteractEvent e, Player player, AranarthPlayer clickUser, AranarthPlayer shopUser, Shop shop, Location locationBelow) {
         if (shop.getSellPrice() > 0) {
-            boolean isPlayerShop = locationBelow != null;
+            boolean isPlayerShop = Objects.nonNull(locationBelow);
 
             // For bulk sales with aranarth.shulker perm: compute "leave one per shulker slot" adjusted inventory
             boolean useLeaveOneLogic = clickUser.getBulkTransactionNum() == 1
@@ -446,7 +456,7 @@ public class ShopInteract {
                 if (actualQuantity > 0) {
                     // Align to a multiple of the original shop's unit quantity
                     Shop originalShop = ShopUtils.getShopFromLocation(shop.getLocation());
-                    int originalUnit = (originalShop != null) ? originalShop.getQuantity() : 1;
+                    int originalUnit = (Objects.nonNull(originalShop)) ? originalShop.getQuantity() : 1;
                     int alignedQuantity = (actualQuantity / originalUnit) * originalUnit;
                     if (alignedQuantity <= 0) {
                         leaveOneResult = null;
@@ -497,7 +507,7 @@ public class ShopInteract {
             // Verifies the player has the items
             Inventory playerInventory = player.getInventory();
             HashMap<Boolean, ItemStack[]> result;
-            if (leaveOneResult != null) {
+            if (Objects.nonNull(leaveOneResult)) {
                 result = new HashMap<>();
                 result.put(true, leaveOneResult.values().iterator().next());
             } else if (useLeaveOneLogic) {
@@ -523,18 +533,18 @@ public class ShopInteract {
                 // Logic to update balances and chest inventory
                 clickUser.setBalance(clickUser.getBalance() + shop.getSellPrice());
                 // Track sell pressure for dynamic market pricing (server shops only)
-                if (shop.getUuid() == null) {
+                if (Objects.isNull(shop.getUuid())) {
                     MarketUtils.addSellPressure(shop, shop.getQuantity());
                 }
                 PersistenceUtils.saveAranarthPlayerImmediately(player.getUniqueId());
                 if (NetworkManager.isActive()) {
                     NetworkManager.getInstance().publishBalanceAdjust(player.getUniqueId(), shop.getSellPrice());
                 }
-                if (shopUser != null) {
+                if (Objects.nonNull(shopUser)) {
                     shopUser.setBalance(shopUser.getBalance() - shop.getSellPrice());
                     // Same cross-server race fix as in handleBuyLogic
                     PersistenceUtils.saveAranarthPlayerImmediately(shop.getUuid());
-                    if (Bukkit.getPlayer(shop.getUuid()) == null && NetworkManager.isActive()) {
+                    if (Objects.isNull(Bukkit.getPlayer(shop.getUuid())) && NetworkManager.isActive()) {
                         NetworkManager.getInstance().publishBalanceAdjust(shop.getUuid(), -shop.getSellPrice());
                     }
                     // Payouts count against earnings so buy/sell-back loops cannot inflate the ranking
@@ -557,7 +567,8 @@ public class ShopInteract {
                     }
                 }
 
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.sold", "amount", shop.getQuantity(), "item", itemname, "price", formatter.format(shop.getSellPrice()))));
+                player.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(player, "shop.sold", "amount", shop.getQuantity(), "item", itemname, "price", formatter.format(shop.getSellPrice()))));
                 ItemStack marketSellItem = shop.getItem().clone();
                 marketSellItem.setAmount(shop.getQuantity());
                 TradeMarketUtils.recordTradeTransaction(new ItemStack[]{marketSellItem}, shop.getSellPrice());
@@ -566,10 +577,12 @@ public class ShopInteract {
 
                 // If the shop owner is online
                 if (isPlayerShop) {
-                    if (Bukkit.getPlayer(shop.getUuid()) != null) {
+                    if (Objects.nonNull(Bukkit.getPlayer(shop.getUuid()))) {
                         Player shopPlayer = Bukkit.getPlayer(shop.getUuid());
                         shopPlayer.sendMessage(
-                                ChatUtils.chatMessage(Lang.getFor(shopPlayer, "shop.owner_sold_notify", "player", player.getName(), "quantity", shop.getQuantity(), "item", itemname, "price", formatter.format(shop.getSellPrice()))));
+                                ChatUtils.chatMessage(
+                                        Lang.getFor(shopPlayer, "shop.owner_sold_notify", "player", player.getName(), "quantity", shop.getQuantity(), "item",
+                                                itemname, "price", formatter.format(shop.getSellPrice()))));
                     }
                     ShopUtils.refreshShopStockAt(shop.getLocation());
                 }
@@ -580,7 +593,7 @@ public class ShopInteract {
             if (clickUser.getBulkTransactionNum() == 1 && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
                 return;
             }
-            if (shop.getUuid() != null) {
+            if (Objects.nonNull(shop.getUuid())) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.cannot_destroy_others")));
             } else {
                 if (!player.hasPermission("aranarth.shop.modify")) {
@@ -595,8 +608,8 @@ public class ShopInteract {
      * that contains the shop item, after a leave-one alignment leftover.
      *
      * @param contents The modified inventory contents (mutated in place).
-     * @param shop     The shop whose item is being matched.
-     * @param amount   The number of items to add back.
+     * @param shop The shop whose item is being matched.
+     * @param amount The number of items to add back.
      */
     private void putBackIntoFirstShulkerSlot(ItemStack[] contents, Shop shop, int amount) {
         for (ItemStack content : contents) {
@@ -612,7 +625,7 @@ public class ShopInteract {
             Inventory shulkerInv = shulker.getInventory();
             ItemStack[] shulkerContents = shulkerInv.getContents();
             for (ItemStack shulkerContent : shulkerContents) {
-                if (shulkerContent == null) {
+                if (Objects.isNull(shulkerContent)) {
                     continue;
                 }
                 boolean isSameCropSeed = CropUtils.isSameSeasonalItem(shulkerContent, shop.getItem());
@@ -634,13 +647,13 @@ public class ShopInteract {
      * maxStackSize == 1 items. The total is capped at the shop's original bulk quantity.
      *
      * @param inventory The player's storage contents.
-     * @param shop      The shop being sold to (quantity used as the cap).
-     * @return A map of {actualAmountCollected -> modifiedInventoryContents}.
+     * @param shop The shop being sold to (quantity used as the cap).
+     * @return A map of {actualAmountCollected - modifiedInventoryContents}.
      */
     private HashMap<Integer, ItemStack[]> computeLeaveOneShulkerContents(ItemStack[] inventory, Shop shop) {
         List<ItemStack> items = new ArrayList<>();
         for (ItemStack is : inventory) {
-            items.add(is == null ? null : is.clone());
+            items.add(Objects.isNull(is) ? null : is.clone());
         }
         ItemStack[] contents = items.toArray(new ItemStack[0]);
 
@@ -659,7 +672,7 @@ public class ShopInteract {
                 continue;
             }
             for (ItemStack shulkerItem : shulker.getInventory().getContents()) {
-                if (shulkerItem == null) {
+                if (Objects.isNull(shulkerItem)) {
                     continue;
                 }
                 boolean isSameCropSeed = CropUtils.isSameSeasonalItem(shulkerItem, shop.getItem());
@@ -677,7 +690,7 @@ public class ShopInteract {
         // When no shulker items contribute, only take what is needed (cap at bulkQuantity).
         int collectedFromRegular = 0;
         for (int i = contents.length - 1; i >= 0; i--) {
-            if (contents[i] == null || isShulkerBox(contents[i])) {
+            if (Objects.isNull(contents[i]) || isShulkerBox(contents[i])) {
                 continue;
             }
             boolean isSameCropSeed = CropUtils.isSameSeasonalItem(contents[i], shop.getItem());
@@ -685,7 +698,9 @@ public class ShopInteract {
                 int take = shulkerContribution > 0
                         ? contents[i].getAmount()
                         : Math.min(bulkQuantity - collectedFromRegular, contents[i].getAmount());
-                if (take <= 0) continue;
+                if (take <= 0) {
+                    continue;
+                }
                 collectedFromRegular += take;
                 int remaining = contents[i].getAmount() - take;
                 if (remaining <= 0) {
@@ -693,7 +708,9 @@ public class ShopInteract {
                 } else {
                     contents[i].setAmount(remaining);
                 }
-                if (shulkerContribution == 0 && collectedFromRegular >= bulkQuantity) break;
+                if (shulkerContribution == 0 && collectedFromRegular >= bulkQuantity) {
+                    break;
+                }
             }
         }
 
@@ -702,7 +719,7 @@ public class ShopInteract {
         // Step 3: Take (amount - 1) per shulker slot, capped at effectiveShulkerContribution
         int collectedFromShulker = 0;
         for (int i = contents.length - 1; i >= 0 && collectedFromShulker < effectiveShulkerContribution; i--) {
-            if (contents[i] == null || !isShulkerBox(contents[i])) {
+            if (Objects.isNull(contents[i]) || !isShulkerBox(contents[i])) {
                 continue;
             }
             if (!(contents[i].getItemMeta() instanceof BlockStateMeta bsm)) {
@@ -717,7 +734,7 @@ public class ShopInteract {
             boolean modified = false;
 
             for (int j = shulkerContents.length - 1; j >= 0 && collectedFromShulker < effectiveShulkerContribution; j--) {
-                if (shulkerContents[j] == null) {
+                if (Objects.isNull(shulkerContents[j])) {
                     continue;
                 }
                 boolean isSameCropSeed = CropUtils.isSameSeasonalItem(shulkerContents[j], shop.getItem());
@@ -755,7 +772,7 @@ public class ShopInteract {
      * Verifies if the contents contains the full amount needed from the shop.
      * Also scans inside shulker boxes in the inventory for the required items.
      *
-     * @param inventory  The contents to be verified.
+     * @param inventory The contents to be verified.
      * @param playerShop The player shop being interacted with.
      * @return Confirmation if the contents contain the full amount from the shop.
      */
@@ -763,7 +780,7 @@ public class ShopInteract {
         // Avoids reference errors
         List<ItemStack> items = new ArrayList<>();
         for (ItemStack is : inventory) {
-            if (is == null) {
+            if (Objects.isNull(is)) {
                 items.add(null);
             } else {
                 items.add(is.clone());
@@ -777,7 +794,7 @@ public class ShopInteract {
 
         // Phase 1: Scan regular (non-shulker) inventory slots from end to beginning
         for (int i = contents.length - 1; i >= 0 && collected < needed; i--) {
-            if (contents[i] == null || isShulkerBox(contents[i])) {
+            if (Objects.isNull(contents[i]) || isShulkerBox(contents[i])) {
                 continue;
             }
             boolean isSameCropSeed = CropUtils.isSameSeasonalItem(contents[i], playerShop.getItem());
@@ -797,7 +814,7 @@ public class ShopInteract {
         // and the caller permits shulker scanning)
         if (!shopItemIsShulker && scanShulkers) {
             for (int i = contents.length - 1; i >= 0 && collected < needed; i--) {
-                if (contents[i] == null || !isShulkerBox(contents[i])) {
+                if (Objects.isNull(contents[i]) || !isShulkerBox(contents[i])) {
                     continue;
                 }
                 if (!(contents[i].getItemMeta() instanceof BlockStateMeta bsm)) {
@@ -812,7 +829,7 @@ public class ShopInteract {
                 boolean modified = false;
 
                 for (int j = shulkerContents.length - 1; j >= 0 && collected < needed; j--) {
-                    if (shulkerContents[j] == null) {
+                    if (Objects.isNull(shulkerContents[j])) {
                         continue;
                     }
                     boolean isSameCropSeed = CropUtils.isSameSeasonalItem(shulkerContents[j], playerShop.getItem());
@@ -849,12 +866,11 @@ public class ShopInteract {
      * @return True if the item is a shulker box.
      */
     private boolean isShulkerBox(ItemStack item) {
-        if (item == null) {
+        if (Objects.isNull(item)) {
             return false;
         }
         return item.getItemMeta() instanceof BlockStateMeta bsm && bsm.getBlockState() instanceof ShulkerBox;
     }
-
 
     /**
      * Determines if the block is a valid shop container (chest, trapped chest, barrel, copper chest, or shulker box).
@@ -865,6 +881,4 @@ public class ShopInteract {
     private boolean isContainer(Block block) {
         return AranarthUtils.isContainerBlock(block);
     }
-
-
 }

@@ -2,7 +2,12 @@ package com.aearost.aranarthcore.event.world;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.WorldEvent;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.DiscordUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.PermissionUtils;
+import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -10,9 +15,12 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerBedEnterEvent;
 import org.bukkit.permissions.PermissionAttachment;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
@@ -35,7 +43,7 @@ public class WorldEventManager implements Listener {
      * Starts the given world event at the specified intensity.
      * Broadcasts announcement and applies effects to all online players.
      *
-     * @param event     The world event to start.
+     * @param event The world event to start.
      * @param intensity 0=Weak, 1=Normal, 2=Strong
      */
     public void startEvent(WorldEvent event, int intensity) {
@@ -68,7 +76,7 @@ public class WorldEventManager implements Listener {
         }
         AranarthUtils.setWorldEventStartTime(System.currentTimeMillis());
         PersistenceUtils.saveServerDate();
-        Bukkit.getLogger().info("[AC] World Event started: " + event.getName(intensity));
+        AranarthCore.getInstance().getLogger().info("World Event started: " + event.getName(intensity));
     }
 
     /**
@@ -76,7 +84,7 @@ public class WorldEventManager implements Listener {
      */
     public void endEvent() {
         WorldEvent event = AranarthUtils.getActiveWorldEvent();
-        if (event == null) {
+        if (Objects.isNull(event)) {
             return;
         }
         int intensity = AranarthUtils.getActiveWorldEventIntensity();
@@ -90,7 +98,8 @@ public class WorldEventManager implements Listener {
                 if (!AranarthUtils.isSurvivalWorld(worldName) || worldName.equals("spawn") || worldName.equals("shops")) {
                     continue;
                 }
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "world_event.ended", "color", event.getColor(), "name", event.getName(intensity))));
+                player.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(player, "world_event.ended", "color", event.getColor(), "name", event.getName(intensity))));
             }
 
             if (AranarthCore.isPublicServer()) {
@@ -109,7 +118,7 @@ public class WorldEventManager implements Listener {
         AranarthUtils.setWorldEventStartTime(-1L);
         PersistenceUtils.saveServerDate();
         nightBlindnessCounts.clear();
-        Bukkit.getLogger().info("[AC] World Event ended: " + event.getName(intensity));
+        AranarthCore.getInstance().getLogger().info("World Event ended: " + event.getName(intensity));
     }
 
     /**
@@ -117,14 +126,14 @@ public class WorldEventManager implements Listener {
      * Only has an effect if the player has the matching element.
      *
      * @param player The player.
-     * @param event  The active elemental world event.
+     * @param event The active elemental world event.
      */
     public void applyElementalEventToPlayer(Player player, WorldEvent event) {
         if (!event.isElementalEvent()) {
             return;
         }
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        if (bendingPlayer == null || !bendingPlayer.getElements().contains(event.getElement())) {
+        if (Objects.isNull(bendingPlayer) || !bendingPlayer.getElements().contains(event.getElement())) {
             return;
         }
 
@@ -134,7 +143,8 @@ public class WorldEventManager implements Listener {
             case BLUE_MOON_OF_LEIKS -> grantWaterEventPerms(perms);
             case HARMONIC_CONVERGENCE_OF_SACHSI -> grantAirEventPerms(perms);
             case AEAROSTS_METEORITE -> grantEarthEventPerms(perms);
-            default -> {}
+            default -> {
+            }
         }
         PermissionUtils.updateSubElements(player);
     }
@@ -229,7 +239,7 @@ public class WorldEventManager implements Listener {
             if (time < 12300 || time > 23960) {
                 continue;
             }
-            if (player.hasPotionEffect(org.bukkit.potion.PotionEffectType.BLINDNESS)) {
+            if (player.hasPotionEffect(PotionEffectType.BLINDNESS)) {
                 continue;
             }
             int count = nightBlindnessCounts.getOrDefault(player.getUniqueId(), 0);
@@ -238,8 +248,8 @@ public class WorldEventManager implements Listener {
             }
             if (random.nextInt(20) == 0) { // ~5% chance per 5-second tick
                 int duration = 100 + random.nextInt(101); // 5-10 seconds (100-200 ticks)
-                player.addPotionEffect(new org.bukkit.potion.PotionEffect(
-                        org.bukkit.potion.PotionEffectType.BLINDNESS, duration, 0));
+                player.addPotionEffect(new PotionEffect(
+                        PotionEffectType.BLINDNESS, duration, 0));
                 nightBlindnessCounts.put(player.getUniqueId(), count + 1);
             }
         }

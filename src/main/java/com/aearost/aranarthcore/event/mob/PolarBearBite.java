@@ -11,7 +11,14 @@ import org.bukkit.entity.PolarBear;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Bite ability for the Polar Bear Dog (Water) mount.
@@ -52,7 +59,7 @@ public class PolarBearBite extends BukkitRunnable {
     private double distanceTraveled = 0;
 
     public PolarBearBite(PolarBear bear, Player rider,
-                         Map<UUID, PolarBearBite> activeLunges, double maxDamage) {
+            Map<UUID, PolarBearBite> activeLunges, double maxDamage) {
         this.bearUUID = bear.getUniqueId();
         this.riderUUID = rider.getUniqueId();
         this.activeLunges = activeLunges;
@@ -93,7 +100,7 @@ public class PolarBearBite extends BukkitRunnable {
             return;
         }
 
-        // ── Water path: immediate melee bite, no movement ────────────────────
+        // -- Water path: immediate melee bite, no movement --------------------
         if (inWater) {
             for (Entity nearby : bear.getNearbyEntities(HIT_RANGE, HIT_RANGE, HIT_RANGE)) {
                 if (!(nearby instanceof LivingEntity target)) {
@@ -116,7 +123,7 @@ public class PolarBearBite extends BukkitRunnable {
             return;
         }
 
-        // ── Land/air lunge path ───────────────────────────────────────────────
+        // -- Land/air lunge path -----------------------------------------------
         if (tick > LUNGE_SAFETY_TICKS) {
             finish();
             return;
@@ -177,7 +184,7 @@ public class PolarBearBite extends BukkitRunnable {
             if (le.getUniqueId().equals(riderUUID)) {
                 continue;
             }
-            if (rider != null && PetHurtPrevent.wouldBeBlocked(rider, le)) {
+            if (Objects.nonNull(rider) && PetHurtPrevent.wouldBeBlocked(rider, le)) {
                 continue;
             }
             targets.add(le);

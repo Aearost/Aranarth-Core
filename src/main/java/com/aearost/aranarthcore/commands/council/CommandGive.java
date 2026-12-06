@@ -4,12 +4,12 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.items.AranarthItem;
 import com.aearost.aranarthcore.items.essence.Essence;
 import com.aearost.aranarthcore.items.essence.EssenceBlank;
-import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
+import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
-import com.aearost.aranarthcore.trees.CustomTrees;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.NetworkPlayer;
+import com.aearost.aranarthcore.trees.CustomTrees;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DiscordUtils;
@@ -24,10 +24,11 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.awt.*;
+import java.awt.Color;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.UUID;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.COUPON_DISCOUNT;
@@ -40,7 +41,7 @@ public class CommandGive {
 
     /**
      * @param sender The user that entered the command.
-     * @param args   The arguments of the command.
+     * @param args The arguments of the command.
      */
     public static void onCommand(CommandSender sender, String[] args) {
         if (sender instanceof Player player) {
@@ -70,7 +71,7 @@ public class CommandGive {
                 }
             }
 
-            if (player != null) {
+            if (Objects.nonNull(player)) {
                 // Inline handling for store coupons
                 if (args[2].equals("Coupon10") || args[2].equals("Coupon30")) {
                     if (sender instanceof Player senderPlayer) {
@@ -91,14 +92,15 @@ public class CommandGive {
                     String itemName = couponMeta.getDisplayName();
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "give.received", "item", itemName + " x1")));
                     if (sender instanceof Player senderPlayer && !senderPlayer.getUniqueId().equals(player.getUniqueId())) {
-                        sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "give.success", "player", player.getName(), "amount", "1", "item", itemName)));
+                        sender.sendMessage(
+                                ChatUtils.chatMessage(Lang.getFor(sender, "give.success", "player", player.getName(), "amount", "1", "item", itemName)));
                     }
                     return;
                 }
 
                 boolean isKey = args[2].startsWith("Key");
                 Object instance = createItemInstance(args[2]);
-                if (instance == null) {
+                if (Objects.isNull(instance)) {
                     sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "give.no_such_item")));
                     return;
                 }
@@ -135,7 +137,7 @@ public class CommandGive {
 
                     ItemMeta meta = item.getItemMeta();
                     String itemName = ChatUtils.getFormattedItemName(item.getType().name());
-                    if (meta != null && meta.hasDisplayName()) {
+                    if (Objects.nonNull(meta) && meta.hasDisplayName()) {
                         itemName = meta.getDisplayName();
                     }
 
@@ -145,12 +147,16 @@ public class CommandGive {
                     // For crate keys in non-survival worlds, store as pending instead of giving directly
                     if (isKey) {
                         if (isBroadcast) {
-                            DiscordUtils.donationNotification(player.getName() + " has purchased " + itemName + " x" + quantity, player.getUniqueId(), Color.CYAN);
+                            DiscordUtils.donationNotification(player.getName() + " has purchased " + itemName + " x" + quantity, player.getUniqueId(),
+                                    Color.CYAN);
                             for (Player online : Bukkit.getOnlinePlayers()) {
-                                online.sendMessage(ChatUtils.chatMessage(Lang.getFor(online, "give.purchased_broadcast", "player", player.getName(), "item", itemName, "amount", String.valueOf(quantity))));
+                                online.sendMessage(ChatUtils.chatMessage(
+                                        Lang.getFor(online, "give.purchased_broadcast", "player", player.getName(), "item", itemName, "amount",
+                                                String.valueOf(quantity))));
                             }
                             if (NetworkManager.isActive()) {
-                                NetworkManager.getInstance().publishLangBroadcast("give.purchased_broadcast", "player", player.getName(), "item", itemName, "amount", String.valueOf(quantity));
+                                NetworkManager.getInstance().publishLangBroadcast("give.purchased_broadcast", "player", player.getName(), "item", itemName,
+                                        "amount", String.valueOf(quantity));
                             }
                         }
 
@@ -159,11 +165,12 @@ public class CommandGive {
                             AranarthUtils.addPendingKey(player.getUniqueId(), item, quantity);
                             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "give.keyclaim_hint")));
                             if (!isBroadcast && sender instanceof Player senderPlayer && !senderPlayer.getUniqueId().equals(player.getUniqueId())) {
-                                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "give.success", "player", player.getName(), "amount", String.valueOf(quantity), "item", itemName)));
+                                sender.sendMessage(ChatUtils.chatMessage(
+                                        Lang.getFor(sender, "give.success", "player", player.getName(), "amount", String.valueOf(quantity), "item", itemName)));
                             }
-                            // Persist immediately so /keyclaim can see the keys even if the player
+                            // Persist immediately so /claim can see the keys even if the player
                             // switches servers before the next periodic save.
-                            final UUID pendingUuid = player.getUniqueId();
+                            UUID pendingUuid = player.getUniqueId();
                             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
                                     () -> PersistenceUtils.syncVoteKeysForPlayerToDatabase(pendingUuid));
                             return;
@@ -186,7 +193,8 @@ public class CommandGive {
                             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "give.received", "item", itemName + " x" + quantity)));
                         }
                         if (sender instanceof Player senderPlayer && !senderPlayer.getUniqueId().equals(player.getUniqueId())) {
-                            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "give.success", "player", player.getName(), "amount", String.valueOf(quantity), "item", itemName)));
+                            sender.sendMessage(ChatUtils.chatMessage(
+                                    Lang.getFor(sender, "give.success", "player", player.getName(), "amount", String.valueOf(quantity), "item", itemName)));
                         }
                     }
                 } else if (instance instanceof Essence essence) {
@@ -209,7 +217,7 @@ public class CommandGive {
 
                     ItemMeta meta = item.getItemMeta();
                     String itemName = ChatUtils.getFormattedItemName(item.getType().name());
-                    if (meta != null) {
+                    if (Objects.nonNull(meta)) {
                         if (meta.hasDisplayName()) {
                             itemName = meta.getDisplayName();
                         }
@@ -218,7 +226,8 @@ public class CommandGive {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "give.received", "item", itemName + " x" + quantity)));
                     if (sender instanceof Player playerSender) {
                         if (!playerSender.getUniqueId().equals(player.getUniqueId())) {
-                            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "give.success", "player", player.getName(), "amount", String.valueOf(quantity), "item", itemName)));
+                            sender.sendMessage(ChatUtils.chatMessage(
+                                    Lang.getFor(sender, "give.success", "player", player.getName(), "amount", String.valueOf(quantity), "item", itemName)));
                         }
                     }
                 } else {
@@ -237,7 +246,7 @@ public class CommandGive {
                             break;
                         }
                     }
-                    if (remoteUuid != null) {
+                    if (Objects.nonNull(remoteUuid)) {
                         int quantity = 1;
                         if (args.length >= 4) {
                             try {
@@ -252,7 +261,7 @@ public class CommandGive {
                             case "KeyGodly" -> "key_godly";
                             default -> null;
                         };
-                        if (keyType != null) {
+                        if (Objects.nonNull(keyType)) {
                             // Derive item display name for the broadcast
                             String itemName;
                             try {
@@ -261,7 +270,7 @@ public class CommandGive {
                                 if (inst instanceof AranarthItem ai) {
                                     ItemStack tmp = ai.getItem();
                                     ItemMeta tmpMeta = tmp.getItemMeta();
-                                    itemName = (tmpMeta != null && tmpMeta.hasDisplayName())
+                                    itemName = (Objects.nonNull(tmpMeta) && tmpMeta.hasDisplayName())
                                             ? tmpMeta.getDisplayName()
                                             : ChatUtils.getFormattedItemName(tmp.getType().name());
                                 } else {
@@ -272,11 +281,15 @@ public class CommandGive {
                             }
                             DiscordUtils.donationNotification(remoteName + " has purchased " + itemName + " x" + quantity, remoteUuid, Color.CYAN);
                             for (Player online : Bukkit.getOnlinePlayers()) {
-                                online.sendMessage(ChatUtils.chatMessage(Lang.getFor(online, "give.purchased_broadcast", "player", remoteName, "item", itemName, "amount", String.valueOf(quantity))));
+                                online.sendMessage(ChatUtils.chatMessage(
+                                        Lang.getFor(online, "give.purchased_broadcast", "player", remoteName, "item", itemName, "amount",
+                                                String.valueOf(quantity))));
                             }
-                            NetworkManager.getInstance().publishLangBroadcast("give.purchased_broadcast", "player", remoteName, "item", itemName, "amount", String.valueOf(quantity));
+                            NetworkManager.getInstance().publishLangBroadcast("give.purchased_broadcast", "player", remoteName, "item", itemName, "amount",
+                                    String.valueOf(quantity));
                             NetworkManager.getInstance().publishPurchaseKey(remoteUuid, keyType, quantity);
-                            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[STORE] Player " + remoteName + " is on remote server - forwarding " + keyType + " x" + quantity + " cross-server");
+                            AranarthCore.getInstance().getLogger().info(
+                                    "[STORE] Player " + remoteName + " is on remote server - forwarding " + keyType + " x" + quantity + " cross-server");
                         }
                     } else {
                         sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "player.not_found", "name", args[1])));
@@ -297,7 +310,7 @@ public class CommandGive {
      * Validates the command on this server and tells the server the target is on to deliver the item.
      *
      * @param sender The player that entered the command.
-     * @param args   The arguments of the command.
+     * @param args The arguments of the command.
      * @return True if the target is on the other server, even if the command was then rejected.
      */
     private static boolean forwardToRemotePlayer(Player sender, String[] args) {
@@ -312,7 +325,7 @@ public class CommandGive {
                 break;
             }
         }
-        if (target == null) {
+        if (Objects.isNull(target)) {
             return false;
         }
 
@@ -358,12 +371,13 @@ public class CommandGive {
 
         ItemMeta meta = item.getItemMeta();
         String itemName = ChatUtils.getFormattedItemName(item.getType().name());
-        if (meta != null && meta.hasDisplayName()) {
+        if (Objects.nonNull(meta) && meta.hasDisplayName()) {
             itemName = meta.getDisplayName();
         }
 
         NetworkManager.getInstance().publishGive(target.getUuid(), args);
-        sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "give.success", "player", target.getUsername(), "amount", String.valueOf(quantity), "item", itemName)));
+        sender.sendMessage(ChatUtils.chatMessage(
+                Lang.getFor(sender, "give.success", "player", target.getUsername(), "amount", String.valueOf(quantity), "item", itemName)));
         return true;
     }
 
@@ -391,11 +405,11 @@ public class CommandGive {
     private static Object createItemInstance(String className) {
         // Every fruit, berry, crop, seed and nut shares one class, picked by its type
         ProduceType produceType = ProduceType.fromGiveName(className);
-        if (produceType != null) {
+        if (Objects.nonNull(produceType)) {
             return new Produce(produceType);
         }
         CustomTrees.Variant fruitSapling = FruitSapling.fromGiveName(className);
-        if (fruitSapling != null) {
+        if (Objects.nonNull(fruitSapling)) {
             return new FruitSapling(fruitSapling);
         }
         String fullPathName;
@@ -430,5 +444,4 @@ public class CommandGive {
             return null;
         }
     }
-
 }

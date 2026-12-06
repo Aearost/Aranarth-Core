@@ -1,9 +1,9 @@
 package com.aearost.aranarthcore.trees;
 
+import com.aearost.aranarthcore.items.produce.ProduceHeads;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
-import com.aearost.aranarthcore.items.produce.ProduceHeads;
 import com.aearost.aranarthcore.utils.FruitUtils;
 import com.aearost.aranarthcore.utils.MobHeadUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
@@ -20,9 +20,9 @@ import org.bukkit.block.BlockState;
 import org.bukkit.block.Skull;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Directional;
-import org.bukkit.block.data.type.HangingMoss;
 import org.bukkit.block.data.Orientable;
 import org.bukkit.block.data.Waterlogged;
+import org.bukkit.block.data.type.HangingMoss;
 import org.bukkit.block.data.type.Leaves;
 
 import java.util.ArrayDeque;
@@ -50,6 +50,7 @@ public class TreeBuilder {
     }
 
     public record Pos(int x, int y, int z) {
+
         public Pos offset(int dx, int dy, int dz) {
             return new Pos(x + dx, y + dy, z + dz);
         }
@@ -57,13 +58,16 @@ public class TreeBuilder {
 
     /**
      * A single block of the tree.
+     *
      * @param data The block data.
      * @param layer The layer.
      * @param support The block that must remain for this block to survive, or null if it supports itself.
      * @param replaceGround Whether this block may replace the ground, used by roots.
      * @param replaceWater Whether this block may replace water, used by mangrove roots.
      */
-    private record Entry(BlockData data, Layer layer, Pos support, boolean replaceGround, boolean replaceWater) {}
+    private record Entry(BlockData data, Layer layer, Pos support, boolean replaceGround, boolean replaceWater) {
+
+    }
 
     private static final int[][] NEIGHBOURS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
@@ -75,8 +79,11 @@ public class TreeBuilder {
     private double porosityThreshold;
     private double[] noiseSamples;
 
-    /** Chooses the material of the leaf at a position, used for trees with mixed leaves. */
+    /**
+     * Chooses the material of the leaf at a position, used for trees with mixed leaves.
+     */
     public interface LeafPicker {
+
         Material pick(int x, int y, int z);
     }
 
@@ -88,14 +95,17 @@ public class TreeBuilder {
     private final Map<Pos, Entry> entries = new LinkedHashMap<>();
     private final Map<String, String> info = new LinkedHashMap<>();
     private final Map<Pos, String> headTextures = new LinkedHashMap<>();
-   private final Map<Pos, FruitSpot> fruitSpots = new LinkedHashMap<>();
+    private final Map<Pos, FruitSpot> fruitSpots = new LinkedHashMap<>();
 
     /**
      * A spot on the tree where fruit grows.
+     *
      * @param id The produce id of the fruit.
      * @param kind How the fruit shows.
      */
-    public record FruitSpot(String id, FruitUtils.Kind kind) {}
+    public record FruitSpot(String id, FruitUtils.Kind kind) {
+
+    }
 
     public TreeBuilder(World world, Random random, Material woodType, Material leafType) {
         this.world = world;
@@ -137,6 +147,7 @@ public class TreeBuilder {
 
     /**
      * Mixes a second type of leaf into the tree in natural looking patches.
+     *
      * @param base The main leaf.
      * @param other The leaf mixed in.
      * @param ratio Roughly how much of the canopy is the mixed in leaf.
@@ -158,7 +169,7 @@ public class TreeBuilder {
      * as the noise is weighted towards the middle rather than spread evenly.
      */
     private double quantile(double share) {
-        if (noiseSamples == null) {
+        if (Objects.isNull(noiseSamples)) {
             noiseSamples = new double[1024];
             for (int i = 0; i < noiseSamples.length; i++) {
                 noiseSamples[i] = noise(random.nextDouble() * 64, random.nextDouble() * 64, random.nextDouble() * 64, 7);
@@ -207,7 +218,7 @@ public class TreeBuilder {
 
     private void put(Pos pos, Entry entry) {
         Entry existing = entries.get(pos);
-        if (existing == null || existing.layer().ordinal() < entry.layer().ordinal()) {
+        if (Objects.isNull(existing) || existing.layer().ordinal() < entry.layer().ordinal()) {
             entries.put(pos, entry);
         }
     }
@@ -237,7 +248,7 @@ public class TreeBuilder {
     public void replace(int x, int y, int z, Material material) {
         Pos pos = new Pos(x, y, z);
         Entry entry = entries.get(pos);
-        Layer layer = entry == null ? Layer.LEAF : entry.layer();
+        Layer layer = Objects.isNull(entry) ? Layer.LEAF : entry.layer();
         entries.put(pos, new Entry(material.createBlockData(), layer, null, false, false));
     }
 
@@ -265,7 +276,7 @@ public class TreeBuilder {
     public void removeLeaf(int x, int y, int z) {
         Pos pos = new Pos(x, y, z);
         Entry entry = entries.get(pos);
-        if (entry != null && entry.layer() == Layer.LEAF) {
+        if (Objects.nonNull(entry) && entry.layer() == Layer.LEAF) {
             entries.remove(pos);
         }
     }
@@ -298,13 +309,14 @@ public class TreeBuilder {
 
     /**
      * Hangs a piece of fruit, shown as a textured player head clinging to the side of the block it hangs from.
+     *
      * @param facing The direction the head faces, away from the block it hangs from.
      * @param id The produce id of the fruit.
      * @return Whether the fruit was placed.
      */
     public boolean fruitHead(int x, int y, int z, BlockFace facing, String id) {
         String texture = ProduceHeads.get(id);
-        if (texture == null) {
+        if (Objects.isNull(texture)) {
             return false;
         }
         Directional head = (Directional) Material.PLAYER_WALL_HEAD.createBlockData();
@@ -319,6 +331,7 @@ public class TreeBuilder {
 
     /**
      * Hangs a single tip of pale moss under the block above it, showing small fruit such as olives.
+     *
      * @return Whether the fruit was placed.
      */
     public boolean fruitMoss(int x, int y, int z, String id) {
@@ -384,7 +397,7 @@ public class TreeBuilder {
 
     public boolean isLeaf(int x, int y, int z) {
         Entry entry = entries.get(new Pos(x, y, z));
-        return entry != null && entry.layer() == Layer.LEAF;
+        return Objects.nonNull(entry) && entry.layer() == Layer.LEAF;
     }
 
     /**
@@ -392,7 +405,7 @@ public class TreeBuilder {
      */
     public Material typeAt(int x, int y, int z) {
         Entry entry = entries.get(new Pos(x, y, z));
-        return entry == null ? null : entry.data().getMaterial();
+        return Objects.isNull(entry) ? null : entry.data().getMaterial();
     }
 
     /**
@@ -442,7 +455,7 @@ public class TreeBuilder {
     }
 
     private void thickLine(double x0, double y0, double z0, double x1, double y1, double z1, double r0, double r1,
-                           CellConsumer consumer) {
+            CellConsumer consumer) {
         double length = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0));
         int steps = Math.max(1, (int) Math.ceil(length * 2));
         for (int i = 0; i <= steps; i++) {
@@ -482,6 +495,7 @@ public class TreeBuilder {
     }
 
     public interface CellConsumer {
+
         void accept(int x, int y, int z, Axis axis);
     }
 
@@ -525,6 +539,7 @@ public class TreeBuilder {
 
     /**
      * Fills an ellipsoid of leaves with a ragged, natural edge.
+     *
      * @param roughness How ragged the edge is, from 0 (smooth) to 1 (very patchy).
      */
     public void blob(double cx, double cy, double cz, double rx, double ry, double rz, double roughness) {
@@ -561,6 +576,7 @@ public class TreeBuilder {
 
     /**
      * Resolves the tree against the world.
+     *
      * @param origin The sapling the tree grows from, used for protections.
      * @param saplings The saplings that are consumed by the tree.
      * @return The block states to place, in order, or null if the tree would grow into something a player placed.
@@ -601,7 +617,7 @@ public class TreeBuilder {
             boolean allowed = chunkAllowed.computeIfAbsent(chunkKey, key -> {
                 Chunk chunk = block.getChunk();
                 Dominion dominion = DominionUtils.getDominionOfChunkAnywhere(chunk);
-                return dominion == null || (originDominion != null && originDominion.isSameDominion(dominion));
+                return Objects.isNull(dominion) || (Objects.nonNull(originDominion) && originDominion.isSameDominion(dominion));
             });
             if (!allowed) {
                 continue;
@@ -627,7 +643,7 @@ public class TreeBuilder {
             boolean enclosed = true;
             for (int[] n : NEIGHBOURS) {
                 Entry neighbour = placed.get(pos.offset(n[0], n[1], n[2]));
-                if (neighbour == null || neighbour.layer() == Layer.DECOR) {
+                if (Objects.isNull(neighbour) || neighbour.layer() == Layer.DECOR) {
                     enclosed = false;
                     break;
                 }
@@ -641,14 +657,14 @@ public class TreeBuilder {
             distances = computeLeafDistances(placed);
         }
         // Remaining leaves too far from a log would decay, so they are not placed
-        final Map<Pos, Integer> finalDistances = distances;
+        Map<Pos, Integer> finalDistances = distances;
         placed.entrySet().removeIf(e -> e.getValue().data() instanceof Leaves && !finalDistances.containsKey(e.getKey()));
 
         // Decorations are only kept if what holds them up is kept, checked in order so that hanging chains are validated from the top
         Set<Pos> removed = new HashSet<>();
         for (Map.Entry<Pos, Entry> mapEntry : placed.entrySet()) {
             Entry entry = mapEntry.getValue();
-            if (entry.support() == null) {
+            if (Objects.isNull(entry.support())) {
                 continue;
             }
             Pos support = entry.support();
@@ -672,7 +688,7 @@ public class TreeBuilder {
                 states.add(state);
             }
         }
-        for (Layer layer : new Layer[] {Layer.LOG, Layer.LEAF, Layer.DECOR}) {
+        for (Layer layer : new Layer[]{Layer.LOG, Layer.LEAF, Layer.DECOR}) {
             for (Map.Entry<Pos, Entry> mapEntry : placed.entrySet()) {
                 Entry entry = mapEntry.getValue();
                 if (entry.layer() != layer) {
@@ -717,7 +733,7 @@ public class TreeBuilder {
             for (int[] n : NEIGHBOURS) {
                 Pos next = pos.offset(n[0], n[1], n[2]);
                 Entry entry = placed.get(next);
-                if (entry == null || !(entry.data() instanceof Leaves) || distances.containsKey(next)) {
+                if (Objects.isNull(entry) || !(entry.data() instanceof Leaves) || distances.containsKey(next)) {
                     continue;
                 }
                 distances.put(next, distance + 1);

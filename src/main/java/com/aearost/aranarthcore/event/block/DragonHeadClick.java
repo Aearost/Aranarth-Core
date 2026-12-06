@@ -13,6 +13,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.HashMap;
+import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.CHORUS_DIAMOND;
 
@@ -28,7 +29,7 @@ public class DragonHeadClick {
                 Block head = e.getClickedBlock();
                 Location location = e.getClickedBlock().getLocation();
                 Player player = e.getPlayer();
-                if (e.getItem() != null) {
+                if (Objects.nonNull(e.getItem())) {
                     // If clicking and trying to add more fuel
                     if (e.getItem().getType() == Material.GLASS_BOTTLE) {
                         if (AranarthUtils.getDragonHeadFuelAmount(e.getClickedBlock().getLocation()) > 0) {
@@ -44,8 +45,7 @@ public class DragonHeadClick {
                         } else {
                             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dragon_head.no_fuel")));
                         }
-                    }
-                    else if (e.getItem().hasItemMeta()) {
+                    } else if (e.getItem().hasItemMeta()) {
                         ItemMeta meta = e.getItem().getItemMeta();
                         if (meta.getPersistentDataContainer().has(CHORUS_DIAMOND)) {
                             boolean isPoweredByRedstone = head.isBlockPowered() || head.isBlockIndirectlyPowered();

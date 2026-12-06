@@ -14,28 +14,26 @@ import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.ARROW_HEAD;
 
-
 public class ArrowheadDiamond implements AranarthItem {
 
-	/**
-	 * @return The Diamond Arrowhead.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.PRISMARINE_SHARD, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrowhead_diamond");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(ARROW_HEAD, PersistentDataType.STRING, "diamond");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			meta.setLore(List.of(ChatUtils.translateToColor("&7&o+6 hearts extra damage")));
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
+    /**
+     * @return The Diamond Arrowhead.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.PRISMARINE_SHARD, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrowhead_diamond");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(ARROW_HEAD, PersistentDataType.STRING, "diamond");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            meta.setLore(List.of(ChatUtils.translateToColor("&7&o+6 hearts extra damage")));
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
 
-	public String getName() {
-		return "&bDiamond Arrowhead";
-	}
-	
+    public String getName() {
+        return "&bDiamond Arrowhead";
+    }
 }

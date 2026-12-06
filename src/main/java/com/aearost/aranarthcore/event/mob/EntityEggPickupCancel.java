@@ -9,10 +9,9 @@ import org.bukkit.event.entity.EntityPickupItemEvent;
  */
 public class EntityEggPickupCancel {
 
-	public void execute(EntityPickupItemEvent e) {
-		if (e.getItem().getItemStack().getType() == Material.EGG) {
-			e.setCancelled(true);
-		}
-	}
-
+    public void execute(EntityPickupItemEvent e) {
+        if (e.getItem().getItemStack().getType() == Material.EGG) {
+            e.setCancelled(true);
+        }
+    }
 }

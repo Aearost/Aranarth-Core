@@ -29,10 +29,16 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 public class BloodGrip extends BloodAbility implements AddonAbility {
+
+    /** Drag speed of a target whose heaviest armor is iron. */
+    private static final double IRON_DRAG_SPEED = 0.3;
+    /** Armor weight of a full set of iron armor. */
+    private static final double FULL_IRON_ARMOR_WEIGHT = 4.0;
 
     public enum Phase {CHARGING, CONTROLLING}
 
@@ -78,7 +84,7 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
     private boolean targetAiDisabled;
     private final Set<Element> suppressedElements = new HashSet<>();
 
-    public BloodGrip(final Player player) {
+    public BloodGrip(Player player) {
         super(player);
 
         if (!bPlayer.canBend(this)) {
@@ -100,7 +106,7 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
         this.controlDuration = AbilityConfig.getLong("BloodGrip.Duration");
 
         LivingEntity found = findTarget();
-        if (found == null) {
+        if (Objects.isNull(found)) {
             return;
         }
 
@@ -163,7 +169,7 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
         if (target instanceof Player targetPlayer) {
             CONTROLLED_PLAYERS.add(targetPlayer.getUniqueId());
             BendingPlayer targetBP = BendingPlayer.getBendingPlayer(targetPlayer);
-            if (targetBP != null) {
+            if (Objects.nonNull(targetBP)) {
                 for (Element element : targetBP.getElements()) {
                     if (element != Element.CHI && targetBP.isElementToggled(element)) {
                         targetBP.toggleElement(element);
@@ -233,17 +239,25 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
      * Returns the drag speed for the target based on the heaviest armor tier worn.
      */
     private double computeDragSpeed(LivingEntity entity) {
+        if (isArenaPlayer(entity)) {
+            return IRON_DRAG_SPEED;
+        }
+
         ItemStack[] pieces;
         if (entity instanceof Player p) {
             pieces = p.getInventory().getArmorContents();
         } else {
             EntityEquipment eq = entity.getEquipment();
-            if (eq == null) return 0.4;
+            if (Objects.isNull(eq)) {
+                return 0.4;
+            }
             pieces = new ItemStack[]{eq.getHelmet(), eq.getChestplate(), eq.getLeggings(), eq.getBoots()};
         }
         int maxTier = 0;
         for (ItemStack piece : pieces) {
-            if (piece == null || piece.getType() == Material.AIR) continue;
+            if (Objects.isNull(piece) || piece.getType() == Material.AIR) {
+                continue;
+            }
             String name = piece.getType().name();
             int tier;
             if (name.startsWith("NETHERITE_")) {
@@ -257,12 +271,14 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
             } else {
                 tier = 0;
             }
-            if (tier > maxTier) maxTier = tier;
+            if (tier > maxTier) {
+                maxTier = tier;
+            }
         }
         return switch (maxTier) {
             case 4 -> 0.1;
             case 3 -> 0.2;
-            case 2 -> 0.3;
+            case 2 -> IRON_DRAG_SPEED;
             case 1 -> 0.4;
             default -> 0.5;
         };
@@ -293,7 +309,8 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
             double x = Math.cos(pitch) * Math.cos(yaw);
             double y = Math.sin(pitch);
             double z = Math.cos(pitch) * Math.sin(yaw);
-            AranarthBendingUtils.spawnParticle(center.getWorld(), Particle.DUST, center.clone().add(x, y, z), 1, 0, 0, 0, 0, AranarthBendingUtils.BLOOD_DUST_BRIGHT);
+            AranarthBendingUtils.spawnParticle(center.getWorld(), Particle.DUST, center.clone().add(x, y, z), 1, 0, 0, 0, 0,
+                    AranarthBendingUtils.BLOOD_DUST_BRIGHT);
         }
     }
 
@@ -312,10 +329,18 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
     }
 
     /**
+     * Determines whether the entity is a player in the arena, where everyone is treated as wearing a full set of iron
+     * armor since arena kits have no armor.
+     */
+    private boolean isArenaPlayer(LivingEntity entity) {
+        return entity instanceof Player && entity.getWorld().getName().equalsIgnoreCase("arena");
+    }
+
+    /**
      * Returns the armor weight contribution of a single armor piece used to scale drag.
      */
     private double getArmorPieceWeight(ItemStack piece) {
-        if (piece == null || piece.getType() == Material.AIR) {
+        if (Objects.isNull(piece) || piece.getType() == Material.AIR) {
             return 0;
         }
         String name = piece.getType().name();
@@ -334,8 +359,14 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
         return 0;
     }
 
-    /** Returns the total armor weight for an entity across all four equipment slots. */
+    /**
+     * Returns the total armor weight for an entity across all four equipment slots.
+     */
     private double getArmorWeight(LivingEntity entity) {
+        if (isArenaPlayer(entity)) {
+            return FULL_IRON_ARMOR_WEIGHT;
+        }
+
         double weight = 0;
         if (entity instanceof Player p) {
             for (ItemStack piece : p.getInventory().getArmorContents()) {
@@ -343,7 +374,7 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
             }
         } else {
             EntityEquipment eq = entity.getEquipment();
-            if (eq != null) {
+            if (Objects.nonNull(eq)) {
                 weight += getArmorPieceWeight(eq.getHelmet());
                 weight += getArmorPieceWeight(eq.getChestplate());
                 weight += getArmorPieceWeight(eq.getLeggings());
@@ -387,8 +418,8 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
                 continue;
             }
 
-            if (entity.getBoundingBox().expand(hitRadius)
-                    .rayTrace(eye.toVector(), direction, range) == null) {
+            if (Objects.isNull(entity.getBoundingBox().expand(hitRadius)
+                    .rayTrace(eye.toVector(), direction, range))) {
                 continue;
             }
 
@@ -451,7 +482,7 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
     }
 
     private void restoreTarget() {
-        if (target == null) {
+        if (Objects.isNull(target)) {
             return;
         }
         if (targetAiDisabled && target instanceof Mob mob) {
@@ -462,7 +493,7 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
             CONTROLLED_PLAYERS.remove(targetPlayer.getUniqueId());
             if (!suppressedElements.isEmpty()) {
                 BendingPlayer targetBP = BendingPlayer.getBendingPlayer(targetPlayer);
-                if (targetBP != null) {
+                if (Objects.nonNull(targetBP)) {
                     for (Element element : suppressedElements) {
                         if (!targetBP.isElementToggled(element)) {
                             targetBP.toggleElement(element);
@@ -486,15 +517,15 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
         restoreTarget();
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static BloodGrip getActiveInstance(final UUID uuid) {
+    public static BloodGrip getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 
-    public static boolean isControlled(final UUID targetUuid) {
+    public static boolean isControlled(UUID targetUuid) {
         return CONTROLLED_PLAYERS.contains(targetUuid);
     }
 
@@ -519,7 +550,7 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return target != null && target.isValid() ? target.getLocation() : player.getLocation();
+        return Objects.nonNull(target) && target.isValid() ? target.getLocation() : player.getLocation();
     }
 
     @Override
@@ -548,5 +579,4 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
                 "though heavier armor slows how quickly they can be moved.\n" +
                 ChatUtils.translateToColor("&fUsage: Sneak (on target) > Drag Mouse (controlling) > Left-Click (throw)");
     }
-
 }

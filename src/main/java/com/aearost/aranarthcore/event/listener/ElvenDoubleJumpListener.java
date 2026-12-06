@@ -17,6 +17,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.util.Vector;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -69,7 +70,7 @@ public class ElvenDoubleJumpListener implements Listener {
         }
         // Sneaking mid-air is also how many bending abilities are used, so do not double-jump on a bound slot
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        if (bendingPlayer != null && bendingPlayer.getBoundAbility() != null) {
+        if (Objects.nonNull(bendingPlayer) && Objects.nonNull(bendingPlayer.getBoundAbility())) {
             return;
         }
         if (!AranarthUtils.isWearingArmorType(player, "elven")) {
@@ -84,7 +85,7 @@ public class ElvenDoubleJumpListener implements Listener {
         player.setVelocity(new Vector(dir.getX() * 0.5, 0.5, dir.getZ() * 0.5));
 
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap != null) {
+        if (Objects.nonNull(ap)) {
             int arVol = ap.getAranarthiumSoundVolume();
             if (arVol > 0) {
                 player.playSound(player.getLocation(), Sound.ENTITY_BREEZE_LAND, 0.2f * (arVol / 100f), 1.2f);
@@ -98,5 +99,4 @@ public class ElvenDoubleJumpListener implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         AranarthUtils.elvenCanDoubleJump.remove(e.getPlayer().getUniqueId());
     }
-
 }

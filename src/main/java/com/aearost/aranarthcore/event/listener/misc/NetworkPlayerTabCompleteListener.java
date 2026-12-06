@@ -21,20 +21,20 @@ public class NetworkPlayerTabCompleteListener implements Listener {
     // Commands where argument 0 (the first argument after the command name) is always
     // a player name. Includes all known aliases so the lookup is O(1).
     private static final Set<String> PLAYER_ARG0_COMMANDS = Set.of(
-        "balance", "bal",
-        "countdown",
-        "deaths",
-        "info",
-        "kills",
-        "message", "msg", "tell",
-        "pay",
-        "pettransfer",
-        "ping",
-        "seen",
-        "teleport", "tp",
-        "tphere", "tph",
-        "trust",
-        "untrust"
+            "balance", "bal",
+            "countdown",
+            "deaths",
+            "info",
+            "kills",
+            "message", "msg", "tell",
+            "pay",
+            "pettransfer",
+            "ping",
+            "seen",
+            "teleport", "tp",
+            "tphere", "tph",
+            "trust",
+            "untrust"
     );
 
     public NetworkPlayerTabCompleteListener(AranarthCore plugin) {
@@ -48,12 +48,16 @@ public class NetworkPlayerTabCompleteListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onTabComplete(AsyncTabCompleteEvent event) {
-        if (!event.isCommand()) return;
+        if (!event.isCommand()) {
+            return;
+        }
 
         String buffer = event.getBuffer();
         // Split on spaces, keeping trailing empty strings so we know the current arg.
         String[] tokens = buffer.substring(1).split(" ", -1);
-        if (tokens.length < 2) return;
+        if (tokens.length < 2) {
+            return;
+        }
 
         String command = tokens[0].toLowerCase();
         String partial = tokens[tokens.length - 1];

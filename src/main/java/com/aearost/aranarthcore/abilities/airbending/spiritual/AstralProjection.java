@@ -14,8 +14,18 @@ import com.projectkorra.projectkorra.ability.util.MultiAbilityManager;
 import com.projectkorra.projectkorra.ability.util.MultiAbilityManager.MultiAbilityInfoSub;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
-import org.bukkit.*;
-import org.bukkit.entity.*;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mannequin;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Pose;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -30,11 +40,13 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
 public class AstralProjection extends SpiritualAbility implements AddonAbility, MultiAbility {
 
+    @Attribute("MaxUses")
     private int maxUses;
     private long auraCooldown;
     private long screamCooldown;
@@ -74,7 +86,6 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
     // Dedicated task that re-applies projection effects each tick AFTER PK's own tick completes
     private BukkitTask projectionEffectTask;
 
-
     public AstralProjection(Player player) {
         super(player);
 
@@ -90,14 +101,15 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         auraCooldown = AbilityConfig.getLong("AstralProjection.AuraCooldown");
         screamCooldown = AbilityConfig.getLong("AstralProjection.ScreamCooldown");
         possessCooldown = AbilityConfig.getLong("AstralProjection.PossessCooldown");
-        usesRemaining = maxUses;
 
         start();
+        // Set after start so a per-world MaxUses override is used
+        usesRemaining = maxUses;
     }
 
     @Override
     public void progress() {
-        if (mannequin == null) {
+        if (Objects.isNull(mannequin)) {
             if (!isCharged) {
                 if (player.isSneaking()) {
                     chargeProjection();
@@ -207,7 +219,7 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
     }
 
     public void endAbility() {
-        if (mannequin == null) {
+        if (Objects.isNull(mannequin)) {
             bPlayer.addCooldown(this);
             remove();
             return;
@@ -226,10 +238,10 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
     }
 
     public void endAbilityWithDamage(double damage) {
-        Location bodyLocation = (mannequin != null) ? mannequin.getLocation() : player.getLocation();
+        Location bodyLocation = (Objects.nonNull(mannequin)) ? mannequin.getLocation() : player.getLocation();
         // restorePlayer must run before mannequin.remove() so it can read ticked-down effects
         restorePlayer();
-        if (mannequin != null) {
+        if (Objects.nonNull(mannequin)) {
             mannequin.remove();
             mannequin = null;
         }
@@ -250,7 +262,7 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         // Guard: restore state if still projecting (e.g. forced PK removal)
         if (activeProjections.containsKey(player.getUniqueId())) {
             restorePlayer();
-            if (mannequin != null) {
+            if (Objects.nonNull(mannequin)) {
                 mannequin.remove();
                 mannequin = null;
             }
@@ -270,7 +282,7 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
             return;
         }
         isRestored = true;
-        if (projectionEffectTask != null) {
+        if (Objects.nonNull(projectionEffectTask)) {
             projectionEffectTask.cancel();
             projectionEffectTask = null;
         }
@@ -285,11 +297,11 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
 
         // Transfer effects back from the mannequin (reflects ticked-down durations during projection).
         // Fall back to the original snapshot only if the mannequin is already gone.
-        if (mannequin != null) {
+        if (Objects.nonNull(mannequin)) {
             for (PotionEffect effect : mannequin.getActivePotionEffects()) {
                 player.addPotionEffect(effect);
             }
-        } else if (storedEffects != null) {
+        } else if (Objects.nonNull(storedEffects)) {
             for (PotionEffect effect : storedEffects) {
                 if (effect.getType() == PotionEffectType.INVISIBILITY) {
                     continue;
@@ -299,7 +311,7 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         }
         storedEffects = null;
         // The Invisibility potion kept ticking down during the projection
-        if (storedInvisibility != null) {
+        if (Objects.nonNull(storedInvisibility)) {
             if (storedInvisibility.isInfinite()) {
                 player.addPotionEffect(storedInvisibility);
             } else {
@@ -313,23 +325,21 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         }
 
         // Restore armor from the in-memory store (covers all normal end paths)
-        if (storedArmor != null) {
+        if (Objects.nonNull(storedArmor)) {
             player.getInventory().setArmorContents(storedArmor);
             storedArmor = null;
         }
         clearArmorFromPdc(player);
     }
 
-    // -------------------------------------------------------------------------
-    // Armor helpers
-    // -------------------------------------------------------------------------
-
     /**
      * Equips the player's armor on the mannequin.
      */
     private static void equipArmorOnMannequin(Mannequin mannequin, ItemStack[] armor) {
         EntityEquipment eq = mannequin.getEquipment();
-        if (eq == null) return;
+        if (Objects.isNull(eq)) {
+            return;
+        }
         // getArmorContents order: [boots, leggings, chestplate, helmet]
         eq.setBoots(armor[0]);
         eq.setLeggings(armor[1]);
@@ -344,7 +354,7 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
     private static void persistArmorToPlayer(Player player, ItemStack[] armor) {
         PersistentDataContainer pdc = player.getPersistentDataContainer();
         for (int i = 0; i < armor.length; i++) {
-            if (armor[i] != null && armor[i].getType() != Material.AIR) {
+            if (Objects.nonNull(armor[i]) && armor[i].getType() != Material.AIR) {
                 NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), PDC_ARMOR_PREFIX + i);
                 pdc.set(key, PersistentDataType.BYTE_ARRAY, armor[i].serializeAsBytes());
             }
@@ -383,18 +393,18 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Sub-ability activation - triggered by the listener on left-click per slot
-    // -------------------------------------------------------------------------
-
-    /** Slot 0: Emit a disorienting aura (Slowness II + Nausea) in a 5-block radius. */
+    /**
+     * Slot 0: Emit a disorienting aura (Slowness II + Nausea) in a 5-block radius.
+     */
     public void activateAura() {
         if (!isAuraReady()) {
             int cooldown = (int) (bPlayer.getCooldown("Aura") - System.currentTimeMillis()) / 1000 + 1;
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.astral_cooldown", "ability", "Aura", "seconds", cooldown)));
             return;
         }
-        if (!consumeUse()) return;
+        if (!consumeUse()) {
+            return;
+        }
 
         double radius = 5.0;
         int durationTicks = 100; // 5 seconds
@@ -408,7 +418,9 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         }
 
         for (Entity entity : player.getWorld().getNearbyEntities(loc, radius, radius, radius)) {
-            if (entity.equals(player) || entity.equals(mannequin)) continue;
+            if (entity.equals(player) || entity.equals(mannequin)) {
+                continue;
+            }
             if (entity instanceof LivingEntity living) {
                 living.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, durationTicks, 1, false, true, true));
                 living.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, durationTicks, 0, false, true, true));
@@ -416,16 +428,21 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         }
 
         bPlayer.addCooldown("Aura", auraCooldown);
+        endIfOutOfUses();
     }
 
-    /** Slot 1: Release a ghastly scream that erupts soul particles and damages nearby entities. */
+    /**
+     * Slot 1: Release a ghastly scream that erupts soul particles and damages nearby entities.
+     */
     public void activateScream() {
         if (!isScreamReady()) {
             int cooldown = (int) (bPlayer.getCooldown("Scream") - System.currentTimeMillis()) / 1000 + 1;
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.astral_cooldown", "ability", "Scream", "seconds", cooldown)));
             return;
         }
-        if (!consumeUse()) return;
+        if (!consumeUse()) {
+            return;
+        }
 
         double radius = 4.0;
         double damage = 2.0;
@@ -445,7 +462,9 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
 
         subAbilityDamaging.add(player.getUniqueId());
         for (Entity entity : player.getWorld().getNearbyEntities(loc, radius, radius, radius)) {
-            if (entity.equals(player) || entity.equals(mannequin)) continue;
+            if (entity.equals(player) || entity.equals(mannequin)) {
+                continue;
+            }
             if (entity instanceof LivingEntity living) {
                 living.damage(damage, player);
             }
@@ -453,9 +472,12 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         subAbilityDamaging.remove(player.getUniqueId());
 
         bPlayer.addCooldown("Scream", screamCooldown);
+        endIfOutOfUses();
     }
 
-    /** Slot 2: Possess a player in line of sight within 8 blocks, scrambling their movement. */
+    /**
+     * Slot 2: Possess a player in line of sight within 8 blocks, scrambling their movement.
+     */
     public void activatePossess() {
         if (!isPossessReady()) {
             int cooldown = (int) (bPlayer.getCooldown("Possess") - System.currentTimeMillis()) / 1000 + 1;
@@ -464,11 +486,13 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         }
 
         Player victim = findPossessTarget();
-        if (victim == null) {
+        if (Objects.isNull(victim)) {
             return;
         }
 
-        if (!consumeUse()) return;
+        if (!consumeUse()) {
+            return;
+        }
 
         victim.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 80, 1, false, true, true));
         victim.sendMessage(ChatUtils.chatMessage(Lang.getFor(victim, "bending.astral_force_seizes")));
@@ -494,6 +518,7 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         }.runTaskTimer(AranarthCore.getInstance(), 0L, 1L);
 
         bPlayer.addCooldown("Possess", possessCooldown);
+        endIfOutOfUses();
     }
 
     /**
@@ -503,10 +528,18 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
     private Player findPossessTarget() {
         Vector lookDir = player.getLocation().getDirection().normalize();
         for (Entity entity : player.getNearbyEntities(8, 8, 8)) {
-            if (!(entity instanceof Player candidate)) continue;
-            if (candidate.getGameMode() != GameMode.SURVIVAL) continue;
-            if (isProjecting(candidate.getUniqueId())) continue;
-            if (!player.hasLineOfSight(entity)) continue;
+            if (!(entity instanceof Player candidate)) {
+                continue;
+            }
+            if (candidate.getGameMode() != GameMode.SURVIVAL) {
+                continue;
+            }
+            if (isProjecting(candidate.getUniqueId())) {
+                continue;
+            }
+            if (!player.hasLineOfSight(entity)) {
+                continue;
+            }
             Vector toTarget = entity.getLocation().toVector()
                     .subtract(player.getLocation().toVector()).normalize();
             if (toTarget.dot(lookDir) > 0.9) {
@@ -515,10 +548,6 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // Use and cooldown helpers
-    // -------------------------------------------------------------------------
 
     private boolean consumeUse() {
         if (usesRemaining <= 0) {
@@ -530,10 +559,18 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         return true;
     }
 
+    /**
+     * Returns the player to their body as soon as the last sub-ability use has been spent.
+     */
+    private void endIfOutOfUses() {
+        if (usesRemaining <= 0) {
+            endAbility();
+        }
+    }
+
     public int getUsesRemaining() {
         return usesRemaining;
     }
-
 
     private boolean isAuraReady() {
         return !bPlayer.isOnCooldown("Aura");
@@ -546,10 +583,6 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
     private boolean isPossessReady() {
         return !bPlayer.isOnCooldown("Possess");
     }
-
-    // -------------------------------------------------------------------------
-    // Static access
-    // -------------------------------------------------------------------------
 
     public static boolean isProjecting(UUID uuid) {
         return activeProjections.containsKey(uuid);
@@ -575,10 +608,6 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
     public static void endAllProjections() {
         new ArrayList<>(activeProjections.values()).forEach(AstralProjection::endAbility);
     }
-
-    // -------------------------------------------------------------------------
-    // PK ability interface
-    // -------------------------------------------------------------------------
 
     @Override
     public boolean isSneakAbility() {
@@ -633,13 +662,14 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
     public void stop() {
-        if (player != null && activeProjections.containsKey(player.getUniqueId())) {
+        if (Objects.nonNull(player) && activeProjections.containsKey(player.getUniqueId())) {
             restorePlayer();
-            if (mannequin != null) {
+            if (Objects.nonNull(mannequin)) {
                 mannequin.remove();
                 mannequin = null;
             }

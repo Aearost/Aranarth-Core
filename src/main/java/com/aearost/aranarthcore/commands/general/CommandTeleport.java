@@ -12,6 +12,7 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -19,91 +20,90 @@ import java.util.UUID;
  */
 public class CommandTeleport implements CommandExecutor {
 
-	/**
-	 * @param sender The user that entered the command.
-	 * @param command The command itself.
-	 * @param alias The alias of the command.
-	 * @param args The arguments of the command.
-	 * @return Confirmation of whether the command was a success or not.
-	 */
-	@Override
-	public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
-		if (sender instanceof Player player) {
-			if (args.length == 0) {
-				sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.invalid_syntax", "usage", "tp <player>")));
-				return true;
-			} else {
-				UUID targetUUID = AranarthUtils.getUUIDFromUsernameOrNickname(args[0]);
-				// Fall back to remote roster for players who have never joined this server
-				if (targetUUID == null && NetworkManager.isActive()) {
-					for (NetworkPlayer np : NetworkManager.getInstance().getRemoteRoster().values()) {
-						if (np.getUsername().equalsIgnoreCase(args[0])
-								|| (!np.getNickname().isEmpty() && ChatUtils.stripColorFormatting(np.getNickname()).equalsIgnoreCase(args[0]))) {
-							targetUUID = np.getUuid();
-							break;
-						}
-					}
-				}
-				// Vanished players appear offline
-				if (targetUUID != null && AranarthUtils.isVanishedFrom(player, targetUUID)) {
-					player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.offline", "name", args[0])));
-					return true;
-				}
-				if (targetUUID != null) {
-					Player target = Bukkit.getPlayer(targetUUID);
-					if (target != null) {
-						// Same-server teleport request
-						if (player.getUniqueId().equals(target.getUniqueId())) {
-							player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.cannot_self")));
-							return true;
-						}
+    /**
+     * @param sender The user that entered the command.
+     * @param command The command itself.
+     * @param alias The alias of the command.
+     * @param args The arguments of the command.
+     * @return Confirmation of whether the command was a success or not.
+     */
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
+        if (sender instanceof Player player) {
+            if (args.length == 0) {
+                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.invalid_syntax", "usage", "tp <player>")));
+                return true;
+            } else {
+                UUID targetUUID = AranarthUtils.getUUIDFromUsernameOrNickname(args[0]);
+                // Fall back to remote roster for players who have never joined this server
+                if (Objects.isNull(targetUUID) && NetworkManager.isActive()) {
+                    for (NetworkPlayer np : NetworkManager.getInstance().getRemoteRoster().values()) {
+                        if (np.getUsername().equalsIgnoreCase(args[0])
+                                || (!np.getNickname().isEmpty() && ChatUtils.stripColorFormatting(np.getNickname()).equalsIgnoreCase(args[0]))) {
+                            targetUUID = np.getUuid();
+                            break;
+                        }
+                    }
+                }
+                // Vanished players appear offline
+                if (Objects.nonNull(targetUUID) && AranarthUtils.isVanishedFrom(player, targetUUID)) {
+                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.offline", "name", args[0])));
+                    return true;
+                }
+                if (Objects.nonNull(targetUUID)) {
+                    Player target = Bukkit.getPlayer(targetUUID);
+                    if (Objects.nonNull(target)) {
+                        // Same-server teleport request
+                        if (player.getUniqueId().equals(target.getUniqueId())) {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.cannot_self")));
+                            return true;
+                        }
 
-						AranarthPlayer targetPlayer = AranarthUtils.getPlayer(target.getUniqueId());
-						if (targetPlayer.isTogglingTp()) {
-							player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.not_accepting", "player", targetPlayer.getNickname())));
-							return true;
-						}
+                        AranarthPlayer targetPlayer = AranarthUtils.getPlayer(target.getUniqueId());
+                        if (targetPlayer.isTogglingTp()) {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.not_accepting", "player", targetPlayer.getNickname())));
+                            return true;
+                        }
 
-						AranarthPlayer senderPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-						// Clear any stale /tph request so CommandTpAccept takes the correct branch
-						targetPlayer.setTeleportToUuid(null);
-						targetPlayer.setTeleportFromUuid(player.getUniqueId());
-						AranarthUtils.setPlayer(target.getUniqueId(), targetPlayer);
-						player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.request_sent", "player", targetPlayer.getNickname())));
-						target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "teleport.request_received", "player", senderPlayer.getNickname())));
-						target.sendMessage(ChatUtils.buildTpAcceptDenyPrompt(target));
-						AranarthUtils.playTeleportSound(player);
-						AranarthUtils.playTeleportSound(target);
-					} else if (NetworkManager.isActive()) {
-						// Target is on another server
-						NetworkPlayer remoteTarget = NetworkManager.getInstance().getRemotePlayer(targetUUID);
-						if (remoteTarget == null) {
-							player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.offline", "name", args[0])));
-							return true;
-						}
-						if (player.getUniqueId().equals(targetUUID)) {
-							player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.cannot_self")));
-							return true;
-						}
-						AranarthPlayer senderPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-						player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.request_sent", "player", remoteTarget.getNickname())));
-						NetworkManager.getInstance().publishTpRequest(
-								player.getUniqueId(),
-								senderPlayer.getNickname().isEmpty() ? player.getName() : senderPlayer.getNickname(),
-								targetUUID,
-								false);
-						AranarthUtils.playTeleportSound(player);
-					} else {
-						player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.offline", "name", args[0])));
-					}
-				} else {
-					player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.offline", "name", args[0])));
-				}
-			}
-		} else {
-			sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
-		}
-		return true;
-	}
-
+                        AranarthPlayer senderPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+                        // Clear any stale /tph request so CommandTpAccept takes the correct branch
+                        targetPlayer.setTeleportToUuid(null);
+                        targetPlayer.setTeleportFromUuid(player.getUniqueId());
+                        AranarthUtils.setPlayer(target.getUniqueId(), targetPlayer);
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.request_sent", "player", targetPlayer.getNickname())));
+                        target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "teleport.request_received", "player", senderPlayer.getNickname())));
+                        target.sendMessage(ChatUtils.buildTpAcceptDenyPrompt(target));
+                        AranarthUtils.playTeleportSound(player);
+                        AranarthUtils.playTeleportSound(target);
+                    } else if (NetworkManager.isActive()) {
+                        // Target is on another server
+                        NetworkPlayer remoteTarget = NetworkManager.getInstance().getRemotePlayer(targetUUID);
+                        if (Objects.isNull(remoteTarget)) {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.offline", "name", args[0])));
+                            return true;
+                        }
+                        if (player.getUniqueId().equals(targetUUID)) {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.cannot_self")));
+                            return true;
+                        }
+                        AranarthPlayer senderPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.request_sent", "player", remoteTarget.getNickname())));
+                        NetworkManager.getInstance().publishTpRequest(
+                                player.getUniqueId(),
+                                senderPlayer.getNickname().isEmpty() ? player.getName() : senderPlayer.getNickname(),
+                                targetUUID,
+                                false);
+                        AranarthUtils.playTeleportSound(player);
+                    } else {
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.offline", "name", args[0])));
+                    }
+                } else {
+                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.offline", "name", args[0])));
+                }
+            }
+        } else {
+            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
+        }
+        return true;
+    }
 }

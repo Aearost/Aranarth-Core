@@ -15,9 +15,11 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 
 /**
@@ -29,6 +31,7 @@ public class CropLayout {
      * A block offset from the base of the crop.
      */
     public record Offset(int x, int y, int z) {
+
         public Offset add(int dx, int dy, int dz) {
             return new Offset(x + dx, y + dy, z + dz);
         }
@@ -36,18 +39,23 @@ public class CropLayout {
 
     /**
      * A head showing a piece of fruit.
+     *
      * @param texture The base64 head texture.
      * @param facing The direction of a wall head, or the rotation of a head on the ground.
      * @param wall Whether it clings to the side of the block next to it.
      */
-    public record Head(Offset at, String texture, BlockFace facing, boolean wall) {}
+    public record Head(Offset at, String texture, BlockFace facing, boolean wall) {
+
+    }
 
     /**
      * A small item shown floating in or around the crop, such as a berry on a bush.
+     *
      * @param faceViewer Whether it turns to face whoever looks at it, like a dropped item, for flat items.
      * @param yaw The direction a flat item that does not face the viewer is turned to, in degrees.
      */
     public record Display(Vector at, ItemStack item, float scale, boolean faceViewer, float yaw) {
+
         public Display(Vector at, ItemStack item, float scale, boolean faceViewer) {
             this(at, item, scale, faceViewer, 0F);
         }
@@ -102,6 +110,7 @@ public class CropLayout {
 
     /**
      * Works out what a crop looks like at a stage.
+     *
      * @param seed The crop's seed, which decides its small differences, such as how many ears of corn it grows.
      * @param side For a stem, the side its fruit grows on, from 0 to 3.
      */
@@ -179,7 +188,7 @@ public class CropLayout {
                 if (stage >= 1) {
                     float scale = new float[]{0.3F, 0.55F, 0.85F}[Math.min(stage, 3) - 1];
                     String texture = ProduceHeads.get(type.getYield().getId());
-                    if (texture != null) {
+                    if (Objects.nonNull(texture)) {
                         layout.displays.add(new Display(new Vector(0.5, scale * 0.5, 0.5), CropHeads.item(texture), scale));
                     }
                 }
@@ -215,7 +224,7 @@ public class CropLayout {
                 if (stage >= 3) {
                     layout.blocks.put(base.add(0, 1, 0), Material.SHORT_GRASS.createBlockData());
                     String texture = ProduceHeads.get(ProduceType.PINEAPPLE.getId());
-                    if (texture != null) {
+                    if (Objects.nonNull(texture)) {
                         float scale = stage == 3 ? 0.25F : stage == 4 ? 0.55F : 1F;
                         layout.displays.add(new Display(new Vector(0.5, 1 + scale * 0.5, 0.5), CropHeads.item(texture), scale,
                                 false, r.nextInt(360)));
@@ -223,18 +232,21 @@ public class CropLayout {
                 }
             }
         }
-        layout.heads.removeIf(head -> head.texture() == null);
+        layout.heads.removeIf(head -> Objects.isNull(head.texture()));
         return layout;
     }
 
     /**
      * One piece of fruit on a crop that grows and is picked and grows back on its own.
+     *
      * @param stage -1 while it has not grown, or else the stage it has grown to: a pepper's colour from 2 (green) to 5
      * (red), or the coffee plant's ripe stage for a bean.
      * @param start When it reached its stage, or was picked.
      * @param picks How many times it has been picked.
      */
-    public record Piece(int stage, long start, int picks) {}
+    public record Piece(int stage, long start, int picks) {
+
+    }
 
     /**
      * Provides the pieces of fruit a crop has while nothing has been saved for them yet.
@@ -289,13 +301,13 @@ public class CropLayout {
                 continue;
             }
             String texture = ProduceHeads.get(pepperColour(pieces.get(i).stage()).getId());
-            if (texture == null) {
+            if (Objects.isNull(texture)) {
                 texture = ProduceHeads.get(ProduceType.ORANGE_BELL_PEPPER.getId());
             }
             BlockFace face = faces.get(i);
             layout.heads.add(new Head(base.add(face.getModX(), 0, face.getModZ()), texture, face, true));
         }
-        layout.heads.removeIf(head -> head.texture() == null);
+        layout.heads.removeIf(head -> Objects.isNull(head.texture()));
         return layout;
     }
 
@@ -326,6 +338,7 @@ public class CropLayout {
 
     /**
      * Works out what a tomato plant looks like.
+     *
      * @param lower The stage of the bush at the bottom: 0 small, 1 large, 2 ripe.
      * @param upper The stage of the bush on top of it: -1 not grown yet, 1 large, 2 ripe.
      */
@@ -346,7 +359,7 @@ public class CropLayout {
         layout.blocks.put(new Offset(0, 0, 0), (stage == 0 ? Material.SHORT_GRASS : Material.FERN).createBlockData());
         for (Vine.Leaf leaf : vine.getLeaves()) {
             layout.blocks.put(leaf.at(), shrubLeaves(Material.JUNGLE_LEAVES));
-            if (leaf.face() == null) {
+            if (Objects.isNull(leaf.face())) {
                 continue;
             }
             for (int k = 0; k < leaf.slots().size(); k++) {
@@ -364,6 +377,7 @@ public class CropLayout {
 
     /**
      * Provides where a piece of fruit on a vine's leaf shows, which always stays the same for that leaf and piece.
+     *
      * @param slot Which piece of fruit on the leaf.
      */
     public static Vector fruitSpot(CropType type, long seed, Vine.Leaf leaf, int slot) {
@@ -399,7 +413,7 @@ public class CropLayout {
 
     private void berry(ProduceType type, Vector at, float scale) {
         String texture = ProduceHeads.get(type.getId());
-        ItemStack item = texture == null ? new Produce(type).getItem() : CropHeads.item(texture);
+        ItemStack item = Objects.isNull(texture) ? new Produce(type).getItem() : CropHeads.item(texture);
         displays.add(new Display(at, item, scale));
     }
 
@@ -420,7 +434,7 @@ public class CropLayout {
 
     private static List<BlockFace> shuffled(Random r) {
         List<BlockFace> sides = new ArrayList<>(List.of(SIDES));
-        java.util.Collections.shuffle(sides, r);
+        Collections.shuffle(sides, r);
         return sides;
     }
 

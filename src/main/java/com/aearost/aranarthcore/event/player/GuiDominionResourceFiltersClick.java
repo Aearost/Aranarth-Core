@@ -15,6 +15,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 
+import java.util.Objects;
+
 /**
  * Handles clicks inside the Dominion Resource Filters GUI.
  */
@@ -23,7 +25,7 @@ public class GuiDominionResourceFiltersClick {
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null || e.getClickedInventory().getType() != InventoryType.CHEST) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory().getType() != InventoryType.CHEST) {
             return;
         }
 
@@ -31,7 +33,7 @@ public class GuiDominionResourceFiltersClick {
         int slot = e.getSlot();
 
         // Back button
-        if (slot == 22 && e.getCurrentItem() != null && e.getCurrentItem().getType() == Material.BARRIER) {
+        if (slot == 22 && Objects.nonNull(e.getCurrentItem()) && e.getCurrentItem().getType() == Material.BARRIER) {
             new GuiDominionResources(player).openGui();
             player.playSound(player, Sound.UI_BUTTON_CLICK, 0.5F, 1F);
             return;
@@ -44,7 +46,7 @@ public class GuiDominionResourceFiltersClick {
         }
 
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -54,7 +56,7 @@ public class GuiDominionResourceFiltersClick {
         }
 
         DominionResourceCategory category = GuiDominionResourceFilters.getCategoryForSlotIndex(categoryIndex);
-        if (category == null) {
+        if (Objects.isNull(category)) {
             return;
         }
 

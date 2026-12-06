@@ -9,24 +9,23 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeChainmailHelmetB {
 
-	public RecipeChainmailHelmetB(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeChainmailHelmetB(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting a Chainmail Helmet.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_CHAINMAIL_HELMET_B");
-		ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.CHAINMAIL_HELMET, 1));
+    /**
+     * Creates the recipe for getting a Chainmail Helmet.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_CHAINMAIL_HELMET_B");
+        ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.CHAINMAIL_HELMET, 1));
 
-		recipe.shape("   ", "CCC", "C C");
+        recipe.shape("   ", "CCC", "C C");
 
-		recipe.setIngredient('C', Material.IRON_CHAIN);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+        recipe.setIngredient('C', Material.IRON_CHAIN);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

@@ -1,7 +1,5 @@
 package com.aearost.aranarthcore.network;
 
-import com.aearost.aranarthcore.utils.QuestUtils;
-import com.aearost.aranarthcore.enums.QuestType;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralProjection;
 import com.aearost.aranarthcore.commands.council.CommandGive;
@@ -9,20 +7,65 @@ import com.aearost.aranarthcore.database.DatabaseManager;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.enums.Pronouns;
+import com.aearost.aranarthcore.enums.QuestType;
 import com.aearost.aranarthcore.enums.TabGroup;
 import com.aearost.aranarthcore.enums.Weather;
 import com.aearost.aranarthcore.enums.WorldEvent;
 import com.aearost.aranarthcore.event.listener.misc.InvisibilityListener;
 import com.aearost.aranarthcore.event.world.WorldEventManager;
+import com.aearost.aranarthcore.gui.GuiInvsee;
 import com.aearost.aranarthcore.items.key.KeyEpic;
 import com.aearost.aranarthcore.items.key.KeyGodly;
 import com.aearost.aranarthcore.items.key.KeyRare;
 import com.aearost.aranarthcore.items.key.KeyVote;
-import com.aearost.aranarthcore.objects.*;
-import com.aearost.aranarthcore.utils.*;
-import com.aearost.aranarthcore.gui.GuiInvsee;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.objects.AranarthVote;
+import com.aearost.aranarthcore.objects.Avatar;
+import com.aearost.aranarthcore.objects.Boost;
+import com.aearost.aranarthcore.objects.ChatPrefix;
+import com.aearost.aranarthcore.objects.CreativePlot;
+import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.objects.Outpost;
+import com.aearost.aranarthcore.objects.Perk;
+import com.aearost.aranarthcore.objects.Punishment;
+import com.aearost.aranarthcore.objects.Relic;
+import com.aearost.aranarthcore.objects.RelicProgress;
+import com.aearost.aranarthcore.objects.Sentinel;
+import com.aearost.aranarthcore.objects.Shop;
+import com.aearost.aranarthcore.utils.AbilityConfig;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.AvatarUtils;
+import com.aearost.aranarthcore.utils.BrewRecipeUtils;
+import com.aearost.aranarthcore.utils.ChatGameUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.CouponUtils;
+import com.aearost.aranarthcore.utils.CreativeSwapUtils;
+import com.aearost.aranarthcore.utils.DateUtils;
+import com.aearost.aranarthcore.utils.DominionLevelUtils;
+import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.InteractiveChatManager;
+import com.aearost.aranarthcore.utils.InvseeUtils;
+import com.aearost.aranarthcore.utils.ItemUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.MarketUtils;
+import com.aearost.aranarthcore.utils.OutpostUtils;
+import com.aearost.aranarthcore.utils.PermissionUtils;
+import com.aearost.aranarthcore.utils.PersistenceUtils;
+import com.aearost.aranarthcore.utils.PlotUtils;
+import com.aearost.aranarthcore.utils.PunishmentUtils;
+import com.aearost.aranarthcore.utils.QuestUtils;
+import com.aearost.aranarthcore.utils.RelicConfig;
+import com.aearost.aranarthcore.utils.RelicMissionUtils;
+import com.aearost.aranarthcore.utils.RelicTwinUtils;
+import com.aearost.aranarthcore.utils.RelicUtils;
+import com.aearost.aranarthcore.utils.ResourceWorldUtils;
+import com.aearost.aranarthcore.utils.SchematicUtils;
+import com.aearost.aranarthcore.utils.ShopUtils;
+import com.aearost.aranarthcore.utils.TradeManager;
+import com.aearost.aranarthcore.utils.WorldBendingUtils;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.kyori.adventure.text.Component;
@@ -31,20 +74,44 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
+import org.bukkit.DyeColor;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.AbstractHorse;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Horse;
+import org.bukkit.entity.IronGolem;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Wolf;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -59,10 +126,6 @@ import java.util.logging.Level;
  */
 public class NetworkManager {
 
-    // -------------------------------------------------------------------------
-    // Singleton
-    // -------------------------------------------------------------------------
-
     public static final String CH_CHAT = "aranarth:chat";
     public static final String CH_CHAT_INTERACTIVE = "aranarth:chat_interactive";
     public static final String CH_JOIN = "aranarth:join";
@@ -70,9 +133,6 @@ public class NetworkManager {
     public static final String CH_QUIT = "aranarth:quit";
     public static final String CH_TP_REQUEST = "aranarth:tp_request";
 
-    // -------------------------------------------------------------------------
-    // Channel names  (kept identical for compatibility)
-    // -------------------------------------------------------------------------
     public static final String CH_TP_ACCEPT = "aranarth:tp_accept";
     public static final String CH_TP_DENY = "aranarth:tp_deny";
     public static final String CH_TRANSFER = "aranarth:transfer";
@@ -160,7 +220,15 @@ public class NetworkManager {
     public static final String CH_ORIGINAL_PLAYER_UPDATE = "aranarth:original_player_update";
     public static final String CH_PLAYER_CREATED = "aranarth:player_created";
     public static final String CH_SHOP_STOCK = "aranarth:shop_stock";
+    public static final String CH_SCHEM_TRANSFER = "aranarth:schem_transfer";
+    public static final String CH_SCHEM_TRANSFER_RESULT = "aranarth:schem_transfer_result";
+    public static final String CH_RELIC_UPDATE = "aranarth:relic_update";
+    public static final String CH_RELIC_PROGRESS = "aranarth:relic_progress";
+    public static final String CH_RELIC_ADMIN = "aranarth:relic_admin";
     // Temp-data key prefixes
+    private static final String KEY_SCHEM_TRANSFER = "schem_transfer:";
+    private static final int SCHEM_TRANSFER_TTL_SECONDS = 300;
+    private static final long SCHEM_TRANSFER_TIMEOUT_TICKS = 600L;
     private static final String KEY_PENDING_TP = "pending_tp:";
     private static final String KEY_RETURN_LOC = "return_loc:";
     private static final String KEY_LAST_MSG = "last_msg:";
@@ -181,9 +249,6 @@ public class NetworkManager {
      */
     private final Map<UUID, Long> fallbackLandings = new ConcurrentHashMap<>();
 
-    // -------------------------------------------------------------------------
-    // State
-    // -------------------------------------------------------------------------
     /**
      * Players that are currently mid-transfer to another server.
      * Used to suppress the quit message/sound on the outgoing server.
@@ -220,6 +285,21 @@ public class NetworkManager {
      * Tracks viewer UUIDs watching each local target player's ender chest from another server.
      */
     private final Map<UUID, Set<UUID>> remoteEnderWatchers = new ConcurrentHashMap<>();
+    /**
+     * Schematic transfers sent from this server that are waiting on the other server's result.
+     */
+    private final Map<String, PendingSchemTransfer> pendingSchemTransfers = new ConcurrentHashMap<>();
+
+    /**
+     * A schematic transfer waiting on its result.
+     *
+     * @param senderUuid The player that sent it, or null for the console.
+     * @param fileName The schematic's path relative to the schematics folder.
+     */
+    private record PendingSchemTransfer(UUID senderUuid, String fileName) {
+
+    }
+
     public static final String CONTAINER_INVENTORY = "inventory";
     public static final String CONTAINER_ENDER_CHEST = "ender_chest";
 
@@ -275,32 +355,28 @@ public class NetworkManager {
         return instance;
     }
 
-    // -------------------------------------------------------------------------
-    // Constructor / lifecycle
-    // -------------------------------------------------------------------------
-
     public static boolean isActive() {
-        return instance != null;
+        return Objects.nonNull(instance);
     }
 
     /**
      * Initializes NetworkManager backed by the already-connected DatabaseManager.
      */
     public static void initialize(String thisServer) {
-        if (instance != null) {
+        if (Objects.nonNull(instance)) {
             instance.doShutdown();
         }
         try {
             instance = new NetworkManager(thisServer);
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "NetworkManager initialized (MySQL polling) for server: " + thisServer);
+            AranarthCore.getInstance().getLogger().info("NetworkManager initialized (MySQL polling) for server: " + thisServer);
         } catch (Exception e) {
-            Bukkit.getLogger().log(Level.SEVERE, AranarthCore.LOG_PREFIX + "Failed to initialize NetworkManager: " + e.getMessage(), e);
+            AranarthCore.getInstance().getLogger().log(Level.SEVERE, "Failed to initialize NetworkManager: " + e.getMessage(), e);
             instance = null;
         }
     }
 
     public static void shutdown() {
-        if (instance != null) {
+        if (Objects.nonNull(instance)) {
             instance.doShutdown();
             instance = null;
         }
@@ -348,14 +424,13 @@ public class NetworkManager {
                         try {
                             String key = KEY_SMP_RESTART_INV + p.getUniqueId();
                             String json = buildFallbackSnapshot(p);
-                            if (json == null) {
+                            if (Objects.isNull(json)) {
                                 continue;
                             }
                             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
                                     () -> db.saveTempData(key, json, 600)); // 10-min TTL
                         } catch (Exception e) {
-                            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                                    + "[SmpSnapshot] Failed to snapshot " + p.getName() + ": " + e.getMessage());
+                            AranarthCore.getInstance().getLogger().warning("[SmpSnapshot] Failed to snapshot " + p.getName() + ": " + e.getMessage());
                         }
                     }
                 },
@@ -395,7 +470,7 @@ public class NetworkManager {
      * restarting server is reported as offline right away. Blocks on a DB read, call off the main thread.
      */
     public boolean isServerOnlineInDatabase(String serverName) {
-        return db.loadTempData(KEY_HEARTBEAT + serverName) != null;
+        return Objects.nonNull(db.loadTempData(KEY_HEARTBEAT + serverName));
     }
 
     /**
@@ -406,7 +481,15 @@ public class NetworkManager {
      */
     public boolean isServerOnline(String serverName) {
         Long lastSeen = serverLastSeen.get(serverName);
-        return lastSeen != null && System.currentTimeMillis() - lastSeen < 5 * 60 * 1000L;
+        return Objects.nonNull(lastSeen) && System.currentTimeMillis() - lastSeen < 5 * 60 * 1000L;
+    }
+
+    /**
+     * Returns true if any other server has sent a heartbeat within the last 5 minutes.
+     */
+    public boolean isOtherServerOnline() {
+        return serverLastSeen.keySet().stream()
+                .anyMatch(serverName -> !serverName.equals(thisServer) && isServerOnline(serverName));
     }
 
     /**
@@ -423,7 +506,7 @@ public class NetworkManager {
         JsonObject snap = new JsonObject();
         snap.addProperty("ts", System.currentTimeMillis());
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(p.getUniqueId());
-        if (AranarthUtils.isSurvivalWorld(p.getWorld().getName()) || aranarthPlayer == null) {
+        if (AranarthUtils.isSurvivalWorld(p.getWorld().getName()) || Objects.isNull(aranarthPlayer)) {
             snap.addProperty("inventory", CreativeSwapUtils.getSurvivalInventory(p));
             snap.addProperty("health", p.getHealth());
             snap.addProperty("food", p.getFoodLevel());
@@ -449,7 +532,7 @@ public class NetworkManager {
         // Carry the full player row (homes, balance, etc.) so Survival does not keep using its
         // stale copy - and later write it back to MySQL - when the player lands there as a fallback
         String rawRow = PersistenceUtils.buildPlayerRowForTransfer(p.getUniqueId());
-        if (rawRow != null) {
+        if (Objects.nonNull(rawRow)) {
             snap.addProperty("raw", rawRow);
         }
         return snap.toString();
@@ -466,15 +549,13 @@ public class NetworkManager {
         }
         try {
             String json = buildFallbackSnapshot(player);
-            if (json == null) {
+            if (Objects.isNull(json)) {
                 return;
             }
             db.saveTempData(KEY_SMP_RESTART_INV + player.getUniqueId(), json, 600);
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX
-                    + "[SmpSnapshot] Snapshot written for " + player.getName());
+            AranarthCore.getInstance().getLogger().info("[SmpSnapshot] Snapshot written for " + player.getName());
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                    + "[SmpSnapshot] Failed to write shutdown snapshot for " + player.getName() + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[SmpSnapshot] Failed to write shutdown snapshot for " + player.getName() + ": " + e.getMessage());
         }
     }
 
@@ -500,61 +581,51 @@ public class NetworkManager {
                         NetworkTabManager.removeFromTab(uuid);
                     }
                     AranarthUtils.updateTab();
-                    Bukkit.getLogger().info(AranarthCore.LOG_PREFIX
-                            + "Reconciled " + stale.size() + " stale remote roster entr"
+                    AranarthCore.getInstance().getLogger().info("Reconciled " + stale.size() + " stale remote roster entr"
                             + (stale.size() == 1 ? "y" : "ies"));
                 });
             }
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Roster reconciliation failed: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Roster reconciliation failed: " + e.getMessage());
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Subscriber dispatch
-    // -------------------------------------------------------------------------
 
     private void pollAndDispatch() {
         try {
             List<DatabaseManager.MessageRow> rows = db.pollMessages(lastProcessedMessageId, thisServer);
             for (DatabaseManager.MessageRow row : rows) {
                 lastProcessedMessageId = Math.max(lastProcessedMessageId, row.id);
-                final String channel = row.channel;
-                final String payload = row.payload;
+                String channel = row.channel;
+                String payload = row.payload;
                 // Jump to main thread for all Bukkit API interactions
                 Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                     try {
                         JsonObject json = JsonParser.parseString(payload).getAsJsonObject();
                         dispatch(channel, json);
                     } catch (Exception e) {
-                        Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                                + "Bad DB message on " + channel + ": " + e.getMessage());
+                        AranarthCore.getInstance().getLogger().warning("Bad DB message on " + channel + ": " + e.getMessage());
                     }
                 });
             }
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Polling error: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Polling error: " + e.getMessage());
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Publishers
-    // -------------------------------------------------------------------------
-
     private void doShutdown() {
-        if (pollingTask != null) {
+        if (Objects.nonNull(pollingTask)) {
             pollingTask.cancel();
             pollingTask = null;
         }
-        if (cleanupTask != null) {
+        if (Objects.nonNull(cleanupTask)) {
             cleanupTask.cancel();
             cleanupTask = null;
         }
-        if (smpSnapshotTask != null) {
+        if (Objects.nonNull(smpSnapshotTask)) {
             smpSnapshotTask.cancel();
             smpSnapshotTask = null;
         }
-        if (heartbeatTask != null) {
+        if (Objects.nonNull(heartbeatTask)) {
             heartbeatTask.cancel();
             heartbeatTask = null;
         }
@@ -563,11 +634,11 @@ public class NetworkManager {
         try {
             db.clearRosterForServer(thisServer);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to clear roster on shutdown: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to clear roster on shutdown: " + e.getMessage());
         }
         // Remove the heartbeat row so other servers see this one as offline immediately
         db.deleteTempData(KEY_HEARTBEAT + thisServer);
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "NetworkManager shut down");
+        AranarthCore.getInstance().getLogger().info("NetworkManager shut down");
     }
 
     private void dispatch(String channel, JsonObject json) {
@@ -665,6 +736,11 @@ public class NetworkManager {
             case CH_ORIGINAL_PLAYER_UPDATE -> handleOriginalPlayerUpdate(json);
             case CH_PLAYER_CREATED -> handlePlayerCreated(json);
             case CH_SHOP_STOCK -> handleShopStock(json);
+            case CH_SCHEM_TRANSFER -> handleSchematicTransfer(json);
+            case CH_SCHEM_TRANSFER_RESULT -> handleSchematicTransferResult(json);
+            case CH_RELIC_UPDATE -> handleRelicUpdate(json);
+            case CH_RELIC_PROGRESS -> handleRelicProgress(json);
+            case CH_RELIC_ADMIN -> handleRelicAdmin(json);
         }
     }
 
@@ -684,8 +760,8 @@ public class NetworkManager {
      * other server renders it identically (gradients, clickable URLs) instead of re-parsing the legacy string.
      * The prefix is sent as data so the other server can show it to each player in their own prefix styles.
      *
-     * @param chatPrefix       the prefix of the sender
-     * @param chatMessage      the legacy version of the message (for console fallback)
+     * @param chatPrefix the prefix of the sender
+     * @param chatMessage the legacy version of the message (for console fallback)
      * @param messageComponent the message Component, without the prefix
      */
     public void publishChat(ChatPrefix chatPrefix, String chatMessage, Component messageComponent) {
@@ -702,13 +778,13 @@ public class NetworkManager {
      * Publishes an interactive chat message (one containing [item]/[inv]/[ec]/[coords]) so the
      * other server can display the same clickable component and serve /ichat view clicks locally.
      *
-     * @param chatPrefix       the prefix of the sender
-     * @param chatMessage      the plain-text version of the message (for console/discord fallback)
+     * @param chatPrefix the prefix of the sender
+     * @param chatMessage the plain-text version of the message (for console/discord fallback)
      * @param messageComponent the Adventure Component of the message including interactive parts, without the prefix
-     * @param snapshots        every snapshot that was created while building the message
+     * @param snapshots every snapshot that was created while building the message
      */
     public void publishInteractiveChat(ChatPrefix chatPrefix, String chatMessage, Component messageComponent,
-                                       List<InteractiveChatManager.Snapshot> snapshots) {
+            List<InteractiveChatManager.Snapshot> snapshots) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
         json.addProperty("prefix", chatPrefix.format(PrefixStyle.defaults()));
@@ -726,10 +802,10 @@ public class NetworkManager {
 
             JsonArray itemsArray = new JsonArray();
             for (ItemStack item : snap.getItems()) {
-                if (item == null || item.getType().isAir()) {
+                if (Objects.isNull(item) || item.getType().isAir()) {
                     itemsArray.add((String) null);
                 } else {
-                    itemsArray.add(java.util.Base64.getEncoder().encodeToString(item.serializeAsBytes()));
+                    itemsArray.add(Base64.getEncoder().encodeToString(item.serializeAsBytes()));
                 }
             }
             snapObj.add("items", itemsArray);
@@ -765,7 +841,7 @@ public class NetworkManager {
                     items[j] = null;
                 } else {
                     try {
-                        byte[] bytes = java.util.Base64.getDecoder().decode(itemsArray.get(j).getAsString());
+                        byte[] bytes = Base64.getDecoder().decode(itemsArray.get(j).getAsString());
                         items[j] = ItemStack.deserializeBytes(bytes);
                     } catch (Exception ex) {
                         items[j] = null;
@@ -788,7 +864,7 @@ public class NetworkManager {
         String nickname = ap.getNickname().isEmpty() ? ap.getUsername() : ap.getNickname();
 
         // Update roster in DB
-        String pronounsName = ap.getPronouns() != null ? ap.getPronouns().name() : "MALE";
+        String pronounsName = Objects.nonNull(ap.getPronouns()) ? ap.getPronouns().name() : "MALE";
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
                 db.upsertRosterEntry(uuid, ap.getUsername(), nickname, thisServer,
                         ap.getRank(), ap.getCouncilRank(), ap.getSaintRank(), ap.getArchitectRank(), ap.isVanished(),
@@ -798,12 +874,13 @@ public class NetworkManager {
         // Extract skin texture so other servers can render this player's head in the tab list
         String textureValue = "", textureSignature = "";
         Player onlinePlayer = Bukkit.getPlayer(uuid);
-        if (onlinePlayer != null) {
+        if (Objects.nonNull(onlinePlayer)) {
             String[] tex = NetworkTabManager.extractPlayerTexture(onlinePlayer);
             textureValue = tex[0];
             textureSignature = tex[1];
             if (textureValue.isEmpty()) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Net] publishPlayerJoin: texture extraction returned empty for " + ap.getUsername() + " - remote tab may show default skin");
+                AranarthCore.getInstance().getLogger().warning(
+                        "[Net] publishPlayerJoin: texture extraction returned empty for " + ap.getUsername() + " - remote tab may show default skin");
             }
         }
 
@@ -820,8 +897,8 @@ public class NetworkManager {
         json.addProperty("vanished", ap.isVanished());
         json.addProperty("textureValue", textureValue);
         json.addProperty("textureSignature", textureSignature);
-        json.addProperty("pronouns", ap.getPronouns() != null ? ap.getPronouns().name() : "MALE");
-        if (onlinePlayer != null) {
+        json.addProperty("pronouns", Objects.nonNull(ap.getPronouns()) ? ap.getPronouns().name() : "MALE");
+        if (Objects.nonNull(onlinePlayer)) {
             json.addProperty("tabGroup", TabGroup.fromWorld(onlinePlayer.getWorld().getName()).name());
         }
         publish(CH_JOIN, json);
@@ -836,7 +913,7 @@ public class NetworkManager {
     public void publishJoinMsg(String joinMessage, boolean isNewPlayer) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
-        json.addProperty("joinMessage", joinMessage != null ? joinMessage : "");
+        json.addProperty("joinMessage", Objects.nonNull(joinMessage) ? joinMessage : "");
         json.addProperty("isNewPlayer", isNewPlayer);
         publish(CH_JOIN_MSG, json);
     }
@@ -844,14 +921,14 @@ public class NetworkManager {
     /**
      * Called from PlayerServerQuitListener.
      *
-     * @param uuid        The UUID of the player who disconnected.
+     * @param uuid The UUID of the player who disconnected.
      * @param quitMessage The formatted quit message to broadcast, or null for cross-server transfers.
-     * @param isVanished  Whether the player was vanished (suppresses the public message).
+     * @param isVanished Whether the player was vanished (suppresses the public message).
      */
     public void publishPlayerQuit(UUID uuid, String quitMessage, boolean isVanished) {
         // Remove from roster in DB
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
-                db.removeRosterEntry(uuid)
+                db.removeRosterEntry(uuid, thisServer)
         );
 
         // Clear any remote invsee watchers for this player
@@ -861,7 +938,7 @@ public class NetworkManager {
         JsonObject json = new JsonObject();
         json.addProperty("uuid", uuid.toString());
         json.addProperty("server", thisServer);
-        json.addProperty("quitMessage", quitMessage != null ? quitMessage : "");
+        json.addProperty("quitMessage", Objects.nonNull(quitMessage) ? quitMessage : "");
         json.addProperty("vanished", isVanished);
         publish(CH_QUIT, json);
     }
@@ -883,7 +960,7 @@ public class NetworkManager {
      * Publishes that the local player accepted a cross-server TP request.
      */
     public void publishTpAccepted(UUID accepterUuid, String accepterNickname,
-                                  UUID requesterUuid, boolean isTpHere) {
+            UUID requesterUuid, boolean isTpHere) {
         JsonObject json = new JsonObject();
         json.addProperty("accepterUuid", accepterUuid.toString());
         json.addProperty("accepterNickname", accepterNickname);
@@ -949,8 +1026,8 @@ public class NetworkManager {
     /**
      * Publishes the current sleep status action-bar message to all other servers.
      *
-     * @param message  The formatted message, e.g. "Players sleeping: 1/2".
-     * @param total    Number of players sleeping across all servers.
+     * @param message The formatted message, e.g. "Players sleeping: 1/2".
+     * @param total Number of players sleeping across all servers.
      * @param sleeping Number of players currently sleeping.
      * @param required Number required to skip the night.
      */
@@ -1063,11 +1140,57 @@ public class NetworkManager {
     }
 
     /**
+     * Sends the full state of a relic to the other servers so their caches stay in sync. The DB write is handled by
+     * the originating server.
+     *
+     * @param relic The relic that changed.
+     */
+    public void publishRelicUpdate(Relic relic) {
+        JsonObject json = relic.toJson();
+        json.addProperty("server", thisServer);
+        publish(CH_RELIC_UPDATE, json);
+    }
+
+    /**
+     * Sends a player's relic mission progress to the other servers so their caches stay in sync. The DB write is
+     * handled by the originating server.
+     *
+     * @param relicProgress The progress that changed.
+     * @param isForced True if the progress was lowered by an admin, so the other servers replace theirs instead of
+     *         keeping whichever is further along.
+     */
+    public void publishRelicProgress(RelicProgress relicProgress, boolean isForced) {
+        JsonObject json = relicProgress.toJson();
+        json.addProperty("server", thisServer);
+        json.addProperty("forced", isForced);
+        publish(CH_RELIC_PROGRESS, json);
+    }
+
+    /**
+     * Asks the server where the target player is online to run a /relic admin action on them. The permission and input
+     * of the command must already be validated by the origin server.
+     *
+     * @param action The admin action, such as {@code give}.
+     * @param targetUuid The player the action is for.
+     * @param argument The action's argument, such as the relic type id, or an empty string.
+     * @param adminName The name of the admin who ran the command.
+     */
+    public void publishRelicAdmin(String action, UUID targetUuid, String argument, String adminName) {
+        JsonObject json = new JsonObject();
+        json.addProperty("server", thisServer);
+        json.addProperty("action", action);
+        json.addProperty("targetUuid", targetUuid.toString());
+        json.addProperty("argument", argument);
+        json.addProperty("admin", adminName);
+        publish(CH_RELIC_ADMIN, json);
+    }
+
+    /**
      * Notifies all other servers of a balance change for a player not online on this server
      * (e.g., a shop sale or purchase). Receiving servers update their in-memory copy so that
      * the next periodic save does not overwrite the change with a stale value.
      *
-     * @param uuid  The UUID of the player whose balance changed.
+     * @param uuid The UUID of the player whose balance changed.
      * @param delta The amount added (positive) or subtracted (negative) from the balance.
      */
     public void publishBalanceAdjust(UUID uuid, double delta) {
@@ -1102,7 +1225,7 @@ public class NetworkManager {
             return;
         }
         List<Shop> ownerShops = ShopUtils.getShops().get(UUID.fromString(json.get("uuid").getAsString()));
-        if (ownerShops == null) {
+        if (Objects.isNull(ownerShops)) {
             return;
         }
         String worldName = json.get("worldName").getAsString();
@@ -1124,7 +1247,7 @@ public class NetworkManager {
      * Broadcasts a dominion balance delta to all other servers.
      *
      * @param dominionId The UUID of the dominion whose balance changed.
-     * @param delta      The amount added (positive) or subtracted (negative).
+     * @param delta The amount added (positive) or subtracted (negative).
      */
     public void publishDominionBalanceAdjust(UUID dominionId, double delta) {
         JsonObject json = new JsonObject();
@@ -1137,8 +1260,8 @@ public class NetworkManager {
     /**
      * Notifies the server where the target player is online that they received a payment.
      *
-     * @param toUuid          The UUID of the player who received the payment.
-     * @param fromNickname    The nickname of the paying player.
+     * @param toUuid The UUID of the player who received the payment.
+     * @param fromNickname The nickname of the paying player.
      * @param formattedAmount The already-formatted currency string (e.g. "$4,000.00").
      */
     public void publishPayNotify(UUID toUuid, String fromNickname, String formattedAmount) {
@@ -1154,7 +1277,7 @@ public class NetworkManager {
      * Tells the server where the target player is online to run a command on their behalf.
      *
      * @param targetUuid The UUID of the player the command will be run as.
-     * @param command    The command to run, without the leading slash.
+     * @param command The command to run, without the leading slash.
      */
     public void publishSudo(UUID targetUuid, String command) {
         JsonObject json = new JsonObject();
@@ -1169,7 +1292,7 @@ public class NetworkManager {
      * The permission and input of the command must already be validated by the origin server.
      *
      * @param targetUuid The UUID of the player receiving the item.
-     * @param args       The arguments of the command.
+     * @param args The arguments of the command.
      */
     public void publishGive(UUID targetUuid, String[] args) {
         JsonObject json = new JsonObject();
@@ -1183,8 +1306,8 @@ public class NetworkManager {
      * Requests that a remote server despawn and transfer the given sentinel entities to this server.
      */
     public void publishSentinelSummon(UUID playerUuid, String targetServer, List<UUID> entityUuids,
-                                      org.bukkit.entity.EntityType type,
-                                      String targetWorld, double targetX, double targetY, double targetZ) {
+            EntityType type,
+            String targetWorld, double targetX, double targetY, double targetZ) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
         json.addProperty("targetServer", targetServer);
@@ -1194,8 +1317,10 @@ public class NetworkManager {
         json.addProperty("targetX", targetX);
         json.addProperty("targetY", targetY);
         json.addProperty("targetZ", targetZ);
-        com.google.gson.JsonArray uuids = new com.google.gson.JsonArray();
-        for (UUID uuid : entityUuids) uuids.add(uuid.toString());
+        JsonArray uuids = new JsonArray();
+        for (UUID uuid : entityUuids) {
+            uuids.add(uuid.toString());
+        }
         json.add("entityUuids", uuids);
         publish(CH_SENTINEL_SUMMON, json);
     }
@@ -1204,7 +1329,7 @@ public class NetworkManager {
      * Notifies other servers that a sentinel entity has died, so the owner's server
      * can remove it from their player data.
      */
-    public void publishSentinelDeath(UUID sentinelUuid, org.bukkit.entity.EntityType type) {
+    public void publishSentinelDeath(UUID sentinelUuid, EntityType type) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
         json.addProperty("sentinelUuid", sentinelUuid.toString());
@@ -1353,7 +1478,7 @@ public class NetworkManager {
     public void publishPermReload(UUID uuid) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
-        if (uuid != null) {
+        if (Objects.nonNull(uuid)) {
             json.addProperty("uuid", uuid.toString());
         }
         publish(CH_PERM_RELOAD, json);
@@ -1401,6 +1526,116 @@ public class NetworkManager {
         json.addProperty("uuid", uuid.toString());
         json.addProperty("isOriginal", isOriginal);
         publish(CH_ORIGINAL_PLAYER_UPDATE, json);
+    }
+
+    /**
+     * Stores a schematic in MySQL and asks the other server to save it into its schematics folder.
+     *
+     * @param senderUuid The player sending it, or null for the console.
+     * @param fileName The schematic's path relative to the schematics folder.
+     * @param data The schematic's contents, encoded in Base64.
+     * @param override Whether an existing schematic with the same name may be replaced.
+     * @return False if the schematic could not be stored.
+     */
+    public boolean publishSchematicTransfer(UUID senderUuid, String fileName, String data, boolean override) {
+        String transferId = UUID.randomUUID().toString();
+        // The file is too large for a network message, so it is stored separately and only its key is sent
+        if (!db.saveTempData(KEY_SCHEM_TRANSFER + transferId, data, SCHEM_TRANSFER_TTL_SECONDS)) {
+            return false;
+        }
+        pendingSchemTransfers.put(transferId, new PendingSchemTransfer(senderUuid, fileName));
+
+        JsonObject json = new JsonObject();
+        json.addProperty("server", thisServer);
+        json.addProperty("transferId", transferId);
+        json.addProperty("fileName", fileName);
+        json.addProperty("override", override);
+        publish(CH_SCHEM_TRANSFER, json);
+
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
+            PendingSchemTransfer pending = pendingSchemTransfers.remove(transferId);
+            if (Objects.nonNull(pending)) {
+                sendSchematicTransferResult(pending, "ac.schemtransfer_no_response");
+                Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
+                        () -> db.deleteTempData(KEY_SCHEM_TRANSFER + transferId));
+            }
+        }, SCHEM_TRANSFER_TIMEOUT_TICKS);
+        return true;
+    }
+
+    /**
+     * Saves a schematic sent by the other server into this server's schematics folder, then reports back.
+     */
+    private void handleSchematicTransfer(JsonObject json) {
+        String transferId = json.get("transferId").getAsString();
+        String fileName = json.get("fileName").getAsString();
+        boolean override = json.has("override") && json.get("override").getAsBoolean();
+        // Resolved on the main thread since it reads WorldEdit's configuration
+        Path folder = SchematicUtils.getSchematicsFolder();
+
+        Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
+            String status;
+            String key = KEY_SCHEM_TRANSFER + transferId;
+            Path target = Objects.isNull(folder) ? null : SchematicUtils.resolveInside(folder, fileName);
+            if (Objects.isNull(target)) {
+                status = "failed";
+            } else {
+                String data = db.loadTempData(key);
+                if (Objects.isNull(data)) {
+                    status = "failed";
+                } else {
+                    try {
+                        status = SchematicUtils.writeSchematic(target, Base64.getDecoder().decode(data), override) ? "success" : "exists";
+                        if (status.equals("success")) {
+                            AranarthCore.getInstance().getLogger().info("[SchemTransfer] Received " + fileName);
+                        }
+                    } catch (Exception e) {
+                        AranarthCore.getInstance().getLogger().warning("[SchemTransfer] Could not save " + fileName + ": " + e.getMessage());
+                        status = "failed";
+                    }
+                }
+            }
+            db.deleteTempData(key);
+
+            JsonObject result = new JsonObject();
+            result.addProperty("server", thisServer);
+            result.addProperty("transferId", transferId);
+            result.addProperty("status", status);
+            publish(CH_SCHEM_TRANSFER_RESULT, result);
+        });
+    }
+
+    /**
+     * Tells the player who sent a schematic whether the other server saved it.
+     */
+    private void handleSchematicTransferResult(JsonObject json) {
+        PendingSchemTransfer pending = pendingSchemTransfers.remove(json.get("transferId").getAsString());
+        if (Objects.isNull(pending)) {
+            return;
+        }
+        String key = switch (json.get("status").getAsString()) {
+            case "success" -> "ac.schemtransfer_success";
+            case "exists" -> "ac.schemtransfer_exists";
+            default -> "ac.schemtransfer_failed";
+        };
+        if (key.equals("ac.schemtransfer_success")) {
+            String senderName = Objects.isNull(pending.senderUuid()) ? "Console" : Bukkit.getOfflinePlayer(pending.senderUuid()).getName();
+            AranarthCore.getInstance().getLogger().info("[SchemTransfer] " + senderName + " sent " + pending.fileName());
+        }
+        sendSchematicTransferResult(pending, key);
+    }
+
+    /**
+     * Sends the outcome of a schematic transfer to the player who sent it, if they are still on this server.
+     */
+    private void sendSchematicTransferResult(PendingSchemTransfer pending, String key) {
+        CommandSender recipient = Objects.isNull(pending.senderUuid()) ? Bukkit.getConsoleSender() : Bukkit.getPlayer(pending.senderUuid());
+        if (Objects.isNull(recipient)) {
+            return;
+        }
+        String otherServer = AranarthCore.isSmpServer() ? "Survival" : "SMP";
+        recipient.sendMessage(ChatUtils.chatMessage(Lang.getFor(recipient, key,
+                "name", SchematicUtils.stripExtension(pending.fileName()), "server", otherServer)));
     }
 
     /**
@@ -1467,9 +1702,9 @@ public class NetworkManager {
      * Syncs a boost add or removal to all other servers so they stay in sync without posting
      * a second Discord message or in-game broadcast.
      *
-     * @param boostName  Boost enum name (e.g. "MINER").
+     * @param boostName Boost enum name (e.g. "MINER").
      * @param endTimeStr ISO-8601 LocalDateTime string for the new end time, or "" when removing.
-     * @param removing   true = remove the boost, false = add/update it.
+     * @param removing true = remove the boost, false = add/update it.
      */
     public void publishBoostSync(String boostName, String endTimeStr, boolean removing) {
         JsonObject json = new JsonObject();
@@ -1483,8 +1718,8 @@ public class NetworkManager {
     /**
      * Forwards a boost add from SMP to Survival so Survival applies it as the source of truth.
      *
-     * @param boostName    Boost enum name (e.g. "MINER").
-     * @param uuid         The UUID of the player applying the boost, or null if none.
+     * @param boostName Boost enum name (e.g. "MINER").
+     * @param uuid The UUID of the player applying the boost, or null if none.
      * @param fromVoteShop Whether the boost was purchased from the vote shop.
      */
     public void publishBoostAddRequest(String boostName, UUID uuid, boolean fromVoteShop) {
@@ -1492,7 +1727,7 @@ public class NetworkManager {
         json.addProperty("server", thisServer);
         json.addProperty("boost", boostName);
         json.addProperty("request", true);
-        json.addProperty("uuid", uuid == null ? "" : uuid.toString());
+        json.addProperty("uuid", Objects.isNull(uuid) ? "" : uuid.toString());
         json.addProperty("fromVoteShop", fromVoteShop);
         json.addProperty("removing", false);
         publish(CH_BOOST_SYNC, json);
@@ -1525,7 +1760,7 @@ public class NetworkManager {
     /**
      * Relays a dominion (/d msg) message to the other server so recipients and spies there see it.
      *
-     * @param message    The full message, including its prefix.
+     * @param message The full message, including its prefix.
      * @param recipients The UUIDs of all players that should receive the message.
      */
     public void publishDominionMessage(String message, Collection<UUID> recipients) {
@@ -1552,10 +1787,6 @@ public class NetworkManager {
         publish(CH_MAIL_NOTIFY, json);
     }
 
-    // -------------------------------------------------------------------------
-    // Pending teleport queue (MySQL-backed, survives reconnects)
-    // -------------------------------------------------------------------------
-
     /**
      * Stores a pending teleport for {@code uuid} to be executed when they arrive on this server. TTL 5 minutes.
      */
@@ -1564,7 +1795,7 @@ public class NetworkManager {
             try {
                 db.saveTempData(KEY_PENDING_TP + uuid, gson.toJson(pending), 300);
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "DB: failed to set pending TP for " + uuid);
+                AranarthCore.getInstance().getLogger().warning("DB: failed to set pending TP for " + uuid);
             }
         });
     }
@@ -1575,18 +1806,18 @@ public class NetworkManager {
     public PendingTeleport getPendingTeleport(UUID uuid) {
         try {
             String data = db.loadTempData(KEY_PENDING_TP + uuid);
-            if (data == null) {
+            if (Objects.isNull(data)) {
                 return null;
             }
             PendingTeleport pending = gson.fromJson(data, PendingTeleport.class);
             if (pending.isStale()) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Net] Discarding stale pending TP for " + uuid + " (survived server restart)");
+                AranarthCore.getInstance().getLogger().warning("[Net] Discarding stale pending TP for " + uuid + " (survived server restart)");
                 clearPendingTeleport(uuid);
                 return null;
             }
             return pending;
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "DB: failed to get pending TP for " + uuid);
+            AranarthCore.getInstance().getLogger().warning("DB: failed to get pending TP for " + uuid);
             return null;
         }
     }
@@ -1599,14 +1830,10 @@ public class NetworkManager {
             try {
                 db.deleteTempData(KEY_PENDING_TP + uuid);
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "DB: failed to clear pending TP for " + uuid);
+                AranarthCore.getInstance().getLogger().warning("DB: failed to clear pending TP for " + uuid);
             }
         });
     }
-
-    // -------------------------------------------------------------------------
-    // Return location (saved when player transfers to SMP, restored on /survival)
-    // -------------------------------------------------------------------------
 
     /**
      * Saves the player's current survival location before they transfer to SMP. TTL 1 hour.
@@ -1619,12 +1846,12 @@ public class NetworkManager {
         json.addProperty("z", loc.getZ());
         json.addProperty("yaw", (double) loc.getYaw());
         json.addProperty("pitch", (double) loc.getPitch());
-        final String jsonStr = json.toString();
+        String jsonStr = json.toString();
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             try {
                 db.saveTempData(KEY_RETURN_LOC + uuid, jsonStr, 3600);
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "DB: failed to save return location for " + uuid);
+                AranarthCore.getInstance().getLogger().warning("DB: failed to save return location for " + uuid);
             }
         });
     }
@@ -1636,13 +1863,13 @@ public class NetworkManager {
     public Location getAndClearReturnLocation(UUID uuid) {
         try {
             String data = db.loadTempData(KEY_RETURN_LOC + uuid);
-            if (data == null) {
+            if (Objects.isNull(data)) {
                 return null;
             }
             db.deleteTempData(KEY_RETURN_LOC + uuid);
             JsonObject json = JsonParser.parseString(data).getAsJsonObject();
             World world = Bukkit.getWorld(json.get("world").getAsString());
-            if (world == null) {
+            if (Objects.isNull(world)) {
                 return null;
             }
             return new Location(world,
@@ -1652,7 +1879,7 @@ public class NetworkManager {
                     (float) json.get("yaw").getAsDouble(),
                     (float) json.get("pitch").getAsDouble());
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "DB: failed to get return location for " + uuid);
+            AranarthCore.getInstance().getLogger().warning("DB: failed to get return location for " + uuid);
             return null;
         }
     }
@@ -1662,7 +1889,7 @@ public class NetworkManager {
      * Returns null if location or world is unavailable.
      */
     private String buildBackLocationJson(Location loc) {
-        if (loc == null || loc.getWorld() == null) {
+        if (Objects.isNull(loc) || Objects.isNull(loc.getWorld())) {
             return null;
         }
         JsonObject json = new JsonObject();
@@ -1686,17 +1913,17 @@ public class NetworkManager {
         }
         try {
             String data = db.loadTempData(KEY_LAST_MSG + uuid);
-            if (data == null || data.isEmpty()) {
+            if (Objects.isNull(data) || data.isEmpty()) {
                 return;
             }
             db.deleteTempData(KEY_LAST_MSG + uuid);
             UUID lastMsg = UUID.fromString(data);
             AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-            if (ap != null) {
+            if (Objects.nonNull(ap)) {
                 ap.setLastReceivedMessage(lastMsg);
             }
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to apply last-msg for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to apply last-msg for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -1712,7 +1939,7 @@ public class NetworkManager {
         }
         try {
             String data = db.loadTempData(KEY_RETURN_LOC + uuid);
-            if (data == null) {
+            if (Objects.isNull(data)) {
                 return;
             }
             db.deleteTempData(KEY_RETURN_LOC + uuid);
@@ -1728,9 +1955,9 @@ public class NetworkManager {
             if (server.equals(thisServer)) {
                 // Back location is on this server
                 World w = Bukkit.getWorld(worldName);
-                if (w != null) {
+                if (Objects.nonNull(w)) {
                     AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-                    if (ap != null) {
+                    if (Objects.nonNull(ap)) {
                         ap.setLastKnownTeleportLocation(new Location(w, x, y, z, yaw, pitch));
                     }
                 }
@@ -1740,12 +1967,12 @@ public class NetworkManager {
                 // so /back falls through to the cross-server routing instead of going to the spawn point.
                 crossServerBackLocations.put(uuid, server + "|" + worldName + "|" + x + "|" + y + "|" + z + "|" + yaw + "|" + pitch);
                 AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-                if (ap != null) {
+                if (Objects.nonNull(ap)) {
                     ap.setLastKnownTeleportLocation(null);
                 }
             }
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to apply back location for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to apply back location for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -1756,10 +1983,6 @@ public class NetworkManager {
     public String consumeCrossServerBack(UUID uuid) {
         return crossServerBackLocations.remove(uuid);
     }
-
-    // -------------------------------------------------------------------------
-    // Server transfer (BungeeCord plugin messaging)
-    // -------------------------------------------------------------------------
 
     /**
      * Marks a player as being transferred to another server so the quit listener
@@ -1831,12 +2054,12 @@ public class NetworkManager {
      * unlocked or, if this server's inventory is not theirs, kicked so they can reconnect.
      */
     private void scheduleTransferTimeout(Player player) {
-        final UUID uuid = player.getUniqueId();
+        UUID uuid = player.getUniqueId();
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
             if (!player.isOnline() || !transferringPlayers.remove(uuid)) {
                 return;
             }
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Net] Transfer of " + player.getName()
+            AranarthCore.getInstance().getLogger().warning("[Net] Transfer of " + player.getName()
                     + " timed out; the player is still on this server.");
             clearPendingTeleport(uuid);
             if (isNonAuthoritative(uuid)) {
@@ -1853,12 +2076,12 @@ public class NetworkManager {
      * other server can never read the transfer before the pending teleport exists.
      */
     public void setPendingAndPublishTransfer(UUID uuid, PendingTeleport pending, String targetServer) {
-        final String pendingJson = gson.toJson(pending);
+        String pendingJson = gson.toJson(pending);
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             try {
                 db.saveTempData(KEY_PENDING_TP + uuid, pendingJson, 300);
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "DB: failed to set pending TP for " + uuid);
+                AranarthCore.getInstance().getLogger().warning("DB: failed to set pending TP for " + uuid);
                 return;
             }
             publishTransfer(uuid, targetServer);
@@ -1908,7 +2131,7 @@ public class NetworkManager {
 
         // The combat-log kill is skipped for transfers, so a tagged player must not be able to leave this way
         AranarthPlayer apCombat = AranarthUtils.getPlayer(uuid);
-        if (apCombat != null && !apCombat.isInAdminMode() && !apCombat.getCombatLogTime().isEmpty()) {
+        if (Objects.nonNull(apCombat) && !apCombat.isInAdminMode() && !apCombat.getCombatLogTime().isEmpty()) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.combat_tagged")));
             return;
         }
@@ -1926,25 +2149,27 @@ public class NetworkManager {
         InvisibilityListener.restoreArmorBeforeLeaving(player, player.getWorld().getName());
         // The survival inventory is the one handed off, never the creative one
         CreativeSwapUtils.restoreBeforeLeaving(player);
+        // A relic twin is display-only and must never travel with the inventory
+        RelicTwinUtils.removeTwins(player);
         // Nothing may change between serialization and the player leaving this server
         lockPlayer(uuid);
 
         // Serialize inventory and ender chest into AranarthPlayer. handleTeleportLogic() already
         // does this for teleports that go through the normal countdown, but callers like
         // handleTransfer/handleTpAccept bypass that path, so we always do it here as a fallback.
-        String transferFromWorld = player.getWorld() != null ? player.getWorld().getName() : "";
+        String transferFromWorld = Objects.nonNull(player.getWorld()) ? player.getWorld().getName() : "";
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap != null) {
+        if (Objects.nonNull(ap)) {
             if (AranarthUtils.isSurvivalWorld(transferFromWorld)) {
                 try {
                     ap.setSurvivalInventory(CreativeSwapUtils.getSurvivalInventory(player));
                 } catch (Exception e) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to serialize inventory for " + player.getName() + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("Failed to serialize inventory for " + player.getName() + ": " + e.getMessage());
                 }
                 try {
                     ap.setSurvivalEnderChest(ItemUtils.itemStackArrayToBase64(player.getEnderChest().getContents()));
                 } catch (Exception e) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to serialize ender chest for " + player.getName() + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("Failed to serialize ender chest for " + player.getName() + ": " + e.getMessage());
                 }
                 ap.setSurvivalHealth(player.getHealth());
                 ap.setSurvivalFoodLevel(player.getFoodLevel());
@@ -1957,17 +2182,17 @@ public class NetworkManager {
                 try {
                     ap.setCreativeInventory(ItemUtils.itemStackArrayToBase64(player.getInventory().getContents()));
                 } catch (Exception e) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to serialize creative inventory for " + player.getName() + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("Failed to serialize creative inventory for " + player.getName() + ": " + e.getMessage());
                 }
             } else if (transferFromWorld.startsWith("arena")) {
                 // Save arena inventory so it persists across servers
                 try {
                     ap.setArenaInventory(ItemUtils.itemStackArrayToBase64(player.getInventory().getContents()));
                 } catch (Exception e) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to serialize arena inventory for " + player.getName() + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("Failed to serialize arena inventory for " + player.getName() + ": " + e.getMessage());
                 }
             } else {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Inv]   → WARNING: world '" + transferFromWorld
+                AranarthCore.getInstance().getLogger().warning("[Inv]   → WARNING: world '" + transferFromWorld
                         + "' matched no inventory branch for " + player.getName() + " - inventory NOT saved before transfer");
             }
             AranarthUtils.setPlayer(uuid, ap);
@@ -1976,51 +2201,50 @@ public class NetworkManager {
         pending.setApplyInventory(true);
 
         // Build the serialized forms now, on the main thread, so the async task only does I/O.
-        final String rawRow = PersistenceUtils.buildPlayerRowForTransfer(uuid);
+        String rawRow = PersistenceUtils.buildPlayerRowForTransfer(uuid);
         // Advance this server's balance snapshot to what we are about to write
         // If the player returns here, the delta calculation starts from the value we just handed off
         AranarthPlayer apForSnapshot = AranarthUtils.getPlayer(uuid);
-        if (apForSnapshot != null) {
+        if (Objects.nonNull(apForSnapshot)) {
             apForSnapshot.setBalanceSnapshot(apForSnapshot.getBalance());
         }
-        final String toggleJson = PersistenceUtils.buildPlayerToggleJson(uuid);
-        final String pendingJson = gson.toJson(pending);
+        String toggleJson = PersistenceUtils.buildPlayerToggleJson(uuid);
+        String pendingJson = gson.toJson(pending);
 
         // Capture the player's current location as the /back destination on the destination server.
-        final Location backLoc = player.getLocation();
-        final String backJson = buildBackLocationJson(backLoc);
+        Location backLoc = player.getLocation();
+        String backJson = buildBackLocationJson(backLoc);
 
         // Capture the lastReceivedMessage UUID so /r works after arriving on the new server.
         AranarthPlayer apForMsg = AranarthUtils.getPlayer(uuid);
-        final UUID lastMsgUuid = apForMsg != null ? apForMsg.getLastReceivedMessage() : null;
+        UUID lastMsgUuid = Objects.nonNull(apForMsg) ? apForMsg.getLastReceivedMessage() : null;
 
         // NOTE: transferringPlayers is NOT set here. It is set only just before sendPluginMessage
         // so that a crash or disconnect during the async DB write does NOT suppress the quit
         // message - the server still needs to broadcast the player's departure in that case.
 
-        final String playerUsername = player.getName();
+        String playerUsername = player.getName();
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             boolean dbWriteSucceeded = true;
             try {
-                if (rawRow != null && DatabaseManager.isActive()) {
+                if (Objects.nonNull(rawRow) && DatabaseManager.isActive()) {
                     DatabaseManager.getInstance().saveAranarthPlayerRaw(uuid, playerUsername, rawRow);
                 }
-                if (toggleJson != null && DatabaseManager.isActive()) {
+                if (Objects.nonNull(toggleJson) && DatabaseManager.isActive()) {
                     DatabaseManager.getInstance().savePlayerToggles(uuid, toggleJson);
                 }
                 db.saveTempData(KEY_PENDING_TP + uuid, pendingJson, 300);
-                if (backJson != null) {
+                if (Objects.nonNull(backJson)) {
                     db.saveTempData(KEY_RETURN_LOC + uuid, backJson, 3600);
                 }
-                if (lastMsgUuid != null) {
+                if (Objects.nonNull(lastMsgUuid)) {
                     db.saveTempData(KEY_LAST_MSG + uuid, lastMsgUuid.toString(), 300);
                 }
             } catch (Exception e) {
                 dbWriteSucceeded = false;
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                        + "DB write before transfer failed for " + player.getName() + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("DB write before transfer failed for " + player.getName() + ": " + e.getMessage());
             }
-            final boolean transferAllowed = dbWriteSucceeded;
+            boolean transferAllowed = dbWriteSucceeded;
             // Send the BungeeCord Connect message on the main thread after both writes complete.
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                 if (!player.isOnline()) {
@@ -2048,8 +2272,7 @@ public class NetworkManager {
                     player.sendPluginMessage(AranarthCore.getInstance(), "BungeeCord", bos.toByteArray());
                     scheduleTransferTimeout(player);
                 } catch (Exception e) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                            + "Failed to transfer " + player.getName() + " to " + targetServer + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("Failed to transfer " + player.getName() + " to " + targetServer + ": " + e.getMessage());
                     transferringPlayers.remove(uuid);
                     clearPendingTeleport(uuid);
                     unlockPlayer(uuid);
@@ -2066,10 +2289,11 @@ public class NetworkManager {
      */
     public void setPendingAndTransfer(Player player, String targetServer, PendingTeleport pending) {
         UUID uuid = player.getUniqueId();
-        final String pendingJson = gson.toJson(pending);
+        String pendingJson = gson.toJson(pending);
         // NOTE: transferringPlayers is NOT set here - see saveInventoryAndTransfer for rationale.
         TradeManager.handleQuit(player);
         player.closeInventory();
+        RelicTwinUtils.removeTwins(player);
         lockPlayer(uuid);
 
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
@@ -2078,10 +2302,9 @@ public class NetworkManager {
                 db.saveTempData(KEY_PENDING_TP + uuid, pendingJson, 300);
             } catch (Exception e) {
                 dbWriteSucceeded = false;
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                        + "DB write before transfer failed for " + player.getName() + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("DB write before transfer failed for " + player.getName() + ": " + e.getMessage());
             }
-            final boolean transferAllowed = dbWriteSucceeded;
+            boolean transferAllowed = dbWriteSucceeded;
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                 if (!player.isOnline()) {
                     // Otherwise their next login would be treated as an arrival from this transfer
@@ -2106,8 +2329,7 @@ public class NetworkManager {
                     player.sendPluginMessage(AranarthCore.getInstance(), "BungeeCord", bos.toByteArray());
                     scheduleTransferTimeout(player);
                 } catch (Exception e) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                            + "Failed to transfer " + player.getName() + " to " + targetServer + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("Failed to transfer " + player.getName() + " to " + targetServer + ": " + e.getMessage());
                     transferringPlayers.remove(uuid);
                     clearPendingTeleport(uuid);
                     if (isNonAuthoritative(uuid)) {
@@ -2121,10 +2343,6 @@ public class NetworkManager {
         });
     }
 
-    // -------------------------------------------------------------------------
-    // Cross-server TP context (in-memory)
-    // -------------------------------------------------------------------------
-
     public void storeCrossServerTpContext(UUID localPlayerUuid, CrossServerTpContext ctx) {
         long now = System.currentTimeMillis();
         pendingCrossServerRequests.values().removeIf(c -> now - c.createdAt() > AranarthPlayer.TELEPORT_REQUEST_TTL_MS);
@@ -2136,7 +2354,7 @@ public class NetworkManager {
      */
     public CrossServerTpContext getCrossServerTpContext(UUID localPlayerUuid) {
         CrossServerTpContext ctx = pendingCrossServerRequests.get(localPlayerUuid);
-        if (ctx != null && System.currentTimeMillis() - ctx.createdAt() > AranarthPlayer.TELEPORT_REQUEST_TTL_MS) {
+        if (Objects.nonNull(ctx) && System.currentTimeMillis() - ctx.createdAt() > AranarthPlayer.TELEPORT_REQUEST_TTL_MS) {
             pendingCrossServerRequests.remove(localPlayerUuid);
             return null;
         }
@@ -2146,10 +2364,6 @@ public class NetworkManager {
     public void clearCrossServerTpContext(UUID localPlayerUuid) {
         pendingCrossServerRequests.remove(localPlayerUuid);
     }
-
-    // -------------------------------------------------------------------------
-    // Remote roster access
-    // -------------------------------------------------------------------------
 
     /**
      * Returns all players currently on OTHER servers.
@@ -2176,7 +2390,7 @@ public class NetworkManager {
      */
     public boolean isRecentFallbackLanding(UUID uuid) {
         Long landedAt = fallbackLandings.get(uuid);
-        return landedAt != null && System.currentTimeMillis() - landedAt < 60 * 1000L;
+        return Objects.nonNull(landedAt) && System.currentTimeMillis() - landedAt < 60 * 1000L;
     }
 
     public String getThisServer() {
@@ -2193,8 +2407,7 @@ public class NetworkManager {
             Map<UUID, NetworkPlayer> loaded = db.loadRemoteRoster(thisServer);
             remoteRoster.putAll(loaded);
             if (!remoteRoster.isEmpty()) {
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX
-                        + "Synced " + remoteRoster.size() + " remote player(s) from MySQL");
+                AranarthCore.getInstance().getLogger().info("Synced " + remoteRoster.size() + " remote player(s) from MySQL");
                 // Seed serverLastSeen so isServerOnline() works immediately at startup
                 // when a peer server is already running and has players in the roster.
                 long now = System.currentTimeMillis();
@@ -2203,13 +2416,9 @@ public class NetworkManager {
                 }
             }
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to sync roster from MySQL: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to sync roster from MySQL: " + e.getMessage());
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Handlers (run on main thread)
-    // -------------------------------------------------------------------------
 
     private void handleChat(JsonObject json) {
         String originServer = json.get("server").getAsString();
@@ -2282,14 +2491,14 @@ public class NetworkManager {
         AranarthUtils.updateTab();
 
         // Loads the player if this server has never seen them, so commands targeting them work here too
-        if (AranarthUtils.getLoadedPlayer(uuid) == null) {
+        if (Objects.isNull(AranarthUtils.getLoadedPlayer(uuid))) {
             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
                 String rawRow = db.loadAranarthPlayerRaw(uuid);
-                if (rawRow == null) {
+                if (Objects.isNull(rawRow)) {
                     return;
                 }
                 Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
-                    if (AranarthUtils.getLoadedPlayer(uuid) == null) {
+                    if (Objects.isNull(AranarthUtils.getLoadedPlayer(uuid))) {
                         PersistenceUtils.reloadPlayerFromRow(uuid, rawRow);
                     }
                 });
@@ -2316,7 +2525,7 @@ public class NetworkManager {
         }
         UUID uuid = UUID.fromString(json.get("uuid").getAsString());
         // Never replaces a copy this server already has
-        if (AranarthUtils.getLoadedPlayer(uuid) == null) {
+        if (Objects.isNull(AranarthUtils.getLoadedPlayer(uuid))) {
             String username = json.has("username") ? json.get("username").getAsString() : null;
             PersistenceUtils.reloadPlayerFromRow(uuid, json.get("raw").getAsString(), username);
         }
@@ -2397,7 +2606,7 @@ public class NetworkManager {
         GuiInvsee.closeAllRemoteFor(uuid);
         // Guard: if the player just transferred to THIS server, their vanilla tab entry is
         // already present - removing it would blank their skin and hide them from their own tab.
-        if (Bukkit.getPlayer(uuid) == null) {
+        if (Objects.isNull(Bukkit.getPlayer(uuid))) {
             NetworkTabManager.removeFromTab(uuid);
         }
         AranarthUtils.updateTab();
@@ -2458,7 +2667,7 @@ public class NetworkManager {
         }
 
         Player target = Bukkit.getPlayer(toUuid);
-        if (target == null) {
+        if (Objects.isNull(target)) {
             return;
         }
 
@@ -2502,18 +2711,18 @@ public class NetworkManager {
             // The subtitle must name the requester, not the accepter - otherwise the
             // accepter sees "You have teleported to [yourself]".
             Player requester = Bukkit.getPlayer(requesterUuid);
-            String requesterNick = requester != null
+            String requesterNick = Objects.nonNull(requester)
                     ? AranarthUtils.getNickname(requester)
                     : accepterNick; // fallback to accepter nick if requester somehow offline
             setPendingAndPublishTransfer(accepterUuid,
                     new PendingTeleport(requesterUuid.toString(), accepterNick, Lang.getFor(accepterUuid, "teleport.teleported_to", "player", requesterNick)),
                     thisServer);
-            if (requester != null) {
+            if (Objects.nonNull(requester)) {
                 requester.sendMessage(ChatUtils.chatMessage(Lang.getFor(requester, "tp.accepted", "player", accepterNick)));
             }
         } else {
             Player requester = Bukkit.getPlayer(requesterUuid);
-            if (requester != null) {
+            if (Objects.nonNull(requester)) {
                 requester.sendMessage(ChatUtils.chatMessage(Lang.getFor(requester, "tp.accepted", "player", accepterNick)));
                 String targetServer = AranarthCore.getInstance().getConfig()
                         .getString("network.servers." + accepterServer, accepterServer);
@@ -2522,7 +2731,8 @@ public class NetworkManager {
                 // Same countdown and combat check as a same-server teleport
                 AranarthPlayer requesterAp = AranarthUtils.getPlayer(requesterUuid);
                 AranarthUtils.teleportPlayer(requester, requester.getLocation(), requester.getLocation(),
-                        requesterAp.isInAdminMode(), "&e&l" + accepterServer.toUpperCase(), Lang.getFor(requester, "teleport.transferring_named", "name", accepterNick), success -> {
+                        requesterAp.isInAdminMode(), "&e&l" + accepterServer.toUpperCase(),
+                        Lang.getFor(requester, "teleport.transferring_named", "name", accepterNick), success -> {
                             if (success) {
                                 saveInventoryAndTransfer(requester, targetServer, ptForRequester);
                             }
@@ -2537,7 +2747,7 @@ public class NetworkManager {
         UUID requesterUuid = UUID.fromString(json.get("requesterUuid").getAsString());
 
         Player requester = Bukkit.getPlayer(requesterUuid);
-        if (requester != null) {
+        if (Objects.nonNull(requester)) {
             requester.sendMessage(ChatUtils.chatMessage(Lang.getFor(requester, "tp.denied_by", "player", denierNick)));
         }
     }
@@ -2547,7 +2757,7 @@ public class NetworkManager {
         String toServer = json.get("targetServer").getAsString();
 
         Player player = Bukkit.getPlayer(uuid);
-        if (player == null) {
+        if (Objects.isNull(player)) {
             return;
         }
 
@@ -2559,10 +2769,10 @@ public class NetworkManager {
         // The pending teleport is always written before the transfer is published. Without it the
         // destination would keep its own stale copy of the inventory, so never transfer bare.
         PendingTeleport existing = getPendingTeleport(uuid);
-        if (existing != null) {
+        if (Objects.nonNull(existing)) {
             saveInventoryAndTransfer(player, velocityName, existing);
         } else {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Net] Transfer of " + player.getName()
+            AranarthCore.getInstance().getLogger().warning("[Net] Transfer of " + player.getName()
                     + " to " + toServer + " skipped: no pending teleport was found.");
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.failed")));
         }
@@ -2622,7 +2832,7 @@ public class NetworkManager {
         List<World> syncWorlds = AranarthUtils.getSyncWorlds();
 
         World mainWorld = Bukkit.getWorld("world");
-        boolean isNewDay = mainWorld != null && (int) (mainWorld.getTime() / 20) < 5;
+        boolean isNewDay = Objects.nonNull(mainWorld) && (int) (mainWorld.getTime() / 20) < 5;
 
         Weather prevWeather = AranarthUtils.getWeather();
         switch (weatherType) {
@@ -2649,7 +2859,7 @@ public class NetworkManager {
                     if (ap.isWeatherMessageDisabled()) {
                         continue;
                     }
-                    String clearKey = AranarthUtils.isRainbowActive() ? "weather.rainbow" : "weather.clear";
+                    String clearKey = DateUtils.getClearSkyKey("weather.clear");
                     p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, clearKey)));
                     if (!isNewDay) {
                         int wVol = ap.getWeatherSoundVolume();
@@ -2743,7 +2953,7 @@ public class NetworkManager {
 
         UUID toUuid = UUID.fromString(json.get("toUuid").getAsString());
         Player target = Bukkit.getPlayer(toUuid);
-        if (target == null) {
+        if (Objects.isNull(target)) {
             return;
         }
 
@@ -2753,14 +2963,17 @@ public class NetworkManager {
 
         String prefixStart = "&7⊰&r";
         String prefixEnd = "&7⊱&r";
-        Component targetPrefixComp = LegacyComponentSerializer.legacySection().deserialize(ChatUtils.translateToColor(prefixStart + Lang.getFor(target, "message.from") + fromNickname + prefixEnd + " &7&o>> &e&o"));
+        Component targetPrefixComp = LegacyComponentSerializer.legacySection().deserialize(
+                ChatUtils.translateToColor(prefixStart + Lang.getFor(target, "message.from") + fromNickname + prefixEnd + " &7&o>> &e&o"));
         Component targetMsgComp = targetPrefixComp.append(LegacyComponentSerializer.legacySection().deserialize(ChatUtils.translateToColor("&e&o") + message));
-        target.sendMessage(ChatUtils.clickableCommand(targetMsgComp, ChatUtils.translateToColor(Lang.getFor(target, "message.hover_reply", "player", fromNickname)), "/r ", true));
+        target.sendMessage(
+                ChatUtils.clickableCommand(targetMsgComp, ChatUtils.translateToColor(Lang.getFor(target, "message.hover_reply", "player", fromNickname)), "/r ",
+                        true));
         AranarthUtils.playPingSound(target);
 
         // Store the sender UUID for /reply (uses last received message UUID)
         AranarthPlayer targetAp = AranarthUtils.getPlayer(toUuid);
-        if (targetAp != null) {
+        if (Objects.nonNull(targetAp)) {
             targetAp.setLastReceivedMessage(fromUuid);
             AranarthUtils.setPlayer(toUuid, targetAp);
         }
@@ -2780,7 +2993,7 @@ public class NetworkManager {
 
         // Update the in-memory roster entry and refresh that player's tab display name
         NetworkPlayer np = remoteRoster.get(uuid);
-        if (np != null) {
+        if (Objects.nonNull(np)) {
             np.setAfk(isAfk);
             np.setAfkStartTime(afkStartTime);
             NetworkTabManager.addToTab(np);
@@ -2806,7 +3019,7 @@ public class NetworkManager {
         int ping = json.get("ping").getAsInt();
 
         NetworkPlayer np = remoteRoster.get(uuid);
-        if (np != null) {
+        if (Objects.nonNull(np)) {
             np.setPing(ping);
             if (!np.isVanished()) {
                 NetworkTabManager.updatePingInTab(np);
@@ -2823,9 +3036,13 @@ public class NetworkManager {
     }
 
     private void handleHeartbeat(JsonObject json) {
-        if (!json.has("server")) return;
+        if (!json.has("server")) {
+            return;
+        }
         String originServer = json.get("server").getAsString();
-        if (originServer.equals(thisServer)) return;
+        if (originServer.equals(thisServer)) {
+            return;
+        }
         serverLastSeen.put(originServer, System.currentTimeMillis());
     }
 
@@ -2839,10 +3056,10 @@ public class NetworkManager {
         HashMap<Perk, Integer> perks = PersistenceUtils.deserializePerks(json.get("perks").getAsString());
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-            if (ap == null) {
+            if (Objects.isNull(ap)) {
                 return;
             }
-            boolean hadCompressor = ap.getPerks() != null && ap.getPerks().getOrDefault(Perk.COMPRESSOR, 0) == 1;
+            boolean hadCompressor = Objects.nonNull(ap.getPerks()) && ap.getPerks().getOrDefault(Perk.COMPRESSOR, 0) == 1;
             ap.setPerks(perks);
             AranarthUtils.setPlayer(uuid, ap);
 
@@ -2853,7 +3070,7 @@ public class NetworkManager {
 
             // This server is authoritative for the player, so it saves their row
             Player localPlayer = Bukkit.getPlayer(uuid);
-            if (localPlayer != null) {
+            if (Objects.nonNull(localPlayer)) {
                 PermissionUtils.evaluatePlayerPermissions(localPlayer);
                 PersistenceUtils.saveAranarthPlayerImmediately(uuid);
             }
@@ -2873,7 +3090,7 @@ public class NetworkManager {
         int architectRank = json.get("architectRank").getAsInt();
 
         NetworkPlayer np = remoteRoster.get(uuid);
-        if (np != null) {
+        if (Objects.nonNull(np)) {
             // Player is on a remote server - update the remote roster entry and refresh TAB
             np.setRank(rank);
             np.setCouncilRank(councilRank);
@@ -2886,9 +3103,9 @@ public class NetworkManager {
         } else {
             // Player is locally online on this server - update their local state and re-evaluate
             Player localPlayer = Bukkit.getPlayer(uuid);
-            if (localPlayer != null) {
+            if (Objects.nonNull(localPlayer)) {
                 AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-                if (ap != null) {
+                if (Objects.nonNull(ap)) {
                     ap.setRank(rank);
                     ap.setCouncilRank(councilRank);
                     ap.setSaintRank(saintRank);
@@ -2913,7 +3130,7 @@ public class NetworkManager {
         String pronounsStr = json.get("pronouns").getAsString();
 
         NetworkPlayer np = remoteRoster.get(uuid);
-        if (np != null) {
+        if (Objects.nonNull(np)) {
             np.setPronouns(pronounsStr);
             if (!np.isVanished()) {
                 NetworkTabManager.addToTab(np);
@@ -2923,7 +3140,7 @@ public class NetworkManager {
 
         // Keeps the in-memory copy accurate so /info and transfers to this server show the new pronouns
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap != null) {
+        if (Objects.nonNull(ap)) {
             ap.setPronouns(Pronouns.fromName(pronounsStr));
             AranarthUtils.setPlayer(uuid, ap);
         }
@@ -2940,7 +3157,7 @@ public class NetworkManager {
         String nickname = json.get("nickname").getAsString();
 
         NetworkPlayer np = remoteRoster.get(uuid);
-        if (np != null) {
+        if (Objects.nonNull(np)) {
             np.setNickname(nickname.isEmpty() ? username : nickname);
             if (!np.isVanished()) {
                 NetworkTabManager.addToTab(np);
@@ -2950,7 +3167,7 @@ public class NetworkManager {
 
         // Keeps the in-memory copy accurate so the player keeps their nickname when transferring to this server
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap != null) {
+        if (Objects.nonNull(ap)) {
             ap.setNickname(nickname);
             AranarthUtils.setPlayer(uuid, ap);
         }
@@ -2966,7 +3183,7 @@ public class NetworkManager {
         boolean isVanished = json.get("vanished").getAsBoolean();
 
         NetworkPlayer np = remoteRoster.get(uuid);
-        if (np != null) {
+        if (Objects.nonNull(np)) {
             np.setVanished(isVanished);
             if (isVanished) {
                 NetworkTabManager.removeFromTab(uuid);
@@ -2978,7 +3195,7 @@ public class NetworkManager {
 
         // Keeps the in-memory copy accurate so the player stays vanished when transferring to this server
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap != null) {
+        if (Objects.nonNull(ap)) {
             ap.setVanished(isVanished);
             AranarthUtils.setPlayer(uuid, ap);
         }
@@ -3019,7 +3236,7 @@ public class NetworkManager {
         int intensity = json.get("intensity").getAsInt();
 
         // Only the Survival server announces the event and posts it to Discord, so it is never shown twice
-        if (AranarthUtils.getActiveWorldEvent() != null) {
+        if (Objects.nonNull(AranarthUtils.getActiveWorldEvent())) {
             WorldEventManager.getInstance().endEvent();
         }
         WorldEventManager.getInstance().startEvent(event, intensity);
@@ -3037,7 +3254,7 @@ public class NetworkManager {
         // Prefix styles only change how the player sees others, so no other player's display needs to be refreshed.
         // Keeps the in-memory copy accurate so the player keeps their styles when transferring to this server
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-        if (ap != null) {
+        if (Objects.nonNull(ap)) {
             ap.setEncodedPrefixStyles(prefixStyles);
             AranarthUtils.setPlayer(uuid, ap);
         }
@@ -3054,7 +3271,7 @@ public class NetworkManager {
                 // Reload a specific player if they happen to be online on this server
                 UUID uuid = UUID.fromString(json.get("uuid").getAsString());
                 Player player = Bukkit.getPlayer(uuid);
-                if (player != null) {
+                if (Objects.nonNull(player)) {
                     PermissionUtils.evaluatePlayerPermissions(player);
                 }
             } else {
@@ -3074,6 +3291,8 @@ public class NetworkManager {
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             AranarthCore.getInstance().reloadConfig();
             AbilityConfig.load(AranarthCore.getInstance());
+            RelicConfig.load(AranarthCore.getInstance());
+            WorldBendingUtils.load(AranarthCore.getInstance());
             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), CouponUtils::importCoupons);
         });
     }
@@ -3126,7 +3345,7 @@ public class NetworkManager {
             PersistenceUtils.loadTradeMarketDataFromDatabase();
             if (!AranarthCore.isSmpServer()) {
                 List<Shop> serverShops = ShopUtils.getShops().get(null);
-                if (serverShops != null) {
+                if (Objects.nonNull(serverShops)) {
                     for (Shop shop : serverShops) {
                         MarketUtils.refreshServerShopSign(shop);
                     }
@@ -3155,7 +3374,7 @@ public class NetworkManager {
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (isServerTip) {
                 AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-                if (ap != null && ap.isServerTipsDisabled()) {
+                if (Objects.nonNull(ap) && ap.isServerTipsDisabled()) {
                     continue;
                 }
             }
@@ -3189,6 +3408,49 @@ public class NetworkManager {
         BrewRecipeUtils.applyRemoteUnlock(uuid, recipeId);
     }
 
+    private void handleRelicUpdate(JsonObject json) {
+        String originServer = json.get("server").getAsString();
+        if (originServer.equals(thisServer)) {
+            return;
+        }
+        Relic relic = Relic.fromJson(json);
+        if (Objects.nonNull(relic)) {
+            RelicUtils.applyRemoteUpdate(relic);
+        }
+    }
+
+    private void handleRelicProgress(JsonObject json) {
+        String originServer = json.get("server").getAsString();
+        if (originServer.equals(thisServer)) {
+            return;
+        }
+        RelicProgress relicProgress = RelicProgress.fromJson(json);
+        if (Objects.nonNull(relicProgress)) {
+            boolean isForced = json.has("forced") && json.get("forced").getAsBoolean();
+            RelicUtils.applyRemoteProgress(relicProgress, isForced);
+        }
+    }
+
+    private void handleRelicAdmin(JsonObject json) {
+        String originServer = json.get("server").getAsString();
+        if (originServer.equals(thisServer)) {
+            return;
+        }
+        UUID targetUuid = UUID.fromString(json.get("targetUuid").getAsString());
+        String action = json.get("action").getAsString();
+        String argument = json.get("argument").getAsString();
+        String adminName = json.get("admin").getAsString();
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            Player target = Bukkit.getPlayer(targetUuid);
+            if (Objects.isNull(target)) {
+                AranarthCore.getInstance().getLogger().warning("[RELIC] Could not run /relic " + action + " " + argument + " from "
+                        + adminName + " as " + targetUuid + " is not online here");
+                return;
+            }
+            RelicMissionUtils.runRemoteAdminAction(action, target, argument, adminName);
+        });
+    }
+
     private void handleBalanceAdjust(JsonObject json) {
         String originServer = json.get("server").getAsString();
         if (originServer.equals(thisServer)) {
@@ -3198,9 +3460,9 @@ public class NetworkManager {
         double delta = json.get("delta").getAsDouble();
         // A player loaded from the DB here may already include the delta, so only an existing copy is adjusted
         AranarthPlayer ap = AranarthUtils.getLoadedPlayer(uuid);
-        if (ap != null) {
+        if (Objects.nonNull(ap)) {
             ap.setBalance(ap.getBalance() + delta);
-            if (Bukkit.getPlayer(uuid) != null) {
+            if (Objects.nonNull(Bukkit.getPlayer(uuid))) {
                 // This server is authoritative for the player, persist so the next periodic
                 // save cannot overwrite the updated balance with a stale value
                 PersistenceUtils.saveAranarthPlayerImmediately(uuid);
@@ -3220,7 +3482,7 @@ public class NetworkManager {
         UUID dominionId = UUID.fromString(json.get("dominionId").getAsString());
         double delta = json.get("delta").getAsDouble();
         Dominion dominion = DominionUtils.getDominionById(dominionId);
-        if (dominion != null) {
+        if (Objects.nonNull(dominion)) {
             dominion.setBalance(dominion.getBalance() + delta);
             PersistenceUtils.saveSingleDominionToDatabase(dominion);
         }
@@ -3233,7 +3495,7 @@ public class NetworkManager {
         }
         UUID toUuid = UUID.fromString(json.get("toUuid").getAsString());
         Player target = Bukkit.getPlayer(toUuid);
-        if (target == null) {
+        if (Objects.isNull(target)) {
             return;
         }
         String fromNickname = json.get("fromNickname").getAsString();
@@ -3252,15 +3514,15 @@ public class NetworkManager {
         // Commands must be dispatched on the main thread
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             Player target = Bukkit.getPlayer(targetUuid);
-            if (target == null || !target.isOnline()) {
+            if (Objects.isNull(target) || !target.isOnline()) {
                 return;
             }
             // Re-check the council rank in case it changed since the origin server's roster was updated
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(targetUuid);
-            if (aranarthPlayer != null && aranarthPlayer.getCouncilRank() >= 2) {
+            if (Objects.nonNull(aranarthPlayer) && aranarthPlayer.getCouncilRank() >= 2) {
                 return;
             }
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[SUDO] Running cross-server command as " + target.getName() + ": /" + command);
+            AranarthCore.getInstance().getLogger().info("[SUDO] Running cross-server command as " + target.getName() + ": /" + command);
             target.performCommand(command);
         });
     }
@@ -3270,7 +3532,7 @@ public class NetworkManager {
      * The permission of the sender must already be validated by the origin server.
      *
      * @param targetUuid The UUID of the player receiving the item.
-     * @param arguments  The arguments of the /give command after the player's name.
+     * @param arguments The arguments of the /give command after the player's name.
      */
     public void publishVanillaGive(UUID targetUuid, String arguments) {
         JsonObject json = new JsonObject();
@@ -3287,14 +3549,14 @@ public class NetworkManager {
         UUID targetUuid = UUID.fromString(json.get("targetUuid").getAsString());
         String arguments = json.get("arguments").getAsString();
         Player target = Bukkit.getPlayer(targetUuid);
-        if (target == null) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[GIVE] Could not run cross-server /give as "
+        if (Objects.isNull(target)) {
+            AranarthCore.getInstance().getLogger().warning("[GIVE] Could not run cross-server /give as "
                     + targetUuid + " is not online: /give " + arguments);
             return;
         }
         // Runs as the console as the origin server already validated the sender
         String command = "minecraft:give " + target.getName() + " " + arguments;
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[GIVE] Running cross-server command: /" + command);
+        AranarthCore.getInstance().getLogger().info("[GIVE] Running cross-server command: /" + command);
         Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
     }
 
@@ -3307,14 +3569,15 @@ public class NetworkManager {
         String[] args = json.get("args").getAsString().split(" ");
 
         Player target = Bukkit.getPlayer(targetUuid);
-        if (target == null) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[GIVE] Could not deliver cross-server item as " + targetUuid + " is not online: /ac " + String.join(" ", args));
+        if (Objects.isNull(target)) {
+            AranarthCore.getInstance().getLogger().warning(
+                    "[GIVE] Could not deliver cross-server item as " + targetUuid + " is not online: /ac " + String.join(" ", args));
             return;
         }
 
         // Runs as the console as the origin server already validated the sender
         args[1] = target.getName();
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[GIVE] Running cross-server command: /ac " + String.join(" ", args));
+        AranarthCore.getInstance().getLogger().info("[GIVE] Running cross-server command: /ac " + String.join(" ", args));
         CommandGive.onCommand(Bukkit.getConsoleSender(), args);
     }
 
@@ -3332,7 +3595,8 @@ public class NetworkManager {
                 long time = player.getLocation().getWorld().getTime();
                 if (time > 12500 && time <= 23980) {
                     String text = json.has("total") && json.has("required")
-                            ? Lang.getFor(player, "sleep.players_sleeping", "sleeping", json.get("total").getAsInt(), "required", json.get("required").getAsInt())
+                            ? Lang.getFor(player, "sleep.players_sleeping", "sleeping", json.get("total").getAsInt(), "required",
+                            json.get("required").getAsInt())
                             : message;
                     player.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(text));
                 }
@@ -3343,7 +3607,7 @@ public class NetworkManager {
         // whether the combined (local + remote) sleeping players are enough to skip the night.
         if (json.has("sleeping")) {
             remoteSleepingCount = json.get("sleeping").getAsInt();
-            if (remoteSleepCallback != null) {
+            if (Objects.nonNull(remoteSleepCallback)) {
                 remoteSleepCallback.run();
             }
         }
@@ -3396,8 +3660,8 @@ public class NetworkManager {
                 break;
             }
         }
-        if (boost == null) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "handleBoostSync: unknown boost: " + boostName);
+        if (Objects.isNull(boost)) {
+            AranarthCore.getInstance().getLogger().warning("handleBoostSync: unknown boost: " + boostName);
             return;
         }
         // SMP forwarded a boost add - only Survival applies it, then syncs the end time back
@@ -3416,7 +3680,7 @@ public class NetworkManager {
             try {
                 AranarthUtils.getServerBoosts().put(boost, LocalDateTime.parse(endTimeStr));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "handleBoostSync: failed to parse endTime: " + endTimeStr);
+                AranarthCore.getInstance().getLogger().warning("handleBoostSync: failed to parse endTime: " + endTimeStr);
             }
         }
     }
@@ -3429,7 +3693,7 @@ public class NetworkManager {
 
         UUID toUuid = UUID.fromString(json.get("toUuid").getAsString());
         Player target = Bukkit.getPlayer(toUuid);
-        if (target == null) {
+        if (Objects.isNull(target)) {
             return;
         }
 
@@ -3465,7 +3729,7 @@ public class NetworkManager {
         }
 
         Set<UUID> recipients = new HashSet<>();
-        for (var recipient : json.getAsJsonArray("recipients")) {
+        for (JsonElement recipient : json.getAsJsonArray("recipients")) {
             recipients.add(UUID.fromString(recipient.getAsString()));
         }
         ChatUtils.deliverDominionMessage(json.get("message").getAsString(), recipients);
@@ -3485,9 +3749,9 @@ public class NetworkManager {
     /**
      * Notifies all other servers that the word-scramble game was won on this server.
      */
-    public void publishChatGameWin(String winnerNickname, String answer, java.util.UUID winnerUUID,
-                                   double elapsedSeconds, boolean newGlobalRecord, String newHolderNickname,
-                                   java.util.UUID newHolderUUID, double newGlobalBestTime, int streakCount) {
+    public void publishChatGameWin(String winnerNickname, String answer, UUID winnerUUID,
+            double elapsedSeconds, boolean newGlobalRecord, String newHolderNickname,
+            UUID newHolderUUID, double newGlobalBestTime, int streakCount) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
         json.addProperty("winner", winnerNickname);
@@ -3496,7 +3760,7 @@ public class NetworkManager {
         json.addProperty("elapsedSeconds", elapsedSeconds);
         json.addProperty("newGlobalRecord", newGlobalRecord);
         json.addProperty("streakCount", streakCount);
-        if (newGlobalRecord && newHolderUUID != null) {
+        if (newGlobalRecord && Objects.nonNull(newHolderUUID)) {
             json.addProperty("newHolderNickname", newHolderNickname);
             json.addProperty("newHolderUUID", newHolderUUID.toString());
             json.addProperty("newGlobalBestTime", newGlobalBestTime);
@@ -3507,7 +3771,7 @@ public class NetworkManager {
     /**
      * Forwards a correct guess from a non-origin server to the origin for authoritative win processing.
      */
-    public void publishChatGameClaim(java.util.UUID playerUUID, String playerNickname, double elapsedSeconds) {
+    public void publishChatGameClaim(UUID playerUUID, String playerNickname, double elapsedSeconds) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
         json.addProperty("playerUUID", playerUUID.toString());
@@ -3545,7 +3809,7 @@ public class NetworkManager {
         UUID dominionId = UUID.fromString(json.get("dominionId").getAsString());
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             Dominion dominion = DominionUtils.getDominionById(dominionId);
-            if (dominion == null) {
+            if (Objects.isNull(dominion)) {
                 return;
             }
             DominionUtils.evictDominionFromMemory(dominion);
@@ -3574,7 +3838,7 @@ public class NetworkManager {
      * Asks the server hosting a dominion to temporarily set its level until its next re-evaluation.
      *
      * @param dominionId The UUID of the dominion.
-     * @param level      The temporary level.
+     * @param level The temporary level.
      */
     public void publishDominionLevelOverride(UUID dominionId, int level) {
         JsonObject json = new JsonObject();
@@ -3591,7 +3855,7 @@ public class NetworkManager {
         UUID dominionId = UUID.fromString(json.get("dominionId").getAsString());
         Dominion dominion = DominionUtils.getDominionById(dominionId);
         // Only the hosting server re-evaluates levels, so it is the one that holds the override
-        if (dominion != null && DominionUtils.isHostedHere(dominion)) {
+        if (Objects.nonNull(dominion) && DominionUtils.isHostedHere(dominion)) {
             DominionLevelUtils.overrideLevel(dominion, json.get("level").getAsInt());
         }
     }
@@ -3686,7 +3950,7 @@ public class NetworkManager {
             } else {
                 // The result - tell the requester if they are on this server
                 Player player = Bukkit.getPlayer(requester);
-                if (player == null) {
+                if (Objects.isNull(player)) {
                     return;
                 }
                 int plotsAcross = json.get("plotsAcross").getAsInt();
@@ -3711,7 +3975,7 @@ public class NetworkManager {
     /**
      * Publishes an outpost disband so other servers remove the stub from memory.
      */
-    public void publishOutpostDisband(java.util.UUID outpostId) {
+    public void publishOutpostDisband(UUID outpostId) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
         json.addProperty("outpostId", outpostId.toString());
@@ -3723,7 +3987,7 @@ public class NetworkManager {
         if (originServer.equals(thisServer)) {
             return;
         }
-        java.util.UUID outpostId = java.util.UUID.fromString(json.get("outpostId").getAsString());
+        UUID outpostId = UUID.fromString(json.get("outpostId").getAsString());
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () ->
                 OutpostUtils.evictOutpostFromMemory(outpostId));
     }
@@ -3765,9 +4029,9 @@ public class NetworkManager {
         }
         JsonObject data = json.getAsJsonObject("data");
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
-            java.util.UUID outpostId = java.util.UUID.fromString(data.get("id").getAsString());
+            UUID outpostId = UUID.fromString(data.get("id").getAsString());
             Outpost existing = OutpostUtils.getOutpostById(outpostId);
-            if (existing == null) {
+            if (Objects.isNull(existing)) {
                 // Not yet in memory - register it as a new stub
                 PersistenceUtils.loadSingleOutpostFromJson(data);
                 return;
@@ -3776,7 +4040,7 @@ public class NetworkManager {
             existing.setBoughtChunks(data.has("boughtChunks") ? data.get("boughtChunks").getAsInt() : existing.getBoughtChunks());
             if (data.has("icon")) {
                 try {
-                    existing.setIcon(org.bukkit.Material.valueOf(data.get("icon").getAsString()));
+                    existing.setIcon(Material.valueOf(data.get("icon").getAsString()));
                 } catch (IllegalArgumentException ignored) {
                 }
             }
@@ -3839,7 +4103,7 @@ public class NetworkManager {
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             QuestUtils.applyPlayerQuestReset(uuid, type, salt);
             Player target = Bukkit.getPlayer(uuid);
-            if (target != null) {
+            if (Objects.nonNull(target)) {
                 target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target,
                         type == QuestType.DAILY ? "quest.daily_reset_personal" : "quest.weekly_reset_personal")));
             }
@@ -3855,7 +4119,7 @@ public class NetworkManager {
         // If this player is currently online on this server, reload their job data from MySQL
         // so the updated list is reflected in memory and won't be overwritten by the next
         // periodic save.
-        if (Bukkit.getPlayer(uuid) != null) {
+        if (Objects.nonNull(Bukkit.getPlayer(uuid))) {
             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
                     () -> PersistenceUtils.loadJobDataForPlayer(uuid));
         }
@@ -3874,12 +4138,12 @@ public class NetworkManager {
             callback.accept(Collections.emptyMap());
             return;
         }
-        if (cachedRemoteJobData != null && System.currentTimeMillis() - cachedRemoteJobDataAt < 5000L) {
+        if (Objects.nonNull(cachedRemoteJobData) && System.currentTimeMillis() - cachedRemoteJobDataAt < 5000L) {
             callback.accept(cachedRemoteJobData);
             return;
         }
         pendingJobTopCallbacks.add(callback);
-        if (pendingJobTopRequestId != null) {
+        if (Objects.nonNull(pendingJobTopRequestId)) {
             return;
         }
 
@@ -3893,7 +4157,7 @@ public class NetworkManager {
         // Falls back to the database values if the other server does not respond
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
             if (requestId.equals(pendingJobTopRequestId)) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Jobs] No /jobs top response from the other server - using database values");
+                AranarthCore.getInstance().getLogger().warning("[Jobs] No /jobs top response from the other server - using database values");
                 completeJobTopRequest(Collections.emptyMap(), false);
             }
         }, 60L);
@@ -3924,7 +4188,7 @@ public class NetworkManager {
         JsonObject players = new JsonObject();
         for (Player player : Bukkit.getOnlinePlayers()) {
             AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-            if (ap == null || !ap.isJobDataLoaded()) {
+            if (Objects.isNull(ap) || !ap.isJobDataLoaded()) {
                 continue;
             }
             players.addProperty(player.getUniqueId().toString(), PersistenceUtils.serializeJobData(ap.getJobData()));
@@ -3978,7 +4242,7 @@ public class NetworkManager {
             return;
         }
         UUID uuid = UUID.fromString(json.get("uuid").getAsString());
-        if (Bukkit.getPlayer(uuid) != null) {
+        if (Objects.nonNull(Bukkit.getPlayer(uuid))) {
             PersistenceUtils.loadMountsForPlayer(uuid);
         }
     }
@@ -4000,7 +4264,7 @@ public class NetworkManager {
         json.addProperty("uuid", uuid.toString());
         json.addProperty("amount", amount);
         json.addProperty("timestamp", timestamp);
-        if (notifyLangKey != null) {
+        if (Objects.nonNull(notifyLangKey)) {
             json.addProperty("langKey", notifyLangKey);
         }
         publish(CH_VOTE_AWARD, json);
@@ -4013,11 +4277,11 @@ public class NetworkManager {
         AranarthUtils.addVote(new AranarthVote(uuid, amount, timestamp));
         if (json.has("langKey")) {
             Player player = Bukkit.getPlayer(uuid);
-            if (player != null) {
+            if (Objects.nonNull(player)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, json.get("langKey").getAsString(), "amount", amount)));
             }
         }
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[VOTE] Received cross-server vote award for " + uuid + ": +" + amount + " points");
+        AranarthCore.getInstance().getLogger().info("[VOTE] Received cross-server vote award for " + uuid + ": +" + amount + " points");
     }
 
     /**
@@ -4037,9 +4301,10 @@ public class NetworkManager {
         }
         UUID uuid = UUID.fromString(json.get("uuid").getAsString());
         Player player = Bukkit.getPlayer(uuid);
-        if (player == null || !player.isOnline()) {
+        if (Objects.isNull(player) || !player.isOnline()) {
             AranarthUtils.addPendingVoteKeys(uuid, 1);
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[VOTE] Received cross-server vote key for " + uuid + " but player is not online - stored as pending");
+            AranarthCore.getInstance().getLogger().warning(
+                    "[VOTE] Received cross-server vote key for " + uuid + " but player is not online - stored as pending");
             if (DatabaseManager.isActive()) {
                 Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
                         () -> PersistenceUtils.syncVoteKeysForPlayerToDatabase(uuid));
@@ -4049,9 +4314,10 @@ public class NetworkManager {
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             // Re-check on main thread - player may have logged off between the initial check and now
             Player onlinePlayer = Bukkit.getPlayer(uuid);
-            if (onlinePlayer == null || !onlinePlayer.isOnline()) {
+            if (Objects.isNull(onlinePlayer) || !onlinePlayer.isOnline()) {
                 AranarthUtils.addPendingVoteKeys(uuid, 1);
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[VOTE] Remote key delivery: player " + uuid + " logged off before key could be given - stored as pending");
+                AranarthCore.getInstance().getLogger().warning(
+                        "[VOTE] Remote key delivery: player " + uuid + " logged off before key could be given - stored as pending");
                 if (DatabaseManager.isActive()) {
                     Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
                             () -> PersistenceUtils.syncVoteKeysForPlayerToDatabase(uuid));
@@ -4067,14 +4333,17 @@ public class NetworkManager {
                 if (!remainder.isEmpty()) {
                     AranarthUtils.addPendingVoteKeys(uuid, 1);
                     onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "crate.inventory_full_keyclaim")));
-                    Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[VOTE] Remote key delivery: inventory full for " + onlinePlayer.getName() + " - stored as pending");
+                    AranarthCore.getInstance().getLogger().info(
+                            "[VOTE] Remote key delivery: inventory full for " + onlinePlayer.getName() + " - stored as pending");
                 } else {
-                    Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[VOTE] Remote key delivery: key given directly to " + onlinePlayer.getName() + " in " + worldName);
+                    AranarthCore.getInstance().getLogger().info(
+                            "[VOTE] Remote key delivery: key given directly to " + onlinePlayer.getName() + " in " + worldName);
                 }
             } else {
                 AranarthUtils.addPendingVoteKeys(uuid, 1);
                 onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "crate.cannot_receive_here")));
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[VOTE] Remote key delivery: " + onlinePlayer.getName() + " is in invalid world (" + worldName + ") - stored as pending");
+                AranarthCore.getInstance().getLogger().info(
+                        "[VOTE] Remote key delivery: " + onlinePlayer.getName() + " is in invalid world (" + worldName + ") - stored as pending");
             }
             if (DatabaseManager.isActive()) {
                 Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
@@ -4087,8 +4356,8 @@ public class NetworkManager {
      * Tells the remote server to deliver purchased crate keys to the player.
      * Used when Survival processes a store command but the player is currently on SMP.
      *
-     * @param uuid     The UUID of the player to receive keys.
-     * @param keyType  The key type string ("key_rare", "key_epic", "key_godly").
+     * @param uuid The UUID of the player to receive keys.
+     * @param keyType The key type string ("key_rare", "key_epic", "key_godly").
      * @param quantity The number of keys to deliver.
      */
     public void publishPurchaseKey(UUID uuid, String keyType, int quantity) {
@@ -4115,16 +4384,15 @@ public class NetworkManager {
             case "key_godly" -> new KeyGodly().getItem();
             default -> null;
         };
-        if (key == null) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[STORE] Unknown purchase key type: " + keyType);
+        if (Objects.isNull(key)) {
+            AranarthCore.getInstance().getLogger().warning("[STORE] Unknown purchase key type: " + keyType);
             return;
         }
-        final ItemStack finalKey = key;
 
         Player player = Bukkit.getPlayer(uuid);
-        if (player == null || !player.isOnline()) {
-            AranarthUtils.addPendingKey(uuid, finalKey, quantity);
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[STORE] Cross-server purchase key for " + uuid + " but player is not online - stored as pending");
+        if (Objects.isNull(player) || !player.isOnline()) {
+            AranarthUtils.addPendingKey(uuid, key, quantity);
+            AranarthCore.getInstance().getLogger().warning("[STORE] Cross-server purchase key for " + uuid + " but player is not online - stored as pending");
             if (DatabaseManager.isActive()) {
                 Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
                         () -> PersistenceUtils.syncVoteKeysForPlayerToDatabase(uuid));
@@ -4134,30 +4402,34 @@ public class NetworkManager {
 
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             Player onlinePlayer = Bukkit.getPlayer(uuid);
-            if (onlinePlayer == null || !onlinePlayer.isOnline()) {
-                AranarthUtils.addPendingKey(uuid, finalKey, quantity);
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[STORE] Cross-server purchase key: " + uuid + " logged off before delivery - stored as pending");
+            if (Objects.isNull(onlinePlayer) || !onlinePlayer.isOnline()) {
+                AranarthUtils.addPendingKey(uuid, key, quantity);
+                AranarthCore.getInstance().getLogger().warning(
+                        "[STORE] Cross-server purchase key: " + uuid + " logged off before delivery - stored as pending");
                 if (DatabaseManager.isActive()) {
                     Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
                             () -> PersistenceUtils.syncVoteKeysForPlayerToDatabase(uuid));
                 }
                 return;
             }
-            finalKey.setAmount(quantity);
+            key.setAmount(quantity);
             String worldName = onlinePlayer.getWorld().getName();
             if (AranarthUtils.isSurvivalWorld(worldName)) {
-                HashMap<Integer, ItemStack> remainder = onlinePlayer.getInventory().addItem(finalKey);
+                HashMap<Integer, ItemStack> remainder = onlinePlayer.getInventory().addItem(key);
                 if (!remainder.isEmpty()) {
-                    AranarthUtils.addPendingKey(uuid, finalKey, quantity);
+                    AranarthUtils.addPendingKey(uuid, key, quantity);
                     onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "crate.inventory_full_keyclaim")));
-                    Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[STORE] Cross-server purchase key: inventory full for " + onlinePlayer.getName() + " - stored as pending");
+                    AranarthCore.getInstance().getLogger().info(
+                            "[STORE] Cross-server purchase key: inventory full for " + onlinePlayer.getName() + " - stored as pending");
                 } else {
-                    Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[STORE] Cross-server purchase key: delivered " + keyType + " x" + quantity + " to " + onlinePlayer.getName());
+                    AranarthCore.getInstance().getLogger().info(
+                            "[STORE] Cross-server purchase key: delivered " + keyType + " x" + quantity + " to " + onlinePlayer.getName());
                 }
             } else {
-                AranarthUtils.addPendingKey(uuid, finalKey, quantity);
+                AranarthUtils.addPendingKey(uuid, key, quantity);
                 onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "give.keyclaim_hint")));
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[STORE] Cross-server purchase key: " + onlinePlayer.getName() + " in invalid world (" + worldName + ") - stored as pending");
+                AranarthCore.getInstance().getLogger().info(
+                        "[STORE] Cross-server purchase key: " + onlinePlayer.getName() + " in invalid world (" + worldName + ") - stored as pending");
             }
             if (DatabaseManager.isActive()) {
                 Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
@@ -4169,9 +4441,9 @@ public class NetworkManager {
     /**
      * Tells the receiver's server to credit vote points transferred from another player.
      *
-     * @param receiverUuid   The UUID of the player receiving the points.
-     * @param amount         The number of vote points being transferred.
-     * @param timestamp      The timestamp of the synthetic vote entry.
+     * @param receiverUuid The UUID of the player receiving the points.
+     * @param amount The number of vote points being transferred.
+     * @param timestamp The timestamp of the synthetic vote entry.
      * @param senderNickname The display name of the sending player.
      */
     public void publishVpTransfer(UUID receiverUuid, int amount, long timestamp, String senderNickname) {
@@ -4195,7 +4467,7 @@ public class NetworkManager {
         String senderNickname = json.get("senderNickname").getAsString();
         AranarthUtils.addVote(new AranarthVote(receiverUuid, amount, timestamp));
         Player receiver = Bukkit.getPlayer(receiverUuid);
-        if (receiver != null) {
+        if (Objects.nonNull(receiver)) {
             receiver.sendMessage(ChatUtils.chatMessage(Lang.getFor(receiver, "economy.received_vote_points", "amount", amount, "player", senderNickname)));
         }
     }
@@ -4260,7 +4532,7 @@ public class NetworkManager {
      */
     public void publishRemoteEnderUpdate(Player target) {
         Set<UUID> watchers = remoteEnderWatchers.get(target.getUniqueId());
-        if (watchers == null || watchers.isEmpty()) {
+        if (Objects.isNull(watchers) || watchers.isEmpty()) {
             return;
         }
         if (!target.isOnline()) {
@@ -4274,8 +4546,7 @@ public class NetworkManager {
             json.addProperty("items", ItemUtils.itemStackArrayToBase64(snapshotEnderItems(target)));
             publish(CH_INVSEE_UPDATE, json);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                    + "Failed to serialize remote ender chest update for " + target.getName() + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to serialize remote ender chest update for " + target.getName() + ": " + e.getMessage());
         }
     }
 
@@ -4322,7 +4593,7 @@ public class NetworkManager {
         json.addProperty("viewerUuid", viewerUuid.toString());
         json.addProperty("targetUuid", targetUuid.toString());
         json.addProperty("result", result);
-        json.addProperty("item", item == null ? "" : ItemUtils.itemStackArrayToBase64(new ItemStack[]{item}));
+        json.addProperty("item", Objects.isNull(item) ? "" : ItemUtils.itemStackArrayToBase64(new ItemStack[]{item}));
         publish(CH_INVSEE_EDIT_RESULT, json);
     }
 
@@ -4345,16 +4616,16 @@ public class NetworkManager {
         try {
             item = ItemUtils.itemStackArrayFromBase64(json.get("item").getAsString())[0];
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to read a remote invsee edit: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to read a remote invsee edit: " + e.getMessage());
             return;
         }
-        if (item == null || item.getType().isAir()) {
+        if (Objects.isNull(item) || item.getType().isAir()) {
             return;
         }
 
         Player target = Bukkit.getPlayer(targetUuid);
         // The target holds their creative inventory, so nothing may be moved in or out of it
-        boolean isCreativeInventory = target != null && CONTAINER_INVENTORY.equals(container)
+        boolean isCreativeInventory = Objects.nonNull(target) && CONTAINER_INVENTORY.equals(container)
                 && CreativeSwapUtils.isSwapped(targetUuid);
         if (isCreativeInventory) {
             if (action.equals("put")) {
@@ -4366,11 +4637,11 @@ public class NetworkManager {
             return;
         }
         if (action.equals("take")) {
-            ItemStack current = target == null ? null : InvseeUtils.getSlot(target, container, guiSlot);
+            ItemStack current = Objects.isNull(target) ? null : InvseeUtils.getSlot(target, container, guiSlot);
             // The slot changed since the viewer saw it, so nothing is taken and the viewer is shown it again
-            if (current == null || !current.isSimilar(item) || current.getAmount() != item.getAmount()) {
+            if (Objects.isNull(current) || !current.isSimilar(item) || current.getAmount() != item.getAmount()) {
                 publishInvseeEditResult(fromServer, viewerUuid, targetUuid, "changed", null);
-                if (target != null) {
+                if (Objects.nonNull(target)) {
                     publishRemoteInvseeUpdate(target);
                     publishRemoteEnderUpdate(target);
                 }
@@ -4378,16 +4649,16 @@ public class NetworkManager {
             }
             InvseeUtils.setSlot(target, container, guiSlot, null);
             publishInvseeEditResult(fromServer, viewerUuid, targetUuid, "taken", current.clone());
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + viewerUuid + " took " + current.getAmount() + "x "
+            AranarthCore.getInstance().getLogger().info(viewerUuid + " took " + current.getAmount() + "x "
                     + current.getType() + " from the " + container + " of " + target.getName() + " from another server");
         } else if (action.equals("put")) {
             // The target left, so the item goes back to the viewer
-            if (target == null) {
+            if (Objects.isNull(target)) {
                 publishInvseeEditResult(fromServer, viewerUuid, targetUuid, "returned", item);
                 return;
             }
             InvseeUtils.place(target, container, guiSlot, item);
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + viewerUuid + " gave " + item.getAmount() + "x "
+            AranarthCore.getInstance().getLogger().info(viewerUuid + " gave " + item.getAmount() + "x "
                     + item.getType() + " to the " + container + " of " + target.getName() + " from another server");
         } else {
             return;
@@ -4409,7 +4680,7 @@ public class NetworkManager {
         String result = json.get("result").getAsString();
         Player viewer = Bukkit.getPlayer(viewerUuid);
         if (result.equals("changed")) {
-            if (viewer != null) {
+            if (Objects.nonNull(viewer)) {
                 viewer.sendMessage(ChatUtils.chatMessage(Lang.getFor(viewer, "user.slot_changed")));
             }
             return;
@@ -4419,13 +4690,13 @@ public class NetworkManager {
         try {
             item = ItemUtils.itemStackArrayFromBase64(json.get("item").getAsString())[0];
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to read a remote invsee result: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to read a remote invsee result: " + e.getMessage());
             return;
         }
-        if (item == null || item.getType().isAir()) {
+        if (Objects.isNull(item) || item.getType().isAir()) {
             return;
         }
-        if (viewer != null) {
+        if (Objects.nonNull(viewer)) {
             for (ItemStack leftover : viewer.getInventory().addItem(item).values()) {
                 viewer.getWorld().dropItemNaturally(viewer.getLocation(), leftover);
             }
@@ -4436,7 +4707,7 @@ public class NetworkManager {
             // The viewer left before the item arrived, so it goes back to the target
             publishInvseePut(viewerUuid, targetUuid, CONTAINER_INVENTORY, -1, item);
         } else {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Could not return " + item.getAmount() + "x " + item.getType()
+            AranarthCore.getInstance().getLogger().warning("Could not return " + item.getAmount() + "x " + item.getType()
                     + " to " + viewerUuid + ", as they and " + targetUuid + " are both offline");
         }
     }
@@ -4447,7 +4718,7 @@ public class NetworkManager {
      */
     public void publishRemoteInvseeUpdate(Player target) {
         Set<UUID> watchers = remoteInvseeWatchers.get(target.getUniqueId());
-        if (watchers == null || watchers.isEmpty()) {
+        if (Objects.isNull(watchers) || watchers.isEmpty()) {
             return;
         }
         if (!target.isOnline()) {
@@ -4456,20 +4727,19 @@ public class NetworkManager {
         }
 
         try {
-            String serialized = com.aearost.aranarthcore.utils.ItemUtils.itemStackArrayToBase64(snapshotGuiItems(target));
+            String serialized = ItemUtils.itemStackArrayToBase64(snapshotGuiItems(target));
             JsonObject json = new JsonObject();
             json.addProperty("targetUuid", target.getUniqueId().toString());
             json.addProperty("items", serialized);
             publish(CH_INVSEE_UPDATE, json);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                    + "Failed to serialize remote invsee update for " + target.getName() + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to serialize remote invsee update for " + target.getName() + ": " + e.getMessage());
         }
     }
 
     public boolean hasRemoteWatchers(UUID targetUuid) {
         Set<UUID> watchers = remoteInvseeWatchers.get(targetUuid);
-        return watchers != null && !watchers.isEmpty();
+        return Objects.nonNull(watchers) && !watchers.isEmpty();
     }
 
     /**
@@ -4487,7 +4757,7 @@ public class NetworkManager {
         String container = getContainer(json);
 
         Player target = Bukkit.getPlayer(targetUuid);
-        if (target == null) {
+        if (Objects.isNull(target)) {
             return;
         }
 
@@ -4506,8 +4776,7 @@ public class NetworkManager {
             response.addProperty("items", serialized);
             publish(CH_INVSEE_RESPONSE, response);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                    + "Failed to serialize inventory for remote invsee: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to serialize inventory for remote invsee: " + e.getMessage());
         }
     }
 
@@ -4519,7 +4788,7 @@ public class NetworkManager {
         UUID targetUuid = UUID.fromString(json.get("targetUuid").getAsString());
         Map<UUID, Set<UUID>> watchersByTarget = getWatchers(getContainer(json));
         Set<UUID> watchers = watchersByTarget.get(targetUuid);
-        if (watchers != null) {
+        if (Objects.nonNull(watchers)) {
             watchers.remove(viewerUuid);
             if (watchers.isEmpty()) {
                 watchersByTarget.remove(targetUuid);
@@ -4544,7 +4813,7 @@ public class NetworkManager {
 
         deserializeAndApply(serialized, targetUuid, guiItems -> {
             Player viewer = Bukkit.getPlayer(viewerUuid);
-            if (viewer != null) {
+            if (Objects.nonNull(viewer)) {
                 if (CONTAINER_ENDER_CHEST.equals(container)) {
                     GuiInvsee.openRemoteEnder(viewer, targetUuid, targetName, guiItems);
                 } else {
@@ -4556,8 +4825,8 @@ public class NetworkManager {
             }
         }, () -> {
             Player viewer = Bukkit.getPlayer(viewerUuid);
-            if (viewer != null) {
-                viewer.sendMessage(com.aearost.aranarthcore.utils.ChatUtils.chatMessage(
+            if (Objects.nonNull(viewer)) {
+                viewer.sendMessage(ChatUtils.chatMessage(
                         Lang.getFor(viewer, "admin.invsee_load_failed")));
             }
         });
@@ -4588,17 +4857,16 @@ public class NetworkManager {
      * Deserializes a base64 inventory snapshot async, then calls onSuccess/onError on the main thread.
      */
     private void deserializeAndApply(String serialized, UUID targetUuid,
-                                     java.util.function.Consumer<org.bukkit.inventory.ItemStack[]> onSuccess,
-                                     Runnable onError) {
+            Consumer<ItemStack[]> onSuccess,
+            Runnable onError) {
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             try {
-                org.bukkit.inventory.ItemStack[] guiItems =
-                        com.aearost.aranarthcore.utils.ItemUtils.itemStackArrayFromBase64(serialized);
+                ItemStack[] guiItems =
+                        ItemUtils.itemStackArrayFromBase64(serialized);
                 Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> onSuccess.accept(guiItems));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                        + "Failed to deserialize remote invsee for " + targetUuid + ": " + e.getMessage());
-                if (onError != null) {
+                AranarthCore.getInstance().getLogger().warning("Failed to deserialize remote invsee for " + targetUuid + ": " + e.getMessage());
+                if (Objects.nonNull(onError)) {
                     Bukkit.getScheduler().runTask(AranarthCore.getInstance(), onError);
                 }
             }
@@ -4609,15 +4877,19 @@ public class NetworkManager {
      * Builds the 45-slot GUI item array from a player's current inventory.
      * Items are cloned to produce a safe snapshot. Must be called on the main thread.
      */
-    private static org.bukkit.inventory.ItemStack[] snapshotGuiItems(Player target) {
-        org.bukkit.inventory.ItemStack[] items = new org.bukkit.inventory.ItemStack[45];
+    private static ItemStack[] snapshotGuiItems(Player target) {
+        ItemStack[] items = new ItemStack[45];
         items[1] = clone(target.getInventory().getHelmet());
         items[2] = clone(target.getInventory().getChestplate());
         items[3] = clone(target.getInventory().getLeggings());
         items[4] = clone(target.getInventory().getBoots());
         items[6] = clone(target.getInventory().getItemInOffHand());
-        for (int i = 9; i <= 35; i++) items[i] = clone(target.getInventory().getItem(i));
-        for (int i = 0; i <= 8; i++) items[i + 36] = clone(target.getInventory().getItem(i));
+        for (int i = 9; i <= 35; i++) {
+            items[i] = clone(target.getInventory().getItem(i));
+        }
+        for (int i = 0; i <= 8; i++) {
+            items[i + 36] = clone(target.getInventory().getItem(i));
+        }
         return items;
     }
 
@@ -4633,8 +4905,8 @@ public class NetworkManager {
         return items;
     }
 
-    private static org.bukkit.inventory.ItemStack clone(org.bukkit.inventory.ItemStack item) {
-        return (item == null) ? null : item.clone();
+    private static ItemStack clone(ItemStack item) {
+        return (Objects.isNull(item)) ? null : item.clone();
     }
 
     /**
@@ -4642,9 +4914,9 @@ public class NetworkManager {
      * so the pending request is added to the target dominion's in-memory list and members
      * on those servers are notified.
      *
-     * @param targetDominionId    The UUID of the dominion receiving the request.
+     * @param targetDominionId The UUID of the dominion receiving the request.
      * @param requesterLeaderUUID The leader UUID of the dominion sending the request.
-     * @param type                "ally", "truce", or "neutral".
+     * @param type "ally", "truce", or "neutral".
      */
     public void publishDominionDiploRequest(UUID targetDominionId, UUID requesterLeaderUUID, String type) {
         JsonObject json = new JsonObject();
@@ -4667,11 +4939,11 @@ public class NetworkManager {
 
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             Dominion targetDominion = DominionUtils.getDominionById(targetDominionId);
-            if (targetDominion == null) {
+            if (Objects.isNull(targetDominion)) {
                 return;
             }
             Dominion requesterDominion = DominionUtils.getPlayerDominion(requesterLeaderUUID);
-            if (requesterDominion == null) {
+            if (Objects.isNull(requesterDominion)) {
                 return;
             }
 
@@ -4726,11 +4998,11 @@ public class NetworkManager {
      * their in-memory state. The global broadcast message (if any) is sent separately via
      * {@link #publishBroadcast}.
      *
-     * @param dominionAId  UUID of the first dominion.
-     * @param dominionBId  UUID of the second dominion.
+     * @param dominionAId UUID of the first dominion.
+     * @param dominionBId UUID of the second dominion.
      * @param relationType "ally", "truce", "enemy", "neutral", or "neutral_members"
-     *                     ("neutral_members" means immediate neutrality from ally/truce - sends
-     *                     member-specific notifications instead of a global broadcast).
+     * ("neutral_members" means immediate neutrality from ally/truce - sends
+     * member-specific notifications instead of a global broadcast).
      */
     public void publishDominionRelationUpdate(UUID dominionAId, UUID dominionBId, String relationType) {
         JsonObject json = new JsonObject();
@@ -4754,7 +5026,7 @@ public class NetworkManager {
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             Dominion a = DominionUtils.getDominionById(dominionAId);
             Dominion b = DominionUtils.getDominionById(dominionBId);
-            if (a == null || b == null) {
+            if (Objects.isNull(a) || Objects.isNull(b)) {
                 return;
             }
 
@@ -4824,8 +5096,8 @@ public class NetworkManager {
      * </ul>
      *
      * @param type Event type string.
-     * @param a    First affected dominion (always present).
-     * @param b    Second affected dominion, or null if only one dominion changed.
+     * @param a First affected dominion (always present).
+     * @param b Second affected dominion, or null if only one dominion changed.
      */
     public void publishDominionConquestUpdate(String type, Dominion a, Dominion b) {
         JsonObject json = new JsonObject();
@@ -4833,7 +5105,7 @@ public class NetworkManager {
         json.addProperty("type", type);
         json.addProperty("dominionAId", a.getId().toString());
         addConquestState(json, a, "a");
-        if (b != null) {
+        if (Objects.nonNull(b)) {
             json.addProperty("dominionBId", b.getId().toString());
             addConquestState(json, b, "b");
         }
@@ -4845,7 +5117,7 @@ public class NetworkManager {
      */
     private void addConquestState(JsonObject json, Dominion d, String prefix) {
         json.addProperty(prefix + "ConqueredRequest",
-                d.getConqueredRequest() == null ? "null" : d.getConqueredRequest().toString());
+                Objects.isNull(d.getConqueredRequest()) ? "null" : d.getConqueredRequest().toString());
         json.addProperty(prefix + "ConqueredRequestTs", d.getConqueredRequestTimestamp());
         json.addProperty(prefix + "ConqueredRequestDefenderLastSeen", d.getConqueredRequestDefenderLastSeen());
 
@@ -4861,7 +5133,7 @@ public class NetworkManager {
         json.addProperty(prefix + "ConqueredTs", d.getConqueredTimestamp());
 
         json.addProperty(prefix + "RebelRequest",
-                d.getRebelRequest() == null ? "null" : d.getRebelRequest().toString());
+                Objects.isNull(d.getRebelRequest()) ? "null" : d.getRebelRequest().toString());
         json.addProperty(prefix + "RebelRequestTs", d.getRebelRequestTimestamp());
         json.addProperty(prefix + "RebelRequestConquerorLastSeen", d.getRebelRequestConquerorLastSeen());
         json.addProperty(prefix + "LastRebelAttemptTs", d.getLastRebelAttemptTimestamp());
@@ -4878,7 +5150,7 @@ public class NetworkManager {
 
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             Dominion a = DominionUtils.getDominionById(dominionAId);
-            if (a == null) {
+            if (Objects.isNull(a)) {
                 return;
             }
             applyConquestState(a, json, "a");
@@ -4888,7 +5160,7 @@ public class NetworkManager {
             if (json.has("dominionBId")) {
                 UUID dominionBId = UUID.fromString(json.get("dominionBId").getAsString());
                 b = DominionUtils.getDominionById(dominionBId);
-                if (b != null) {
+                if (Objects.nonNull(b)) {
                     applyConquestState(b, json, "b");
                     DominionUtils.updateDominion(b);
                 }
@@ -4910,7 +5182,9 @@ public class NetworkManager {
         List<UUID> conquered = new ArrayList<>();
         String conqueredStr = json.get(prefix + "Conquered").getAsString();
         if (!conqueredStr.isEmpty()) {
-            for (String s : conqueredStr.split(",")) conquered.add(UUID.fromString(s));
+            for (String s : conqueredStr.split(",")) {
+                conquered.add(UUID.fromString(s));
+            }
         }
         d.setConquered(conquered);
         d.setLastConquerAttemptTimestamp(json.get(prefix + "LastConquerAttemptTs").getAsLong());
@@ -4929,7 +5203,7 @@ public class NetworkManager {
      * by the CH_BROADCAST channel instead.
      */
     private void sendConquestMemberNotifications(String type, Dominion a, Dominion b) {
-        if (b == null) {
+        if (Objects.isNull(b)) {
             return;
         }
         switch (type) {
@@ -4992,12 +5266,12 @@ public class NetworkManager {
 
         String winner = json.get("winner").getAsString();
         String answer = json.get("answer").getAsString();
-        java.util.UUID winnerUUID = java.util.UUID.fromString(json.get("winnerUUID").getAsString());
+        UUID winnerUUID = UUID.fromString(json.get("winnerUUID").getAsString());
         double elapsedSeconds = json.has("elapsedSeconds") ? json.get("elapsedSeconds").getAsDouble() : 0;
         boolean newGlobalRecord = json.has("newGlobalRecord") && json.get("newGlobalRecord").getAsBoolean();
         String newHolderNickname = newGlobalRecord && json.has("newHolderNickname") ? json.get("newHolderNickname").getAsString() : "";
-        java.util.UUID newHolderUUID = newGlobalRecord && json.has("newHolderUUID")
-                ? java.util.UUID.fromString(json.get("newHolderUUID").getAsString()) : null;
+        UUID newHolderUUID = newGlobalRecord && json.has("newHolderUUID")
+                ? UUID.fromString(json.get("newHolderUUID").getAsString()) : null;
         double newGlobalBestTime = newGlobalRecord && json.has("newGlobalBestTime") ? json.get("newGlobalBestTime").getAsDouble() : 0;
         int streakCount = json.has("streakCount") ? json.get("streakCount").getAsInt() : 0;
         ChatGameUtils.applyNetworkGameWin(AranarthCore.getInstance(), winner, answer, winnerUUID,
@@ -5020,15 +5294,11 @@ public class NetworkManager {
             return; // ignore own claims
         }
 
-        java.util.UUID playerUUID = java.util.UUID.fromString(json.get("playerUUID").getAsString());
+        UUID playerUUID = UUID.fromString(json.get("playerUUID").getAsString());
         String playerNickname = json.get("playerNickname").getAsString();
         double elapsedSeconds = json.get("elapsedSeconds").getAsDouble();
         ChatGameUtils.processRemoteClaim(AranarthCore.getInstance(), playerUUID, playerNickname, elapsedSeconds);
     }
-
-    // -------------------------------------------------------------------------
-    // Internal publish helper
-    // -------------------------------------------------------------------------
 
     /**
      * Received on the server that holds the sentinel entities.
@@ -5042,17 +5312,17 @@ public class NetworkManager {
 
         String originServer = json.get("server").getAsString();
         UUID playerUuid = UUID.fromString(json.get("playerUuid").getAsString());
-        org.bukkit.entity.EntityType type = org.bukkit.entity.EntityType.valueOf(json.get("sentinelType").getAsString());
+        EntityType type = EntityType.valueOf(json.get("sentinelType").getAsString());
         String targetWorld = json.get("targetWorld").getAsString();
         double targetX = json.get("targetX").getAsDouble();
         double targetY = json.get("targetY").getAsDouble();
         double targetZ = json.get("targetZ").getAsDouble();
 
-        com.google.gson.JsonArray spawnData = new com.google.gson.JsonArray();
-        for (com.google.gson.JsonElement el : json.get("entityUuids").getAsJsonArray()) {
+        JsonArray spawnData = new JsonArray();
+        for (JsonElement el : json.get("entityUuids").getAsJsonArray()) {
             UUID entityUuid = UUID.fromString(el.getAsString());
-            org.bukkit.entity.Entity entity = Bukkit.getEntity(entityUuid);
-            if (!(entity instanceof org.bukkit.entity.LivingEntity living) || entity.isDead()) {
+            Entity entity = Bukkit.getEntity(entityUuid);
+            if (!(entity instanceof LivingEntity living) || entity.isDead()) {
                 continue;
             }
 
@@ -5060,25 +5330,25 @@ public class NetworkManager {
             data.addProperty("oldUuid", entityUuid.toString());
             data.addProperty("health", living.getHealth());
 
-            if (entity instanceof org.bukkit.entity.Wolf wolf) {
+            if (entity instanceof Wolf wolf) {
                 data.addProperty("collarColor", wolf.getCollarColor().name());
-            } else if (entity instanceof org.bukkit.entity.AbstractHorse horse) {
-                org.bukkit.attribute.AttributeInstance speedAttr = horse.getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED);
-                org.bukkit.attribute.AttributeInstance jumpAttr = horse.getAttribute(org.bukkit.attribute.Attribute.JUMP_STRENGTH);
-                org.bukkit.attribute.AttributeInstance maxHpAttr = horse.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
-                data.addProperty("movementSpeed", speedAttr != null ? speedAttr.getBaseValue() : 0.225);
-                data.addProperty("jumpStrength", jumpAttr != null ? jumpAttr.getBaseValue() : 0.7);
-                data.addProperty("maxHealth", maxHpAttr != null ? maxHpAttr.getBaseValue() : 20.0);
-                if (entity instanceof org.bukkit.entity.Horse h) {
+            } else if (entity instanceof AbstractHorse horse) {
+                AttributeInstance speedAttr = horse.getAttribute(Attribute.MOVEMENT_SPEED);
+                AttributeInstance jumpAttr = horse.getAttribute(Attribute.JUMP_STRENGTH);
+                AttributeInstance maxHpAttr = horse.getAttribute(Attribute.MAX_HEALTH);
+                data.addProperty("movementSpeed", Objects.nonNull(speedAttr) ? speedAttr.getBaseValue() : 0.225);
+                data.addProperty("jumpStrength", Objects.nonNull(jumpAttr) ? jumpAttr.getBaseValue() : 0.7);
+                data.addProperty("maxHealth", Objects.nonNull(maxHpAttr) ? maxHpAttr.getBaseValue() : 20.0);
+                if (entity instanceof Horse h) {
                     data.addProperty("horseColor", h.getColor().name());
                     data.addProperty("horseStyle", h.getStyle().name());
-                    org.bukkit.inventory.ItemStack saddle = h.getInventory().getSaddle();
-                    org.bukkit.inventory.ItemStack armor = h.getInventory().getArmor();
-                    if (saddle != null && saddle.getType() != org.bukkit.Material.AIR) {
-                        data.addProperty("saddleItem", java.util.Base64.getEncoder().encodeToString(saddle.serializeAsBytes()));
+                    ItemStack saddle = h.getInventory().getSaddle();
+                    ItemStack armor = h.getInventory().getArmor();
+                    if (Objects.nonNull(saddle) && saddle.getType() != Material.AIR) {
+                        data.addProperty("saddleItem", Base64.getEncoder().encodeToString(saddle.serializeAsBytes()));
                     }
-                    if (armor != null && armor.getType() != org.bukkit.Material.AIR) {
-                        data.addProperty("armorItem", java.util.Base64.getEncoder().encodeToString(armor.serializeAsBytes()));
+                    if (Objects.nonNull(armor) && armor.getType() != Material.AIR) {
+                        data.addProperty("armorItem", Base64.getEncoder().encodeToString(armor.serializeAsBytes()));
                     }
                 }
             }
@@ -5114,77 +5384,77 @@ public class NetworkManager {
         }
 
         UUID playerUuid = UUID.fromString(json.get("playerUuid").getAsString());
-        org.bukkit.entity.EntityType type = org.bukkit.entity.EntityType.valueOf(json.get("sentinelType").getAsString());
+        EntityType type = EntityType.valueOf(json.get("sentinelType").getAsString());
         String targetWorld = json.get("targetWorld").getAsString();
         double targetX = json.get("targetX").getAsDouble();
         double targetY = json.get("targetY").getAsDouble();
         double targetZ = json.get("targetZ").getAsDouble();
 
         AranarthPlayer ap = AranarthUtils.getPlayer(playerUuid);
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
 
-        org.bukkit.entity.Player player = Bukkit.getPlayer(playerUuid);
+        Player player = Bukkit.getPlayer(playerUuid);
         World world = Bukkit.getWorld(targetWorld);
-        Location spawnLoc = player != null ? player.getLocation()
-                : (world != null ? new Location(world, targetX, targetY, targetZ) : null);
-        if (spawnLoc == null || spawnLoc.getWorld() == null) {
+        Location spawnLoc = Objects.nonNull(player) ? player.getLocation()
+                : (Objects.nonNull(world) ? new Location(world, targetX, targetY, targetZ) : null);
+        if (Objects.isNull(spawnLoc) || Objects.isNull(spawnLoc.getWorld())) {
             return;
         }
 
-        java.util.List<com.aearost.aranarthcore.objects.Sentinel> sentinels =
-                ap.getSentinels().getOrDefault(type, new java.util.ArrayList<>());
+        List<Sentinel> sentinels =
+                ap.getSentinels().getOrDefault(type, new ArrayList<>());
 
-        for (com.google.gson.JsonElement el : json.get("entities").getAsJsonArray()) {
+        for (JsonElement el : json.get("entities").getAsJsonArray()) {
             JsonObject data = el.getAsJsonObject();
             UUID oldUuid = UUID.fromString(data.get("oldUuid").getAsString());
             double health = data.get("health").getAsDouble();
 
-            org.bukkit.entity.Entity spawned = spawnLoc.getWorld().spawnEntity(spawnLoc, type);
+            Entity spawned = spawnLoc.getWorld().spawnEntity(spawnLoc, type);
 
-            if (spawned instanceof org.bukkit.entity.Wolf wolf) {
+            if (spawned instanceof Wolf wolf) {
                 wolf.setTamed(true);
                 wolf.setOwner(Bukkit.getOfflinePlayer(playerUuid));
                 wolf.setHealth(Math.min(health, wolf.getMaxHealth()));
                 if (data.has("collarColor")) {
-                    wolf.setCollarColor(org.bukkit.DyeColor.valueOf(data.get("collarColor").getAsString()));
+                    wolf.setCollarColor(DyeColor.valueOf(data.get("collarColor").getAsString()));
                 }
                 wolf.setSitting(false);
-            } else if (spawned instanceof org.bukkit.entity.AbstractHorse horse) {
+            } else if (spawned instanceof AbstractHorse horse) {
                 horse.setTamed(true);
                 horse.setOwner(Bukkit.getOfflinePlayer(playerUuid));
                 if (data.has("maxHealth")) {
-                    horse.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).setBaseValue(data.get("maxHealth").getAsDouble());
+                    horse.getAttribute(Attribute.MAX_HEALTH).setBaseValue(data.get("maxHealth").getAsDouble());
                 }
                 horse.setHealth(Math.min(health, horse.getMaxHealth()));
                 if (data.has("movementSpeed")) {
-                    horse.getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED).setBaseValue(data.get("movementSpeed").getAsDouble());
+                    horse.getAttribute(Attribute.MOVEMENT_SPEED).setBaseValue(data.get("movementSpeed").getAsDouble());
                 }
                 if (data.has("jumpStrength")) {
-                    horse.getAttribute(org.bukkit.attribute.Attribute.JUMP_STRENGTH).setBaseValue(data.get("jumpStrength").getAsDouble());
+                    horse.getAttribute(Attribute.JUMP_STRENGTH).setBaseValue(data.get("jumpStrength").getAsDouble());
                 }
-                if (spawned instanceof org.bukkit.entity.Horse h) {
+                if (spawned instanceof Horse h) {
                     if (data.has("horseColor")) {
-                        h.setColor(org.bukkit.entity.Horse.Color.valueOf(data.get("horseColor").getAsString()));
+                        h.setColor(Horse.Color.valueOf(data.get("horseColor").getAsString()));
                     }
                     if (data.has("horseStyle")) {
-                        h.setStyle(org.bukkit.entity.Horse.Style.valueOf(data.get("horseStyle").getAsString()));
+                        h.setStyle(Horse.Style.valueOf(data.get("horseStyle").getAsString()));
                     }
                     if (data.has("saddleItem")) {
-                        h.getInventory().setSaddle(org.bukkit.inventory.ItemStack.deserializeBytes(
-                                java.util.Base64.getDecoder().decode(data.get("saddleItem").getAsString())));
+                        h.getInventory().setSaddle(ItemStack.deserializeBytes(
+                                Base64.getDecoder().decode(data.get("saddleItem").getAsString())));
                     }
                     if (data.has("armorItem")) {
-                        h.getInventory().setArmor(org.bukkit.inventory.ItemStack.deserializeBytes(
-                                java.util.Base64.getDecoder().decode(data.get("armorItem").getAsString())));
+                        h.getInventory().setArmor(ItemStack.deserializeBytes(
+                                Base64.getDecoder().decode(data.get("armorItem").getAsString())));
                     }
                 }
-            } else if (spawned instanceof org.bukkit.entity.IronGolem golem) {
+            } else if (spawned instanceof IronGolem golem) {
                 golem.setPlayerCreated(true);
             }
 
-            for (com.aearost.aranarthcore.objects.Sentinel s : sentinels) {
+            for (Sentinel s : sentinels) {
                 if (s.getUuid().equals(oldUuid)) {
                     s.setUuid(spawned.getUniqueId());
                     s.setServerName(thisServer);
@@ -5198,12 +5468,12 @@ public class NetworkManager {
         AranarthUtils.setPlayer(playerUuid, ap);
         PersistenceUtils.syncSentinelsToDatabase();
 
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             int tpVol = AranarthUtils.getPlayer(player.getUniqueId()).getTeleportSoundVolume();
             if (tpVol > 0) {
                 player.playSound(player, Sound.ENTITY_ENDERMAN_TELEPORT, tpVol / 100f, 0.9F);
             }
-            player.getWorld().spawnParticle(org.bukkit.Particle.PORTAL, player.getEyeLocation(), 250, 3, 2, 3);
+            player.getWorld().spawnParticle(Particle.PORTAL, player.getEyeLocation(), 250, 3, 2, 3);
         }
     }
 
@@ -5214,31 +5484,31 @@ public class NetworkManager {
     private void handleSentinelDeath(JsonObject json) {
         UUID sentinelUuid = UUID.fromString(json.get("sentinelUuid").getAsString());
         // Search all tracked sentinel types by UUID
-        org.bukkit.entity.EntityType[] trackedTypes = {
-                org.bukkit.entity.EntityType.HORSE,
-                org.bukkit.entity.EntityType.IRON_GOLEM,
-                org.bukkit.entity.EntityType.WOLF
+        EntityType[] trackedTypes = {
+                EntityType.HORSE,
+                EntityType.IRON_GOLEM,
+                EntityType.WOLF
         };
 
         for (Map.Entry<UUID, AranarthPlayer> entry : AranarthUtils.getAranarthPlayers().entrySet()) {
             AranarthPlayer ap = entry.getValue();
-            if (ap.getSentinels() == null) {
+            if (Objects.isNull(ap.getSentinels())) {
                 continue;
             }
             boolean removed = false;
-            for (org.bukkit.entity.EntityType trackedType : trackedTypes) {
-                java.util.List<com.aearost.aranarthcore.objects.Sentinel> list = ap.getSentinels().get(trackedType);
-                if (list == null) {
+            for (EntityType trackedType : trackedTypes) {
+                List<Sentinel> list = ap.getSentinels().get(trackedType);
+                if (Objects.isNull(list)) {
                     continue;
                 }
-                com.aearost.aranarthcore.objects.Sentinel toRemove = null;
-                for (com.aearost.aranarthcore.objects.Sentinel s : list) {
+                Sentinel toRemove = null;
+                for (Sentinel s : list) {
                     if (s.getUuid().equals(sentinelUuid)) {
                         toRemove = s;
                         break;
                     }
                 }
-                if (toRemove != null) {
+                if (Objects.nonNull(toRemove)) {
                     list.remove(toRemove);
                     AranarthUtils.setPlayer(entry.getKey(), ap);
                     PersistenceUtils.syncPlayerSentinelsToDatabase(entry.getKey());
@@ -5253,20 +5523,15 @@ public class NetworkManager {
     }
 
     private void publish(String channel, JsonObject json) {
-        final String payload = json.toString();
+        String payload = json.toString();
         publishExecutor.submit(() -> {
             try {
                 db.publishMessage(channel, payload, thisServer);
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                        + "DB publish failed on " + channel + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("DB publish failed on " + channel + ": " + e.getMessage());
             }
         });
     }
-
-    // -------------------------------------------------------------------------
-    // Trade - publishers
-    // -------------------------------------------------------------------------
 
     /**
      * Sent by A's server when A invites B who is on another server.
@@ -5309,7 +5574,7 @@ public class NetworkManager {
      */
     public void publishTradeItems(UUID changerUuid, UUID initiatorUuid, ItemStack[] items) {
         try {
-            String base64 = com.aearost.aranarthcore.utils.ItemUtils.itemStackArrayToBase64(items);
+            String base64 = ItemUtils.itemStackArrayToBase64(items);
             JsonObject json = new JsonObject();
             json.addProperty("server", thisServer);
             json.addProperty("changerUuid", changerUuid.toString());
@@ -5317,8 +5582,7 @@ public class NetworkManager {
             json.addProperty("items", base64);
             publish(CH_TRADE_ITEMS, json);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                    + "Failed to serialize trade items for " + changerUuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to serialize trade items for " + changerUuid + ": " + e.getMessage());
         }
     }
 
@@ -5351,20 +5615,19 @@ public class NetworkManager {
      * the initiator saw them, so the target's server can refuse the trade if anything changed.
      */
     public void publishTradeExecute(UUID commitId, UUID initiatorUuid, ItemStack[] itemsForTarget, double initiatorMoney,
-                                    ItemStack[] expectedTargetItems, double targetMoney) {
+            ItemStack[] expectedTargetItems, double targetMoney) {
         try {
             JsonObject json = new JsonObject();
             json.addProperty("server", thisServer);
             json.addProperty("commitId", commitId.toString());
             json.addProperty("initiatorUuid", initiatorUuid.toString());
-            json.addProperty("itemsForTarget", com.aearost.aranarthcore.utils.ItemUtils.itemStackArrayToBase64(itemsForTarget));
+            json.addProperty("itemsForTarget", ItemUtils.itemStackArrayToBase64(itemsForTarget));
             json.addProperty("initiatorMoney", initiatorMoney);
-            json.addProperty("expectedTargetItems", com.aearost.aranarthcore.utils.ItemUtils.itemStackArrayToBase64(expectedTargetItems));
+            json.addProperty("expectedTargetItems", ItemUtils.itemStackArrayToBase64(expectedTargetItems));
             json.addProperty("targetMoney", targetMoney);
             publish(CH_TRADE_EXECUTE, json);
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                    + "Failed to serialize trade execute for " + initiatorUuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to serialize trade execute for " + initiatorUuid + ": " + e.getMessage());
         }
     }
 
@@ -5372,26 +5635,21 @@ public class NetworkManager {
      * Sent by the target's server after it committed or refused a cross-server trade.
      */
     public void publishTradeResult(UUID commitId, UUID initiatorUuid, boolean success, ItemStack[] itemsForInitiator,
-                                   double targetMoney, String targetNick) {
+            double targetMoney, String targetNick) {
         try {
             JsonObject json = new JsonObject();
             json.addProperty("server", thisServer);
             json.addProperty("commitId", commitId.toString());
             json.addProperty("initiatorUuid", initiatorUuid.toString());
             json.addProperty("success", success);
-            json.addProperty("itemsForInitiator", com.aearost.aranarthcore.utils.ItemUtils.itemStackArrayToBase64(itemsForInitiator));
+            json.addProperty("itemsForInitiator", ItemUtils.itemStackArrayToBase64(itemsForInitiator));
             json.addProperty("targetMoney", targetMoney);
             json.addProperty("targetNick", targetNick);
             publish(CH_TRADE_RESULT, json);
         } catch (Exception e) {
-            Bukkit.getLogger().severe(AranarthCore.LOG_PREFIX
-                    + "Failed to serialize trade result " + commitId + " for " + initiatorUuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().severe("Failed to serialize trade result " + commitId + " for " + initiatorUuid + ": " + e.getMessage());
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Trade - handlers
-    // -------------------------------------------------------------------------
 
     private void handleTradeInvite(JsonObject json) {
         if (json.get("server").getAsString().equals(thisServer)) {
@@ -5400,9 +5658,9 @@ public class NetworkManager {
         UUID inviterUuid = UUID.fromString(json.get("inviterUuid").getAsString());
         String inviterName = json.get("inviterName").getAsString();
         String inviterUsername = json.has("inviterUsername") ? json.get("inviterUsername").getAsString()
-                : com.aearost.aranarthcore.utils.ChatUtils.stripColorFormatting(inviterName);
+                : ChatUtils.stripColorFormatting(inviterName);
         UUID inviteeUuid = UUID.fromString(json.get("inviteeUuid").getAsString());
-        com.aearost.aranarthcore.utils.TradeManager.onCrossServerInvite(inviterUuid, inviterName, inviterUsername, inviteeUuid);
+        TradeManager.onCrossServerInvite(inviterUuid, inviterName, inviterUsername, inviteeUuid);
     }
 
     private void handleTradeAccept(JsonObject json) {
@@ -5411,7 +5669,7 @@ public class NetworkManager {
         }
         UUID initiatorUuid = UUID.fromString(json.get("initiatorUuid").getAsString());
         UUID targetUuid = UUID.fromString(json.get("targetUuid").getAsString());
-        com.aearost.aranarthcore.utils.TradeManager.onCrossServerAccept(initiatorUuid, targetUuid);
+        TradeManager.onCrossServerAccept(initiatorUuid, targetUuid);
     }
 
     private void handleTradeCancel(JsonObject json) {
@@ -5421,7 +5679,7 @@ public class NetworkManager {
         UUID initiatorUuid = UUID.fromString(json.get("initiatorUuid").getAsString());
         UUID cancellerUuid = UUID.fromString(json.get("cancellerUuid").getAsString());
         String cancellerNick = json.get("cancellerNick").getAsString();
-        com.aearost.aranarthcore.utils.TradeManager.onRemoteCancel(initiatorUuid, cancellerUuid, cancellerNick);
+        TradeManager.onRemoteCancel(initiatorUuid, cancellerUuid, cancellerNick);
     }
 
     private void handleTradeItems(JsonObject json) {
@@ -5433,13 +5691,12 @@ public class NetworkManager {
         String base64 = json.get("items").getAsString();
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             try {
-                ItemStack[] items = com.aearost.aranarthcore.utils.ItemUtils.itemStackArrayFromBase64(base64);
+                ItemStack[] items = ItemUtils.itemStackArrayFromBase64(base64);
                 Bukkit.getScheduler().runTask(AranarthCore.getInstance(),
-                        () -> com.aearost.aranarthcore.utils.TradeManager.onRemoteItemUpdate(
+                        () -> TradeManager.onRemoteItemUpdate(
                                 changerUuid, initiatorUuid, items));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                        + "Failed to deserialize trade items from " + changerUuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to deserialize trade items from " + changerUuid + ": " + e.getMessage());
             }
         });
     }
@@ -5451,7 +5708,7 @@ public class NetworkManager {
         UUID changerUuid = UUID.fromString(json.get("changerUuid").getAsString());
         UUID initiatorUuid = UUID.fromString(json.get("initiatorUuid").getAsString());
         double amount = json.get("amount").getAsDouble();
-        com.aearost.aranarthcore.utils.TradeManager.onRemoteMoneyUpdate(changerUuid, initiatorUuid, amount);
+        TradeManager.onRemoteMoneyUpdate(changerUuid, initiatorUuid, amount);
     }
 
     private void handleTradeConfirm(JsonObject json) {
@@ -5461,7 +5718,7 @@ public class NetworkManager {
         UUID confirmerUuid = UUID.fromString(json.get("confirmerUuid").getAsString());
         UUID initiatorUuid = UUID.fromString(json.get("initiatorUuid").getAsString());
         boolean confirmed = json.get("confirmed").getAsBoolean();
-        com.aearost.aranarthcore.utils.TradeManager.onRemoteConfirm(confirmerUuid, initiatorUuid, confirmed);
+        TradeManager.onRemoteConfirm(confirmerUuid, initiatorUuid, confirmed);
     }
 
     private void handleTradeExecute(JsonObject json) {
@@ -5476,14 +5733,13 @@ public class NetworkManager {
         double targetMoney = json.get("targetMoney").getAsDouble();
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             try {
-                ItemStack[] items = com.aearost.aranarthcore.utils.ItemUtils.itemStackArrayFromBase64(itemsBase64);
-                ItemStack[] expected = com.aearost.aranarthcore.utils.ItemUtils.itemStackArrayFromBase64(expectedBase64);
+                ItemStack[] items = ItemUtils.itemStackArrayFromBase64(itemsBase64);
+                ItemStack[] expected = ItemUtils.itemStackArrayFromBase64(expectedBase64);
                 Bukkit.getScheduler().runTask(AranarthCore.getInstance(),
-                        () -> com.aearost.aranarthcore.utils.TradeManager.onRemoteExecute(
+                        () -> TradeManager.onRemoteExecute(
                                 commitId, initiatorUuid, items, initiatorMoney, expected, targetMoney));
             } catch (Exception e) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX
-                        + "Failed to deserialize trade execute items for " + initiatorUuid + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to deserialize trade execute items for " + initiatorUuid + ": " + e.getMessage());
                 // Refuse the trade so the initiator is refunded instead of waiting for the timeout
                 Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () ->
                         publishTradeResult(commitId, initiatorUuid, false, new ItemStack[12], 0, "?"));
@@ -5502,39 +5758,34 @@ public class NetworkManager {
         String targetNick = json.get("targetNick").getAsString();
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             try {
-                ItemStack[] items = com.aearost.aranarthcore.utils.ItemUtils.itemStackArrayFromBase64(itemsBase64);
+                ItemStack[] items = ItemUtils.itemStackArrayFromBase64(itemsBase64);
                 Bukkit.getScheduler().runTask(AranarthCore.getInstance(),
-                        () -> com.aearost.aranarthcore.utils.TradeManager.onRemoteTradeResult(
+                        () -> TradeManager.onRemoteTradeResult(
                                 commitId, success, items, targetMoney, targetNick));
             } catch (Exception e) {
-                Bukkit.getLogger().severe(AranarthCore.LOG_PREFIX
-                        + "Failed to deserialize trade result " + commitId + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().severe("Failed to deserialize trade result " + commitId + ": " + e.getMessage());
             }
         });
     }
-
-    // -------------------------------------------------------------------------
-    // Punishments
-    // -------------------------------------------------------------------------
 
     /**
      * Sends a ban, unban, mute, unmute or warning to the other server so it applies it immediately.
      */
     public void publishPunishment(Punishment punishment, String nickname, String duration, long banExpiresAt, String muteEndDate,
-                                  boolean notifyCouncil) {
+            boolean notifyCouncil) {
         JsonObject json = new JsonObject();
-        json.addProperty("category", punishment.getCategory() != null ? punishment.getCategory() : "");
+        json.addProperty("category", Objects.nonNull(punishment.getCategory()) ? punishment.getCategory() : "");
         json.addProperty("notifyCouncil", notifyCouncil);
         json.addProperty("server", thisServer);
         json.addProperty("uuid", punishment.getUuid().toString());
         json.addProperty("type", punishment.getType());
         json.addProperty("reason", punishment.getReason());
         json.addProperty("date", punishment.getDate().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
-        json.addProperty("appliedBy", punishment.getAppliedBy() != null ? punishment.getAppliedBy().toString() : "");
+        json.addProperty("appliedBy", Objects.nonNull(punishment.getAppliedBy()) ? punishment.getAppliedBy().toString() : "");
         json.addProperty("nickname", nickname);
         json.addProperty("duration", duration);
         json.addProperty("banExpiresAt", banExpiresAt);
-        json.addProperty("muteEndDate", muteEndDate != null ? muteEndDate : "");
+        json.addProperty("muteEndDate", Objects.nonNull(muteEndDate) ? muteEndDate : "");
         publish(CH_PUNISHMENT, json);
     }
 

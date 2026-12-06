@@ -11,7 +11,14 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 public class GuiMarketValue {
 
@@ -52,7 +59,7 @@ public class GuiMarketValue {
         }
 
         // Search/back button at slot 4
-        if (filter != null) {
+        if (Objects.nonNull(filter)) {
             ItemStack back = new ItemStack(Material.ARROW);
             ItemMeta backMeta = back.getItemMeta();
             backMeta.setDisplayName(Lang.getFor(player, "gui.marketvalue.back"));
@@ -75,7 +82,7 @@ public class GuiMarketValue {
 
         // Build entry list with optional filter
         List<TradeMarketUtils.MarketEntry> entries = TradeMarketUtils.getAllEntries();
-        if (filter != null && !filter.isEmpty()) {
+        if (Objects.nonNull(filter) && !filter.isEmpty()) {
             String lowerFilter = filter.toLowerCase();
             entries = entries.stream()
                     .filter(e -> ChatUtils.stripColorFormatting(e.displayName()).toLowerCase().contains(lowerFilter)
@@ -126,10 +133,10 @@ public class GuiMarketValue {
             ItemStack displayItem = entry.displayItem().clone();
             displayItem.setAmount(1);
             ItemMeta meta = displayItem.getItemMeta();
-            if (meta == null) {
+            if (Objects.isNull(meta)) {
                 meta = Bukkit.getItemFactory().getItemMeta(displayItem.getType());
             }
-            if (meta != null) {
+            if (Objects.nonNull(meta)) {
                 if (!meta.hasDisplayName()) {
                     meta.setDisplayName(ChatUtils.translateToColor("&f" + entry.displayName()));
                 }

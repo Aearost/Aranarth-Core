@@ -15,6 +15,7 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -22,96 +23,97 @@ import java.util.UUID;
  */
 public class CommandVpTransfer implements CommandExecutor {
 
-	@Override
-	public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
-		if (!(sender instanceof Player player)) {
-			sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
-			return true;
-		}
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
+            return true;
+        }
 
-		if (args.length != 2) {
-			player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "vptransfer <player> <amount>")));
-			return true;
-		}
+        if (args.length != 2) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "vptransfer <player> <amount>")));
+            return true;
+        }
 
-		int amount;
-		try {
-			amount = Integer.parseInt(args[1]);
-		} catch (NumberFormatException e) {
-			player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_number")));
-			return true;
-		}
+        int amount;
+        try {
+            amount = Integer.parseInt(args[1]);
+        } catch (NumberFormatException e) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_number")));
+            return true;
+        }
 
-		if (amount <= 0) {
-			player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "economy.pay_zero")));
-			return true;
-		}
+        if (amount <= 0) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "economy.pay_zero")));
+            return true;
+        }
 
-		UUID receiverUuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[0]);
-		if (receiverUuid == null) {
-			player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[0])));
-			return true;
-		}
+        UUID receiverUuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[0]);
+        if (Objects.isNull(receiverUuid)) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[0])));
+            return true;
+        }
 
-		if (receiverUuid.equals(player.getUniqueId())) {
-			player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "economy.pay_self")));
-			return true;
-		}
+        if (receiverUuid.equals(player.getUniqueId())) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "economy.pay_self")));
+            return true;
+        }
 
-		AranarthPlayer senderAp = AranarthUtils.getPlayer(player.getUniqueId());
-		AranarthPlayer receiverAp = AranarthUtils.getPlayer(receiverUuid);
+        AranarthPlayer senderAp = AranarthUtils.getPlayer(player.getUniqueId());
+        AranarthPlayer receiverAp = AranarthUtils.getPlayer(receiverUuid);
 
-		int available = AranarthUtils.getAvailableVotePoints(player.getUniqueId());
-		if (amount > available) {
-			player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "vptransfer.not_enough", "amount", String.valueOf(available))));
-			return true;
-		}
+        int available = AranarthUtils.getAvailableVotePoints(player.getUniqueId());
+        if (amount > available) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "vptransfer.not_enough", "amount", String.valueOf(available))));
+            return true;
+        }
 
-		// The receiver may only exist on the other server if they have never joined this one
-		String receiverNickname = null;
-		if (receiverAp != null) {
-			receiverNickname = receiverAp.getNickname();
-		} else if (NetworkManager.isActive()) {
-			NetworkPlayer remoteReceiver = NetworkManager.getInstance().getRemoteRoster().get(receiverUuid);
-			if (remoteReceiver != null) {
-				receiverNickname = remoteReceiver.getNickname() == null || remoteReceiver.getNickname().isEmpty()
-						? remoteReceiver.getUsername() : remoteReceiver.getNickname();
-			}
-		}
-		if (receiverNickname == null) {
-			player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[0])));
-			return true;
-		}
+        // The receiver may only exist on the other server if they have never joined this one
+        String receiverNickname = null;
+        if (Objects.nonNull(receiverAp)) {
+            receiverNickname = receiverAp.getNickname();
+        } else if (NetworkManager.isActive()) {
+            NetworkPlayer remoteReceiver = NetworkManager.getInstance().getRemoteRoster().get(receiverUuid);
+            if (Objects.nonNull(remoteReceiver)) {
+                receiverNickname = Objects.isNull(remoteReceiver.getNickname()) || remoteReceiver.getNickname().isEmpty()
+                        ? remoteReceiver.getUsername() : remoteReceiver.getNickname();
+            }
+        }
+        if (Objects.isNull(receiverNickname)) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[0])));
+            return true;
+        }
 
-		long timestamp = System.currentTimeMillis();
+        long timestamp = System.currentTimeMillis();
 
-		// Deduct from sender
-		senderAp.setVotePointsSpent(senderAp.getVotePointsSpent() + amount);
-		PersistenceUtils.saveAranarthPlayerImmediately(player.getUniqueId());
+        // Deduct from sender
+        senderAp.setVotePointsSpent(senderAp.getVotePointsSpent() + amount);
+        PersistenceUtils.saveAranarthPlayerImmediately(player.getUniqueId());
 
-		// Credit receiver in-memory
-		AranarthUtils.addVote(new AranarthVote(receiverUuid, amount, timestamp));
+        // Credit receiver in-memory
+        AranarthUtils.addVote(new AranarthVote(receiverUuid, amount, timestamp));
 
-		Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
-				PersistenceUtils.syncVoteKeysForPlayerToDatabase(receiverUuid)
-		);
+        Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
+                PersistenceUtils.syncVoteKeysForPlayerToDatabase(receiverUuid)
+        );
 
-		player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "vptransfer.sent", "amount", String.valueOf(amount), "player", receiverNickname)));
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "vptransfer.sent", "amount", String.valueOf(amount), "player", receiverNickname)));
 
-		// Notify receiver
-		boolean receiverOnThisServer = Bukkit.getPlayer(receiverUuid) != null;
-		if (receiverOnThisServer) {
-			Player localReceiver = Bukkit.getPlayer(receiverUuid);
-			if (localReceiver != null) {
-				localReceiver.sendMessage(ChatUtils.chatMessage(Lang.getFor(localReceiver, "vptransfer.received", "amount", String.valueOf(amount), "player", senderAp.getNickname())));
-			}
-		} else if (NetworkManager.isActive()) {
-			NetworkPlayer networkReceiver = NetworkManager.getInstance().getRemoteRoster().get(receiverUuid);
-			if (networkReceiver != null) {
-				NetworkManager.getInstance().publishVpTransfer(receiverUuid, amount, timestamp, senderAp.getNickname());
-			}
-		}
+        // Notify receiver
+        boolean receiverOnThisServer = Objects.nonNull(Bukkit.getPlayer(receiverUuid));
+        if (receiverOnThisServer) {
+            Player localReceiver = Bukkit.getPlayer(receiverUuid);
+            if (Objects.nonNull(localReceiver)) {
+                localReceiver.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(localReceiver, "vptransfer.received", "amount", String.valueOf(amount), "player", senderAp.getNickname())));
+            }
+        } else if (NetworkManager.isActive()) {
+            NetworkPlayer networkReceiver = NetworkManager.getInstance().getRemoteRoster().get(receiverUuid);
+            if (Objects.nonNull(networkReceiver)) {
+                NetworkManager.getInstance().publishVpTransfer(receiverUuid, amount, timestamp, senderAp.getNickname());
+            }
+        }
 
-		return true;
-	}
+        return true;
+    }
 }

@@ -14,6 +14,9 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
+import java.util.Objects;
+import java.util.regex.Matcher;
+
 /**
  * Handles formatting chat messages from Discord to in-game.
  */
@@ -31,7 +34,7 @@ public class DiscordChatListener {
     public void onDiscordMessage(DiscordGuildMessageReceivedEvent e) {
         // Only handle messages from the linked chat channel
         TextChannel chatChannel = DiscordSRV.getPlugin().getDestinationTextChannelForGameChannelName("chat");
-        if (chatChannel == null || !e.getChannel().getId().equals(chatChannel.getId())) {
+        if (Objects.isNull(chatChannel) || !e.getChannel().getId().equals(chatChannel.getId())) {
             return;
         }
 
@@ -41,7 +44,7 @@ public class DiscordChatListener {
         }
 
         Member member = e.getMember();
-        String discordName = member != null ? member.getEffectiveName() : e.getMessage().getAuthor().getName();
+        String discordName = Objects.nonNull(member) ? member.getEffectiveName() : e.getMessage().getAuthor().getName();
         String content = ChatUtils.stripColorFormatting(e.getMessage().getContentDisplay());
 
         // Player list commands are answered by the Aranarth Support bot (/aranarth online), so they are never relayed in-game
@@ -51,7 +54,9 @@ public class DiscordChatListener {
         }
 
         String formatted = ChatUtils.translateToColor("&8[&6Discord&8] &e" + discordName + " &7» &r" + ChatUtils.discordMarkdownToFormatCodes(content));
-        Component message = LegacyComponentSerializer.legacySection().deserialize(formatted);
+        Component message = ChatUtils.containsSpoiler(content)
+                ? buildSpoilerMessage(discordName, content)
+                : LegacyComponentSerializer.legacySection().deserialize(formatted);
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
@@ -61,5 +66,43 @@ public class DiscordChatListener {
             player.sendMessage(message);
         }
         Bukkit.getConsoleSender().sendMessage(LegacyComponentSerializer.legacySection().deserialize(formatted));
+    }
+
+    /**
+     * Builds the in-game message for a Discord message containing ||spoilers||, replacing each one with a
+     * placeholder that shows the hidden text when hovered over.
+     *
+     * @param discordName The name of the Discord user.
+     * @param content The Discord message, without color codes.
+     * @return The message, including the Discord prefix.
+     */
+    private Component buildSpoilerMessage(String discordName, String content) {
+        Component result = LegacyComponentSerializer.legacySection().deserialize(
+                ChatUtils.translateToColor("&8[&6Discord&8] &e" + discordName + " &7» &r"));
+        Matcher matcher = ChatUtils.SPOILER_PATTERN.matcher(content);
+        int lastEnd = 0;
+        int spoilerCount = 0;
+        // Only the first few spoilers are hidden, the rest are left as typed
+        while (spoilerCount < ChatUtils.MAX_SPOILERS_PER_MESSAGE && matcher.find()) {
+            spoilerCount++;
+            if (matcher.start() > lastEnd) {
+                result = result.append(deserializeMarkdown(content.substring(lastEnd, matcher.start())));
+            }
+            String hidden = ChatUtils.translateToColor("&r" + ChatUtils.discordMarkdownToFormatCodes(matcher.group(1)));
+            result = result.append(ChatUtils.buildSpoilerPlaceholder(hidden));
+            lastEnd = matcher.end();
+        }
+        if (lastEnd < content.length()) {
+            result = result.append(deserializeMarkdown(content.substring(lastEnd)));
+        }
+        return result;
+    }
+
+    /**
+     * Converts a part of a Discord message to a Component, keeping its bold and italics.
+     */
+    private Component deserializeMarkdown(String text) {
+        return LegacyComponentSerializer.legacySection().deserialize(
+                ChatUtils.translateToColor("&r" + ChatUtils.discordMarkdownToFormatCodes(text)));
     }
 }

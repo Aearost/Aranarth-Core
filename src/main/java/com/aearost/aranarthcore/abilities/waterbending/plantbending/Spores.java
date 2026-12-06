@@ -8,14 +8,28 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.PlantAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
-import org.bukkit.*;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class Spores extends PlantAbility implements AddonAbility {
 
@@ -62,12 +76,11 @@ public class Spores extends PlantAbility implements AddonAbility {
     private static final Map<UUID, Spores> activeInstances = new HashMap<>();
     private final Random random = new Random();
 
-    // -------------------------------------------------------------------------
-    // Inner class: SporeTraveler
-    // A spore blob in flight between two points.
-    // -------------------------------------------------------------------------
-
+    /**
+     * Represents a spore blob in flight between two points.
+     */
     private static class SporeTraveler {
+
         Location position;
         final Location target;
         final Vector direction;
@@ -84,12 +97,11 @@ public class Spores extends PlantAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Inner class: SporePuff
-    // A settled spore cloud at a fixed location that lingers for its lifespan.
-    // -------------------------------------------------------------------------
-
+    /**
+     * Represents a settled spore cloud at a fixed location that lingers for its lifespan.
+     */
     private static class SporePuff {
+
         final Location center;
         final long createdAt;
         final long lifespan;
@@ -114,10 +126,6 @@ public class Spores extends PlantAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Constructor
-    // -------------------------------------------------------------------------
-
     public Spores(Player player) {
         super(player);
 
@@ -138,7 +146,7 @@ public class Spores extends PlantAbility implements AddonAbility {
         poisonAmplifier = AbilityConfig.getInt("Spores.PoisonAmplifier");
 
         sourceBlock = findNearestFlower();
-        if (sourceBlock == null) {
+        if (Objects.isNull(sourceBlock)) {
             return;
         }
 
@@ -147,10 +155,6 @@ public class Spores extends PlantAbility implements AddonAbility {
         activeInstances.put(player.getUniqueId(), this);
         start();
     }
-
-    // -------------------------------------------------------------------------
-    // Public control methods (called by the listener)
-    // -------------------------------------------------------------------------
 
     /**
      * Transitions from READY to CHANNELING when the player left-clicks.
@@ -180,10 +184,6 @@ public class Spores extends PlantAbility implements AddonAbility {
         }
         // If already DISPERSING, let it finish naturally
     }
-
-    // -------------------------------------------------------------------------
-    // Progress
-    // -------------------------------------------------------------------------
 
     @Override
     public void progress() {
@@ -251,10 +251,6 @@ public class Spores extends PlantAbility implements AddonAbility {
         tickEffects();
     }
 
-    // -------------------------------------------------------------------------
-    // Source line (source block to the left hand, drawn every tick)
-    // -------------------------------------------------------------------------
-
     private void drawSourceLine(double fraction) {
         Location sourceTop = sourceBlock.getLocation().add(0.5, 0.5, 0.5);
         Location leftHand = getLeftHandLocation();
@@ -280,10 +276,6 @@ public class Spores extends PlantAbility implements AddonAbility {
                     SPORE_DUST);
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Outgoing spore traveler logic (right hand to target, settles into puffs)
-    // -------------------------------------------------------------------------
 
     private void launchTraveler() {
         Location handLoc = getRightHandLocation();
@@ -321,10 +313,6 @@ public class Spores extends PlantAbility implements AddonAbility {
         });
     }
 
-    // -------------------------------------------------------------------------
-    // Spore puff rendering
-    // -------------------------------------------------------------------------
-
     private void tickPuffs() {
         puffs.removeIf(SporePuff::isExpired);
         for (SporePuff puff : puffs) {
@@ -355,10 +343,6 @@ public class Spores extends PlantAbility implements AddonAbility {
             }
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Effect application
-    // -------------------------------------------------------------------------
 
     /**
      * Tracks targets inside any active puff and applies Nausea and Poison V every 0.5s they remain in the spores.
@@ -415,10 +399,6 @@ public class Spores extends PlantAbility implements AddonAbility {
         entityEntryTime.keySet().retainAll(inSpores);
         entityLastEffectTime.keySet().retainAll(inSpores);
     }
-
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
 
     private Location getRightHandLocation() {
         Location eye = player.getEyeLocation();
@@ -483,10 +463,6 @@ public class Spores extends PlantAbility implements AddonAbility {
         return nearest;
     }
 
-    // -------------------------------------------------------------------------
-    // Static registry
-    // -------------------------------------------------------------------------
-
     public static boolean hasActiveInstance(UUID uuid) {
         return activeInstances.containsKey(uuid);
     }
@@ -494,10 +470,6 @@ public class Spores extends PlantAbility implements AddonAbility {
     public static Spores getActiveInstance(UUID uuid) {
         return activeInstances.get(uuid);
     }
-
-    // -------------------------------------------------------------------------
-    // PK ability interface
-    // -------------------------------------------------------------------------
 
     @Override
     public void remove() {
@@ -539,10 +511,10 @@ public class Spores extends PlantAbility implements AddonAbility {
 
     @Override
     public void stop() {
-        if (travelers != null) {
+        if (Objects.nonNull(travelers)) {
             travelers.clear();
         }
-        if (puffs != null) {
+        if (Objects.nonNull(puffs)) {
             puffs.clear();
         }
     }

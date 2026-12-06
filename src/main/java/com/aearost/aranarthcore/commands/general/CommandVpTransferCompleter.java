@@ -12,14 +12,14 @@ import java.util.List;
  */
 public class CommandVpTransferCompleter implements TabCompleter {
 
-	@Override
-	public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-		if (args.length == 1) {
-			return AranarthUtils.getNetworkPlayerNames(args[0]);
-		}
-		if (args.length == 2 && args[1].isEmpty()) {
-			return List.of("amount");
-		}
-		return List.of();
-	}
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 1) {
+            return AranarthUtils.getNetworkPlayerNames(args[0]);
+        }
+        if (args.length == 2 && args[1].isEmpty()) {
+            return List.of("amount");
+        }
+        return List.of();
+    }
 }

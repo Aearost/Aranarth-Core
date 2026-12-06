@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.event.player;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Trade;
@@ -14,6 +15,7 @@ import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -25,13 +27,13 @@ public class GuiTradeClick {
         if (!(e.getWhoClicked() instanceof Player player)) {
             return;
         }
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
         UUID uuid = player.getUniqueId();
         Trade trade = TradeManager.getTrade(uuid);
-        if (trade == null) {
+        if (Objects.isNull(trade)) {
             return;
         }
 
@@ -177,7 +179,7 @@ public class GuiTradeClick {
             double myMoney = trade.getMyMoney(uuid);
             if (myMoney > 0) {
                 AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-                if (ap == null || ap.getBalance() < myMoney) {
+                if (Objects.isNull(ap) || ap.getBalance() < myMoney) {
                     player.sendMessage(ChatUtils.chatMessage(
                             Lang.getFor(player, "trade.not_enough_money")));
                     return;
@@ -197,7 +199,7 @@ public class GuiTradeClick {
             trade.setCompleting(true);
             TradeManager.updateConfirmButtons(trade);
             // Only the initiator's server actually runs the countdown
-            boolean initiatorIsLocal = Bukkit.getPlayer(trade.getInitiatorUuid()) != null;
+            boolean initiatorIsLocal = Objects.nonNull(Bukkit.getPlayer(trade.getInitiatorUuid()));
             if (!TradeManager.isCrossServer(trade) || initiatorIsLocal) {
                 TradeManager.scheduleCompletion(trade);
             }
@@ -217,7 +219,7 @@ public class GuiTradeClick {
      * Schedules a sync of the left-offer slots to the other player's right side, one tick later.
      */
     private void scheduleSync(Trade trade, UUID uuid) {
-        com.aearost.aranarthcore.AranarthCore plugin = com.aearost.aranarthcore.AranarthCore.getInstance();
+        AranarthCore plugin = AranarthCore.getInstance();
         Bukkit.getScheduler().runTask(plugin, () -> {
             Player p = Bukkit.getPlayer(uuid);
             if (!TradeManager.isTradeGuiOpen(p)) {

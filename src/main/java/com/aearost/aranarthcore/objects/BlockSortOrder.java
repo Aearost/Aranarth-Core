@@ -805,5 +805,4 @@ public enum BlockSortOrder {
     PLAYER_HEAD,
     PIGLIN_HEAD,
     DRAGON_HEAD
-
 }

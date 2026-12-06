@@ -18,11 +18,12 @@ import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
  * Handles click events for the Dominion Members GUI.
- * Clicking a skull cycles that member's rank: NEWCOMER → CITIZEN → LIEUTENANT → NEWCOMER.
+ * Clicking a skull cycles that member's rank: NEWCOMER - CITIZEN - LIEUTENANT - NEWCOMER.
  * The leader's skull cannot be cycled here.
  */
 public class GuiDominionMembersClick {
@@ -30,13 +31,13 @@ public class GuiDominionMembersClick {
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null || e.getClickedInventory().getType() != InventoryType.CHEST) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory().getType() != InventoryType.CHEST) {
             return;
         }
 
         Player player = (Player) e.getWhoClicked();
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -47,7 +48,7 @@ public class GuiDominionMembersClick {
         }
 
         ItemStack clicked = e.getCurrentItem();
-        if (clicked == null || !clicked.hasItemMeta()) {
+        if (Objects.isNull(clicked) || !clicked.hasItemMeta()) {
             return;
         }
 
@@ -63,7 +64,7 @@ public class GuiDominionMembersClick {
         }
 
         PlayerProfile skullProfile = skullMeta.getPlayerProfile();
-        if (skullProfile == null || skullProfile.getId() == null) {
+        if (Objects.isNull(skullProfile) || Objects.isNull(skullProfile.getId())) {
             return;
         }
 
@@ -81,7 +82,7 @@ public class GuiDominionMembersClick {
         }
 
         DominionRank currentRank = dominion.getMemberRank(targetUuid);
-        if (currentRank == null || currentRank == DominionRank.LEADER) {
+        if (Objects.isNull(currentRank) || currentRank == DominionRank.LEADER) {
             return;
         }
 
@@ -96,8 +97,9 @@ public class GuiDominionMembersClick {
 
         // Notify the member if they're online
         Player targetPlayer = Bukkit.getPlayer(targetUuid);
-        if (targetPlayer != null && targetPlayer.isOnline()) {
-            targetPlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(targetPlayer, "dominion.your_rank_changed", "name", dominion.getName(), "rank", rankName)));
+        if (Objects.nonNull(targetPlayer) && targetPlayer.isOnline()) {
+            targetPlayer.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(targetPlayer, "dominion.your_rank_changed", "name", dominion.getName(), "rank", rankName)));
         }
 
         // Refresh the GUI

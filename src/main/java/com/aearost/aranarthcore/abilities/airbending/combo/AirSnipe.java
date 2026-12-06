@@ -4,8 +4,8 @@ import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
-import com.projectkorra.projectkorra.ability.AirAbility;
 import com.projectkorra.projectkorra.ability.AddonAbility;
+import com.projectkorra.projectkorra.ability.AirAbility;
 import com.projectkorra.projectkorra.ability.ComboAbility;
 import com.projectkorra.projectkorra.ability.util.ComboManager.AbilityInformation;
 import com.projectkorra.projectkorra.attribute.Attribute;
@@ -24,12 +24,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
 
-    public enum Phase { CHARGING, READY, FIRING }
+    public enum Phase {CHARGING, READY, FIRING}
 
     private double hitRadius;
     private static final double STEP_SIZE = 0.25;
@@ -55,7 +56,7 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
     private double distanceTraveled;
     private final Set<LivingEntity> hitEntities = new HashSet<>();
 
-    public AirSnipe(final Player player) {
+    public AirSnipe(Player player) {
         super(player);
 
         if (!this.bPlayer.canBendIgnoreBindsCooldowns(this)) {
@@ -130,8 +131,8 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
 
         switch (this.phase) {
             case CHARGING -> progressCharging();
-            case READY    -> progressReady();
-            case FIRING   -> progressFiring();
+            case READY -> progressReady();
+            case FIRING -> progressFiring();
         }
     }
 
@@ -142,7 +143,9 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
         double yawRad = Math.toRadians(player.getLocation().getYaw());
         // Clockwise 90 degrees from facing in XZ - the right-arm direction
         Vector armDir = new Vector(-Math.cos(yawRad), 0, -Math.sin(yawRad));
-        if (player.getMainHand() != MainHand.RIGHT) armDir.multiply(-1);
+        if (player.getMainHand() != MainHand.RIGHT) {
+            armDir.multiply(-1);
+        }
         double handY = player.isSneaking() ? 0.5 : 0.9;
         return player.getLocation().clone().add(armDir.multiply(0.35)).add(0, handY, 0);
     }
@@ -150,7 +153,7 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
     /**
      * Spawns a single white dust particle with a given size directly at loc.
      */
-    private void spawnVortexParticle(final Location loc, final float size) {
+    private void spawnVortexParticle(Location loc, float size) {
         AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.DUST, loc, 1, 0, 0, 0, 0,
                 new Particle.DustOptions(Color.WHITE, size));
     }
@@ -166,7 +169,7 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
 
         Location hand = getHandPosition();
         double yaw = Math.toRadians(player.getLocation().getYaw());
-        Vector up   = new Vector(0, 1, 0);
+        Vector up = new Vector(0, 1, 0);
         Vector side = new Vector(-Math.cos(yaw), 0, -Math.sin(yaw));
 
         // Density increases and particle size decreases as charge fills
@@ -181,7 +184,7 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
             for (int i = 0; i < particlesPerArm; i++) {
                 double t = (double) i / (particlesPerArm - 1); // 0 = outer, 1 = inner
                 double radius = maxRadius * (1.0 - t);
-                double angle  = this.animAngle + armOffset + t * turns * Math.PI * 2.0;
+                double angle = this.animAngle + armOffset + t * turns * Math.PI * 2.0;
                 spawnVortexParticle(
                         hand.clone()
                                 .add(up.clone().multiply(radius * Math.cos(angle)))
@@ -207,7 +210,7 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
         // Tight fast orbit at the hand - fully condensed vortex ready to fire
         Location hand = getHandPosition();
         double yaw = Math.toRadians(player.getLocation().getYaw());
-        Vector up   = new Vector(0, 1, 0);
+        Vector up = new Vector(0, 1, 0);
         Vector side = new Vector(-Math.cos(yaw), 0, -Math.sin(yaw));
 
         int points = 5;
@@ -224,7 +227,7 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
     }
 
     private void progressFiring() {
-        final int steps = (int) (this.speed / STEP_SIZE);
+        int steps = (int) (this.speed / STEP_SIZE);
         for (int i = 0; i < steps; i++) {
             if (this.distanceTraveled >= this.range) {
                 this.remove();
@@ -267,10 +270,16 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
     }
 
     private boolean checkCollision() {
-        for (final LivingEntity entity : this.shotLocation.getNearbyLivingEntities(hitRadius)) {
-            if (entity.equals(player)) continue;
-            if (this.hitEntities.contains(entity)) continue;
-            if (GeneralMethods.isRegionProtectedFromBuild(this, entity.getLocation())) continue;
+        for (LivingEntity entity : this.shotLocation.getNearbyLivingEntities(hitRadius)) {
+            if (entity.equals(player)) {
+                continue;
+            }
+            if (this.hitEntities.contains(entity)) {
+                continue;
+            }
+            if (GeneralMethods.isRegionProtectedFromBuild(this, entity.getLocation())) {
+                continue;
+            }
 
             this.hitEntities.add(entity);
             DamageHandler.damageEntity(entity, this.damage, this);
@@ -287,7 +296,7 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
         ACTIVE.remove(player.getUniqueId());
     }
 
-    public static AirSnipe getActiveInstance(final UUID uuid) {
+    public static AirSnipe getActiveInstance(UUID uuid) {
         return ACTIVE.get(uuid);
     }
 
@@ -312,7 +321,7 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
 
     @Override
     public Location getLocation() {
-        if (this.phase == Phase.FIRING && this.shotLocation != null) {
+        if (this.phase == Phase.FIRING && Objects.nonNull(this.shotLocation)) {
             return this.shotLocation;
         }
         return player.getLocation();
@@ -324,10 +333,12 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
-    public void stop() {}
+    public void stop() {
+    }
 
     @Override
     public String getAuthor() {
@@ -340,13 +351,13 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
     }
 
     @Override
-    public Object createNewComboInstance(final Player player) {
+    public Object createNewComboInstance(Player player) {
         return new AirSnipe(player);
     }
 
     @Override
     public ArrayList<AbilityInformation> getCombination() {
-        final ArrayList<AbilityInformation> combo = new ArrayList<>();
+        ArrayList<AbilityInformation> combo = new ArrayList<>();
         combo.add(new AbilityInformation("AirPunch", ClickType.SHIFT_DOWN));
         combo.add(new AbilityInformation("AirPunch", ClickType.SHIFT_UP));
         combo.add(new AbilityInformation("AirPunch", ClickType.SHIFT_DOWN));
@@ -358,6 +369,7 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
     @Override
     public String getDescription() {
         return "Channel the force of airbending into a single focused shot that strikes with precision strength.\n" +
-                ChatUtils.translateToColor("&7Usage: AirPunch (Tap Sneak) > AirPunch (Tap Sneak) > AirSwipe (Hold Sneak until charged) > AirPunch (Left Click)");
+                ChatUtils.translateToColor(
+                        "&7Usage: AirPunch (Tap Sneak) > AirPunch (Tap Sneak) > AirSwipe (Hold Sneak until charged) > AirPunch (Left Click)");
     }
 }

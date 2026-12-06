@@ -6,11 +6,16 @@ import de.maxhenkel.voicechat.api.VoicechatConnection;
 import de.maxhenkel.voicechat.api.VoicechatPlugin;
 import de.maxhenkel.voicechat.api.VoicechatServerApi;
 import de.maxhenkel.voicechat.api.audiochannel.StaticAudioChannel;
-import de.maxhenkel.voicechat.api.events.*;
+import de.maxhenkel.voicechat.api.events.EventRegistration;
+import de.maxhenkel.voicechat.api.events.MicrophonePacketEvent;
+import de.maxhenkel.voicechat.api.events.PlayerConnectedEvent;
+import de.maxhenkel.voicechat.api.events.VoicechatServerStartedEvent;
+import de.maxhenkel.voicechat.api.events.VoicechatServerStoppedEvent;
 import de.maxhenkel.voicechat.api.packets.MicrophonePacket;
 import org.bukkit.Bukkit;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -33,11 +38,11 @@ public class VoicechatBridge implements VoicechatPlugin {
      */
     public static void register() {
         BukkitVoicechatService service = Bukkit.getServicesManager().load(BukkitVoicechatService.class);
-        if (service != null) {
+        if (Objects.nonNull(service)) {
             service.registerPlugin(new VoicechatBridge());
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Voice] Registered with Simple Voice Chat");
+            AranarthCore.getInstance().getLogger().info("[Voice] Registered with Simple Voice Chat");
         } else {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Voice] Simple Voice Chat is installed but its service could not be found");
+            AranarthCore.getInstance().getLogger().warning("[Voice] Simple Voice Chat is installed but its service could not be found");
         }
     }
 
@@ -83,14 +88,14 @@ public class VoicechatBridge implements VoicechatPlugin {
         e.cancel();
         VoicechatServerApi currentApi = api;
         VoicechatConnection senderConnection = e.getSenderConnection();
-        if (currentApi == null || senderConnection == null) {
+        if (Objects.isNull(currentApi) || Objects.isNull(senderConnection)) {
             return;
         }
 
         UUID speakerUuid = senderConnection.getPlayer().getUuid();
         VoiceMember speaker = VoiceChatManager.getLocalMember(speakerUuid);
         // Players muted with /ac mute can still listen, but are never heard on either server
-        if (speaker == null || VoiceChatManager.isMuted(speakerUuid)) {
+        if (Objects.isNull(speaker) || VoiceChatManager.isMuted(speakerUuid)) {
             return;
         }
 
@@ -100,27 +105,25 @@ public class VoicechatBridge implements VoicechatPlugin {
                 continue;
             }
             VoicechatConnection listenerConnection = getListeningConnection(currentApi, listener.uuid());
-            if (listenerConnection == null) {
+            if (Objects.isNull(listenerConnection)) {
                 continue;
             }
             switch (speaker.channel()) {
-                case LOCAL ->
-                        currentApi.sendLocationalSoundPacketTo(listenerConnection, packet.locationalSoundPacketBuilder()
-                                .position(currentApi.createPosition(speaker.x(), speaker.y(), speaker.z()))
-                                .distance((float) VoiceChannel.LOCAL_RADIUS)
-                                .category(CATEGORY_LOCAL)
-                                .build());
-                case GLOBAL, DOMINION, COUNCIL ->
-                        currentApi.sendStaticSoundPacketTo(listenerConnection, packet.staticSoundPacketBuilder()
-                                .category(getCategory(speaker.channel()))
-                                .build());
+                case LOCAL -> currentApi.sendLocationalSoundPacketTo(listenerConnection, packet.locationalSoundPacketBuilder()
+                        .position(currentApi.createPosition(speaker.x(), speaker.y(), speaker.z()))
+                        .distance((float) VoiceChannel.LOCAL_RADIUS)
+                        .category(CATEGORY_LOCAL)
+                        .build());
+                case GLOBAL, DOMINION, COUNCIL -> currentApi.sendStaticSoundPacketTo(listenerConnection, packet.staticSoundPacketBuilder()
+                        .category(getCategory(speaker.channel()))
+                        .build());
             }
         }
 
         // Local voice never leaves this server
         if (speaker.channel() != VoiceChannel.LOCAL) {
             VoiceLink link = VoiceLink.getInstance();
-            if (link != null) {
+            if (Objects.nonNull(link)) {
                 link.sendAudio(speakerUuid, packet.getOpusEncodedData());
             }
         }
@@ -131,7 +134,7 @@ public class VoicechatBridge implements VoicechatPlugin {
      */
     public static void playRemoteAudio(VoiceMember speaker, byte[] opus) {
         VoicechatServerApi currentApi = api;
-        if (currentApi == null) {
+        if (Objects.isNull(currentApi)) {
             return;
         }
         for (VoiceMember listener : VoiceChatManager.getLocalMembers()) {
@@ -139,19 +142,19 @@ public class VoicechatBridge implements VoicechatPlugin {
                 continue;
             }
             VoicechatConnection listenerConnection = getListeningConnection(currentApi, listener.uuid());
-            if (listenerConnection == null) {
+            if (Objects.isNull(listenerConnection)) {
                 continue;
             }
             String key = listener.uuid() + ":" + speaker.uuid() + ":" + listener.world();
             StaticAudioChannel channel = remoteChannels.computeIfAbsent(key, k -> {
                 StaticAudioChannel created = currentApi.createStaticAudioChannel(speaker.uuid(),
                         listenerConnection.getPlayer().getServerLevel(), listenerConnection);
-                if (created != null) {
+                if (Objects.nonNull(created)) {
                     created.setCategory(getCategory(speaker.channel()));
                 }
                 return created;
             });
-            if (channel != null) {
+            if (Objects.nonNull(channel)) {
                 channel.send(opus);
             }
         }
@@ -169,11 +172,11 @@ public class VoicechatBridge implements VoicechatPlugin {
      */
     public static boolean isConnected(UUID uuid) {
         VoicechatServerApi currentApi = api;
-        if (currentApi == null) {
+        if (Objects.isNull(currentApi)) {
             return false;
         }
         VoicechatConnection connection = currentApi.getConnectionOf(uuid);
-        return connection != null && connection.isInstalled() && connection.isConnected();
+        return Objects.nonNull(connection) && connection.isInstalled() && connection.isConnected();
     }
 
     /**
@@ -181,15 +184,15 @@ public class VoicechatBridge implements VoicechatPlugin {
      */
     public static boolean isInstalled(UUID uuid) {
         VoicechatServerApi currentApi = api;
-        if (currentApi == null) {
+        if (Objects.isNull(currentApi)) {
             return false;
         }
         VoicechatConnection connection = currentApi.getConnectionOf(uuid);
-        return connection != null && connection.isInstalled();
+        return Objects.nonNull(connection) && connection.isInstalled();
     }
 
     public static boolean isApiReady() {
-        return api != null && Bukkit.getPluginManager().isPluginEnabled("voicechat");
+        return Objects.nonNull(api) && Bukkit.getPluginManager().isPluginEnabled("voicechat");
     }
 
     /**
@@ -197,7 +200,7 @@ public class VoicechatBridge implements VoicechatPlugin {
      */
     private static VoicechatConnection getListeningConnection(VoicechatServerApi currentApi, UUID uuid) {
         VoicechatConnection connection = currentApi.getConnectionOf(uuid);
-        if (connection == null || !connection.isConnected() || connection.isDisabled()) {
+        if (Objects.isNull(connection) || !connection.isConnected() || connection.isDisabled()) {
             return null;
         }
         return connection;

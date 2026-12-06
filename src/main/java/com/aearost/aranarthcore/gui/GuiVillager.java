@@ -12,37 +12,36 @@ import java.util.Objects;
 
 public class GuiVillager {
 
-	private final Player player;
-	private final Inventory initializedGui;
+    private final Player player;
+    private final Inventory initializedGui;
 
-	public GuiVillager(Player player, Villager villager) {
-		this.player = player;
-		this.initializedGui = initializeGui(player, villager);
-	}
+    public GuiVillager(Player player, Villager villager) {
+        this.player = player;
+        this.initializedGui = initializeGui(player, villager);
+    }
 
-	public void openGui() {
-		player.closeInventory();
-		player.openInventory(initializedGui);
-	}
-	
-	private Inventory initializeGui(Player player, Villager villager) {
-		Inventory gui = GuiHolder.create(player, 9, Lang.getFor(player, "gui.villager.title"));
-		Inventory villagerInventory = villager.getInventory();
-		
-		ItemStack barrier = new ItemStack(Material.BARRIER);
-		ItemMeta barrierMeta = barrier.getItemMeta();
-		if (Objects.nonNull(barrierMeta)) {
-			barrierMeta.setDisplayName(Lang.getFor(player, "gui.exit"));
-		}
-		barrier.setItemMeta(barrierMeta);
-		gui.setItem(8, barrier);
-		
-		for (int i = 0; i < villagerInventory.getContents().length; i++) {
-			ItemStack villagerItem = villagerInventory.getContents()[i];
-			gui.setItem(i, villagerItem);
-		}
+    public void openGui() {
+        player.closeInventory();
+        player.openInventory(initializedGui);
+    }
 
-		return gui;
-	}
+    private Inventory initializeGui(Player player, Villager villager) {
+        Inventory gui = GuiHolder.create(player, 9, Lang.getFor(player, "gui.villager.title"));
+        Inventory villagerInventory = villager.getInventory();
 
+        ItemStack barrier = new ItemStack(Material.BARRIER);
+        ItemMeta barrierMeta = barrier.getItemMeta();
+        if (Objects.nonNull(barrierMeta)) {
+            barrierMeta.setDisplayName(Lang.getFor(player, "gui.exit"));
+        }
+        barrier.setItemMeta(barrierMeta);
+        gui.setItem(8, barrier);
+
+        for (int i = 0; i < villagerInventory.getContents().length; i++) {
+            ItemStack villagerItem = villagerInventory.getContents()[i];
+            gui.setItem(i, villagerItem);
+        }
+
+        return gui;
+    }
 }

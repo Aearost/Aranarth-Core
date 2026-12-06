@@ -1,5 +1,7 @@
 package com.aearost.aranarthcore.objects;
 
+import java.util.Objects;
+
 /**
  * Represents one element's mount for a single player.
  */
@@ -32,9 +34,9 @@ public class Mount {
     }
 
     public Mount(int healthLevel, long healthXp,
-                 int speedLevel, long speedXp,
-                 int thirdLevel, long thirdXp,
-                 long rechargeEndMs, double currentHealth) {
+            int speedLevel, long speedXp,
+            int thirdLevel, long thirdXp,
+            long rechargeEndMs, double currentHealth) {
         this.healthLevel = healthLevel;
         this.healthXp = healthXp;
         this.speedLevel = speedLevel;
@@ -188,18 +190,18 @@ public class Mount {
     }
 
     public boolean hasNickname() {
-        return nickname != null && !nickname.isEmpty();
+        return Objects.nonNull(nickname) && !nickname.isEmpty();
     }
 
     public void setNickname(String name) {
-        this.nickname = (name == null || name.isEmpty()) ? null : name;
+        this.nickname = (Objects.isNull(name) || name.isEmpty()) ? null : name;
     }
 
     public String getHarnessColor() {
-        return harnessColor != null ? harnessColor : "BROWN";
+        return Objects.nonNull(harnessColor) ? harnessColor : "BROWN";
     }
 
     public void setHarnessColor(String harnessColor) {
-        this.harnessColor = (harnessColor == null || harnessColor.isEmpty()) ? "BROWN" : harnessColor;
+        this.harnessColor = (Objects.isNull(harnessColor) || harnessColor.isEmpty()) ? "BROWN" : harnessColor;
     }
 }

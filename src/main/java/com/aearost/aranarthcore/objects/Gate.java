@@ -5,6 +5,7 @@ import org.bukkit.Material;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -15,7 +16,7 @@ public class Gate {
 
     public enum Axis {X, Z}
 
-    public enum GateType { WOODEN, METAL, NETHER_BRICK, WALL }
+    public enum GateType {WOODEN, METAL, NETHER_BRICK, WALL}
 
     private final UUID id;
     private final UUID owner;
@@ -80,7 +81,7 @@ public class Gate {
      */
     public Material getMaterialAt(Location loc) {
         Material mat = blockMaterials.get(loc);
-        if (mat != null) {
+        if (Objects.nonNull(mat)) {
             return mat;
         }
         return switch (gateType) {

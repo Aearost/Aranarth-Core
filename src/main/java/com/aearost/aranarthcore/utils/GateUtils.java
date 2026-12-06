@@ -15,7 +15,19 @@ import org.bukkit.block.data.type.Fence;
 import org.bukkit.block.data.type.Wall;
 import org.bukkit.entity.Player;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Queue;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Centralizes all helper methods and information pertaining to gates.
@@ -120,15 +132,11 @@ public class GateUtils {
 
     private static final List<Gate> gates = new ArrayList<>();
 
-    // String key "world:x:y:z" -> gate UUID
+    // String key "world:x:y:z" - gate UUID
     private static final HashMap<String, UUID> blockToGateId = new HashMap<>();
     private static final Set<UUID> gatePlacementModeSet = new HashSet<>();
     private static final Set<UUID> modifyingGateSet = new HashSet<>();
     private static final Map<UUID, Integer> modifyTimeoutTaskIds = new HashMap<>();
-
-    // -------------------------------------------------------------------------
-    // Public API
-    // -------------------------------------------------------------------------
 
     public static boolean isGateMaterial(Material type) {
         return WOODEN_GATE_MATERIALS.contains(type)
@@ -163,7 +171,7 @@ public class GateUtils {
      */
     public static Gate getGateAt(Location loc) {
         UUID gateId = blockToGateId.get(key(loc));
-        if (gateId == null) {
+        if (Objects.isNull(gateId)) {
             return null;
         }
         for (Gate gate : gates) {
@@ -210,7 +218,7 @@ public class GateUtils {
         boolean inPlacementMode = isInGatePlacementMode(playerId);
         Gate adjacentGate = findAdjacentGateWithRoom(loc, block.getType());
 
-        if (adjacentGate != null) {
+        if (Objects.nonNull(adjacentGate)) {
             // Always exit placement mode when adjacent to an existing gate.
             if (inPlacementMode) {
                 exitGatePlacementMode(playerId);
@@ -218,14 +226,14 @@ public class GateUtils {
 
             if (player.isSneaking()) {
                 String axisError = getAxisError(loc, adjacentGate);
-                if (axisError != null) {
+                if (Objects.nonNull(axisError)) {
                     return axisError;
                 }
 
                 // Determine or update axis now that a new block is being added.
-                if (adjacentGate.getAxis() == null) {
+                if (Objects.isNull(adjacentGate.getAxis())) {
                     Gate.Axis newAxis = determineAxisFromGate(adjacentGate, loc);
-                    if (newAxis != null) {
+                    if (Objects.nonNull(newAxis)) {
                         adjacentGate.setAxis(newAxis);
                     }
                 }
@@ -254,7 +262,7 @@ public class GateUtils {
      */
     public static void handleBlockRemoved(Location loc) {
         Gate gate = getGateAt(loc);
-        if (gate == null) {
+        if (Objects.isNull(gate)) {
             return;
         }
 
@@ -292,7 +300,7 @@ public class GateUtils {
      */
     public static String toggleGate(Gate gate) {
         Gate.Axis axis = gate.getAxis();
-        if (axis == null) {
+        if (Objects.isNull(axis)) {
             return Lang.key("gate.error_axis_first");
         }
         int minVal = getMinAxisVal(gate);
@@ -313,7 +321,7 @@ public class GateUtils {
      */
     public static Set<Location> getEndpoints(Gate gate) {
         Gate.Axis axis = gate.getAxis();
-        if (axis == null) {
+        if (Objects.isNull(axis)) {
             return new HashSet<>(gate.getBlocks());
         }
 
@@ -487,18 +495,17 @@ public class GateUtils {
 
         World world = sortedBlocks.get(0).getWorld();
         Random random = new Random();
-        final Sound finalEnumSound = enumSound;
-        final String finalStringSound = stringSound;
+        Sound finalEnumSound = enumSound;
+        String finalStringSound = stringSound;
 
         // 1 tick per block sound
         for (int i = 0; i < sortedBlocks.size(); i++) {
-            final Location blockLoc = sortedBlocks.get(i);
-            final float pitch = basePitch + (i * pitchIncrement) + random.nextFloat() * pitchRandom;
-            final float finalVolume = baseVolume;
+            Location blockLoc = sortedBlocks.get(i);
+            float pitch = basePitch + (i * pitchIncrement) + random.nextFloat() * pitchRandom;
 
-            Runnable playSoundAction = finalEnumSound != null
-                    ? () -> world.playSound(blockLoc, finalEnumSound, SoundCategory.BLOCKS, finalVolume, pitch)
-                    : () -> world.playSound(blockLoc, finalStringSound, finalVolume, pitch);
+            Runnable playSoundAction = Objects.nonNull(finalEnumSound)
+                    ? () -> world.playSound(blockLoc, finalEnumSound, SoundCategory.BLOCKS, baseVolume, pitch)
+                    : () -> world.playSound(blockLoc, finalStringSound, baseVolume, pitch);
 
             if (i == 0) {
                 playSoundAction.run();
@@ -546,9 +553,9 @@ public class GateUtils {
      * Sets or clears the inward-facing BlockData connection on an endpoint block.
      *
      * @param endpointLoc The endpoint block's location.
-     * @param axis        The gate's axis.
-     * @param isMin       True if this is the min-coordinate endpoint column, false if max.
-     * @param connected   True to connect the inward face, false to clear it.
+     * @param axis The gate's axis.
+     * @param isMin True if this is the min-coordinate endpoint column, false if max.
+     * @param connected True to connect the inward face, false to clear it.
      */
     private static void setEndpointInwardFace(Location endpointLoc, Gate.Axis axis, boolean isMin, boolean connected) {
         Block block = endpointLoc.getBlock();
@@ -590,7 +597,7 @@ public class GateUtils {
         for (Location neighbor : allNeighbors(loc)) {
             if (isGateMaterial(neighbor.getBlock().getType())) {
                 Gate neighborGate = getGateAt(neighbor);
-                if (neighborGate != null && neighborGate.getBlocks().size() < MAX_GATE_SIZE) {
+                if (Objects.nonNull(neighborGate) && neighborGate.getBlocks().size() < MAX_GATE_SIZE) {
                     return neighborGate;
                 }
             }
@@ -606,7 +613,7 @@ public class GateUtils {
     private static String getAxisError(Location loc, Gate adjacentGate) {
         Gate.Axis axis = adjacentGate.getAxis();
 
-        if (axis == null) {
+        if (Objects.isNull(axis)) {
             boolean allSameX = true, allSameZ = true;
             for (Location existing : adjacentGate.getBlocks()) {
                 if (existing.getBlockX() != loc.getBlockX()) {
@@ -674,7 +681,7 @@ public class GateUtils {
         }
 
         Integer existing = modifyTimeoutTaskIds.remove(id);
-        if (existing != null) {
+        if (Objects.nonNull(existing)) {
             Bukkit.getScheduler().cancelTask(existing);
         }
 
@@ -684,7 +691,7 @@ public class GateUtils {
                     modifyingGateSet.remove(id);
                     modifyTimeoutTaskIds.remove(id);
                     Player online = Bukkit.getPlayer(id);
-                    if (online != null) {
+                    if (Objects.nonNull(online)) {
                         online.sendMessage(ChatUtils.chatMessage(Lang.getFor(online, "gate.modification_ended")));
                     }
                 },
@@ -740,7 +747,9 @@ public class GateUtils {
 
         Set<Location> first = components.get(0);
         Map<Location, Material> firstMaterials = new HashMap<>();
-        for (Location l : first) firstMaterials.put(l, origMaterials.get(l));
+        for (Location l : first) {
+            firstMaterials.put(l, origMaterials.get(l));
+        }
         gate.setBlockMaterials(firstMaterials);
         if (first.size() == 1) {
             gate.setAxis(null);
@@ -749,7 +758,9 @@ public class GateUtils {
         for (int i = 1; i < components.size(); i++) {
             Set<Location> component = components.get(i);
             Map<Location, Material> compMaterials = new HashMap<>();
-            for (Location l : component) compMaterials.put(l, origMaterials.get(l));
+            for (Location l : component) {
+                compMaterials.put(l, origMaterials.get(l));
+            }
             Location newAnchor = component.iterator().next();
             Gate newGate = new Gate(UUID.randomUUID(), gate.getOwner(), gate.getGateType(), newAnchor, compMaterials.get(newAnchor));
             newGate.setBlockMaterials(compMaterials);
@@ -760,7 +771,6 @@ public class GateUtils {
             }
         }
     }
-
 
     /**
      * Returns all 6 face-adjacent block locations (including above and below).

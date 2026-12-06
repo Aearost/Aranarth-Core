@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.GateUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PermissionUtils;
+import com.aearost.aranarthcore.utils.RandomizerUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -18,12 +19,14 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
+
 public class GuiToggleClick {
 
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -43,24 +46,17 @@ public class GuiToggleClick {
             }
             // Blacklist
             case 10 -> {
-				if (!player.hasPermission("aranarth.blacklist")) {
-					return;
-				}
-                if (aranarthPlayer.getBlacklistingMethod() != -1) {
-                    aranarthPlayer.setBlacklistingMethod(-1);
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "market.blacklist_disabled")));
-                } else {
-                    aranarthPlayer.setBlacklistingMethod(0);
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "market.sold_blacklist_ignore")));
+                if (!player.hasPermission("aranarth.blacklist")) {
+                    return;
                 }
-                AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.LAVA_BUCKET, "&f&lBlacklist", aranarthPlayer.getBlacklistingMethod() != -1));
+                int blacklistMethod = AranarthUtils.toggleBlacklist(player);
+                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.LAVA_BUCKET, "&f&lBlacklist", blacklistMethod != -1));
             }
             // Fire Type
             case 11 -> {
-				if (!GuiToggle.hasAnyFirePerk(aranarthPlayer)) {
-					return;
-				}
+                if (!GuiToggle.hasAnyFirePerk(aranarthPlayer)) {
+                    return;
+                }
                 FireType oldType = aranarthPlayer.getFireType();
                 FireType newType = nextAvailableType(oldType, aranarthPlayer);
                 if (newType == oldType) {
@@ -76,9 +72,9 @@ public class GuiToggleClick {
             }
             // Bulk Sell Shulker
             case 12 -> {
-				if (!player.hasPermission("aranarth.shulker")) {
-					return;
-				}
+                if (!player.hasPermission("aranarth.shulker")) {
+                    return;
+                }
                 if (aranarthPlayer.isBulkSellShulkerEnabled()) {
                     aranarthPlayer.setBulkSellShulkerEnabled(false);
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.disabled", "feature", "bulk sell shulker")));
@@ -87,7 +83,8 @@ public class GuiToggleClick {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.enabled", "feature", "bulk sell shulker")));
                 }
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.PURPLE_SHULKER_BOX, "&f&lBulk Sell Shulker", aranarthPlayer.isBulkSellShulkerEnabled()));
+                refreshSlot(player, slot,
+                        GuiToggle.buildToggleItem(player, Material.PURPLE_SHULKER_BOX, "&f&lBulk Sell Shulker", aranarthPlayer.isBulkSellShulkerEnabled()));
             }
             // Dominion Claim Messages
             case 13 -> {
@@ -99,13 +96,14 @@ public class GuiToggleClick {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.disabled", "feature", "Dominion claim change messages")));
                 }
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.WHITE_BANNER, "&f&lDominion Claim Messages", !aranarthPlayer.isTogglingChangeClaim()));
+                refreshSlot(player, slot,
+                        GuiToggle.buildToggleItem(player, Material.WHITE_BANNER, "&f&lDominion Claim Messages", !aranarthPlayer.isTogglingChangeClaim()));
             }
             // Chat
             case 14 -> {
-				if (!player.hasPermission("aranarth.toggle.chat")) {
-					return;
-				}
+                if (!player.hasPermission("aranarth.toggle.chat")) {
+                    return;
+                }
                 if (aranarthPlayer.isTogglingChat()) {
                     aranarthPlayer.setTogglingChat(false);
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.enabled", "feature", "chat messages")));
@@ -130,9 +128,9 @@ public class GuiToggleClick {
             }
             // Compressor
             case 16 -> {
-				if (!player.hasPermission("aranarth.compressor")) {
-					return;
-				}
+                if (!player.hasPermission("aranarth.compressor")) {
+                    return;
+                }
                 boolean compressing = AranarthUtils.toggleCompressor(player);
                 refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.PISTON, "&f&lCompressor", compressing));
             }
@@ -150,9 +148,9 @@ public class GuiToggleClick {
             }
             // Gate Creation
             case 20 -> {
-				if (!player.hasPermission("aranarth.gate")) {
-					return;
-				}
+                if (!player.hasPermission("aranarth.gate")) {
+                    return;
+                }
                 boolean enabled = GateUtils.toggleGatePlacementMode(player.getUniqueId());
                 if (enabled) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "gate.mode_enabled")));
@@ -164,9 +162,9 @@ public class GuiToggleClick {
             // Gradient Chat
             case 21 -> {
                 boolean hasAccess = aranarthPlayer.getPerks().containsKey(Perk.CHAT) || aranarthPlayer.getSaintRank() >= 2;
-				if (!hasAccess) {
-					return;
-				}
+                if (!hasAccess) {
+                    return;
+                }
                 if (aranarthPlayer.isGradientChatEnabled()) {
                     aranarthPlayer.setGradientChatEnabled(false);
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.disabled", "feature", "gradient chat")));
@@ -179,13 +177,14 @@ public class GuiToggleClick {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.enabled", "feature", "gradient chat")));
                 }
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.ORANGE_GLAZED_TERRACOTTA, "&f&lGradient Chat", aranarthPlayer.isGradientChatEnabled()));
+                refreshSlot(player, slot,
+                        GuiToggle.buildToggleItem(player, Material.ORANGE_GLAZED_TERRACOTTA, "&f&lGradient Chat", aranarthPlayer.isGradientChatEnabled()));
             }
             // Inventory Assist
             case 22 -> {
-				if (!player.hasPermission("aranarth.inventory")) {
-					return;
-				}
+                if (!player.hasPermission("aranarth.inventory")) {
+                    return;
+                }
                 if (aranarthPlayer.isTogglingInventoryAssist()) {
                     aranarthPlayer.setTogglingInventoryAssist(false);
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.enabled", "feature", "the inventory assist perk")));
@@ -194,13 +193,14 @@ public class GuiToggleClick {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.disabled", "feature", "the inventory assist perk")));
                 }
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.CHEST, "&f&lInventory Assist", !aranarthPlayer.isTogglingInventoryAssist()));
+                refreshSlot(player, slot,
+                        GuiToggle.buildToggleItem(player, Material.CHEST, "&f&lInventory Assist", !aranarthPlayer.isTogglingInventoryAssist()));
             }
             // Private Messages
             case 23 -> {
-				if (!player.hasPermission("aranarth.toggle.msg")) {
-					return;
-				}
+                if (!player.hasPermission("aranarth.toggle.msg")) {
+                    return;
+                }
                 if (aranarthPlayer.isTogglingMessages()) {
                     aranarthPlayer.setTogglingMessages(false);
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.enabled", "feature", "private messages")));
@@ -225,9 +225,9 @@ public class GuiToggleClick {
             }
             // Shulker Assist
             case 25 -> {
-				if (!player.hasPermission("aranarth.shulker")) {
-					return;
-				}
+                if (!player.hasPermission("aranarth.shulker")) {
+                    return;
+                }
                 if (aranarthPlayer.isAddingToShulker()) {
                     aranarthPlayer.setAddingToShulker(false);
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.disabled", "feature", "the shulker assist perk")));
@@ -255,9 +255,9 @@ public class GuiToggleClick {
             }
             // Teleport Requests
             case 29 -> {
-				if (!player.hasPermission("aranarth.toggle.tp")) {
-					return;
-				}
+                if (!player.hasPermission("aranarth.toggle.tp")) {
+                    return;
+                }
                 if (aranarthPlayer.isTogglingTp()) {
                     aranarthPlayer.setTogglingTp(false);
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.enabled", "feature", "teleport requests")));
@@ -278,7 +278,8 @@ public class GuiToggleClick {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.disabled", "feature", "weather change messages")));
                 }
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.WIND_CHARGE, "&f&lWeather Messages", !aranarthPlayer.isWeatherMessageDisabled()));
+                refreshSlot(player, slot,
+                        GuiToggle.buildToggleItem(player, Material.WIND_CHARGE, "&f&lWeather Messages", !aranarthPlayer.isWeatherMessageDisabled()));
             }
             // Dominion Msg Compact
             case 31 -> {
@@ -290,7 +291,8 @@ public class GuiToggleClick {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.enabled", "feature", "compact dominion messages")));
                 }
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.COMPASS, "&f&lDominion Msg Compact", aranarthPlayer.isDominionMsgCompact()));
+                refreshSlot(player, slot,
+                        GuiToggle.buildToggleItem(player, Material.COMPASS, "&f&lDominion Msg Compact", aranarthPlayer.isDominionMsgCompact()));
             }
             // Interactive Chat
             case 32 -> {
@@ -306,7 +308,8 @@ public class GuiToggleClick {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.enabled", "feature", "interactive chat")));
                 }
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.RECOVERY_COMPASS, "&f&lInteractive Chat", aranarthPlayer.isInteractiveChatEnabled()));
+                refreshSlot(player, slot,
+                        GuiToggle.buildToggleItem(player, Material.RECOVERY_COMPASS, "&f&lInteractive Chat", aranarthPlayer.isInteractiveChatEnabled()));
             }
             // Emoji
             case 33 -> {
@@ -332,7 +335,8 @@ public class GuiToggleClick {
                     InvisibleArmorManager.hideArmor(player);
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "armor.hidden")));
                 }
-                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.IRON_CHESTPLATE, "&f&lInvisible Armor", InvisibleArmorManager.isArmorHidden(player.getUniqueId())));
+                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.IRON_CHESTPLATE, "&f&lInvisible Armor",
+                        InvisibleArmorManager.isArmorHidden(player.getUniqueId())));
             }
             // Size Scale
             case 34 -> {
@@ -345,7 +349,8 @@ public class GuiToggleClick {
                 }
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                 AranarthUtils.applyAranarthiumScale(player);
-                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.POPPED_CHORUS_FRUIT, "&f&lAranarthium Size Scale", aranarthPlayer.isSizeScaleEnabled()));
+                refreshSlot(player, slot,
+                        GuiToggle.buildToggleItem(player, Material.POPPED_CHORUS_FRUIT, "&f&lAranarthium Size Scale", aranarthPlayer.isSizeScaleEnabled()));
             }
             // Server Tips
             case 38 -> {
@@ -357,7 +362,8 @@ public class GuiToggleClick {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.disabled", "feature", "server tips")));
                 }
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.KNOWLEDGE_BOOK, "&f&lServer Tips", !aranarthPlayer.isServerTipsDisabled()));
+                refreshSlot(player, slot,
+                        GuiToggle.buildToggleItem(player, Material.KNOWLEDGE_BOOK, "&f&lServer Tips", !aranarthPlayer.isServerTipsDisabled()));
             }
             // Sit
             case 39 -> {
@@ -386,7 +392,8 @@ public class GuiToggleClick {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.jobsmsg_disabled")));
                 }
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.GOLD_INGOT, Lang.getFor(player, "gui.toggle.jobs_message"), !aranarthPlayer.isJobsMessageDisabled()));
+                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.GOLD_INGOT, Lang.getFor(player, "gui.toggle.jobs_message"),
+                        !aranarthPlayer.isJobsMessageDisabled()));
             }
             // Big Trees
             case 41 -> {
@@ -398,7 +405,30 @@ public class GuiToggleClick {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.bigtree_disabled")));
                 }
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.OAK_SAPLING, Lang.getFor(player, "gui.toggle.big_trees"), !aranarthPlayer.isBigTreeDisabled()));
+                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.OAK_SAPLING, Lang.getFor(player, "gui.toggle.big_trees"),
+                        !aranarthPlayer.isBigTreeDisabled()));
+            }
+            // Aranarthium armour particles
+            case 42 -> {
+                if (aranarthPlayer.isAranarthiumParticlesDisabled()) {
+                    aranarthPlayer.setAranarthiumParticlesDisabled(false);
+                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.aranarthium_enabled")));
+                } else {
+                    aranarthPlayer.setAranarthiumParticlesDisabled(true);
+                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.aranarthium_disabled")));
+                }
+                AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.BLAZE_POWDER, Lang.getFor(player, "gui.toggle.aranarthium_particles"),
+                        !aranarthPlayer.isAranarthiumParticlesDisabled()));
+            }
+            // Randomizer
+            case 43 -> {
+                if (!player.hasPermission("aranarth.randomizer")) {
+                    return;
+                }
+                RandomizerUtils.toggle(player);
+                refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.BRUSH, Lang.getFor(player, "gui.toggle.randomizer"),
+                        AranarthUtils.getPlayer(player.getUniqueId()).isRandomizing()));
             }
         }
     }
@@ -418,9 +448,9 @@ public class GuiToggleClick {
     private boolean canUseFireType(FireType type, AranarthPlayer aranarthPlayer) {
         return switch (type) {
             case DEFAULT -> true;
-            case BLUE -> aranarthPlayer.getPerks().getOrDefault(com.aearost.aranarthcore.objects.Perk.BLUEFIRE, 0) == 1;
-            case WHITE -> aranarthPlayer.getPerks().getOrDefault(com.aearost.aranarthcore.objects.Perk.WHITEFIRE, 0) == 1;
-            case PRISMATIC -> aranarthPlayer.getPerks().getOrDefault(com.aearost.aranarthcore.objects.Perk.PRISMATICFIRE, 0) == 1;
+            case BLUE -> aranarthPlayer.getPerks().getOrDefault(Perk.BLUEFIRE, 0) == 1;
+            case WHITE -> aranarthPlayer.getPerks().getOrDefault(Perk.WHITEFIRE, 0) == 1;
+            case PRISMATIC -> aranarthPlayer.getPerks().getOrDefault(Perk.PRISMATICFIRE, 0) == 1;
         };
     }
 
@@ -428,5 +458,4 @@ public class GuiToggleClick {
         player.playSound(player, Sound.UI_BUTTON_CLICK, 1F, 0.8F);
         player.getOpenInventory().getTopInventory().setItem(slot, item);
     }
-
 }

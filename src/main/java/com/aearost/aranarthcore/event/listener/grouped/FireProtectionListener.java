@@ -17,40 +17,39 @@ import org.bukkit.event.entity.EntityCombustEvent;
  */
 public class FireProtectionListener implements Listener {
 
-	public FireProtectionListener(AranarthCore plugin) {
-		Bukkit.getPluginManager().registerEvents(this, plugin);
-	}
+    public FireProtectionListener(AranarthCore plugin) {
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
 
-	/**
-	 * Prevents scorched armour wearers from ever having fire ticks applied,
-	 * and prevents Defenders from being ignited by sunlight.
-	 */
-	@EventHandler
-	public void onEntityCombust(EntityCombustEvent e) {
-		if (e.getEntity() instanceof Player player && AranarthUtils.isWearingArmorType(player, "scorched")) {
-			e.setCancelled(true);
-			player.setFireTicks(0);
-		}
-		new DefenderFireDamage().execute(e);
-	}
+    /**
+     * Prevents scorched armour wearers from ever having fire ticks applied,
+     * and prevents Defenders from being ignited by sunlight.
+     */
+    @EventHandler
+    public void onEntityCombust(EntityCombustEvent e) {
+        if (e.getEntity() instanceof Player player && AranarthUtils.isWearingArmorType(player, "scorched")) {
+            e.setCancelled(true);
+            player.setFireTicks(0);
+        }
+        new DefenderFireDamage().execute(e);
+    }
 
-	/**
-	 * Prevents fire from spreading.
-	 */
-	@EventHandler
-	public void onFireSpread(BlockSpreadEvent e) {
-		String worldName = e.getBlock().getWorld().getName();
-		if (e.getSource().getType() == Material.FIRE) {
-			e.setCancelled(true);
-		}
-	}
+    /**
+     * Prevents fire from spreading.
+     */
+    @EventHandler
+    public void onFireSpread(BlockSpreadEvent e) {
+        String worldName = e.getBlock().getWorld().getName();
+        if (e.getSource().getType() == Material.FIRE) {
+            e.setCancelled(true);
+        }
+    }
 
-	/**
-	 * Prevents fire from burning blocks in Dominions.
-	 */
-	@EventHandler
-	public void onFireBurn(BlockBurnEvent e) {
-		e.setCancelled(true);
-	}
-
+    /**
+     * Prevents fire from burning blocks in Dominions.
+     */
+    @EventHandler
+    public void onFireBurn(BlockBurnEvent e) {
+        e.setCancelled(true);
+    }
 }

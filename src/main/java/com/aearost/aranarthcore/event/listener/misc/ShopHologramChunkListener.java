@@ -13,6 +13,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.world.ChunkLoadEvent;
 
 import java.util.List;
+import java.util.Objects;
 
 public class ShopHologramChunkListener implements Listener {
 
@@ -27,7 +28,7 @@ public class ShopHologramChunkListener implements Listener {
         for (List<Shop> shopList : ShopUtils.getShops().values()) {
             for (Shop shop : shopList) {
                 Location loc = shop.getLocation();
-                if (loc.getWorld() != null && loc.getWorld().equals(chunk.getWorld())
+                if (Objects.nonNull(loc.getWorld()) && loc.getWorld().equals(chunk.getWorld())
                         && (loc.getBlockX() >> 4) == chunk.getX()
                         && (loc.getBlockZ() >> 4) == chunk.getZ()) {
                     ShopUtils.initializeShopHologram(shop);

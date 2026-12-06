@@ -9,19 +9,36 @@ import com.projectkorra.projectkorra.ability.EarthAbility;
 import com.projectkorra.projectkorra.ability.SandAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.DamageHandler;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class Burial extends SandAbility implements AddonAbility {
 
-    public enum Phase { CASTING, OPENING, SEALING, BURIED, RELEASING }
+    public enum Phase {CASTING, OPENING, SEALING, BURIED, RELEASING}
+
     private double speed;
     private static final double PATH_STEP = 0.35;
     private static final double MAX_JITTER = 0.65;
@@ -83,12 +100,12 @@ public class Burial extends SandAbility implements AddonAbility {
         speed = AbilityConfig.getDouble("Burial.Speed");
 
         LivingEntity foundTarget = findTarget();
-        if (foundTarget == null) {
+        if (Objects.isNull(foundTarget)) {
             return;
         }
 
         Block groundBlock = getSandbendableBlockUnder(foundTarget);
-        if (groundBlock == null) {
+        if (Objects.isNull(groundBlock)) {
             return;
         }
 
@@ -155,7 +172,9 @@ public class Burial extends SandAbility implements AddonAbility {
         return null;
     }
 
-    /** Determines the path in which the line path will go along **/
+    /**
+     * Determines the path in which the line path will go along
+     **/
     private List<double[]> buildCrevicePath() {
         int segments = (int) (totalDistance / PATH_STEP) + 2;
         List<double[]> points = new ArrayList<>(segments);
@@ -186,14 +205,14 @@ public class Burial extends SandAbility implements AddonAbility {
             remove();
             return;
         }
-        if (phase != Phase.CASTING && burialCenter != null) {
+        if (phase != Phase.CASTING && Objects.nonNull(burialCenter)) {
             enforceBurialZone();
         }
         switch (phase) {
-            case CASTING   -> progressCasting();
-            case OPENING   -> progressOpening();
-            case SEALING   -> progressSealing();
-            case BURIED    -> progressBuried();
+            case CASTING -> progressCasting();
+            case OPENING -> progressOpening();
+            case SEALING -> progressSealing();
+            case BURIED -> progressBuried();
             case RELEASING -> progressReleasing();
         }
     }
@@ -295,12 +314,14 @@ public class Burial extends SandAbility implements AddonAbility {
         }
 
         // Schedule each pit layer to clear top-down
-        final long myGen = ++animationGeneration;
+        long myGen = ++animationGeneration;
         for (int i = 0; i < pitLayers.size(); i++) {
-            final int layerIndex = i;
+            int layerIndex = i;
             long delay = (long) (i + 1) * ANIM_TICKS_PER_LAYER;
             Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
-                if (isRemoved || animationGeneration != myGen) return;
+                if (isRemoved || animationGeneration != myGen) {
+                    return;
+                }
                 for (Location loc : pitLayers.get(layerIndex).keySet()) {
                     loc.getBlock().setType(Material.AIR);
                 }
@@ -345,12 +366,14 @@ public class Burial extends SandAbility implements AddonAbility {
         buriedEntities.add(target.getUniqueId());
 
         // Animate blocks closing bottom-up
-        final long myGen = ++animationGeneration;
+        long myGen = ++animationGeneration;
         for (int i = 0; i < pitLayers.size(); i++) {
-            final int layerIndex = pitLayers.size() - 1 - i; // deepest first
+            int layerIndex = pitLayers.size() - 1 - i; // deepest first
             long delay = (long) i * ANIM_TICKS_PER_LAYER;
             Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
-                if (isRemoved || animationGeneration != myGen) return;
+                if (isRemoved || animationGeneration != myGen) {
+                    return;
+                }
                 for (Map.Entry<Location, BlockData> entry : pitLayers.get(layerIndex).entrySet()) {
                     if (entry.getKey().getBlock().getType().isAir()) {
                         entry.getKey().getBlock().setBlockData(entry.getValue());
@@ -362,7 +385,9 @@ public class Burial extends SandAbility implements AddonAbility {
         // Restore surface after all pit layers have closed
         long surfaceDelay = (long) pitLayers.size() * ANIM_TICKS_PER_LAYER;
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
-            if (isRemoved || animationGeneration != myGen) return;
+            if (isRemoved || animationGeneration != myGen) {
+                return;
+            }
             for (Map.Entry<Location, BlockData> entry : surfaceBlockData.entrySet()) {
                 if (entry.getKey().getBlock().getType().isAir()) {
                     entry.getKey().getBlock().setBlockData(entry.getValue());
@@ -425,9 +450,13 @@ public class Burial extends SandAbility implements AddonAbility {
      * (i.e. it will be managed by Burial's own sealing/releasing animations).
      */
     private boolean isOwnedBlock(Location loc) {
-        if (surfaceBlockData.containsKey(loc)) return true;
+        if (surfaceBlockData.containsKey(loc)) {
+            return true;
+        }
         for (Map<Location, BlockData> layer : pitLayers) {
-            if (layer.containsKey(loc)) return true;
+            if (layer.containsKey(loc)) {
+                return true;
+            }
         }
         return false;
     }
@@ -469,17 +498,19 @@ public class Burial extends SandAbility implements AddonAbility {
         World world = player.getWorld();
         world.playSound(burialCenter, Sound.BLOCK_SAND_BREAK, 1.3f, 1.1f);
 
-        final long myGen = ++animationGeneration;
+        long myGen = ++animationGeneration;
 
         // Open top-down
         for (Location loc : surfaceBlockData.keySet()) {
             world.getBlockAt(loc).setType(Material.AIR);
         }
         for (int i = 0; i < pitLayers.size(); i++) {
-            final int layerIndex = i;
+            int layerIndex = i;
             long delay = (long) (i + 1) * ANIM_TICKS_PER_LAYER;
             Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
-                if (isRemoved || animationGeneration != myGen) return;
+                if (isRemoved || animationGeneration != myGen) {
+                    return;
+                }
                 for (Location loc : pitLayers.get(layerIndex).keySet()) {
                     loc.getBlock().setType(Material.AIR);
                 }
@@ -487,9 +518,11 @@ public class Burial extends SandAbility implements AddonAbility {
         }
 
         // Launch the target after the opening animation completes
-       long launchDelay = (long) (pitLayers.size() + 1) * ANIM_TICKS_PER_LAYER;
+        long launchDelay = (long) (pitLayers.size() + 1) * ANIM_TICKS_PER_LAYER;
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
-            if (isRemoved || animationGeneration != myGen) return;
+            if (isRemoved || animationGeneration != myGen) {
+                return;
+            }
             if (target.isValid() && !target.isDead()) {
                 target.setVelocity(new Vector(0, 1.2, 0));
             }
@@ -497,10 +530,12 @@ public class Burial extends SandAbility implements AddonAbility {
 
         // Close bottom-up after launch
         for (int i = 0; i < pitLayers.size(); i++) {
-            final int layerIndex = pitLayers.size() - 1 - i;
+            int layerIndex = pitLayers.size() - 1 - i;
             long delay = launchDelay + ((long) i * ANIM_TICKS_PER_LAYER);
             Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
-                if (isRemoved || animationGeneration != myGen) return;
+                if (isRemoved || animationGeneration != myGen) {
+                    return;
+                }
                 for (Map.Entry<Location, BlockData> entry : pitLayers.get(layerIndex).entrySet()) {
                     if (entry.getKey().getBlock().getType().isAir()) {
                         entry.getKey().getBlock().setBlockData(entry.getValue());
@@ -511,7 +546,9 @@ public class Burial extends SandAbility implements AddonAbility {
 
         long surfaceCloseDelay = launchDelay + ((long) pitLayers.size() * ANIM_TICKS_PER_LAYER);
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
-            if (isRemoved || animationGeneration != myGen) return;
+            if (isRemoved || animationGeneration != myGen) {
+                return;
+            }
             for (Map.Entry<Location, BlockData> entry : surfaceBlockData.entrySet()) {
                 if (entry.getKey().getBlock().getType().isAir()) {
                     entry.getKey().getBlock().setBlockData(entry.getValue());
@@ -613,7 +650,7 @@ public class Burial extends SandAbility implements AddonAbility {
             }
         }
 
-        if (target != null) {
+        if (Objects.nonNull(target)) {
             buriedEntities.remove(target.getUniqueId());
             target.removePotionEffect(PotionEffectType.SLOWNESS);
         }
@@ -636,7 +673,7 @@ public class Burial extends SandAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return burialCenter != null ? burialCenter : player.getLocation();
+        return Objects.nonNull(burialCenter) ? burialCenter : player.getLocation();
     }
 
     @Override
@@ -645,10 +682,12 @@ public class Burial extends SandAbility implements AddonAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
-    public void stop() {}
+    public void stop() {
+    }
 
     @Override
     public String getAuthor() {

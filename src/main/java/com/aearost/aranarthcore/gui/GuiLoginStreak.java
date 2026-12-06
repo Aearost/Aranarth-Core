@@ -53,19 +53,19 @@ public class GuiLoginStreak {
         // Validate streak (resets if a day was missed) before rendering
         LoginStreakUtils.ensureStreakValid(uuid);
 
-        ItemStack blackPane  = makePane(Material.BLACK_STAINED_GLASS_PANE);
+        ItemStack blackPane = makePane(Material.BLACK_STAINED_GLASS_PANE);
 
-        inv.setItem(0,  blackPane);
-        inv.setItem(1,  blackPane);
-        inv.setItem(2,  blackPane);
-        inv.setItem(3,  blackPane);
-        inv.setItem(4,  blackPane);
-        inv.setItem(5,  blackPane);
-        inv.setItem(6,  blackPane);
-        inv.setItem(7,  blackPane);
-        inv.setItem(8,  blackPane);
+        inv.setItem(0, blackPane);
+        inv.setItem(1, blackPane);
+        inv.setItem(2, blackPane);
+        inv.setItem(3, blackPane);
+        inv.setItem(4, blackPane);
+        inv.setItem(5, blackPane);
+        inv.setItem(6, blackPane);
+        inv.setItem(7, blackPane);
+        inv.setItem(8, blackPane);
 
-        inv.setItem(9,  blackPane);
+        inv.setItem(9, blackPane);
         inv.setItem(17, blackPane);
 
         inv.setItem(18, blackPane);

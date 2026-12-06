@@ -6,7 +6,28 @@ import com.aearost.aranarthcore.database.DatabaseManager;
 import com.aearost.aranarthcore.enums.SpecialDay;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.AvatarUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.CreativeSwapUtils;
+import com.aearost.aranarthcore.utils.DateUtils;
+import com.aearost.aranarthcore.utils.GauntletRelicUtils;
+import com.aearost.aranarthcore.utils.GliderRelicUtils;
+import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
+import com.aearost.aranarthcore.utils.ItemUtils;
+import com.aearost.aranarthcore.utils.KnivesRelicUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.LoginStreakUtils;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
+import com.aearost.aranarthcore.utils.PermissionUtils;
+import com.aearost.aranarthcore.utils.PersistenceUtils;
+import com.aearost.aranarthcore.utils.QuestUtils;
+import com.aearost.aranarthcore.utils.RandomizerUtils;
+import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
+import com.aearost.aranarthcore.utils.RelicTwinUtils;
+import com.aearost.aranarthcore.utils.RelicUtils;
+import com.aearost.aranarthcore.utils.TabLayoutUtils;
+import com.aearost.aranarthcore.utils.TradeManager;
 import com.aearost.aranarthcore.voice.VoiceChatManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -16,10 +37,12 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Adds a new entry to the players HashMap if the player is not being tracked.
@@ -37,7 +60,7 @@ public class PlayerServerQuitListener implements Listener {
      * DiscordSRV explicitly checks this permission and returns early when it's present.
      */
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onPlayerQuitEarly(final PlayerQuitEvent e) {
+    public void onPlayerQuitEarly(PlayerQuitEvent e) {
         if (!NetworkManager.isActive()) {
             return;
         }
@@ -48,7 +71,7 @@ public class PlayerServerQuitListener implements Listener {
     }
 
     @EventHandler
-    public void onPlayerQuit(final PlayerQuitEvent e) {
+    public void onPlayerQuit(PlayerQuitEvent e) {
         Player player = e.getPlayer();
         AranarthCore.getInstance().getFireParticleListener().clearPlayer(player.getUniqueId());
         DateUtils.clearOutdoorExposure(player.getUniqueId());
@@ -56,6 +79,17 @@ public class PlayerServerQuitListener implements Listener {
         // Cancel any active trade when a player disconnects
         TradeManager.handleQuit(player);
         CommandUser.clear(player.getUniqueId());
+        RelicUtils.handleQuit(player.getUniqueId());
+        // The twin is display-only, so it is taken away before the inventory snapshot below
+        RelicTwinUtils.removeTwins(player);
+        // An open Glider is folded and linked Hook Swords come apart for the same reason
+        GliderRelicUtils.handleQuit(player);
+        HookSwordsRelicUtils.handleQuit(player);
+        MaskRelicUtils.handleQuit(player);
+        GauntletRelicUtils.handleQuit(player);
+        RelicPairSwingUtils.handleQuit(player);
+        KnivesRelicUtils.handleQuit(player);
+        RandomizerUtils.clearAwaitingPresetName(player.getUniqueId());
         // Anyone still editing this player's ender chest would be changing a copy that was already saved
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             if (!viewer.equals(player) && viewer.getOpenInventory().getTopInventory().equals(player.getEnderChest())) {
@@ -86,23 +120,23 @@ public class PlayerServerQuitListener implements Listener {
         // an async task queued here may never run if the connection pool closes first, leaving
         // a stale location in MySQL that causes the player to spawn at the wrong position.
         if (!isCrossServerTransfer && !isNonAuthoritative && DatabaseManager.isActive()) {
-            final String server = NetworkManager.isActive() ? NetworkManager.getInstance().getThisServer() : "survival";
-            final Location loc = player.getLocation();
-            final String world = loc.getWorld().getName();
-            final double x = loc.getX(), y = loc.getY(), z = loc.getZ();
-            final float yaw = loc.getYaw(), pitch = loc.getPitch();
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Quit] " + player.getName()
+            String server = NetworkManager.isActive() ? NetworkManager.getInstance().getThisServer() : "survival";
+            Location loc = player.getLocation();
+            String world = loc.getWorld().getName();
+            double x = loc.getX(), y = loc.getY(), z = loc.getZ();
+            float yaw = loc.getYaw(), pitch = loc.getPitch();
+            AranarthCore.getInstance().getLogger().info("[Quit] " + player.getName()
                     + " - saving last location: server=" + server + " world=" + world
                     + " pos=(" + String.format("%.1f", x) + "," + String.format("%.1f", y) + "," + String.format("%.1f", z) + ")");
             DatabaseManager.getInstance().saveLastLocation(player.getUniqueId(), server, world, x, y, z, yaw, pitch);
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Quit] " + player.getName() + " - last location saved to MySQL.");
+            AranarthCore.getInstance().getLogger().info("[Quit] " + player.getName() + " - last location saved to MySQL.");
         }
 
         if (NetworkManager.isActive()) {
             // Pass the formatted quit message so the other server can display it.
-            // Cross-server transfers suppress the message (null → empty string in the JSON).
+            // Cross-server transfers suppress the message (null - empty string in the JSON).
             AranarthPlayer apForQuit = AranarthUtils.getPlayer(player.getUniqueId());
-            boolean isVanished = apForQuit != null && apForQuit.isVanished();
+            boolean isVanished = Objects.nonNull(apForQuit) && apForQuit.isVanished();
             String crossServerQuitMsg = null;
             if (!isCrossServerTransfer && !isNonAuthoritative && !isVanished) {
                 DateUtils dateUtils = new DateUtils();
@@ -159,7 +193,7 @@ public class PlayerServerQuitListener implements Listener {
         // The same-server login path uses this as a fallback if player.dat is stale
         // (e.g. the server crashed on the previous session without saving player.dat).
         if (!isCrossServerTransfer && !isNonAuthoritative) {
-            String quitWorld = player.getWorld() != null ? player.getWorld().getName() : "";
+            String quitWorld = Objects.nonNull(player.getWorld()) ? player.getWorld().getName() : "";
             if (AranarthUtils.isSurvivalWorld(quitWorld)) {
                 try {
                     aranarthPlayer.setSurvivalInventory(CreativeSwapUtils.getSurvivalInventory(player));
@@ -176,15 +210,15 @@ public class PlayerServerQuitListener implements Listener {
                 aranarthPlayer.setSurvivalExpProgress(player.getExp());
                 aranarthPlayer.setSurvivalEffects(AranarthUtils.serializePotionEffects(player));
                 int nonNullItems = 0;
-                for (org.bukkit.inventory.ItemStack is : player.getInventory().getContents()) {
-                    if (is != null) {
+                for (ItemStack is : player.getInventory().getContents()) {
+                    if (Objects.nonNull(is)) {
                         nonNullItems++;
                     }
                 }
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Quit] " + player.getName()
+                AranarthCore.getInstance().getLogger().info("[Quit] " + player.getName()
                         + " - inventory snapshot taken: " + nonNullItems + " item(s) in world=" + quitWorld);
             } else {
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Quit] " + player.getName()
+                AranarthCore.getInstance().getLogger().info("[Quit] " + player.getName()
                         + " - world=" + quitWorld + " is not a survival world; inventory snapshot skipped.");
             }
         }
@@ -194,13 +228,13 @@ public class PlayerServerQuitListener implements Listener {
         // if this were async, the connection pool could close before the task executes, leaving
         // a stale inventory snapshot that causes inventory rollbacks on next login.
         if (!isCrossServerTransfer && !isNonAuthoritative && DatabaseManager.isActive()) {
-            final String rawRow = PersistenceUtils.buildPlayerRowForTransfer(player.getUniqueId());
-            if (rawRow != null) {
+            String rawRow = PersistenceUtils.buildPlayerRowForTransfer(player.getUniqueId());
+            if (Objects.nonNull(rawRow)) {
                 DatabaseManager.getInstance().saveAranarthPlayerRaw(player.getUniqueId(), player.getName(), rawRow);
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Quit] " + player.getName()
+                AranarthCore.getInstance().getLogger().info("[Quit] " + player.getName()
                         + " - player row (inventory/stats) flushed to MySQL (raw_data length=" + rawRow.length() + ").");
             } else {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Quit] " + player.getName() + " - WARNING: rawRow was null, player row NOT flushed to MySQL.");
+                AranarthCore.getInstance().getLogger().warning("[Quit] " + player.getName() + " - WARNING: rawRow was null, player row NOT flushed to MySQL.");
             }
         }
         // The SMP fallback snapshot is only meant for players pushed off SMP by a restart or crash.
@@ -215,7 +249,7 @@ public class PlayerServerQuitListener implements Listener {
         }
 
         // Called to save the Avatar's abilities to prevent loss of avatar abilities
-        if (AvatarUtils.getCurrentAvatar() != null) {
+        if (Objects.nonNull(AvatarUtils.getCurrentAvatar())) {
             if (AvatarUtils.getCurrentAvatar().getUuid().equals(player.getUniqueId())) {
                 AvatarUtils.logInfo("The Avatar " + AvatarUtils.describe(player.getUniqueId()) + " left this server, reason=" + e.getReason());
                 PersistenceUtils.saveAvatarBinds();

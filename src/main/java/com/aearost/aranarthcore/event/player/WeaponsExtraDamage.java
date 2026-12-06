@@ -11,14 +11,18 @@ import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.damage.DamageType;
 import org.bukkit.enchantments.Enchantment;
-import org.bukkit.entity.*;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Tameable;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
-
 
 /**
  * Increases damage for various weapons depending on the Aranarthium armor set that is worn.
@@ -40,8 +44,8 @@ public class WeaponsExtraDamage {
 
     public void execute(EntityDamageEvent e) {
         Entity entity = e.getEntity();
-        if (isPlayerCausedDamage(e.getCause())) {
-            if (e.getDamageSource().getCausingEntity() != null) {
+        if (isPlayerCausedDamage(e)) {
+            if (Objects.nonNull(e.getDamageSource().getCausingEntity())) {
                 if (e.getDamageSource().getCausingEntity() instanceof Player attacker) {
                     // Skip extra damage effects on tamed pets when the attacker is the owner and pethurt is disabled
                     if (entity instanceof Tameable tameable && tameable.isTamed()) {
@@ -63,9 +67,8 @@ public class WeaponsExtraDamage {
                             // 2 to 6 hearts of additional damage
                             e.setDamage(e.getDamage() + random.nextInt(6) + 4);
                             playAquaticTridentSound(attacker);
-                        }
-                        // Melee trident attack
-                        else if (e.getDamageSource().getDamageType() == DamageType.PLAYER_ATTACK) {
+                        } else if (e.getDamageSource().getDamageType() == DamageType.PLAYER_ATTACK) {
+                            // Melee trident attack
                             if (weaponType == Material.TRIDENT) {
                                 e.setDamage(e.getDamage() + random.nextInt(6) + 4);
                                 playAquaticTridentSound(attacker);
@@ -97,9 +100,9 @@ public class WeaponsExtraDamage {
                             // Bypass fire ticks when in the same or allied/truced Dominion
                             if (entity instanceof Player target) {
                                 Dominion targetDominion = DominionUtils.getPlayerDominion(target.getUniqueId());
-                                if (targetDominion != null) {
+                                if (Objects.nonNull(targetDominion)) {
                                     Dominion attackerDominion = DominionUtils.getPlayerDominion(attacker.getUniqueId());
-                                    if (attackerDominion != null) {
+                                    if (Objects.nonNull(attackerDominion)) {
                                         if (targetDominion.isSameDominion(attackerDominion)
                                                 || targetDominion.isAllied(attackerDominion)
                                                 || targetDominion.isTruced(attackerDominion)) {
@@ -121,11 +124,9 @@ public class WeaponsExtraDamage {
                                     attacker.playSound(attacker.getLocation(), Sound.ITEM_FLINTANDSTEEL_USE, 0.5f * (arVol / 100f), 1.0f);
                                 }
                                 if (weapon.containsEnchantment(Enchantment.FIRE_ASPECT)) {
-                                    if (weapon.getEnchantmentLevel(Enchantment.FIRE_ASPECT) == 1) {
-                                        entity.setFireTicks(140);
-                                    } else {
-                                        entity.setFireTicks(240);
-                                    }
+                                    // 140 ticks at Fire Aspect I, plus 100 per level above it so over-leveled swords keep scaling
+                                    int fireAspectLevel = weapon.getEnchantmentLevel(Enchantment.FIRE_ASPECT);
+                                    entity.setFireTicks(140 + 100 * (fireAspectLevel - 1));
                                 } else if (weapon.containsEnchantment(Enchantment.FLAME)) {
                                     entity.setFireTicks(160);
                                 }
@@ -135,11 +136,12 @@ public class WeaponsExtraDamage {
 
                     // If there's an essence
                     String essenceType = AranarthUtils.getEssenceType(weapon);
-                    if (essenceType != null) {
+                    if (Objects.nonNull(essenceType)) {
                         int level = AranarthUtils.getEssenceLevel(weapon);
                         if (essenceType.equals("essence_lifesteal")) {
                             // Undead mobs have no life to steal
-                            if (e.getDamageSource().getDamageType() == DamageType.PLAYER_ATTACK
+                            DamageType damageType = e.getDamageSource().getDamageType();
+                            if ((damageType == DamageType.PLAYER_ATTACK || damageType == DamageType.SPEAR)
                                     && !Tag.ENTITY_TYPES_UNDEAD.isTagged(entity.getType())) {
                                 double healAmount = 0;
                                 if (level == 1) {
@@ -164,9 +166,17 @@ public class WeaponsExtraDamage {
         }
     }
 
-    private boolean isPlayerCausedDamage(DamageCause cause) {
-        return (cause == DamageCause.ENTITY_ATTACK) || (cause == DamageCause.ENTITY_SWEEP_ATTACK)
-                || (cause == DamageCause.PROJECTILE);
+    /**
+     * Determines if the damage came from a melee attack, sweep, projectile or spear lunge.
+     *
+     * @param e The event.
+     * @return True if the damage was caused by an attack.
+     */
+    private boolean isPlayerCausedDamage(EntityDamageEvent e) {
+        DamageCause cause = e.getCause();
+        // Spear right-click lunges have no direct damager, so they arrive with a non-attack cause
+        return cause == DamageCause.ENTITY_ATTACK || cause == DamageCause.ENTITY_SWEEP_ATTACK
+                || cause == DamageCause.PROJECTILE || e.getDamageSource().getDamageType() == DamageType.SPEAR;
     }
 
     private void playAquaticTridentSound(Player attacker) {

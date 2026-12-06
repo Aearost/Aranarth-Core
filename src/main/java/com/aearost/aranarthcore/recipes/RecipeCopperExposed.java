@@ -9,25 +9,24 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeCopperExposed {
 
-	public RecipeCopperExposed(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeCopperExposed(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting Exposed Copper.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_COPPER_EXPOSED");
-		ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.EXPOSED_COPPER, 8));
+    /**
+     * Creates the recipe for getting Exposed Copper.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_COPPER_EXPOSED");
+        ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.EXPOSED_COPPER, 8));
 
-		recipe.shape("CCC", "CWC", "CCC");
+        recipe.shape("CCC", "CWC", "CCC");
 
-		recipe.setIngredient('C', Material.COPPER_BLOCK);
-		recipe.setIngredient('W', Material.WIND_CHARGE);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+        recipe.setIngredient('C', Material.COPPER_BLOCK);
+        recipe.setIngredient('W', Material.WIND_CHARGE);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

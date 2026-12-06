@@ -14,34 +14,35 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.UUID;
-
 import java.text.NumberFormat;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Handles toggling the bulk transaction variable.
  */
 public class ShopBulkTransaction {
+
     public void execute(PlayerInteractEvent e) {
         Player player = e.getPlayer();
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         Shop shop = ShopUtils.getShopFromLocation(e.getClickedBlock().getLocation());
 
         // Skip bulk transaction logic when an admin is modifying a server shop
-        if (shop != null && shop.getUuid() == null && player.hasPermission("aranarth.shop.modify")
+        if (Objects.nonNull(shop) && Objects.isNull(shop.getUuid()) && player.hasPermission("aranarth.shop.modify")
                 && AranarthUtils.isPhysicallySneaking(player.getUniqueId()) && player.getGameMode() == GameMode.CREATIVE) {
             return;
         }
 
         // If they click elsewhere or stop sneaking after enabling/completing a bulk transaction
-        if ((aranarthPlayer.getBulkTransactionNum() == 1 || aranarthPlayer.getBulkTransactionNum() == -1) && (shop == null || !AranarthUtils.isPhysicallySneaking(player.getUniqueId()))) {
+        if ((aranarthPlayer.getBulkTransactionNum() == 1 || aranarthPlayer.getBulkTransactionNum() == -1) &&
+                (Objects.isNull(shop) || !AranarthUtils.isPhysicallySneaking(player.getUniqueId()))) {
             if (aranarthPlayer.getBulkTransactionNum() == 1) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "inventory.bulk_disabled")));
             }
             aranarthPlayer.setBulkTransactionNum(0);
-        }
-        // If they are enabling the bulk transaction mode
-        else if (aranarthPlayer.getBulkTransactionNum() == 0 && shop != null && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
+        } else if (aranarthPlayer.getBulkTransactionNum() == 0 && Objects.nonNull(shop) && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
+            // If they are enabling the bulk transaction mode
             String itemName = "";
             if (shop.getItem().hasItemMeta()) {
                 ItemMeta meta = shop.getItem().getItemMeta();
@@ -67,7 +68,7 @@ public class ShopBulkTransaction {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.not_enough_money")));
                     } else if (ShopUtils.computePlayerFreeSpaceForItem(player, shop) < shop.getQuantity() * 2) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.not_enough_space")));
-                    } else if (shop.getUuid() != null && ShopUtils.computeChestQuantityOfItem(shop) < shop.getQuantity() * 2) {
+                    } else if (Objects.nonNull(shop.getUuid()) && ShopUtils.computeChestQuantityOfItem(shop) < shop.getQuantity() * 2) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.not_enough_inventory")));
                     } else {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.cannot_bulk_purchase")));
@@ -75,7 +76,9 @@ public class ShopBulkTransaction {
                     return;
                 }
                 saleOrPurchase = "purchase";
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.bulk_buy_confirm", "quantity", bulkShop.getQuantity(), "item", itemName, "price", formatter.format(bulkShop.getBuyPrice()))));
+                player.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(player, "shop.bulk_buy_confirm", "quantity", bulkShop.getQuantity(), "item", itemName, "price",
+                                formatter.format(bulkShop.getBuyPrice()))));
                 aranarthPlayer.setBulkTransactionQuantity(bulkShop.getQuantity());
                 aranarthPlayer.setBulkTransactionPrice(bulkShop.getBuyPrice());
             } else if (e.getAction() == Action.LEFT_CLICK_BLOCK) {
@@ -87,9 +90,9 @@ public class ShopBulkTransaction {
                 if (bulkShop.getQuantity() == shop.getQuantity()) {
                     if (ShopUtils.computePlayerQuantityOfItem(player, shop) < shop.getQuantity() * 2) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "inventory.not_enough")));
-                    } else if (shop.getUuid() != null && AranarthUtils.getPlayer(shop.getUuid()).getBalance() < shop.getSellPrice() * 2) {
+                    } else if (Objects.nonNull(shop.getUuid()) && AranarthUtils.getPlayer(shop.getUuid()).getBalance() < shop.getSellPrice() * 2) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.owner_not_enough_money")));
-                    } else if (shop.getUuid() != null && ShopUtils.computeChestFreeSpaceForItem(shop) < shop.getQuantity() * 2) {
+                    } else if (Objects.nonNull(shop.getUuid()) && ShopUtils.computeChestFreeSpaceForItem(shop) < shop.getQuantity() * 2) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.no_chest_space")));
                     } else {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.cannot_bulk_sell")));
@@ -110,7 +113,9 @@ public class ShopBulkTransaction {
                     }
                 }
                 saleOrPurchase = "sale";
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "shop.bulk_sell_confirm", "quantity", bulkShop.getQuantity(), "item", itemName, "price", formatter.format(bulkShop.getSellPrice()))));
+                player.sendMessage(ChatUtils.chatMessage(
+                        Lang.getFor(player, "shop.bulk_sell_confirm", "quantity", bulkShop.getQuantity(), "item", itemName, "price",
+                                formatter.format(bulkShop.getSellPrice()))));
                 aranarthPlayer.setBulkTransactionQuantity(bulkShop.getQuantity());
                 aranarthPlayer.setBulkTransactionPrice(bulkShop.getSellPrice());
             }
@@ -119,10 +124,9 @@ public class ShopBulkTransaction {
             aranarthPlayer.setBulkTransactionShopLocation(shop.getLocation());
             aranarthPlayer.setBulkTransactionExpiry(System.currentTimeMillis() + 5000);
             scheduleBulkTransactionExpiry(player.getUniqueId());
-        }
-        // If they just made a purchase/sale (-1), keep the state until sneaking ends to prevent
-        // spurious "cannot" messages on rapid re-fires of the same click
-        else if (aranarthPlayer.getBulkTransactionNum() != -1) {
+        } else if (aranarthPlayer.getBulkTransactionNum() != -1) {
+            // If they just made a purchase/sale (-1), keep the state until sneaking ends to prevent
+            // spurious "cannot" messages on rapid re-fires of the same click
             aranarthPlayer.setBulkTransactionNum(0);
         }
         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
@@ -131,19 +135,19 @@ public class ShopBulkTransaction {
     public static void scheduleBulkTransactionExpiry(UUID uuid) {
         Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
             AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
-			if (ap == null) {
-				return;
-			}
-			if (System.currentTimeMillis() < ap.getBulkTransactionExpiry()) {
-				return;
-			}
-			if (ap.getBulkTransactionNum() != 1) {
-				return;
-			}
+            if (Objects.isNull(ap)) {
+                return;
+            }
+            if (System.currentTimeMillis() < ap.getBulkTransactionExpiry()) {
+                return;
+            }
+            if (ap.getBulkTransactionNum() != 1) {
+                return;
+            }
             ap.setBulkTransactionNum(0);
             AranarthUtils.setPlayer(uuid, ap);
             Player online = Bukkit.getPlayer(uuid);
-            if (online != null) {
+            if (Objects.nonNull(online)) {
                 online.sendMessage(ChatUtils.chatMessage(Lang.getFor(online, "inventory.bulk_auto_disabled")));
             }
         }, 100L);

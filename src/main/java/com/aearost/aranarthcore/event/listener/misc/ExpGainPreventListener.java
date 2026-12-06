@@ -8,20 +8,20 @@ import org.bukkit.event.player.PlayerExpChangeEvent;
 
 public class ExpGainPreventListener implements Listener {
 
-	public ExpGainPreventListener(AranarthCore plugin) {
-		Bukkit.getPluginManager().registerEvents(this, plugin);
-	}
+    public ExpGainPreventListener(AranarthCore plugin) {
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
 
-	/**
-	 * Prevents EXP from being picked up in the arena and creative world.
-	 * @param e The event.
-	 */
-	@EventHandler
-	public void onExpDrop(PlayerExpChangeEvent e) {
-		if (e.getPlayer().getLocation().getWorld().getName().startsWith("creative")
-		|| e.getPlayer().getLocation().getWorld().getName().equalsIgnoreCase("arena")) {
-			e.setAmount(0);
-		}
-	}
-
+    /**
+     * Prevents EXP from being picked up in the arena and creative world.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onExpDrop(PlayerExpChangeEvent e) {
+        if (e.getPlayer().getLocation().getWorld().getName().startsWith("creative")
+                || e.getPlayer().getLocation().getWorld().getName().equalsIgnoreCase("arena")) {
+            e.setAmount(0);
+        }
+    }
 }

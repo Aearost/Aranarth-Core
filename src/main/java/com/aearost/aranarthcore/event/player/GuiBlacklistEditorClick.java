@@ -13,6 +13,7 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -35,7 +36,7 @@ public class GuiBlacklistEditorClick {
 
         BlacklistPreset preset = ap.getBlacklistPresets().get(presetIndex);
 
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -44,7 +45,7 @@ public class GuiBlacklistEditorClick {
         // Rename button
         if (e.getClickedInventory().getType() == InventoryType.CHEST && slot == 4) {
             ItemStack clicked = e.getClickedInventory().getItem(4);
-            if (clicked != null && clicked.getType() == Material.NAME_TAG) {
+            if (Objects.nonNull(clicked) && clicked.getType() == Material.NAME_TAG) {
                 player.closeInventory();
                 GuiBlacklistEditor.setAwaitingRename(player.getUniqueId(), presetIndex);
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "gradient.enter_preset_name")));
@@ -56,7 +57,7 @@ public class GuiBlacklistEditorClick {
         // Back button
         if (e.getClickedInventory().getType() == InventoryType.CHEST && slot == 49) {
             ItemStack clicked = e.getClickedInventory().getItem(49);
-            if (clicked != null && clicked.getType() == Material.ARROW) {
+            if (Objects.nonNull(clicked) && clicked.getType() == Material.ARROW) {
                 PersistenceUtils.saveBlacklistPresetsAsync(player.getUniqueId());
                 new GuiBlacklist(player).openGui();
                 return;
@@ -87,7 +88,8 @@ public class GuiBlacklistEditorClick {
             String presetLabel = preset.getName().isEmpty()
                     ? Lang.getFor(player, "blacklist.preset_default", "number", presetIndex + 1)
                     : Lang.getFor(player, "blacklist.preset_named", "name", ChatUtils.translateToColor(preset.getName()));
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "blacklist.item_added", "item", ChatUtils.getFormattedItemName(clickedItem.getType().name()), "preset", presetLabel)));
+            player.sendMessage(ChatUtils.chatMessage(
+                    Lang.getFor(player, "blacklist.item_added", "item", ChatUtils.getFormattedItemName(clickedItem.getType().name()), "preset", presetLabel)));
             player.playSound(player, Sound.ENTITY_CHICKEN_EGG, 0.5F, 1.75F);
             refreshEditorSlots(player, items);
             return;
@@ -113,14 +115,15 @@ public class GuiBlacklistEditorClick {
             items.remove(itemIndex);
             preset.setItems(items);
             PersistenceUtils.saveBlacklistPresetsAsync(player.getUniqueId());
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "blacklist.item_removed", "item", ChatUtils.getFormattedItemName(removed.getType().name()))));
+            player.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(player, "blacklist.item_removed", "item", ChatUtils.getFormattedItemName(removed.getType().name()))));
             player.playSound(player, Sound.ENTITY_CHICKEN_EGG, 0.5F, 0.8F);
             refreshEditorSlots(player, items);
         }
     }
 
     private void refreshEditorSlots(Player player, List<ItemStack> items) {
-        org.bukkit.inventory.Inventory top = player.getOpenInventory().getTopInventory();
+        Inventory top = player.getOpenInventory().getTopInventory();
         for (int i = 0; i < 36; i++) {
             top.setItem(9 + i, i < items.size() ? items.get(i) : null);
         }

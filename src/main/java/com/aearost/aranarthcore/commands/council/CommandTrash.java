@@ -13,27 +13,27 @@ import org.bukkit.entity.Player;
  */
 public class CommandTrash implements CommandExecutor {
 
-	/**
-	 * @param sender The user that entered the command.
-	 * @param command The command itself.
-	 * @param alias The alias of the command.
-	 * @param args The arguments of the command.
-	 * @return Confirmation of whether the command was a success or not.
-	 */
-	@Override
-	public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
-		if (sender instanceof Player player) {
-			if (!player.hasPermission("aranarth.trash")) {
-				sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission")));
-				return true;
-			}
+    /**
+     * @param sender The user that entered the command.
+     * @param command The command itself.
+     * @param alias The alias of the command.
+     * @param args The arguments of the command.
+     * @return Confirmation of whether the command was a success or not.
+     */
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
+        if (sender instanceof Player player) {
+            if (!player.hasPermission("aranarth.trash")) {
+                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission")));
+                return true;
+            }
 
-			GuiTrash gui = new GuiTrash(player);
-			gui.openGui();
-			return true;
-		} else {
-			sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
-			return true;
-		}
-	}
+            GuiTrash gui = new GuiTrash(player);
+            gui.openGui();
+            return true;
+        } else {
+            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
+            return true;
+        }
+    }
 }

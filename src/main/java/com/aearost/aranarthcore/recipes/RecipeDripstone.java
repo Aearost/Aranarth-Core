@@ -9,21 +9,21 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeDripstone {
 
-	public RecipeDripstone(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeDripstone(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting Dripstone.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_DRIPSTONE");
-		ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.POINTED_DRIPSTONE, 4));
-		
-		recipe.addIngredient(1, Material.DRIPSTONE_BLOCK);
-		
-		Bukkit.addRecipe(recipe);
-	}
-	
+    /**
+     * Creates the recipe for getting Dripstone.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_DRIPSTONE");
+        ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.POINTED_DRIPSTONE, 4));
+
+        recipe.addIngredient(1, Material.DRIPSTONE_BLOCK);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

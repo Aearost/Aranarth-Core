@@ -1,8 +1,8 @@
 package com.aearost.aranarthcore.event.block;
 
 import com.aearost.aranarthcore.enums.Month;
-import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.event.listener.grouped.CustomTreeListener;
+import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.CustomTreeUtils;
 import com.gmail.nossr50.mcMMO;
 import org.bukkit.Location;
@@ -13,6 +13,7 @@ import org.bukkit.block.data.type.Sapling;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
 
+import java.util.Objects;
 import java.util.Random;
 
 /**
@@ -25,7 +26,7 @@ public class BoneMealSapling {
             Player player = e.getPlayer();
             Material item = player.getInventory().getItemInMainHand().getType();
             if (item == Material.BONE_MEAL) {
-                if (e.getClickedBlock() != null) {
+                if (Objects.nonNull(e.getClickedBlock())) {
                     Block clicked = e.getClickedBlock();
                     Material clickedType = clicked.getType();
                     if (clicked.getBlockData() instanceof Sapling sapling) {
@@ -38,7 +39,7 @@ public class BoneMealSapling {
                             }
                             Block[] saplings = getSaplingsIfLargeTree(clicked);
                             // If it is a 2x2 tree
-                            if (saplings != null) {
+                            if (Objects.nonNull(saplings)) {
                                 // Clear the saplings
                                 saplings[0].setType(Material.AIR);
                                 saplings[1].setType(Material.AIR);
@@ -54,7 +55,7 @@ public class BoneMealSapling {
                                     default -> null;
                                 };
 
-                                if (treeType != null) {
+                                if (Objects.nonNull(treeType)) {
                                     // Try to generate the big tree at top-left block
                                     boolean isSuccessfulGrowth = clicked.getLocation().getWorld().generateTree(saplings[0].getLocation(), treeType);
 
@@ -66,13 +67,12 @@ public class BoneMealSapling {
                                         saplings[3].setType(sapling.getMaterial());
                                     }
                                 }
-                            }
-                            // If it is a normal sized tree
-                            else {
+                            } else {
+                                // If it is a normal sized tree
                                 TreeType treeType = getSaplingType(sapling.getMaterial());
                                 // Cannot generate the tree if the sapling exists
                                 clicked.setType(Material.AIR);
-                                if (treeType != null) {
+                                if (Objects.nonNull(treeType)) {
                                     boolean isSuccessfulGrowth = clicked.getLocation().getWorld().generateTree(clicked.getLocation(), treeType);
                                     mcMMO.getChunkManager().setEligible(clicked);
                                     if (!isSuccessfulGrowth) {
@@ -90,6 +90,7 @@ public class BoneMealSapling {
 
     /**
      * Provides the associated TreeType of the sapling.
+     *
      * @param sapling The sapling.
      * @return Confirmation of what the TreeType of the sapling is.
      */
@@ -116,6 +117,7 @@ public class BoneMealSapling {
 
     /**
      * Provides an array of the Blocks that are saplings if this is a 2x2 tree.
+     *
      * @param clickedSapling The sapling that was initially clicked.
      * @return The array of Blocks.
      */

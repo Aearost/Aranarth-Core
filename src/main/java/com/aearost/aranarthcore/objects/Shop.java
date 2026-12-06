@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import org.bukkit.Location;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -27,7 +28,7 @@ public class Shop {
     public Shop(UUID uuid, Location location, ItemStack item, int quantity, double buyPrice, double sellPrice) {
         this.uuid = uuid;
         this.location = location;
-        this.worldName = location != null && location.getWorld() != null ? location.getWorld().getName() : "";
+        this.worldName = Objects.nonNull(location) && Objects.nonNull(location.getWorld()) ? location.getWorld().getName() : "";
         this.item = item;
         this.quantity = quantity;
         this.buyPrice = buyPrice;
@@ -37,6 +38,7 @@ public class Shop {
 
     /**
      * Provides the player's UUID.
+     *
      * @return The player's UUID.
      */
     public UUID getUuid() {
@@ -45,6 +47,7 @@ public class Shop {
 
     /**
      * Sets the player's UUID.
+     *
      * @param uuid The player's UUID.
      */
     public void setUuid(UUID uuid) {
@@ -53,6 +56,7 @@ public class Shop {
 
     /**
      * Provides the shop's sign Location.
+     *
      * @return The shop's sign location.
      */
     public Location getLocation() {
@@ -61,23 +65,35 @@ public class Shop {
 
     /**
      * Sets the shop's sign location.
+     *
      * @param location The shop's sign location.
      */
     public void setLocation(Location location) {
         this.location = location;
-        if (location != null && location.getWorld() != null) {
+        if (Objects.nonNull(location) && Objects.nonNull(location.getWorld())) {
             this.worldName = location.getWorld().getName();
         }
     }
 
-    public String getWorldName() { return worldName; }
-    public void setWorldName(String worldName) { this.worldName = worldName; }
+    public String getWorldName() {
+        return worldName;
+    }
 
-    public String getServerName() { return serverName; }
-    public void setServerName(String serverName) { this.serverName = serverName; }
+    public void setWorldName(String worldName) {
+        this.worldName = worldName;
+    }
+
+    public String getServerName() {
+        return serverName;
+    }
+
+    public void setServerName(String serverName) {
+        this.serverName = serverName;
+    }
 
     /**
      * Provides the shop's item.
+     *
      * @return The shop's item.
      */
     public ItemStack getItem() {
@@ -86,6 +102,7 @@ public class Shop {
 
     /**
      * Sets the shop's item.
+     *
      * @param item The shop's item.
      */
     public void setItem(ItemStack item) {
@@ -94,6 +111,7 @@ public class Shop {
 
     /**
      * Provides the shop's stored quantity.
+     *
      * @return The shop's stored quantity.
      */
     public int getQuantity() {
@@ -102,6 +120,7 @@ public class Shop {
 
     /**
      * Sets the shop's stored quantity.
+     *
      * @param quantity The shop's stored quantity.
      */
     public void setQuantity(int quantity) {
@@ -110,6 +129,7 @@ public class Shop {
 
     /**
      * Provides the shop's purchase price.
+     *
      * @return The shop's purchase price.
      */
     public double getBuyPrice() {
@@ -118,6 +138,7 @@ public class Shop {
 
     /**
      * Sets the shop's purchase price.
+     *
      * @param buyPrice The shop's stored quantity.
      */
     public void setBuyPrice(double buyPrice) {
@@ -126,6 +147,7 @@ public class Shop {
 
     /**
      * Provides the shop's sell price.
+     *
      * @return The shop's sell price.
      */
     public double getSellPrice() {
@@ -134,6 +156,7 @@ public class Shop {
 
     /**
      * Sets the shop's sell price.
+     *
      * @param sellPrice The shop's sell price.
      */
     public void setSellPrice(double sellPrice) {
@@ -142,6 +165,7 @@ public class Shop {
 
     /**
      * Provides the last counted quantity of the shop item in the shop chest.
+     *
      * @return The cached stock, or -1 if it has not been counted yet.
      */
     public int getStock() {
@@ -150,6 +174,7 @@ public class Shop {
 
     /**
      * Sets the last counted quantity of the shop item in the shop chest.
+     *
      * @param stock The cached stock.
      */
     public void setStock(int stock) {
@@ -158,6 +183,7 @@ public class Shop {
 
     /**
      * Provides the last counted space for the shop item in the shop chest.
+     *
      * @return The cached free space, or -1 if it has not been counted yet.
      */
     public int getFreeSpace() {
@@ -166,6 +192,7 @@ public class Shop {
 
     /**
      * Sets the last counted space for the shop item in the shop chest.
+     *
      * @param freeSpace The cached free space.
      */
     public void setFreeSpace(int freeSpace) {

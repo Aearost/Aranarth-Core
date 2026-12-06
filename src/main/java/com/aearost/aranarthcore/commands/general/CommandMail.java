@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.commands.general;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.network.NetworkManager;
+import com.aearost.aranarthcore.network.NetworkPlayer;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Mail;
 import com.aearost.aranarthcore.utils.AranarthUtils;
@@ -23,6 +24,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -54,30 +56,32 @@ public class CommandMail implements CommandExecutor {
                 }
 
                 UUID targetUUID = AranarthUtils.getUUIDFromUsernameOrNickname(args[1]);
-                if (targetUUID == null) {
+                if (Objects.isNull(targetUUID)) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
                     return true;
                 }
 
                 AranarthPlayer targetAranarthPlayer = AranarthUtils.getPlayer(targetUUID);
                 String targetDisplayName;
-                if (targetAranarthPlayer != null) {
+                if (Objects.nonNull(targetAranarthPlayer)) {
                     targetDisplayName = targetAranarthPlayer.getNickname();
                 } else {
-                    com.aearost.aranarthcore.network.NetworkPlayer remoteTarget = NetworkManager.isActive()
+                    NetworkPlayer remoteTarget = NetworkManager.isActive()
                             ? NetworkManager.getInstance().getRemotePlayer(targetUUID) : null;
-                    if (remoteTarget != null) {
+                    if (Objects.nonNull(remoteTarget)) {
                         String nick = remoteTarget.getNickname();
-                        targetDisplayName = (nick == null || nick.isEmpty()) ? remoteTarget.getUsername() : ChatUtils.stripColorFormatting(nick);
+                        targetDisplayName = (Objects.isNull(nick) || nick.isEmpty()) ? remoteTarget.getUsername() : ChatUtils.stripColorFormatting(nick);
                     } else {
                         String bukkit = Bukkit.getOfflinePlayer(targetUUID).getName();
-                        targetDisplayName = bukkit != null ? bukkit : args[1];
+                        targetDisplayName = Objects.nonNull(bukkit) ? bukkit : args[1];
                     }
                 }
 
                 StringBuilder sb = new StringBuilder();
                 for (int i = 2; i < args.length; i++) {
-                    if (i > 2) sb.append(" ");
+                    if (i > 2) {
+                        sb.append(" ");
+                    }
                     sb.append(args[i]);
                 }
                 String rawMessage = EmojiUtils.translateFor(player, sb.toString());
@@ -87,7 +91,7 @@ public class CommandMail implements CommandExecutor {
                     processedMessage = ChatUtils.translateToColor(rawMessage);
                 } else if (player.hasPermission("aranarth.chat.color")) {
                     String colored = ChatUtils.playerColorChat(rawMessage);
-                    processedMessage = (colored != null) ? colored : rawMessage;
+                    processedMessage = (Objects.nonNull(colored)) ? colored : rawMessage;
                 } else {
                     processedMessage = rawMessage;
                 }
@@ -101,13 +105,12 @@ public class CommandMail implements CommandExecutor {
                     target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "mail.received", "sender", senderPlayer.getNickname())));
                     target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "mail.view_prompt")));
                 } else if (NetworkManager.isActive()
-                        && NetworkManager.getInstance().getRemotePlayer(targetUUID) != null) {
+                        && Objects.nonNull(NetworkManager.getInstance().getRemotePlayer(targetUUID))) {
                     // Recipient is on a remote server
-                    final UUID recipientUUID = targetUUID;
-                    final String senderNickname = senderPlayer.getNickname();
+                    String senderNickname = senderPlayer.getNickname();
                     Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
-                        PersistenceUtils.syncPlayerMailToDatabaseNow(recipientUUID);
-                        NetworkManager.getInstance().publishMailNotification(recipientUUID, senderNickname);
+                        PersistenceUtils.syncPlayerMailToDatabaseNow(targetUUID);
+                        NetworkManager.getInstance().publishMailNotification(targetUUID, senderNickname);
                     });
                 }
             }
@@ -149,17 +152,17 @@ public class CommandMail implements CommandExecutor {
                         senderName = "Aranarth";
                     } else {
                         AranarthPlayer senderPlayer = AranarthUtils.getPlayer(mail.getSenderUUID());
-                        if (senderPlayer != null) {
+                        if (Objects.nonNull(senderPlayer)) {
                             senderName = senderPlayer.getNickname();
                         } else {
-                            com.aearost.aranarthcore.network.NetworkPlayer remoteSender = NetworkManager.isActive()
+                            NetworkPlayer remoteSender = NetworkManager.isActive()
                                     ? NetworkManager.getInstance().getRemotePlayer(mail.getSenderUUID()) : null;
-                            if (remoteSender != null) {
+                            if (Objects.nonNull(remoteSender)) {
                                 String nick = remoteSender.getNickname();
-                                senderName = (nick == null || nick.isEmpty()) ? remoteSender.getUsername() : ChatUtils.stripColorFormatting(nick);
+                                senderName = (Objects.isNull(nick) || nick.isEmpty()) ? remoteSender.getUsername() : ChatUtils.stripColorFormatting(nick);
                             } else {
                                 String bukkit = Bukkit.getOfflinePlayer(mail.getSenderUUID()).getName();
-                                senderName = bukkit != null ? bukkit : Lang.getFor(player, "info.unknown");
+                                senderName = Objects.nonNull(bukkit) ? bukkit : Lang.getFor(player, "info.unknown");
                             }
                         }
                     }

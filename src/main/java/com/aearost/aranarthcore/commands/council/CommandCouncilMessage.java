@@ -11,26 +11,26 @@ import org.bukkit.entity.Player;
  */
 public class CommandCouncilMessage {
 
-	/**
-	 * @param sender The user that entered the command.
-	 * @param args The arguments of the command.
-	 */
-	public static boolean onCommand(CommandSender sender, String[] args) {
-		if (sender instanceof Player player) {
-			if (!player.hasPermission("aranarth.councilchat")) {
-				player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
-				return false;
-			}
+    /**
+     * @param sender The user that entered the command.
+     * @param args The arguments of the command.
+     */
+    public static boolean onCommand(CommandSender sender, String[] args) {
+        if (sender instanceof Player player) {
+            if (!player.hasPermission("aranarth.councilchat")) {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
+                return false;
+            }
 
-			ChatUtils.evaluateCouncilMessage(sender, args, true);
-			return true;
-		} else {
-			// Console commands can run on both servers, and each one relays to the other, so only Survival sends it
-			if (AranarthCore.isSmpServer()) {
-				return true;
-			}
-			ChatUtils.evaluateCouncilMessage(sender, args, true);
-			return true;
-		}
-	}
+            ChatUtils.evaluateCouncilMessage(sender, args, true);
+            return true;
+        } else {
+            // Console commands can run on both servers, and each one relays to the other, so only Survival sends it
+            if (AranarthCore.isSmpServer()) {
+                return true;
+            }
+            ChatUtils.evaluateCouncilMessage(sender, args, true);
+            return true;
+        }
+    }
 }

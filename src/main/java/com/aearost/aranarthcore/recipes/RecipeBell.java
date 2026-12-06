@@ -9,27 +9,26 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeBell {
 
-	public RecipeBell(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeBell(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting a Bell.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_BELL");
-		ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.BELL, 1));
+    /**
+     * Creates the recipe for getting a Bell.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_BELL");
+        ShapedRecipe recipe = new ShapedRecipe(nk, new ItemStack(Material.BELL, 1));
 
-		recipe.shape("CGC", "GSG", "GIG");
+        recipe.shape("CGC", "GSG", "GIG");
 
-		recipe.setIngredient('C', Material.IRON_CHAIN);
-		recipe.setIngredient('G', Material.GOLD_INGOT);
-		recipe.setIngredient('S', Material.STRING);
-		recipe.setIngredient('I', Material.IRON_NUGGET);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+        recipe.setIngredient('C', Material.IRON_CHAIN);
+        recipe.setIngredient('G', Material.GOLD_INGOT);
+        recipe.setIngredient('S', Material.STRING);
+        recipe.setIngredient('I', Material.IRON_NUGGET);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

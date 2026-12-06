@@ -8,6 +8,7 @@ import org.bukkit.block.Block;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -15,9 +16,13 @@ import java.util.Set;
  */
 public class RareTreeConditions {
 
-    /** How far a sapling may be from water for the trees that grow near it. */
+    /**
+     * How far a sapling may be from water for the trees that grow near it.
+     */
     private static final int WATER_RANGE = 15;
-    /** How far a sapling may be from water to be on its bank. */
+    /**
+     * How far a sapling may be from water to be on its bank.
+     */
     private static final int BANK_RANGE = 2;
 
     private static final Set<Biome> DESERT = Set.of(Biome.DESERT);
@@ -31,13 +36,17 @@ public class RareTreeConditions {
 
     /**
      * Where a rare tree is planted.
+     *
      * @param world The world.
      * @param corner The north-west sapling of the square, or the sapling itself.
      * @param size The width of the square of saplings.
      */
-    private record Spot(World world, Block corner, int size) {}
+    private record Spot(World world, Block corner, int size) {
+
+    }
 
     private interface Condition {
+
         boolean isMet(Spot spot);
     }
 
@@ -81,6 +90,7 @@ public class RareTreeConditions {
 
     /**
      * Determines if the rare tree may grow from the square of saplings.
+     *
      * @param variant The rare tree.
      * @param corner The north-west sapling of the square, or the sapling itself.
      * @param size The width of the square of saplings.
@@ -88,19 +98,20 @@ public class RareTreeConditions {
      */
     public static boolean isMet(Variant variant, Block corner, int size) {
         Condition condition = CONDITIONS.get(variant);
-        return condition != null && variant.getSize() == size && corner.getType() == variant.getSapling()
+        return Objects.nonNull(condition) && variant.getSize() == size && corner.getType() == variant.getSapling()
                 && condition.isMet(new Spot(corner.getWorld(), corner, size));
     }
 
     /**
      * Determines if a rare tree may grow wild at the spot, as if a single sapling were planted there.
+     *
      * @param variant The rare tree.
      * @param spot The block the tree would grow from, just above the ground.
      * @return Confirmation of whether its conditions are met. A tree with no conditions set never grows.
      */
     public static boolean isMetWild(Variant variant, Block spot) {
         Condition condition = CONDITIONS.get(variant);
-        return condition != null && condition.isMet(new Spot(spot.getWorld(), spot, 1));
+        return Objects.nonNull(condition) && condition.isMet(new Spot(spot.getWorld(), spot, 1));
     }
 
     /**

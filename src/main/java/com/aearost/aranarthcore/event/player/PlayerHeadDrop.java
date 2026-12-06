@@ -7,6 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
 import java.util.Random;
 
 /**
@@ -18,7 +19,7 @@ public class PlayerHeadDrop {
         Player player = (Player) e.getEntity();
         if (player.getWorld().getName().startsWith("world") || AranarthUtils.isSmpWorld(player.getWorld().getName())) {
             Player attacker = AranarthUtils.getKillingPlayer(e);
-            if (attacker != null) {
+            if (Objects.nonNull(attacker)) {
                 Random random = new Random();
                 ItemStack weapon = attacker.getInventory().getItemInMainHand();
 

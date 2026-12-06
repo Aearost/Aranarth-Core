@@ -4,13 +4,17 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
-import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PlotUtils;
 import com.aearost.aranarthcore.utils.ResourceWorldUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import io.papermc.paper.event.player.PlayerOpenSignEvent;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
@@ -18,17 +22,30 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.*;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityPlaceEvent;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
-import org.bukkit.event.player.*;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerTakeLecternBookEvent;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 
 /**
@@ -109,7 +126,7 @@ public class SpawnProtectionListener implements Listener {
      */
     @EventHandler
     public void onInteractEntity(PlayerInteractEntityEvent e) {
-        if (e.getRightClicked() != null) {
+        if (Objects.nonNull(e.getRightClicked())) {
             if (AranarthUtils.isProtectedSpawnLocation(e.getRightClicked().getLocation())) {
                 if (!canModify(e.getPlayer(), e.getRightClicked().getLocation())) {
                     e.setCancelled(true);
@@ -135,9 +152,9 @@ public class SpawnProtectionListener implements Listener {
      */
     @EventHandler
     public void onPlaceEntity(EntityPlaceEvent e) {
-        if (e.getEntity() != null) {
+        if (Objects.nonNull(e.getEntity())) {
             if (AranarthUtils.isProtectedSpawnLocation(e.getEntity().getLocation())) {
-                if (e.getPlayer() != null && !canModify(e.getPlayer(), e.getEntity().getLocation())) {
+                if (Objects.nonNull(e.getPlayer()) && !canModify(e.getPlayer(), e.getEntity().getLocation())) {
                     e.setCancelled(true);
                 }
             }
@@ -149,7 +166,7 @@ public class SpawnProtectionListener implements Listener {
      */
     @EventHandler
     public void onAttackEntity(EntityDamageEvent e) {
-        if (e.getEntity() != null) {
+        if (Objects.nonNull(e.getEntity())) {
             if (AranarthUtils.isProtectedSpawnLocation(e.getEntity().getLocation())) {
                 if (e.getDamageSource().getCausingEntity() instanceof Player player) {
                     if (!canModify(player, e.getEntity().getLocation())) {
@@ -180,7 +197,7 @@ public class SpawnProtectionListener implements Listener {
     @EventHandler
     public void onEntityPlace(HangingPlaceEvent e) {
         if (AranarthUtils.isProtectedSpawnLocation(e.getEntity().getLocation())) {
-            if (e.getPlayer() != null && !canModify(e.getPlayer(), e.getEntity().getLocation())) {
+            if (Objects.nonNull(e.getPlayer()) && !canModify(e.getPlayer(), e.getEntity().getLocation())) {
                 e.setCancelled(true);
             }
         }
@@ -244,7 +261,7 @@ public class SpawnProtectionListener implements Listener {
     @EventHandler
     public void onInteract(PlayerInteractEvent e) {
         Block block = e.getClickedBlock();
-        if (block != null) {
+        if (Objects.nonNull(block)) {
             if (AranarthUtils.isProtectedSpawnLocation(block.getLocation())) {
                 if (AranarthUtils.isContainerBlock(block) || block.getType().name().endsWith("_SIGN") || block.getType() == Material.NOTE_BLOCK
                         || block.getType() == Material.SMOKER || block.getType() == Material.BLAST_FURNACE || block.getType() == Material.FURNACE
@@ -252,10 +269,11 @@ public class SpawnProtectionListener implements Listener {
                         || block.getType().name().endsWith("_DOOR") || block.getType().name().endsWith("_GATE")
                         || block.getType() == Material.CRAFTER || block.getType() == Material.HOPPER || block.getType().name().endsWith("_SHELF")
                         || block.getType() == Material.DECORATED_POT || block.getType() == Material.FLOWER_POT || block.getType() == Material.CHISELED_BOOKSHELF
-                        || block.getType() == Material.SWEET_BERRY_BUSH || block.getType() == Material.CAVE_VINES || block.getType() == Material.CAVE_VINES_PLANT) {
+                        || block.getType() == Material.SWEET_BERRY_BUSH || block.getType() == Material.CAVE_VINES ||
+                        block.getType() == Material.CAVE_VINES_PLANT) {
                     if (!canModify(e.getPlayer(), block.getLocation())) {
                         // Allow server shops to be used at spawn
-                        if (block.getType().name().endsWith("_SIGN") && ShopUtils.getShopFromLocation(block.getLocation()) != null) {
+                        if (block.getType().name().endsWith("_SIGN") && Objects.nonNull(ShopUtils.getShopFromLocation(block.getLocation()))) {
                             return;
                         }
 
@@ -290,15 +308,13 @@ public class SpawnProtectionListener implements Listener {
                     || e.getEntityType() == EntityType.DRAGON_FIREBALL || e.getEntityType() == EntityType.WITHER_SKULL
                     || e.getEntityType() == EntityType.SPLASH_POTION || e.getEntityType() == EntityType.LINGERING_POTION
                     || e.getEntityType() == EntityType.FISHING_BOBBER || e.getEntityType() == EntityType.WIND_CHARGE) {
-
-                if (e.getEntity().getShooter() != null && e.getEntity().getShooter() instanceof Player player) {
+                if (Objects.nonNull(e.getEntity().getShooter()) && e.getEntity().getShooter() instanceof Player player) {
                     e.setCancelled(true);
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "spawn.no_item_use")));
                 }
             }
         }
     }
-
 
     /**
      * Prevents chorus fruits from being eaten in the spawn world.
@@ -330,6 +346,22 @@ public class SpawnProtectionListener implements Listener {
     }
 
     /**
+     * Prevents players from losing hunger in the spawn world, while still letting them eat to restore it.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onHungerDeplete(FoodLevelChangeEvent e) {
+        if (!(e.getEntity() instanceof Player player) || !player.getWorld().getName().equals("spawn")) {
+            return;
+        }
+
+        if (e.getFoodLevel() < player.getFoodLevel()) {
+            e.setCancelled(true);
+        }
+    }
+
+    /**
      * Handles teleporting a player back to spawn when they fall into the void of the spawn world.
      */
     @EventHandler
@@ -337,7 +369,7 @@ public class SpawnProtectionListener implements Listener {
         Player player = e.getPlayer();
         if (player.getWorld().getName().equals("spawn")) {
             // If they did not move to a different coordinate and only their mouse
-            if (e.getTo() == null) {
+            if (Objects.isNull(e.getTo())) {
                 return;
             }
 
@@ -378,149 +410,161 @@ public class SpawnProtectionListener implements Listener {
             } else if (isEnteringArenaPortal) {
                 teleportPlayerToWorld(player, "arena");
                 return;
-            }
-            // Tutorial entry portals
-            else if (isEnteringBendingPortal) {
+            } else if (isEnteringBendingPortal) {
+                // Tutorial entry portals
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 3000.5, 100, 0.5, 0, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&5Bending Tutorial", Lang.getFor(player, "tutorial.bending_enter"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.bending_enter")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&5Bending Tutorial",
+                        Lang.getFor(player, "tutorial.bending_enter"), success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.bending_enter")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
+                            }
+                        });
                 return;
             } else if (isEnteringAranarthiumPortal) {
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 4000.5, 100, 0.5, 0, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&bAranarthium Tutorial", Lang.getFor(player, "tutorial.aranarthium_enter"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.aranarthium_enter")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&bAranarthium Tutorial",
+                        Lang.getFor(player, "tutorial.aranarthium_enter"), success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.aranarthium_enter")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
+                            }
+                        });
                 return;
             } else if (isEnteringRecipePortal) {
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 9000.5, 100, 0.5, 0, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&fRecipe Tutorial", Lang.getFor(player, "tutorial.recipe_enter"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.recipe_enter")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&fRecipe Tutorial", Lang.getFor(player, "tutorial.recipe_enter"),
+                        success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.recipe_enter")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
+                            }
+                        });
                 return;
             } else if (isEnteringCalendarPortal) {
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 5000.5, 100, 0.5, 0, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&eCalendar Tutorial", Lang.getFor(player, "tutorial.calendar_enter"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.calendar_enter")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&eCalendar Tutorial",
+                        Lang.getFor(player, "tutorial.calendar_enter"), success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.calendar_enter")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
+                            }
+                        });
                 return;
             } else if (isEnteringShopsPortal) {
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 6000.5, 100, 0.5, 0, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&aShops Tutorial", Lang.getFor(player, "tutorial.shops_enter"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.shops_enter")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&aShops Tutorial", Lang.getFor(player, "tutorial.shops_enter"),
+                        success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.shops_enter")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
+                            }
+                        });
                 return;
             } else if (isEnteringRanksPortal) {
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 7000.5, 100, 0.5, 0, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&4Ranks Tutorial", Lang.getFor(player, "tutorial.ranks_enter"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.ranks_enter")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&4Ranks Tutorial", Lang.getFor(player, "tutorial.ranks_enter"),
+                        success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.ranks_enter")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
+                            }
+                        });
                 return;
             } else if (isEnteringDominionsPortal) {
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 8000.5, 100, 0.5, 0, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&6Dominions Tutorial", Lang.getFor(player, "tutorial.dominion_enter"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.dominion_enter")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&6Dominions Tutorial",
+                        Lang.getFor(player, "tutorial.dominion_enter"), success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.dominion_enter")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.disabled")));
+                            }
+                        });
                 return;
-            }
-            // Tutorial exit portals
-            else if (isExitingBendingPortal) {
+            } else if (isExitingBendingPortal) {
+                // Tutorial exit portals
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 51.5, 103, -56.5, 0, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&5Bending Tutorial", Lang.getFor(player, "tutorial.bending_exit"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.bending_exit")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&5Bending Tutorial",
+                        Lang.getFor(player, "tutorial.bending_exit"), success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.bending_exit")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
+                            }
+                        });
                 return;
             } else if (isExitingAranarthiumPortal) {
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 56.5, 104, -51.5, 180, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&bAranarthium Tutorial", Lang.getFor(player, "tutorial.aranarthium_exit"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.aranarthium_exit")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&bAranarthium Tutorial",
+                        Lang.getFor(player, "tutorial.aranarthium_exit"), success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.aranarthium_exit")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
+                            }
+                        });
                 return;
             } else if (isExitingRecipesPortal) {
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 62.5, 106, -57.5, 90, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&fRecipe Tutorial", Lang.getFor(player, "tutorial.recipe_exit"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.recipe_exit")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&fRecipe Tutorial", Lang.getFor(player, "tutorial.recipe_exit"),
+                        success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.recipe_exit")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
+                            }
+                        });
                 return;
             } else if (isExitingCalendarPortal) {
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 63.5, 109, -67.5, 90, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&eCalendar Tutorial", Lang.getFor(player, "tutorial.calendar_exit"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.calendar_exit")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&eCalendar Tutorial",
+                        Lang.getFor(player, "tutorial.calendar_exit"), success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.calendar_exit")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
+                            }
+                        });
                 return;
             } else if (isExitingShopsPortal) {
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 50.5, 110, -66.5, -90, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&aShops Tutorial", Lang.getFor(player, "tutorial.shops_exit"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.shops_exit")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&aShops Tutorial", Lang.getFor(player, "tutorial.shops_exit"),
+                        success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.shops_exit")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
+                            }
+                        });
                 return;
             } else if (isExitingRanksPortal) {
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 55, 110, -74.5, -45, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&4Ranks Tutorial", Lang.getFor(player, "tutorial.ranks_exit"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.ranks_exit")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&4Ranks Tutorial", Lang.getFor(player, "tutorial.ranks_exit"),
+                        success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.ranks_exit")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
+                            }
+                        });
                 return;
             } else if (isExitingDominionsPortal) {
                 Location tutorialLoc = new Location(Bukkit.getWorld("spawn"), 57.5, 111, -74.5, 0, 0);
-                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&6Dominions Tutorial", Lang.getFor(player, "tutorial.dominion_exit"), success -> {
-                    if (success) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.dominion_exit")));
-                    } else {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
-                    }
-                });
+                AranarthUtils.teleportPlayer(player, player.getLocation(), tutorialLoc, true, "&6Dominions Tutorial",
+                        Lang.getFor(player, "tutorial.dominion_exit"), success -> {
+                            if (success) {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "tutorial.dominion_exit")));
+                            } else {
+                                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.error_use_spawn")));
+                            }
+                        });
                 return;
             } else {
                 boolean inSpawn = (x >= -170 && x <= 170) && (z >= -220 && z <= 130);
@@ -550,11 +594,11 @@ public class SpawnProtectionListener implements Listener {
     /**
      * Teleports the player to the input world name.
      *
-     * @param player    The player.
+     * @param player The player.
      * @param worldName The name of the world the player is teleporting to.
      */
     private void teleportPlayerToWorld(Player player, String worldName) {
-        if (AranarthUtils.getTeleportTask(player.getUniqueId()) != null) {
+        if (Objects.nonNull(AranarthUtils.getTeleportTask(player.getUniqueId()))) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.already_teleporting")));
             return;
         }
@@ -577,7 +621,7 @@ public class SpawnProtectionListener implements Listener {
         String adjustedName = Lang.getFor(player, "teleport.dest_survival");
         String adjustedTitle = Lang.getFor(player, "teleport.title_survival");
         World world = Bukkit.getWorld(worldName);
-        if (world != null) {
+        if (Objects.nonNull(world)) {
             Random random = new Random();
             Location selectedLocation = null;
             boolean isLocationFound = false;
@@ -601,25 +645,25 @@ public class SpawnProtectionListener implements Listener {
                 }
 
                 if (world.getHighestBlockAt(x, z).getType() != Material.WATER
-                        && (!worldName.equals("world") || DominionUtils.getDominionOfChunk(world.getChunkAt(x >> 4, z >> 4)) == null)) {
+                        && (!worldName.equals("world") || Objects.isNull(DominionUtils.getDominionOfChunk(world.getChunkAt(x >> 4, z >> 4))))) {
                     isLocationFound = true;
                     selectedLocation = world.getHighestBlockAt(x, z).getLocation();
                     selectedLocation.add(0, 1, 0);
                 }
             }
 
-
             String finalAdjustedName = adjustedName;
             String finalAdjustedTitle = adjustedTitle;
-            AranarthUtils.teleportPlayer(player, player.getLocation(), selectedLocation, true, finalAdjustedTitle, Lang.getFor(player, "spawn.teleported", "name", finalAdjustedName), success -> {
-                if (success) {
-                    aranarthPlayer.setLastWorldCommandUse(System.currentTimeMillis());
-                    AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "spawn.teleported", "name", finalAdjustedName)));
-                } else {
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "spawn.could_not", "name", finalAdjustedName)));
-                }
-            });
+            AranarthUtils.teleportPlayer(player, player.getLocation(), selectedLocation, true, finalAdjustedTitle,
+                    Lang.getFor(player, "spawn.teleported", "name", finalAdjustedName), success -> {
+                        if (success) {
+                            aranarthPlayer.setLastWorldCommandUse(System.currentTimeMillis());
+                            AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "spawn.teleported", "name", finalAdjustedName)));
+                        } else {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "spawn.could_not", "name", finalAdjustedName)));
+                        }
+                    });
         }
     }
 
@@ -657,5 +701,4 @@ public class SpawnProtectionListener implements Listener {
             }
         }
     }
-
 }

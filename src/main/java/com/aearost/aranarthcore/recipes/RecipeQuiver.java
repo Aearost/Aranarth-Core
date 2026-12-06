@@ -9,26 +9,25 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeQuiver {
 
-	public RecipeQuiver(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeQuiver(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting a Quiver.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_QUIVER");
-		ShapedRecipe recipe = new ShapedRecipe(nk, new Quiver().getItem());
+    /**
+     * Creates the recipe for getting a Quiver.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_QUIVER");
+        ShapedRecipe recipe = new ShapedRecipe(nk, new Quiver().getItem());
 
-		recipe.shape("SLS", "LAL", "LLL");
+        recipe.shape("SLS", "LAL", "LLL");
 
-		recipe.setIngredient('S', Material.STRING);
-		recipe.setIngredient('L', Material.LEATHER);
-		recipe.setIngredient('A', Material.SPECTRAL_ARROW);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+        recipe.setIngredient('S', Material.STRING);
+        recipe.setIngredient('L', Material.LEATHER);
+        recipe.setIngredient('A', Material.SPECTRAL_ARROW);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

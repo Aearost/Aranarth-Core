@@ -14,6 +14,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Handles clicks in the admin heads GUI (free, no exchange required).
@@ -21,7 +22,7 @@ import java.util.List;
 public class GuiHeadsAdminClick {
 
     public void execute(InventoryClickEvent e) {
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
         if (!(e.getWhoClicked() instanceof Player player)) {
@@ -46,7 +47,7 @@ public class GuiHeadsAdminClick {
         String filter = GuiHeads.getActiveFilter(player.getUniqueId());
 
         List<HeadEntry> heads = HeadsDatabaseManager.getExchangeableHeads();
-        if (filter != null && !filter.isEmpty()) {
+        if (Objects.nonNull(filter) && !filter.isEmpty()) {
             String lowerFilter = filter.toLowerCase();
             heads = heads.stream()
                     .filter(h -> h.name().toLowerCase().contains(lowerFilter))
@@ -56,7 +57,7 @@ public class GuiHeadsAdminClick {
 
         if (slot == GuiHeads.SLOT_SEARCH) {
             ItemStack clicked = e.getCurrentItem();
-            if (clicked == null) {
+            if (Objects.isNull(clicked)) {
                 return;
             }
             if (clicked.getType() == Material.SPYGLASS) {

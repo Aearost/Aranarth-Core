@@ -1,7 +1,14 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.event.block.*;
+import com.aearost.aranarthcore.event.block.ContainerAutoLock;
+import com.aearost.aranarthcore.event.block.EyeblossomPlace;
+import com.aearost.aranarthcore.event.block.HomepadPlace;
+import com.aearost.aranarthcore.event.block.HopperPlace;
+import com.aearost.aranarthcore.event.block.PitcherPlantPlace;
+import com.aearost.aranarthcore.event.block.RandomizerBlockPlace;
+import com.aearost.aranarthcore.event.block.SugarcaneBlockPlace;
+import com.aearost.aranarthcore.event.block.TorchflowerPlace;
 import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.AranarthUtils;
@@ -13,6 +20,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.ItemStack;
+
+import java.util.Objects;
 
 /**
  * Centralizes all logic to be called by blocks being placed.
@@ -50,7 +59,7 @@ public class BlockPlaceEventListener implements Listener {
         // Track farmland placed directly (e.g. creative mode) for dominion level criteria
         if (e.getBlock().getType() == Material.FARMLAND) {
             Dominion dominion = DominionUtils.getDominionOfChunkAnywhere(e.getBlock().getChunk());
-            if (dominion != null) {
+            if (Objects.nonNull(dominion)) {
                 dominion.setCachedFarmlandCount(dominion.getCachedFarmlandCount() + 1);
                 DominionLevelUtils.reevaluateDominion(dominion);
             }

@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
+import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Egg;
 import org.bukkit.entity.Snowball;
@@ -24,6 +25,11 @@ public class ProjectileLaunchEventListener implements Listener {
 
     @EventHandler
     public void onProjectileLaunch(ProjectileLaunchEvent e) {
+        // A mob stunned by the Equalist Gauntlet cannot launch anything
+        GauntletRelicUtils.handleStunnedLaunch(e);
+        if (e.isCancelled()) {
+            return;
+        }
         if (e.getEntity() instanceof Egg || e.getEntity() instanceof Snowball || e.getEntity() instanceof ThrownExpBottle) {
             new PlayerAutoReplenishSlot().execute(e, plugin);
         }

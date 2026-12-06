@@ -14,25 +14,25 @@ import java.util.List;
  */
 public class CommandCreativeCompleter implements TabCompleter {
 
-	@Override
-	public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-		if (!(sender instanceof Player player)) {
-			return List.of();
-		}
-		boolean canExpand = player.hasPermission("aranarth.creative.expand");
-		if (args.length == 1) {
-			List<String> results = new ArrayList<>();
-			if (GuiCreativeItems.canUse(player) && "items".startsWith(args[0].toLowerCase())) {
-				results.add("items");
-			}
-			if (canExpand && "expand".startsWith(args[0].toLowerCase())) {
-				results.add("expand");
-			}
-			return results;
-		}
-		if (canExpand && args.length == 2 && args[0].equalsIgnoreCase("expand") && args[1].isEmpty()) {
-			return List.of("rings");
-		}
-		return List.of();
-	}
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (!(sender instanceof Player player)) {
+            return List.of();
+        }
+        boolean canExpand = player.hasPermission("aranarth.creative.expand");
+        if (args.length == 1) {
+            List<String> results = new ArrayList<>();
+            if (GuiCreativeItems.canUse(player) && "items".startsWith(args[0].toLowerCase())) {
+                results.add("items");
+            }
+            if (canExpand && "expand".startsWith(args[0].toLowerCase())) {
+                results.add("expand");
+            }
+            return results;
+        }
+        if (canExpand && args.length == 2 && args[0].equalsIgnoreCase("expand") && args[1].isEmpty()) {
+            return List.of("rings");
+        }
+        return List.of();
+    }
 }

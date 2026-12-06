@@ -13,12 +13,14 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
+
 public class GuiSoundsClick {
 
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -184,5 +186,4 @@ public class GuiSoundsClick {
         player.playSound(player, Sound.UI_BUTTON_CLICK, 1F, 0.8F);
         player.getOpenInventory().getTopInventory().setItem(slot, GuiSounds.buildVolumeItem(player, item, name, vol));
     }
-
 }

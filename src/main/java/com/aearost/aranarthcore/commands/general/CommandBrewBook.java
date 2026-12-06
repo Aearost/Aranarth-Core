@@ -15,6 +15,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -51,7 +52,7 @@ public class CommandBrewBook implements CommandExecutor {
 
         String targetName = args[1];
         UUID targetUuid = AranarthUtils.getUUIDFromUsername(targetName);
-        if (targetUuid == null) {
+        if (Objects.isNull(targetUuid)) {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "player.not_found", "name", targetName)));
             return true;
         }
@@ -59,30 +60,31 @@ public class CommandBrewBook implements CommandExecutor {
         String brewName = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
         BrewRecipe recipe = null;
         for (BrewRecipe r : BrewRecipe.values()) {
-            if (r.getDisplayName() != null && r.getDisplayName().equalsIgnoreCase(brewName)) {
+            if (Objects.nonNull(r.getDisplayName()) && r.getDisplayName().equalsIgnoreCase(brewName)) {
                 recipe = r;
                 break;
             }
         }
 
-        if (recipe == null) {
+        if (Objects.isNull(recipe)) {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "brew.recipe_not_found", "name", brewName)));
             return true;
         }
 
         if (BrewRecipeUtils.isUnlocked(targetUuid, recipe)) {
-            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "brew.already_unlocked_admin", "player", targetName, "recipe", recipe.getDisplayName())));
+            sender.sendMessage(
+                    ChatUtils.chatMessage(Lang.getFor(sender, "brew.already_unlocked_admin", "player", targetName, "recipe", recipe.getDisplayName())));
             return true;
         }
 
         BrewRecipeUtils.unlock(targetUuid, recipe.getId());
 
         AranarthPlayer targetAp = AranarthUtils.getPlayer(targetUuid);
-        if (targetAp != null) {
+        if (Objects.nonNull(targetAp)) {
             boolean questUpdated = QuestUtils.regenerateWeeklyQuestIfBrewReward(targetUuid, recipe.getId());
             if (questUpdated) {
                 Player targetOnline = Bukkit.getPlayer(targetUuid);
-                if (targetOnline != null) {
+                if (Objects.nonNull(targetOnline)) {
                     targetOnline.sendMessage(ChatUtils.chatMessage(Lang.getFor(targetOnline, "quest.weekly_reward_updated")));
                 }
             }
@@ -90,7 +92,7 @@ public class CommandBrewBook implements CommandExecutor {
 
         sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "brew.recipe_unlocked_admin", "recipe", recipe.getDisplayName(), "player", targetName)));
         Player targetOnline = Bukkit.getPlayer(targetUuid);
-        if (targetOnline != null) {
+        if (Objects.nonNull(targetOnline)) {
             targetOnline.sendMessage(ChatUtils.chatMessage(Lang.getFor(targetOnline, "brew.recipe_unlocked", "recipe", recipe.getDisplayName())));
             targetOnline.sendMessage(ChatUtils.chatMessage(Lang.getFor(targetOnline, "brew.use_brewbook")));
         }

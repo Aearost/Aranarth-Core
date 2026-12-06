@@ -16,6 +16,7 @@ import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.Objects;
 
 public class GuiBlacklistSelectClick {
 
@@ -25,7 +26,7 @@ public class GuiBlacklistSelectClick {
         String title = ChatUtils.stripColorFormatting(e.getView().getTitle());
         boolean isClear = title.equals(ChatUtils.stripColorFormatting(Lang.getFor(player, GuiBlacklistSelect.TITLE_CLEAR_KEY)));
 
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
         if (e.getClickedInventory().getType() != InventoryType.CHEST) {
@@ -37,7 +38,7 @@ public class GuiBlacklistSelectClick {
         // Back button
         if (slot == 31) {
             ItemStack clicked = e.getClickedInventory().getItem(31);
-            if (clicked != null && clicked.getType() == Material.ARROW) {
+            if (Objects.nonNull(clicked) && clicked.getType() == Material.ARROW) {
                 new GuiBlacklist(player).openGui();
                 return;
             }

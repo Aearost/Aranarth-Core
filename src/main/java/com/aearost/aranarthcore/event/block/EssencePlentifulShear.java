@@ -8,6 +8,7 @@ import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Handles logic when shearing a sheep with shears that have the Essence of Plentiful.
@@ -31,7 +32,7 @@ public class EssencePlentifulShear {
             }
             nearbySheep.shear(Sound.Source.NEUTRAL);
             ItemStack shears = player.getInventory().getItemInMainHand();
-            if (shears == null || shears.getType().isAir()) {
+            if (Objects.isNull(shears) || shears.getType().isAir()) {
                 break;
             }
             player.getInventory().setItemInMainHand(shears.damage(1, player));

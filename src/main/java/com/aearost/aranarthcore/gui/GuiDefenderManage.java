@@ -4,7 +4,11 @@ import com.aearost.aranarthcore.objects.DefenderMode;
 import com.aearost.aranarthcore.objects.DefenderType;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.Outpost;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.DefenderUtils;
+import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.OutpostUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -17,7 +21,12 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.text.NumberFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * GUI for managing a specific defender entity.
@@ -34,10 +43,14 @@ public class GuiDefenderManage {
     public static void open(Player player, UUID defenderEntityUUID) {
         DefenderType type = DefenderUtils.getDefenderType(defenderEntityUUID);
         UUID dominionId = DefenderUtils.getDefenderDominionId(defenderEntityUUID);
-        if (type == null || dominionId == null) return;
+        if (Objects.isNull(type) || Objects.isNull(dominionId)) {
+            return;
+        }
 
         Dominion dominion = DominionUtils.getDominionById(dominionId);
-        if (dominion == null) return;
+        if (Objects.isNull(dominion)) {
+            return;
+        }
 
         playerToDefender.put(player.getUniqueId(), defenderEntityUUID);
 
@@ -90,9 +103,9 @@ public class GuiDefenderManage {
         // Show follow player name if relevant
         if (mode == DefenderMode.FOLLOW) {
             UUID followId = DefenderUtils.getFollowPlayerId(defenderEntityUUID);
-            String name = followId != null
-                    ? (Bukkit.getOfflinePlayer(followId).getName() != null
-                       ? Bukkit.getOfflinePlayer(followId).getName() : followId.toString())
+            String name = Objects.nonNull(followId)
+                    ? (Objects.nonNull(Bukkit.getOfflinePlayer(followId).getName())
+                    ? Bukkit.getOfflinePlayer(followId).getName() : followId.toString())
                     : "none";
             lore.add(Lang.getFor(player, "gui.defendermanage.following", "name", name));
             lore.add("");
@@ -101,8 +114,9 @@ public class GuiDefenderManage {
         // Show guard position if relevant
         if (mode == DefenderMode.GUARD) {
             Location guardPos = DefenderUtils.getGuardPosition(defenderEntityUUID);
-            if (guardPos != null) {
-                lore.add(Lang.getFor(player, "gui.defendermanage.guard_pos", "x", String.valueOf((int) guardPos.getX()), "y", String.valueOf((int) guardPos.getY()), "z", String.valueOf((int) guardPos.getZ())));
+            if (Objects.nonNull(guardPos)) {
+                lore.add(Lang.getFor(player, "gui.defendermanage.guard_pos", "x", String.valueOf((int) guardPos.getX()), "y",
+                        String.valueOf((int) guardPos.getY()), "z", String.valueOf((int) guardPos.getZ())));
                 lore.add("");
             }
         }
@@ -117,16 +131,16 @@ public class GuiDefenderManage {
         return switch (mode) {
             case PATROL -> Material.COMPASS;
             case FOLLOW -> Material.LEAD;
-            case IDLE   -> Material.GRAY_DYE;
-            case GUARD  -> Material.IRON_SWORD;
+            case IDLE -> Material.GRAY_DYE;
+            case GUARD -> Material.IRON_SWORD;
         };
     }
 
     public static ItemStack buildLockedModeButton(Player player, UUID defenderEntityUUID) {
         UUID followId = DefenderUtils.getFollowPlayerId(defenderEntityUUID);
-        String name = followId != null
-                ? (Bukkit.getOfflinePlayer(followId).getName() != null
-                   ? Bukkit.getOfflinePlayer(followId).getName() : followId.toString())
+        String name = Objects.nonNull(followId)
+                ? (Objects.nonNull(Bukkit.getOfflinePlayer(followId).getName())
+                ? Bukkit.getOfflinePlayer(followId).getName() : followId.toString())
                 : "someone";
         ItemStack item = new ItemStack(Material.BARRIER);
         ItemMeta meta = item.getItemMeta();
@@ -141,9 +155,9 @@ public class GuiDefenderManage {
 
     private static ItemStack buildTeleportHomeButton(Player player, Dominion dominion, UUID assignedOutpostId) {
         String homeName;
-        if (assignedOutpostId != null) {
+        if (Objects.nonNull(assignedOutpostId)) {
             Outpost outpost = OutpostUtils.getOutpostById(assignedOutpostId);
-            homeName = outpost != null ? outpost.getName() : dominion.getName();
+            homeName = Objects.nonNull(outpost) ? outpost.getName() : dominion.getName();
         } else {
             homeName = dominion.getName();
         }
@@ -161,12 +175,12 @@ public class GuiDefenderManage {
         UUID assignedOutpostId = DefenderUtils.getAssignedOutpostId(defenderEntityUUID);
         String locationName;
         String description;
-        if (assignedOutpostId == null) {
+        if (Objects.isNull(assignedOutpostId)) {
             locationName = dominion.getName() + " &7(Dominion)";
             description = Lang.getFor(player, "gui.defendermanage.patrols_main");
         } else {
             Outpost outpost = OutpostUtils.getOutpostById(assignedOutpostId);
-            if (outpost != null) {
+            if (Objects.nonNull(outpost)) {
                 locationName = outpost.getName() + " &7(Outpost " + outpost.getOutpostIndex() + ")";
                 description = Lang.getFor(player, "gui.defendermanage.patrols_outpost", "name", outpost.getName());
             } else {
@@ -194,7 +208,7 @@ public class GuiDefenderManage {
         Entity entity = Bukkit.getEntity(entityUUID);
         if (entity instanceof LivingEntity living) {
             currentHp = living.getHealth();
-            if (living.getAttribute(Attribute.MAX_HEALTH) != null) {
+            if (Objects.nonNull(living.getAttribute(Attribute.MAX_HEALTH))) {
                 maxHp = living.getAttribute(Attribute.MAX_HEALTH).getValue();
             }
         }

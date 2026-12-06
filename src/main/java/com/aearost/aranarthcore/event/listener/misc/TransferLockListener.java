@@ -19,7 +19,13 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
-import org.bukkit.event.player.*;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 
 /**
  * Freezes players whose inventory is in the middle of a cross-server handoff.
@@ -41,70 +47,70 @@ public class TransferLockListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onDrop(final PlayerDropItemEvent e) {
+    public void onDrop(PlayerDropItemEvent e) {
         cancelIfLocked(e.getPlayer(), e);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onPickup(final EntityPickupItemEvent e) {
+    public void onPickup(EntityPickupItemEvent e) {
         if (e.getEntity() instanceof Player player) {
             cancelIfLocked(player, e);
         }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onInventoryClick(final InventoryClickEvent e) {
+    public void onInventoryClick(InventoryClickEvent e) {
         if (e.getWhoClicked() instanceof Player player) {
             cancelIfLocked(player, e);
         }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onInventoryDrag(final InventoryDragEvent e) {
+    public void onInventoryDrag(InventoryDragEvent e) {
         if (e.getWhoClicked() instanceof Player player) {
             cancelIfLocked(player, e);
         }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onInventoryOpen(final InventoryOpenEvent e) {
+    public void onInventoryOpen(InventoryOpenEvent e) {
         if (e.getPlayer() instanceof Player player) {
             cancelIfLocked(player, e);
         }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onInteract(final PlayerInteractEvent e) {
+    public void onInteract(PlayerInteractEvent e) {
         cancelIfLocked(e.getPlayer(), e);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onInteractEntity(final PlayerInteractEntityEvent e) {
+    public void onInteractEntity(PlayerInteractEntityEvent e) {
         cancelIfLocked(e.getPlayer(), e);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onSwapHands(final PlayerSwapHandItemsEvent e) {
+    public void onSwapHands(PlayerSwapHandItemsEvent e) {
         cancelIfLocked(e.getPlayer(), e);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onConsume(final PlayerItemConsumeEvent e) {
+    public void onConsume(PlayerItemConsumeEvent e) {
         cancelIfLocked(e.getPlayer(), e);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onBlockPlace(final BlockPlaceEvent e) {
+    public void onBlockPlace(BlockPlaceEvent e) {
         cancelIfLocked(e.getPlayer(), e);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onBlockBreak(final BlockBreakEvent e) {
+    public void onBlockBreak(BlockBreakEvent e) {
         cancelIfLocked(e.getPlayer(), e);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onTeleport(final PlayerTeleportEvent e) {
+    public void onTeleport(PlayerTeleportEvent e) {
         cancelIfLocked(e.getPlayer(), e);
     }
 
@@ -113,7 +119,7 @@ public class TransferLockListener implements Listener {
      * was already sent to the other server.
      */
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onCommand(final PlayerCommandPreprocessEvent e) {
+    public void onCommand(PlayerCommandPreprocessEvent e) {
         if (isLocked(e.getPlayer())) {
             e.setCancelled(true);
             e.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(e.getPlayer(), "general.already_teleporting")));
@@ -124,14 +130,14 @@ public class TransferLockListener implements Listener {
      * A death here would drop the inventory that the other server is about to restore.
      */
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onDamage(final EntityDamageEvent e) {
+    public void onDamage(EntityDamageEvent e) {
         if (e.getEntity() instanceof Player player) {
             cancelIfLocked(player, e);
         }
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onDealDamage(final EntityDamageByEntityEvent e) {
+    public void onDealDamage(EntityDamageByEntityEvent e) {
         if (e.getDamager() instanceof Player player) {
             cancelIfLocked(player, e);
         }
@@ -141,7 +147,7 @@ public class TransferLockListener implements Listener {
      * Damage that skips the damage event (setHealth) can still kill, so keep the items in place.
      */
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onDeath(final PlayerDeathEvent e) {
+    public void onDeath(PlayerDeathEvent e) {
         if (isLocked(e.getEntity())) {
             e.setKeepInventory(true);
             e.getDrops().clear();

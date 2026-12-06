@@ -14,7 +14,12 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.text.NumberFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * GUI displaying all Defender types for a Dominion, with purchase and sell options.
@@ -30,7 +35,7 @@ public class GuiDefenders {
      * Opens the defenders GUI with the given area context.
      */
     public static void open(Player player, Outpost assignTo) {
-        if (assignTo != null) {
+        if (Objects.nonNull(assignTo)) {
             playerOutpostContext.put(player.getUniqueId(), assignTo.getId());
         } else {
             playerOutpostContext.remove(player.getUniqueId());
@@ -43,12 +48,12 @@ public class GuiDefenders {
      */
     public static Outpost getContext(UUID playerId) {
         UUID outpostId = playerOutpostContext.get(playerId);
-        return outpostId != null ? OutpostUtils.getOutpostById(outpostId) : null;
+        return Objects.nonNull(outpostId) ? OutpostUtils.getOutpostById(outpostId) : null;
     }
 
     public static void open(Player player) {
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -106,8 +111,9 @@ public class GuiDefenders {
         List<String> lore = new ArrayList<>();
         lore.add(Lang.getFor(player, "gui.defenders.role", "role", type.getRole()));
         lore.add(Lang.getFor(player, "gui.defenders.max_hp", "hp", String.valueOf((int) (type.getMaxHealth() / 2))));
-        lore.add(Lang.getFor(player, "gui.defenders.damage", "min", String.valueOf((int) (type.getMinDamage() / 2)), "max", String.valueOf((int) (type.getMaxDamage() / 2))));
-        if (type.getSpecialAbility() != null) {
+        lore.add(Lang.getFor(player, "gui.defenders.damage", "min", String.valueOf((int) (type.getMinDamage() / 2)), "max",
+                String.valueOf((int) (type.getMaxDamage() / 2))));
+        if (Objects.nonNull(type.getSpecialAbility())) {
             lore.add(Lang.getFor(player, "gui.defenders.special", "ability", type.getSpecialAbility()));
         }
         if (type.getPerRankLimit() > 0) {

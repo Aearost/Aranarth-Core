@@ -14,362 +14,369 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionType;
 
+import java.util.Objects;
+
 /**
  * Dynamically updates the number of potions that will be in the player's pouch as they add potions.
  */
 public class GuiPotionAdd {
 
-	/**
-	 * Builds the add-potions title in the player's language with the given stats suffix.
-	 */
-	private static String getAddTitle(Player player, String potionStats) {
-		return Lang.getFor(player, "gui.potions.title_add").split("\\(")[0].trim() + " " + potionStats;
-	}
-	public void execute(InventoryClickEvent e) {
-		if (e.getClickedInventory() == null) {
-			return;
-		}
+    /**
+     * Builds the add-potions title in the player's language with the given stats suffix.
+     */
+    private static String getAddTitle(Player player, String potionStats) {
+        return Lang.getFor(player, "gui.potions.title_add").split("\\(")[0].trim() + " " + potionStats;
+    }
 
-		Player player = (Player) e.getWhoClicked();
-		int filledPotionInventorySlotNum = 0;
-		Inventory top = e.getView().getTopInventory();
-		for (ItemStack item : top) {
-			if (item != null) {
-				filledPotionInventorySlotNum++;
-			}
-		}
-		boolean hasSpaceInPotionGui = filledPotionInventorySlotNum < 54;
+    public void execute(InventoryClickEvent e) {
+        if (Objects.isNull(e.getClickedInventory())) {
+            return;
+        }
 
-		if (e.getClickedInventory().getType() == InventoryType.CHEST) {
-			// Adding potion by placing in potions inventory
-			if (e.getAction() == InventoryAction.PLACE_ALL) {
-				// If the inventory is full, do nothing different
-				if (hasSpaceInPotionGui) {
-					String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) + 1 + filledPotionInventorySlotNum) + "/" + AranarthUtils.getMaxPotionNum(player) + ")";
-					// If there are too many potions in the pouch
-					if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
-						potionStats = "&c" + potionStats;
-					}
+        Player player = (Player) e.getWhoClicked();
+        int filledPotionInventorySlotNum = 0;
+        Inventory top = e.getView().getTopInventory();
+        for (ItemStack item : top) {
+            if (Objects.nonNull(item)) {
+                filledPotionInventorySlotNum++;
+            }
+        }
+        boolean hasSpaceInPotionGui = filledPotionInventorySlotNum < 54;
 
-					ItemStack cursorCopy = e.getCursor().clone();
-					player.setItemOnCursor(null);
-					addPotion(player, top, cursorCopy, e.getSlot(), true);
-					e.getView().setTitle(getAddTitle(player, potionStats));
-				}
-			}
-			// Removing potion(s) by shift-clicking from potion inventory into player inventory
-			else if (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
-				// Regular shift-click: no item on cursor
-				if (e.getCursor().getType() == Material.AIR) {
-					boolean hasSpaceInPlayerInventory = false;
-					// Do not consider armor slots
-					for (int i = 0; i < 36; i++) {
-						ItemStack item = player.getInventory().getItem(i);
-						if (item == null || item.getType() == Material.AIR) {
-							hasSpaceInPlayerInventory = true;
-							break;
-						}
-					}
+        if (e.getClickedInventory().getType() == InventoryType.CHEST) {
+            // Adding potion by placing in potions inventory
+            if (e.getAction() == InventoryAction.PLACE_ALL) {
+                // If the inventory is full, do nothing different
+                if (hasSpaceInPotionGui) {
+                    String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) + 1 + filledPotionInventorySlotNum) + "/" +
+                            AranarthUtils.getMaxPotionNum(player) + ")";
+                    // If there are too many potions in the pouch
+                    if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
+                        potionStats = "&c" + potionStats;
+                    }
 
-					if (hasSpaceInPlayerInventory) {
-						String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) - 1 + filledPotionInventorySlotNum) + "/" + AranarthUtils.getMaxPotionNum(player) + ")";
-						// If there are too many potions in the pouch
-						if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
-							potionStats = "&c" + potionStats;
-						}
+                    ItemStack cursorCopy = e.getCursor().clone();
+                    player.setItemOnCursor(null);
+                    addPotion(player, top, cursorCopy, e.getSlot(), true);
+                    e.getView().setTitle(getAddTitle(player, potionStats));
+                }
+            } else if (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
+                // Removing potion(s) by shift-clicking from potion inventory into player inventory
+                // Regular shift-click: no item on cursor
+                if (e.getCursor().getType() == Material.AIR) {
+                    boolean hasSpaceInPlayerInventory = false;
+                    // Do not consider armor slots
+                    for (int i = 0; i < 36; i++) {
+                        ItemStack item = player.getInventory().getItem(i);
+                        if (Objects.isNull(item) || item.getType() == Material.AIR) {
+                            hasSpaceInPlayerInventory = true;
+                            break;
+                        }
+                    }
 
-						removePotion(player, top, e.getCurrentItem(), e.getSlot(), false);
-						e.getView().setTitle(getAddTitle(player, potionStats));
-					} else {
-						e.setCancelled(true);
-					}
-				}
-				// Shift double-click with cursor item: move all matching potions from chest into player inventory
-				else {
-					e.setCancelled(true);
+                    if (hasSpaceInPlayerInventory) {
+                        String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) - 1 + filledPotionInventorySlotNum) + "/" +
+                                AranarthUtils.getMaxPotionNum(player) + ")";
+                        // If there are too many potions in the pouch
+                        if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
+                            potionStats = "&c" + potionStats;
+                        }
 
-					ItemStack clickedItem = e.getCurrentItem();
-					if (clickedItem == null || !isValidPotion(clickedItem)) {
-						return;
-					}
+                        removePotion(player, top, e.getCurrentItem(), e.getSlot(), false);
+                        e.getView().setTitle(getAddTitle(player, potionStats));
+                    } else {
+                        e.setCancelled(true);
+                    }
+                } else {
+                    // Shift double-click with cursor item: move all matching potions from chest into player inventory
+                    e.setCancelled(true);
 
-					Inventory newInventory = new GuiPotions(player, 1).getInitializedGui();
-					for (int i = 0; i < top.getContents().length; i++) {
-						if (top.getContents()[i] != null) {
-							newInventory.setItem(i, top.getContents()[i].clone());
-						}
-					}
+                    ItemStack clickedItem = e.getCurrentItem();
+                    if (Objects.isNull(clickedItem) || !isValidPotion(clickedItem)) {
+                        return;
+                    }
 
-					Inventory bottom = e.getView().getBottomInventory();
-					int removedCount = 0;
+                    Inventory newInventory = new GuiPotions(player, 1).getInitializedGui();
+                    for (int i = 0; i < top.getContents().length; i++) {
+                        if (Objects.nonNull(top.getContents()[i])) {
+                            newInventory.setItem(i, top.getContents()[i].clone());
+                        }
+                    }
 
-					for (int i = 0; i < top.getSize(); i++) {
-						ItemStack item = top.getItem(i);
-						if (item != null && item.isSimilar(clickedItem) && isValidPotion(item)) {
-							if (bottom.firstEmpty() == -1) {
-								break;
-							}
+                    Inventory bottom = e.getView().getBottomInventory();
+                    int removedCount = 0;
 
-							bottom.addItem(item.clone());
-							newInventory.setItem(i, null);
-							removedCount++;
-						}
-					}
+                    for (int i = 0; i < top.getSize(); i++) {
+                        ItemStack item = top.getItem(i);
+                        if (Objects.nonNull(item) && item.isSimilar(clickedItem) && isValidPotion(item)) {
+                            if (bottom.firstEmpty() == -1) {
+                                break;
+                            }
 
-					if (removedCount > 0) {
-						String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) - removedCount + filledPotionInventorySlotNum) + "/" + AranarthUtils.getMaxPotionNum(player) + ")";
-						if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
-							potionStats = "&c" + potionStats;
-						}
+                            bottom.addItem(item.clone());
+                            newInventory.setItem(i, null);
+                            removedCount++;
+                        }
+                    }
 
-						ItemStack cursorCopy = e.getCursor().clone();
-						player.setItemOnCursor(null);
-						AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-						aranarthPlayer.setAddingPotions(true);
-						AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-						player.openInventory(newInventory);
-						player.setItemOnCursor(cursorCopy);
-						aranarthPlayer.setAddingPotions(false);
-						AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+                    if (removedCount > 0) {
+                        String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) - removedCount + filledPotionInventorySlotNum) + "/" +
+                                AranarthUtils.getMaxPotionNum(player) + ")";
+                        if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
+                            potionStats = "&c" + potionStats;
+                        }
 
-						e.getView().setTitle(getAddTitle(player, potionStats));
-					}
-				}
-			}
-			// Can be both adding AND removing
-			else if (e.getAction() == InventoryAction.HOTBAR_SWAP) {
-				int potionGuiSlot = e.getSlot();
-				int hotbarSlot = e.getHotbarButton();
+                        ItemStack cursorCopy = e.getCursor().clone();
+                        player.setItemOnCursor(null);
+                        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+                        aranarthPlayer.setAddingPotions(true);
+                        AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+                        player.openInventory(newInventory);
+                        player.setItemOnCursor(cursorCopy);
+                        aranarthPlayer.setAddingPotions(false);
+                        AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
 
-				// Adding potion
-				if (e.getCurrentItem() == null) {
-					if (hasSpaceInPotionGui) {
-						String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) + 1 + filledPotionInventorySlotNum) + "/" + AranarthUtils.getMaxPotionNum(player) + ")";
-						// If there are too many potions in the pouch
-						if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
-							potionStats = "&c" + potionStats;
-						}
+                        e.getView().setTitle(getAddTitle(player, potionStats));
+                    }
+                }
+            } else if (e.getAction() == InventoryAction.HOTBAR_SWAP) {
+                // Can be both adding AND removing
+                int potionGuiSlot = e.getSlot();
+                int hotbarSlot = e.getHotbarButton();
 
-						ItemStack item = e.getView().getBottomInventory().getItem(e.getHotbarButton()).clone();
-						boolean wasAdded = addPotion(player, top, item, potionGuiSlot, true);
-						if (wasAdded) {
-							e.getView().getBottomInventory().setItem(hotbarSlot, null);
-							e.getView().setTitle(getAddTitle(player, potionStats));
-						} else {
-							e.setCancelled(true);
-						}
-					}
-				}
-				// Removing potion
-				else {
-					String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) - 1 + filledPotionInventorySlotNum) + "/" + AranarthUtils.getMaxPotionNum(player) + ")";
-					// If there are too many potions in the pouch
-					if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
-						potionStats = "&c" + potionStats;
-					}
+                // Adding potion
+                if (Objects.isNull(e.getCurrentItem())) {
+                    if (hasSpaceInPotionGui) {
+                        String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) + 1 + filledPotionInventorySlotNum) + "/" +
+                                AranarthUtils.getMaxPotionNum(player) + ")";
+                        // If there are too many potions in the pouch
+                        if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
+                            potionStats = "&c" + potionStats;
+                        }
 
-					ItemStack item = top.getItem(e.getSlot()).clone();
-					removePotion(player, top, item, e.getSlot(), true);
-					top.setItem(e.getSlot(), null);
-					player.setItemOnCursor(null); // To negate it being populated in removePotion()
-					player.getInventory().setItem(e.getHotbarButton(), item);
-					e.getView().setTitle(getAddTitle(player, potionStats));
-				}
-			}
-			// Removing potions by taking from potions inventory
-			else if (e.getAction() == InventoryAction.PICKUP_ALL) {
-				String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) - 1 + filledPotionInventorySlotNum) + "/" + AranarthUtils.getMaxPotionNum(player) + ")";
-				// If there are too many potions in the pouch
-				if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
-					potionStats = "&c" + potionStats;
-				}
+                        ItemStack item = e.getView().getBottomInventory().getItem(e.getHotbarButton()).clone();
+                        boolean wasAdded = addPotion(player, top, item, potionGuiSlot, true);
+                        if (wasAdded) {
+                            e.getView().getBottomInventory().setItem(hotbarSlot, null);
+                            e.getView().setTitle(getAddTitle(player, potionStats));
+                        } else {
+                            e.setCancelled(true);
+                        }
+                    }
+                } else {
+                    // Removing potion
+                    String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) - 1 + filledPotionInventorySlotNum) + "/" +
+                            AranarthUtils.getMaxPotionNum(player) + ")";
+                    // If there are too many potions in the pouch
+                    if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
+                        potionStats = "&c" + potionStats;
+                    }
 
-				removePotion(player, top, e.getCurrentItem(), e.getSlot(), true);
-				e.getView().setTitle(getAddTitle(player, potionStats));
-			}
-		} else {
-			// Adding potion(s) by shift-clicking into the potion inventory
-			if (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
-				if (hasSpaceInPotionGui) {
-					// Regular shift-click: no item on cursor
-					if (e.getCursor().getType() == Material.AIR) {
-						String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) + 1 + filledPotionInventorySlotNum) + "/" + AranarthUtils.getMaxPotionNum(player) + ")";
-						// If there are too many potions in the pouch
-						if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
-							potionStats = "&c" + potionStats;
-						}
+                    ItemStack item = top.getItem(e.getSlot()).clone();
+                    removePotion(player, top, item, e.getSlot(), true);
+                    top.setItem(e.getSlot(), null);
+                    player.setItemOnCursor(null); // To negate it being populated in removePotion()
+                    player.getInventory().setItem(e.getHotbarButton(), item);
+                    e.getView().setTitle(getAddTitle(player, potionStats));
+                }
+            } else if (e.getAction() == InventoryAction.PICKUP_ALL) {
+                // Removing potions by taking from potions inventory
+                String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) - 1 + filledPotionInventorySlotNum) + "/" +
+                        AranarthUtils.getMaxPotionNum(player) + ")";
+                // If there are too many potions in the pouch
+                if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
+                    potionStats = "&c" + potionStats;
+                }
 
-						boolean wasAdded = addPotion(player, top, e.getCurrentItem(), e.getSlot(), false);
-						if (wasAdded) {
-							e.getView().setTitle(getAddTitle(player, potionStats));
-						} else {
-							e.setCancelled(true);
-						}
-					}
-					// Shift double-click with cursor item: move all matching potions from player inventory into chest
-					else {
-						e.setCancelled(true);
+                removePotion(player, top, e.getCurrentItem(), e.getSlot(), true);
+                e.getView().setTitle(getAddTitle(player, potionStats));
+            }
+        } else {
+            // Adding potion(s) by shift-clicking into the potion inventory
+            if (e.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
+                if (hasSpaceInPotionGui) {
+                    // Regular shift-click: no item on cursor
+                    if (e.getCursor().getType() == Material.AIR) {
+                        String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) + 1 + filledPotionInventorySlotNum) + "/" +
+                                AranarthUtils.getMaxPotionNum(player) + ")";
+                        // If there are too many potions in the pouch
+                        if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
+                            potionStats = "&c" + potionStats;
+                        }
 
-						ItemStack clickedItem = e.getCurrentItem();
-						if (clickedItem == null || !isValidPotion(clickedItem)) {
-							return;
-						}
+                        boolean wasAdded = addPotion(player, top, e.getCurrentItem(), e.getSlot(), false);
+                        if (wasAdded) {
+                            e.getView().setTitle(getAddTitle(player, potionStats));
+                        } else {
+                            e.setCancelled(true);
+                        }
+                    } else {
+                        // Shift double-click with cursor item: move all matching potions from player inventory into chest
+                        e.setCancelled(true);
 
-						Inventory newInventory = new GuiPotions(player, 1).getInitializedGui();
-						for (int i = 0; i < top.getContents().length; i++) {
-							if (top.getContents()[i] != null) {
-								newInventory.setItem(i, top.getContents()[i].clone());
-							}
-						}
+                        ItemStack clickedItem = e.getCurrentItem();
+                        if (Objects.isNull(clickedItem) || !isValidPotion(clickedItem)) {
+                            return;
+                        }
 
-						Inventory bottom = e.getView().getBottomInventory();
-						int addedCount = 0;
+                        Inventory newInventory = new GuiPotions(player, 1).getInitializedGui();
+                        for (int i = 0; i < top.getContents().length; i++) {
+                            if (Objects.nonNull(top.getContents()[i])) {
+                                newInventory.setItem(i, top.getContents()[i].clone());
+                            }
+                        }
 
-						for (int i = 0; i < bottom.getSize(); i++) {
-							ItemStack item = bottom.getItem(i);
-							if (item != null && item.isSimilar(clickedItem) && isValidPotion(item)) {
-								boolean hasSpace = false;
-								for (ItemStack topItem : newInventory) {
-									if (topItem == null) {
-										hasSpace = true;
-										break;
-									}
-								}
-								if (!hasSpace) {
-									break;
-								}
+                        Inventory bottom = e.getView().getBottomInventory();
+                        int addedCount = 0;
 
-								newInventory.addItem(item.clone());
-								bottom.setItem(i, null);
-								addedCount++;
-							}
-						}
+                        for (int i = 0; i < bottom.getSize(); i++) {
+                            ItemStack item = bottom.getItem(i);
+                            if (Objects.nonNull(item) && item.isSimilar(clickedItem) && isValidPotion(item)) {
+                                boolean hasSpace = false;
+                                for (ItemStack topItem : newInventory) {
+                                    if (Objects.isNull(topItem)) {
+                                        hasSpace = true;
+                                        break;
+                                    }
+                                }
+                                if (!hasSpace) {
+                                    break;
+                                }
 
-						if (addedCount > 0) {
-							String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) + addedCount + filledPotionInventorySlotNum) + "/" + AranarthUtils.getMaxPotionNum(player) + ")";
-							if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
-								potionStats = "&c" + potionStats;
-							}
+                                newInventory.addItem(item.clone());
+                                bottom.setItem(i, null);
+                                addedCount++;
+                            }
+                        }
 
-							ItemStack cursorCopy = e.getCursor().clone();
-							player.setItemOnCursor(null);
-							AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-							aranarthPlayer.setAddingPotions(true);
-							AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-							player.openInventory(newInventory);
-							player.setItemOnCursor(cursorCopy);
-							aranarthPlayer.setAddingPotions(false);
-							AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+                        if (addedCount > 0) {
+                            String potionStats = "(" + (AranarthUtils.getPlayerStoredPotionNum(player) + addedCount + filledPotionInventorySlotNum) + "/" +
+                                    AranarthUtils.getMaxPotionNum(player) + ")";
+                            if (AranarthUtils.getPlayerStoredPotionNum(player) + 1 > AranarthUtils.getMaxPotionNum(player)) {
+                                potionStats = "&c" + potionStats;
+                            }
 
-							e.getView().setTitle(getAddTitle(player, potionStats));
-						}
-					}
-				}
-			}
-		}
-	}
+                            ItemStack cursorCopy = e.getCursor().clone();
+                            player.setItemOnCursor(null);
+                            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+                            aranarthPlayer.setAddingPotions(true);
+                            AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+                            player.openInventory(newInventory);
+                            player.setItemOnCursor(cursorCopy);
+                            aranarthPlayer.setAddingPotions(false);
+                            AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
 
-	/**
-	 * Adds the potion and updates the view title.
-	 * @param player The player adding the potion.
-	 * @param top The potion portion of the inventory.
-	 * @param potion The potion being added.
-	 * @param slot The slot that the potion will be going into.
-	 * @param fromManualClick Whether the click was done manually.
-	 */
-	private boolean addPotion(Player player, Inventory top, ItemStack potion, int slot, boolean fromManualClick) {
-		if (isValidPotion(potion)) {
-			ItemStack potionCopy = potion.clone();
+                            e.getView().setTitle(getAddTitle(player, potionStats));
+                        }
+                    }
+                }
+            }
+        }
+    }
 
-			Inventory newInventory = new GuiPotions(player, 1).getInitializedGui();
-			for (int i = 0; i < top.getContents().length; i++) {
-				if (top.getContents()[i] != null) {
-					newInventory.setItem(i, top.getContents()[i].clone());
-				}
-			}
+    /**
+     * Adds the potion and updates the view title.
+     *
+     * @param player The player adding the potion.
+     * @param top The potion portion of the inventory.
+     * @param potion The potion being added.
+     * @param slot The slot that the potion will be going into.
+     * @param fromManualClick Whether the click was done manually.
+     */
+    private boolean addPotion(Player player, Inventory top, ItemStack potion, int slot, boolean fromManualClick) {
+        if (isValidPotion(potion)) {
+            ItemStack potionCopy = potion.clone();
 
-			if (fromManualClick) {
-				newInventory.setItem(slot, potionCopy);
-			} else {
-				newInventory.addItem(potionCopy);
-				player.getInventory().setItem(slot, null);
-			}
+            Inventory newInventory = new GuiPotions(player, 1).getInitializedGui();
+            for (int i = 0; i < top.getContents().length; i++) {
+                if (Objects.nonNull(top.getContents()[i])) {
+                    newInventory.setItem(i, top.getContents()[i].clone());
+                }
+            }
 
-			AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-			aranarthPlayer.setAddingPotions(true);
-			AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-			player.openInventory(newInventory);
+            if (fromManualClick) {
+                newInventory.setItem(slot, potionCopy);
+            } else {
+                newInventory.addItem(potionCopy);
+                player.getInventory().setItem(slot, null);
+            }
 
-			aranarthPlayer.setAddingPotions(false);
-			AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-			return true;
-		}
-		return false;
-	}
+            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+            aranarthPlayer.setAddingPotions(true);
+            AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+            player.openInventory(newInventory);
 
-	/**
-	 * Removes the potion and updates the view title.
-	 * @param player The player removing the potion.
-	 * @param top The potion portion of the inventory.
-	 * @param potion The potion being removed.
-	 * @param slot The slot that the potion will be taken from.
-	 * @param fromManualClick Whether the click was done manually.
-	 */
-	private void removePotion(Player player, Inventory top, ItemStack potion, int slot, boolean fromManualClick) {
-		if (isValidPotion(potion)) {
-			ItemStack potionCopy = potion.clone();
+            aranarthPlayer.setAddingPotions(false);
+            AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+            return true;
+        }
+        return false;
+    }
 
-			Inventory newInventory = new GuiPotions(player, 1).getInitializedGui();
-			for (int i = 0; i < top.getContents().length; i++) {
-				if (top.getContents()[i] != null) {
-					newInventory.setItem(i, top.getContents()[i].clone());
-				}
-			}
+    /**
+     * Removes the potion and updates the view title.
+     *
+     * @param player The player removing the potion.
+     * @param top The potion portion of the inventory.
+     * @param potion The potion being removed.
+     * @param slot The slot that the potion will be taken from.
+     * @param fromManualClick Whether the click was done manually.
+     */
+    private void removePotion(Player player, Inventory top, ItemStack potion, int slot, boolean fromManualClick) {
+        if (isValidPotion(potion)) {
+            ItemStack potionCopy = potion.clone();
 
-			if (fromManualClick) {
-				newInventory.setItem(slot, null);
-			} else {
-				newInventory.setItem(slot, null);
-				player.getInventory().addItem(potionCopy);
-			}
+            Inventory newInventory = new GuiPotions(player, 1).getInitializedGui();
+            for (int i = 0; i < top.getContents().length; i++) {
+                if (Objects.nonNull(top.getContents()[i])) {
+                    newInventory.setItem(i, top.getContents()[i].clone());
+                }
+            }
 
-			AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-			aranarthPlayer.setAddingPotions(true);
-			AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-			player.openInventory(newInventory);
+            if (fromManualClick) {
+                newInventory.setItem(slot, null);
+            } else {
+                newInventory.setItem(slot, null);
+                player.getInventory().addItem(potionCopy);
+            }
 
-			// Must be placed after the inventory is opened
-			if (fromManualClick) {
-				player.setItemOnCursor(potionCopy);
-			}
+            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+            aranarthPlayer.setAddingPotions(true);
+            AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+            player.openInventory(newInventory);
 
-			aranarthPlayer.setAddingPotions(false);
-			AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-		}
-	}
+            // Must be placed after the inventory is opened
+            if (fromManualClick) {
+                player.setItemOnCursor(potionCopy);
+            }
 
-	/**
-	 * Provides confirmation whether the item is a valid potion or not.
-	 * @param item The item.
-	 * @return Confirmation whether the item is a valid potion or not.
-	 */
-	private boolean isValidPotion(ItemStack item) {
-		if (item.getType() == Material.POTION
-				|| item.getType() == Material.SPLASH_POTION
-				|| item.getType() == Material.LINGERING_POTION) {
-			PotionMeta meta = (PotionMeta) item.getItemMeta();
-			// Prevent potions without effects from being added (water bottles are allowed as a waterbending source)
-			if (meta.getBasePotionType() == PotionType.AWKWARD || meta.getBasePotionType() == PotionType.MUNDANE
-					|| meta.getBasePotionType() == PotionType.THICK) {
-				// Allows mcMMO potions
-				if (!meta.getCustomEffects().isEmpty()) {
-					return true;
-				}
-			} else {
-				return true;
-			}
-		}
-		return false;
-	}
+            aranarthPlayer.setAddingPotions(false);
+            AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+        }
+    }
 
+    /**
+     * Provides confirmation whether the item is a valid potion or not.
+     *
+     * @param item The item.
+     * @return Confirmation whether the item is a valid potion or not.
+     */
+    private boolean isValidPotion(ItemStack item) {
+        if (item.getType() == Material.POTION
+                || item.getType() == Material.SPLASH_POTION
+                || item.getType() == Material.LINGERING_POTION) {
+            PotionMeta meta = (PotionMeta) item.getItemMeta();
+            // Prevent potions without effects from being added (water bottles are allowed as a waterbending source)
+            if (meta.getBasePotionType() == PotionType.AWKWARD || meta.getBasePotionType() == PotionType.MUNDANE
+                    || meta.getBasePotionType() == PotionType.THICK) {
+                // Allows mcMMO potions
+                if (!meta.getCustomEffects().isEmpty()) {
+                    return true;
+                }
+            } else {
+                return true;
+            }
+        }
+        return false;
+    }
 }

@@ -11,6 +11,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Handles clicks in the market value GUI (view-only, search and navigation).
@@ -18,7 +19,7 @@ import java.util.List;
 public class GuiMarketValueClick {
 
     public void execute(InventoryClickEvent e) {
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
         if (!(e.getWhoClicked() instanceof Player player)) {
@@ -37,7 +38,7 @@ public class GuiMarketValueClick {
         String filter = GuiMarketValue.getActiveFilter(player.getUniqueId());
 
         List<TradeMarketUtils.MarketEntry> entries = TradeMarketUtils.getAllEntries();
-        if (filter != null && !filter.isEmpty()) {
+        if (Objects.nonNull(filter) && !filter.isEmpty()) {
             String lowerFilter = filter.toLowerCase();
             entries = entries.stream()
                     .filter(entry -> entry.displayName().toLowerCase().contains(lowerFilter)
@@ -48,7 +49,7 @@ public class GuiMarketValueClick {
 
         if (slot == GuiMarketValue.SLOT_SEARCH) {
             ItemStack clicked = e.getCurrentItem();
-            if (clicked == null) {
+            if (Objects.isNull(clicked)) {
                 return;
             }
             if (clicked.getType() == Material.SPYGLASS) {

@@ -20,7 +20,16 @@ import org.bukkit.plugin.Plugin;
 import java.io.File;
 import java.io.IOException;
 import java.text.NumberFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Manages brewery recipe unlocks per player, including file-based persistence.
@@ -47,7 +56,7 @@ public class BrewRecipeUtils {
             // Primary path: load from shared MySQL
             Map<UUID, Set<String>> dbUnlocks = DatabaseManager.getInstance().loadAllBrewUnlocks();
             splitAndLoad(dbUnlocks);
-            Bukkit.getLogger().info("[AC] Loaded brew unlocks from MySQL for " + dbUnlocks.size() + " player(s)");
+            AranarthCore.getInstance().getLogger().info("Loaded brew unlocks from MySQL for " + dbUnlocks.size() + " player(s)");
 
             // One-time migration: only on Survival, import YAML records not yet in DB
             if (!AranarthCore.isSmpServer() && dataFile.exists()) {
@@ -61,15 +70,17 @@ public class BrewRecipeUtils {
         loadBreweryRecipes(plugin);
     }
 
-    /** Loads brew unlocks from the local brew_unlocks.yml into the in-memory map. */
+    /**
+     * Loads brew unlocks from the local brew_unlocks.yml into the in-memory map.
+     */
     private static void loadFromYaml() {
         if (!dataFile.exists()) {
             try {
                 if (dataFile.createNewFile()) {
-                    Bukkit.getLogger().info("[AC] A new brew_unlocks.yml file has been generated");
+                    AranarthCore.getInstance().getLogger().info("A new brew_unlocks.yml file has been generated");
                 }
             } catch (IOException e) {
-                Bukkit.getLogger().warning("[AC] Failed to create brew_unlocks.yml: " + e.getMessage());
+                AranarthCore.getInstance().getLogger().warning("Failed to create brew_unlocks.yml: " + e.getMessage());
             }
         }
         dataConfig = YamlConfiguration.loadConfiguration(dataFile);
@@ -79,7 +90,8 @@ public class BrewRecipeUtils {
                 UUID uuid = UUID.fromString(uuidStr);
                 List<String> recipes = dataConfig.getStringList(uuidStr + ".unlocked");
                 loaded.put(uuid, new HashSet<>(recipes));
-            } catch (IllegalArgumentException ignored) {}
+            } catch (IllegalArgumentException ignored) {
+            }
         }
         splitAndLoad(loaded);
     }
@@ -111,17 +123,22 @@ public class BrewRecipeUtils {
         for (String uuidStr : yaml.getKeys(false)) {
             try {
                 UUID uuid = UUID.fromString(uuidStr);
-                if (playerUnlocks.containsKey(uuid)) continue; // already in DB
+                if (playerUnlocks.containsKey(uuid)) {
+                    continue; // already in DB
+                }
                 List<String> recipes = yaml.getStringList(uuidStr + ".unlocked");
-                if (recipes.isEmpty()) continue;
+                if (recipes.isEmpty()) {
+                    continue;
+                }
                 Set<String> recipeSet = new HashSet<>(recipes);
                 playerUnlocks.put(uuid, recipeSet);
                 DatabaseManager.getInstance().saveBrewUnlocksBulk(uuid, recipeSet);
                 migrated++;
-            } catch (IllegalArgumentException ignored) {}
+            } catch (IllegalArgumentException ignored) {
+            }
         }
         if (migrated > 0) {
-            Bukkit.getLogger().info("[AC] Migrated brew unlocks from YAML to MySQL for " + migrated + " player(s)");
+            AranarthCore.getInstance().getLogger().info("Migrated brew unlocks from YAML to MySQL for " + migrated + " player(s)");
         }
     }
 
@@ -132,21 +149,21 @@ public class BrewRecipeUtils {
     private static void loadBreweryRecipes(Plugin plugin) {
         File recipesFile = new File(plugin.getDataFolder().getParentFile(), "BreweryX/recipes.yml");
         if (!recipesFile.exists()) {
-            Bukkit.getLogger().warning("[AC] BreweryX recipes.yml not found at " + recipesFile.getPath()
+            AranarthCore.getInstance().getLogger().warning("BreweryX recipes.yml not found at " + recipesFile.getPath()
                     + " - brew displays will fall back to recipe IDs.");
             return;
         }
         YamlConfiguration config = YamlConfiguration.loadConfiguration(recipesFile);
         ConfigurationSection recipesSection = config.getConfigurationSection("recipes");
-        if (recipesSection == null) {
-            Bukkit.getLogger().warning("[AC] No 'recipes' section found in BreweryX recipes.yml.");
+        if (Objects.isNull(recipesSection)) {
+            AranarthCore.getInstance().getLogger().warning("No 'recipes' section found in BreweryX recipes.yml.");
             return;
         }
         int loaded = 0;
         for (BrewRecipe recipe : BrewRecipe.values()) {
             ConfigurationSection section = recipesSection.getConfigurationSection(recipe.getId());
-            if (section == null) {
-                Bukkit.getLogger().warning("[AC] Recipe '" + recipe.getId() + "' not found in BreweryX recipes.yml.");
+            if (Objects.isNull(section)) {
+                AranarthCore.getInstance().getLogger().warning("Recipe '" + recipe.getId() + "' not found in BreweryX recipes.yml.");
                 continue;
             }
             // Name
@@ -165,16 +182,16 @@ public class BrewRecipeUtils {
             String colorHex = resolveBreweryColor(section.getString("color", "8888FF"));
 
             // Process fields
-            int cookingTime  = section.getInt("cookingtime", 0);
-            int distillRuns  = section.getInt("distillruns", 0);
-            int age          = section.getInt("age", 0);
-            Object woodRaw   = section.get("wood");
-            int wood         = resolveWoodInt(woodRaw != null ? woodRaw.toString() : "0");
+            int cookingTime = section.getInt("cookingtime", 0);
+            int distillRuns = section.getInt("distillruns", 0);
+            int age = section.getInt("age", 0);
+            Object woodRaw = section.get("wood");
+            int wood = resolveWoodInt(Objects.nonNull(woodRaw) ? woodRaw.toString() : "0");
 
             recipe.injectRuntimeData(new BrewRecipe.RuntimeData(displayName, ingredients, colorHex, cookingTime, distillRuns, age, wood));
             loaded++;
         }
-        Bukkit.getLogger().info("[AC] Loaded BreweryX display data for " + loaded + "/" + BrewRecipe.values().length + " brew recipes.");
+        AranarthCore.getInstance().getLogger().info("Loaded BreweryX display data for " + loaded + "/" + BrewRecipe.values().length + " brew recipes.");
     }
 
     /**
@@ -192,8 +209,12 @@ public class BrewRecipeUtils {
         String[] words = material.replace('-', '_').split("_");
         StringBuilder sb = new StringBuilder();
         for (String word : words) {
-            if (word.isEmpty()) continue;
-            if (!sb.isEmpty()) sb.append(' ');
+            if (word.isEmpty()) {
+                continue;
+            }
+            if (!sb.isEmpty()) {
+                sb.append(' ');
+            }
             sb.append(Character.toUpperCase(word.charAt(0)));
             sb.append(word.substring(1).toLowerCase());
         }
@@ -206,41 +227,46 @@ public class BrewRecipeUtils {
      * 9=Mangrove 10=Cherry 11=Bamboo 12=Cut Copper 13=Pale Oak
      */
     private static int resolveWoodInt(String raw) {
-        if (raw == null) return 0;
+        if (Objects.isNull(raw)) {
+            return 0;
+        }
         String cleaned = raw.trim();
         try {
             return Integer.parseInt(cleaned);
-        } catch (NumberFormatException ignored) {}
+        } catch (NumberFormatException ignored) {
+        }
         return switch (cleaned.replace(' ', '_').toUpperCase()) {
-            case "BIRCH"      -> 1;
-            case "OAK"        -> 2;
-            case "JUNGLE"     -> 3;
-            case "SPRUCE"     -> 4;
-            case "ACACIA"     -> 5;
-            case "DARK_OAK"   -> 6;
-            case "CRIMSON"    -> 7;
-            case "WARPED"     -> 8;
-            case "MANGROVE"   -> 9;
-            case "CHERRY"     -> 10;
-            case "BAMBOO"     -> 11;
+            case "BIRCH" -> 1;
+            case "OAK" -> 2;
+            case "JUNGLE" -> 3;
+            case "SPRUCE" -> 4;
+            case "ACACIA" -> 5;
+            case "DARK_OAK" -> 6;
+            case "CRIMSON" -> 7;
+            case "WARPED" -> 8;
+            case "MANGROVE" -> 9;
+            case "CHERRY" -> 10;
+            case "BAMBOO" -> 11;
             case "CUT_COPPER" -> 12;
-            case "PALE_OAK"   -> 13;
-            default           -> 0;
+            case "PALE_OAK" -> 13;
+            default -> 0;
         };
     }
 
-    /** Converts a wood integer ID to the lang key of its barrel label. */
+    /**
+     * Converts a wood integer ID to the lang key of its barrel label.
+     */
     private static String woodName(int wood) {
         return switch (wood) {
-            case 1  -> "brew.barrel_birch";
-            case 2  -> "brew.barrel_oak";
-            case 3  -> "brew.barrel_jungle";
-            case 4  -> "brew.barrel_spruce";
-            case 5  -> "brew.barrel_acacia";
-            case 6  -> "brew.barrel_dark_oak";
-            case 7  -> "brew.barrel_crimson";
-            case 8  -> "brew.barrel_warped";
-            case 9  -> "brew.barrel_mangrove";
+            case 1 -> "brew.barrel_birch";
+            case 2 -> "brew.barrel_oak";
+            case 3 -> "brew.barrel_jungle";
+            case 4 -> "brew.barrel_spruce";
+            case 5 -> "brew.barrel_acacia";
+            case 6 -> "brew.barrel_dark_oak";
+            case 7 -> "brew.barrel_crimson";
+            case 8 -> "brew.barrel_warped";
+            case 9 -> "brew.barrel_mangrove";
             case 10 -> "brew.barrel_cherry";
             case 11 -> "brew.barrel_bamboo";
             case 12 -> "brew.barrel_cut_copper";
@@ -253,29 +279,33 @@ public class BrewRecipeUtils {
      * Resolves a BreweryX color value (named color or hex string) to a 6-char uppercase hex string.
      */
     private static String resolveBreweryColor(String raw) {
-        if (raw == null) return "8888FF";
+        if (Objects.isNull(raw)) {
+            return "8888FF";
+        }
         String cleaned = raw.replace("'", "").replace("\"", "").trim();
-        if (cleaned.matches("[0-9A-Fa-f]{6}")) return cleaned.toUpperCase();
+        if (cleaned.matches("[0-9A-Fa-f]{6}")) {
+            return cleaned.toUpperCase();
+        }
         return switch (cleaned.toUpperCase()) {
-            case "DARK_RED"    -> "8B0000";
-            case "RED"         -> "C80000";
-            case "BRIGHT_RED"  -> "FF3300";
-            case "ORANGE"      -> "FF8C00";
-            case "YELLOW"      -> "FFFF00";
-            case "PINK"        -> "FF91A4";
-            case "PURPLE"      -> "7B2FBE";
-            case "BLUE"        -> "2E52A3";
-            case "CYAN"        -> "00BFFF";
-            case "WATER"       -> "3F76FF";
-            case "TEAL"        -> "00827F";
-            case "OLIVE"       -> "808000";
-            case "GREEN"       -> "008000";
-            case "LIME"        -> "00FF00";
-            case "BLACK"       -> "1A1A1A";
-            case "GREY"        -> "808080";
+            case "DARK_RED" -> "8B0000";
+            case "RED" -> "C80000";
+            case "BRIGHT_RED" -> "FF3300";
+            case "ORANGE" -> "FF8C00";
+            case "YELLOW" -> "FFFF00";
+            case "PINK" -> "FF91A4";
+            case "PURPLE" -> "7B2FBE";
+            case "BLUE" -> "2E52A3";
+            case "CYAN" -> "00BFFF";
+            case "WATER" -> "3F76FF";
+            case "TEAL" -> "00827F";
+            case "OLIVE" -> "808000";
+            case "GREEN" -> "008000";
+            case "LIME" -> "00FF00";
+            case "BLACK" -> "1A1A1A";
+            case "GREY" -> "808080";
             case "BRIGHT_GREY" -> "C0C0C0";
-            case "WHITE"       -> "F0F0F0";
-            default            -> "8888FF";
+            case "WHITE" -> "F0F0F0";
+            default -> "8888FF";
         };
     }
 
@@ -285,7 +315,9 @@ public class BrewRecipeUtils {
 
     public static boolean isUnlocked(UUID uuid, String recipeId) {
         BrewRecipe recipe = BrewRecipe.fromId(recipeId);
-        if (recipe != null && recipe.isDefaultUnlocked()) return true;
+        if (Objects.nonNull(recipe) && recipe.isDefaultUnlocked()) {
+            return true;
+        }
         return playerUnlocks.getOrDefault(uuid, Collections.emptySet()).contains(recipeId);
     }
 
@@ -327,26 +359,35 @@ public class BrewRecipeUtils {
         }
     }
 
-    /** Returns true if this player has personally brewed this recipe to perfect quality. */
+    /**
+     * Returns true if this player has personally brewed this recipe to perfect quality.
+     */
     public static boolean isMastered(UUID uuid, BrewRecipe recipe) {
         return masteredBrews.getOrDefault(uuid, Collections.emptySet()).contains(recipe.getId());
     }
 
-    /** Saves unlocks to YAML. Only used as a fallback when MySQL is not available. */
+    /**
+     * Saves unlocks to YAML. Only used as a fallback when MySQL is not available.
+     */
     private static void saveUnlocks(UUID uuid) {
-        if (dataConfig == null) return;
+        if (Objects.isNull(dataConfig)) {
+            return;
+        }
         Set<String> unlocked = playerUnlocks.getOrDefault(uuid, Collections.emptySet());
         dataConfig.set(uuid.toString() + ".unlocked", new ArrayList<>(unlocked));
         try {
             dataConfig.save(dataFile);
         } catch (IOException e) {
-
         }
     }
 
-    /** Saves mastery entries to YAML (fallback when MySQL is not available). */
+    /**
+     * Saves mastery entries to YAML (fallback when MySQL is not available).
+     */
     private static void saveMastery(UUID uuid) {
-        if (dataConfig == null) return;
+        if (Objects.isNull(dataConfig)) {
+            return;
+        }
         Set<String> mastered = masteredBrews.getOrDefault(uuid, Collections.emptySet());
         // Combine existing unlocks with mastered: prefixed entries
         Set<String> existing = playerUnlocks.getOrDefault(uuid, Collections.emptySet());
@@ -358,16 +399,19 @@ public class BrewRecipeUtils {
         try {
             dataConfig.save(dataFile);
         } catch (IOException e) {
-
         }
     }
 
-    /** Returns all recipes unlocked by this player (including defaults), in enum declaration order. */
+    /**
+     * Returns all recipes unlocked by this player (including defaults), in enum declaration order.
+     */
     public static List<BrewRecipe> getUnlockedRecipes(UUID uuid) {
         Set<String> unlocked = playerUnlocks.getOrDefault(uuid, Collections.emptySet());
         List<BrewRecipe> result = new ArrayList<>();
         for (BrewRecipe r : BrewRecipe.values()) {
-            if (r.isDefaultUnlocked() || unlocked.contains(r.getId())) result.add(r);
+            if (r.isDefaultUnlocked() || unlocked.contains(r.getId())) {
+                result.add(r);
+            }
         }
         return result;
     }
@@ -387,12 +431,16 @@ public class BrewRecipeUtils {
         return result;
     }
 
-    /** Returns all recipes of the given tier that the player has NOT yet unlocked. */
+    /**
+     * Returns all recipes of the given tier that the player has NOT yet unlocked.
+     */
     private static List<BrewRecipe> getLockedRecipesByTier(UUID uuid, BrewRecipe.Tier tier) {
         Set<String> unlocked = playerUnlocks.getOrDefault(uuid, Collections.emptySet());
         List<BrewRecipe> result = new ArrayList<>();
         for (BrewRecipe r : BrewRecipe.values()) {
-            if (r.getTier() == tier && !r.isDefaultUnlocked() && !unlocked.contains(r.getId())) result.add(r);
+            if (r.getTier() == tier && !r.isDefaultUnlocked() && !unlocked.contains(r.getId())) {
+                result.add(r);
+            }
         }
         return result;
     }
@@ -415,7 +463,9 @@ public class BrewRecipeUtils {
         return locked.isEmpty() ? null : locked.get(RANDOM.nextInt(locked.size()));
     }
 
-    /** Returns true when every LEGENDARY-tier recipe has been unlocked by this player. */
+    /**
+     * Returns true when every LEGENDARY-tier recipe has been unlocked by this player.
+     */
     public static boolean allLegendaryUnlocked(UUID uuid) {
         return getLockedRecipesByTier(uuid, BrewRecipe.Tier.LEGENDARY).isEmpty();
     }
@@ -428,13 +478,13 @@ public class BrewRecipeUtils {
         ItemMeta meta = item.getItemMeta();
 
         String tierColor = switch (recipe.getTier()) {
-            case COMMON    -> "&f";
-            case RARE      -> "&9";
+            case COMMON -> "&f";
+            case RARE -> "&9";
             case LEGENDARY -> "&6";
         };
         String tierName = switch (recipe.getTier()) {
-            case COMMON    -> "Common";
-            case RARE      -> "Rare";
+            case COMMON -> "Common";
+            case RARE -> "Rare";
             case LEGENDARY -> "Legendary";
         };
 
@@ -490,21 +540,25 @@ public class BrewRecipeUtils {
         lore.add(Lang.getFor(viewerUuid, "brew.lore_process"));
 
         int cookingTime = recipe.getCookingTime();
-        lore.add(Lang.getFor(viewerUuid, "brew.lore_ferment", "value", cookingTime > 0 ? Lang.getFor(viewerUuid, "brew.minutes", "count", cookingTime) : Lang.getFor(viewerUuid, "general.none")));
+        lore.add(Lang.getFor(viewerUuid, "brew.lore_ferment", "value",
+                cookingTime > 0 ? Lang.getFor(viewerUuid, "brew.minutes", "count", cookingTime) : Lang.getFor(viewerUuid, "general.none")));
 
         int distillRuns = recipe.getDistillRuns();
-        lore.add(Lang.getFor(viewerUuid, "brew.lore_distill", "value", distillRuns > 0 ? Lang.getFor(viewerUuid, distillRuns > 1 ? "brew.run_many" : "brew.run_one", "count", distillRuns) : Lang.getFor(viewerUuid, "general.none")));
+        lore.add(Lang.getFor(viewerUuid, "brew.lore_distill", "value",
+                distillRuns > 0 ? Lang.getFor(viewerUuid, distillRuns > 1 ? "brew.run_many" : "brew.run_one", "count", distillRuns) : Lang.getFor(viewerUuid,
+                        "general.none")));
 
         int age = recipe.getAge();
-        lore.add(Lang.getFor(viewerUuid, "brew.lore_age", "value", age > 0 ? Lang.getFor(viewerUuid, age > 1 ? "brew.year_many" : "brew.year_one", "count", age) : Lang.getFor(viewerUuid, "general.none")));
+        lore.add(Lang.getFor(viewerUuid, "brew.lore_age", "value",
+                age > 0 ? Lang.getFor(viewerUuid, age > 1 ? "brew.year_many" : "brew.year_one", "count", age) : Lang.getFor(viewerUuid, "general.none")));
 
         if (age > 0) {
             lore.add(Lang.getFor(viewerUuid, "brew.lore_barrel", "value", Lang.getFor(viewerUuid, woodName(recipe.getWood()))));
         }
 
         String tierColor = switch (recipe.getTier()) {
-            case COMMON    -> "&f";
-            case RARE      -> "&9";
+            case COMMON -> "&f";
+            case RARE -> "&9";
             case LEGENDARY -> "&6";
         };
         String tierName = Lang.getFor(viewerUuid, "brew.tier_" + recipe.getTier().name().toLowerCase());
@@ -527,8 +581,8 @@ public class BrewRecipeUtils {
         meta.setDisplayName(ChatUtils.translateToColor("&f&l" + recipe.getDisplayName()));
 
         String tierColor = switch (recipe.getTier()) {
-            case COMMON    -> "&f";
-            case RARE      -> "&9";
+            case COMMON -> "&f";
+            case RARE -> "&9";
             case LEGENDARY -> "&6";
         };
         String tierName = Lang.getFor(player, "brew.tier_" + recipe.getTier().name().toLowerCase());
@@ -553,9 +607,13 @@ public class BrewRecipeUtils {
     public static ItemStack createCyclingRecipeMapDisplay(Player player, int index) {
         List<BrewRecipe> rareRecipes = new ArrayList<>();
         for (BrewRecipe r : BrewRecipe.values()) {
-            if (r.getTier() == BrewRecipe.Tier.RARE) rareRecipes.add(r);
+            if (r.getTier() == BrewRecipe.Tier.RARE) {
+                rareRecipes.add(r);
+            }
         }
-        if (rareRecipes.isEmpty()) return new ItemStack(Material.FILLED_MAP);
+        if (rareRecipes.isEmpty()) {
+            return new ItemStack(Material.FILLED_MAP);
+        }
         BrewRecipe recipe = rareRecipes.get(index % rareRecipes.size());
 
         ItemStack item = new ItemStack(Material.FILLED_MAP);
@@ -569,11 +627,15 @@ public class BrewRecipeUtils {
         return item;
     }
 
-    /** Returns the total number of RARE-tier recipes (used for cycling bounds). */
+    /**
+     * Returns the total number of RARE-tier recipes (used for cycling bounds).
+     */
     public static int getRareRecipeCount() {
         int count = 0;
         for (BrewRecipe r : BrewRecipe.values()) {
-            if (r.getTier() == BrewRecipe.Tier.RARE) count++;
+            if (r.getTier() == BrewRecipe.Tier.RARE) {
+                count++;
+            }
         }
         return count;
     }

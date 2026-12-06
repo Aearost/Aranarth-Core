@@ -5,7 +5,12 @@ import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.gui.GuiRankup;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.DiscordUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.PermissionUtils;
+import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.gmail.nossr50.datatypes.player.McMMOPlayer;
 import com.gmail.nossr50.util.EventUtils;
 import org.bukkit.Sound;
@@ -14,14 +19,16 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 
 import java.text.NumberFormat;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Handles logic for clicking in the Rank-Up GUI
  */
 public class GuiRankupClick {
+
     public void execute(InventoryClickEvent e) {
         // If the user did not click a slot
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -32,7 +39,7 @@ public class GuiRankupClick {
             return;
         }
         GuiHolder holder = GuiHolder.of(e.getView().getTopInventory());
-        if (holder == null || !(holder.getData() instanceof GuiRankup.RankupOffer(int fromRank, String nextRankId))) {
+        if (Objects.isNull(holder) || !(holder.getData() instanceof GuiRankup.RankupOffer(int fromRank, String nextRankId))) {
             return;
         }
 
@@ -60,7 +67,6 @@ public class GuiRankupClick {
             if (balance >= price) {
                 if (hasMinimumMcmmoTotal(player)) {
                     if (hasMinimumMcmmoPerSkill(player)) {
-
                         NumberFormat formatter = NumberFormat.getCurrencyInstance();
                         aranarthPlayer.setBalance(balance - price);
                         if (NetworkManager.isActive()) {
@@ -72,10 +78,12 @@ public class GuiRankupClick {
 
                         DiscordUtils.updateRank(player, aranarthPlayer.getRank(), true);
 
-                        Lang.broadcast("rank.ranked_up", "player", aranarthPlayer.getNickname(), "article", Lang.key("rank.article_" + nextRankId), "rank", Lang.key("rank.title_" + nextRankId));
+                        Lang.broadcast("rank.ranked_up", "player", aranarthPlayer.getNickname(), "article", Lang.key("rank.article_" + nextRankId), "rank",
+                                Lang.key("rank.title_" + nextRankId));
                         PermissionUtils.evaluatePlayerPermissions(player);
                         if (NetworkManager.isActive()) {
-                            NetworkManager.getInstance().publishRankUpdate(player.getUniqueId(), aranarthPlayer.getRank(), aranarthPlayer.getCouncilRank(), aranarthPlayer.getSaintRank(), aranarthPlayer.getArchitectRank());
+                            NetworkManager.getInstance().publishRankUpdate(player.getUniqueId(), aranarthPlayer.getRank(), aranarthPlayer.getCouncilRank(),
+                                    aranarthPlayer.getSaintRank(), aranarthPlayer.getArchitectRank());
                         }
                         player.playSound(player, Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
                         player.closeInventory();
@@ -91,9 +99,8 @@ public class GuiRankupClick {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "rank.not_enough_money")));
                 player.closeInventory();
             }
-        }
-        // Cancel
-        else if (slot == 12) {
+        } else if (slot == 12) {
+            // Cancel
             Player player = (Player) e.getWhoClicked();
             player.playSound(player, Sound.ENTITY_ENDER_EYE_DEATH, 0.8F, 0.5F);
             e.getWhoClicked().closeInventory();

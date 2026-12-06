@@ -64,7 +64,7 @@ public record FruitSapling(Variant variant) implements AranarthItem {
      * @return The fruit tree, or null if the item is not a fruit sapling.
      */
     public static Variant getVariant(ItemStack item) {
-        if (item == null || !item.hasItemMeta()) {
+        if (Objects.isNull(item) || !item.hasItemMeta()) {
             return null;
         }
         PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
@@ -110,7 +110,7 @@ public record FruitSapling(Variant variant) implements AranarthItem {
      * @return The tree, or null if the item is not a fruit with a sapling.
      */
     public static Variant forFruit(ItemStack fruit) {
-        if (fruit == null) {
+        if (Objects.isNull(fruit)) {
             return null;
         }
         String fruitId;
@@ -118,7 +118,7 @@ public record FruitSapling(Variant variant) implements AranarthItem {
             fruitId = "apple";
         } else {
             ProduceType type = Produce.getType(fruit);
-            if (type == null) {
+            if (Objects.isNull(type)) {
                 return null;
             }
             fruitId = type.getId();

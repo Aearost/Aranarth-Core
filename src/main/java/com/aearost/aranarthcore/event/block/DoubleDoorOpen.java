@@ -9,6 +9,8 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.Door;
 import org.bukkit.event.player.PlayerInteractEvent;
 
+import java.util.Objects;
+
 /**
  * Handles opening two doors at the same time if side by side.
  */
@@ -27,8 +29,8 @@ public class DoubleDoorOpen {
 
             Dominion playerDominion = DominionUtils.getPlayerDominion(e.getPlayer().getUniqueId());
             Dominion blockDominion = DominionUtils.getDominionOfChunk(block.getChunk());
-            if (blockDominion != null) {
-                if (playerDominion == null || !playerDominion.isSameDominion(blockDominion)) {
+            if (Objects.nonNull(blockDominion)) {
+                if (Objects.isNull(playerDominion) || !playerDominion.isSameDominion(blockDominion)) {
                     AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(e.getPlayer().getUniqueId());
                     if (!aranarthPlayer.isInAdminMode()) {
                         return;
@@ -77,5 +79,4 @@ public class DoubleDoorOpen {
             }
         }
     }
-
 }

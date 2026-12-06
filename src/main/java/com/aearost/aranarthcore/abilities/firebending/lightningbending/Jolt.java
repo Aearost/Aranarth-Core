@@ -19,12 +19,13 @@ import org.bukkit.util.Vector;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 public class Jolt extends LightningAbility implements AddonAbility {
 
-    public enum Phase { CHARGING, READY, TRAVELING }
+    public enum Phase {CHARGING, READY, TRAVELING}
 
     private static final double STEP = 0.2;
 
@@ -53,8 +54,12 @@ public class Jolt extends LightningAbility implements AddonAbility {
     public Jolt(Player player) {
         super(player);
 
-        if (!bPlayer.canBend(this)) return;
-        if (!PENDING_CHARGES.remove(player.getUniqueId())) return;
+        if (!bPlayer.canBend(this)) {
+            return;
+        }
+        if (!PENDING_CHARGES.remove(player.getUniqueId())) {
+            return;
+        }
 
         damage = AbilityConfig.getDouble("Jolt.Damage");
         cooldown = AbilityConfig.getLong("Jolt.Cooldown");
@@ -110,7 +115,7 @@ public class Jolt extends LightningAbility implements AddonAbility {
     }
 
     private void progressTraveling() {
-        final Vector lookDir = player.getEyeLocation().getDirection().normalize();
+        Vector lookDir = player.getEyeLocation().getDirection().normalize();
         double remaining = speed;
 
         while (remaining > 0) {
@@ -145,7 +150,9 @@ public class Jolt extends LightningAbility implements AddonAbility {
      */
     private boolean checkEntityHit(Location loc) {
         for (Entity entity : loc.getWorld().getNearbyEntities(loc, hitRadius, hitRadius, hitRadius)) {
-            if (!(entity instanceof LivingEntity living) || entity.equals(player)) continue;
+            if (!(entity instanceof LivingEntity living) || entity.equals(player)) {
+                continue;
+            }
 
             DamageHandler.damageEntity(living, damage, this);
 
@@ -170,7 +177,9 @@ public class Jolt extends LightningAbility implements AddonAbility {
     }
 
     public void onLeftClick() {
-        if (phase != Phase.READY) return;
+        if (phase != Phase.READY) {
+            return;
+        }
 
         shotLocation = GeneralMethods.getRightSide(player.getLocation(), 0.55)
                 .add(0, player.getEyeHeight() - 0.5, 0);
@@ -251,7 +260,9 @@ public class Jolt extends LightningAbility implements AddonAbility {
 
     @Override
     public void stop() {
-        if (player != null) ACTIVE_INSTANCES.remove(player.getUniqueId());
+        if (Objects.nonNull(player)) {
+            ACTIVE_INSTANCES.remove(player.getUniqueId());
+        }
     }
 
     @Override
@@ -261,7 +272,7 @@ public class Jolt extends LightningAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return shotLocation != null ? shotLocation : player.getLocation();
+        return Objects.nonNull(shotLocation) ? shotLocation : player.getLocation();
     }
 
     @Override
@@ -280,7 +291,8 @@ public class Jolt extends LightningAbility implements AddonAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
     public String getAuthor() {

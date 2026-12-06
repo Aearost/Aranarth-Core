@@ -15,11 +15,24 @@ import com.projectkorra.projectkorra.util.TempBlock;
 import com.projectkorra.projectkorra.waterbending.util.WaterReturn;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Vibration;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Bisected;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Creeper;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Pig;
+import org.bukkit.entity.PigZombie;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Villager;
+import org.bukkit.entity.Witch;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.potion.PotionEffect;
@@ -27,7 +40,14 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class AranarthBendingUtils {
@@ -51,6 +71,9 @@ public class AranarthBendingUtils {
             Color.fromRGB(140, 30, 200),  // Purple - Blindness
             Color.fromRGB(220, 200, 30),   // Yellow - Nausea
     };
+
+    /** Bending damage multiplier per rank, from Peasant (rank 0) to Emperor (rank 8). */
+    private static final double[] RANK_DAMAGE_MULTIPLIERS = {1.0, 1.05, 1.15, 1.3, 1.5, 1.75, 2.0, 2.25, 2.5};
 
     /**
      * Matching potion effects for each entry in the spirit colors.
@@ -244,9 +267,9 @@ public class AranarthBendingUtils {
     /**
      * Applies electrocution effects to a living entity.
      *
-     * @param target     The entity to electrocute.
+     * @param target The entity to electrocute.
      * @param durationMs How long the stun lasts in milliseconds, if it triggers.
-     * @param chance     Probability [0.0–1.0] that the stun is applied.
+     * @param chance Probability [0.0-1.0] that the stun is applied.
      */
     public static void applyElectrocution(LivingEntity target, long durationMs, double chance) {
         if (!target.isDead()) {
@@ -305,7 +328,7 @@ public class AranarthBendingUtils {
      */
     public static boolean isElectrocuted(UUID uuid) {
         Long expiry = ELECTROCUTED_ENTITIES.get(uuid);
-        if (expiry == null) {
+        if (Objects.isNull(expiry)) {
             return false;
         }
         if (System.currentTimeMillis() >= expiry) {
@@ -321,8 +344,8 @@ public class AranarthBendingUtils {
      *
      * @param entity The entity to curse.
      */
-    public static void applyRandomSpiritEffect(final LivingEntity entity) {
-        final int idx = (int) (Math.random() * SPIRIT_EFFECT_TYPES.length);
+    public static void applyRandomSpiritEffect(LivingEntity entity) {
+        int idx = (int) (Math.random() * SPIRIT_EFFECT_TYPES.length);
         entity.addPotionEffect(new PotionEffect(
                 SPIRIT_EFFECT_TYPES[idx],
                 SPIRIT_EFFECT_DURATION,
@@ -333,7 +356,7 @@ public class AranarthBendingUtils {
     /**
      * Returns true if bending should be blocked for the player at the given location.
      *
-     * @param player   The player to check.
+     * @param player The player to check.
      * @param location The location whose chunk is checked.
      * @return Whether bending should be blocked at that location.
      */
@@ -341,11 +364,11 @@ public class AranarthBendingUtils {
         Chunk chunk = location.getChunk();
         Outpost outpost = OutpostUtils.getOutpostOfChunk(chunk);
         // A nearby enemy bypasses the bending flag for everyone in that area
-        if (outpost != null) {
+        if (Objects.nonNull(outpost)) {
             return !outpost.isBendingEnabled() && !EnemyProximityUtils.isEnemyNear(outpost);
         }
         Dominion dominion = DominionUtils.getDominionOfChunk(chunk);
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return false;
         }
         return !dominion.isBendingEnabled() && !EnemyProximityUtils.isEnemyNear(dominion);
@@ -355,7 +378,7 @@ public class AranarthBendingUtils {
      * Returns true if the player may permanently change the block with an ability.
      *
      * @param player The player using the ability.
-     * @param block  The block being changed.
+     * @param block The block being changed.
      * @return Whether the block may be changed.
      */
     public static boolean canBendBlock(Player player, Block block) {
@@ -368,14 +391,14 @@ public class AranarthBendingUtils {
         }
         if (block.getWorld().getName().equals(ShopIslandUtils.SHOPS_WORLD)) {
             UUID owner = ShopIslandUtils.getIslandOwnerAtLocation(location);
-            return owner != null && (owner.equals(player.getUniqueId())
+            return Objects.nonNull(owner) && (owner.equals(player.getUniqueId())
                     || AranarthUtils.isShopCollaborator(owner, player.getUniqueId()));
         }
         if (PlotUtils.isPlotWorld(block.getWorld())) {
             return PlotUtils.canBuild(player, location);
         }
         Dominion dominion = DominionUtils.getDominionOfChunkAnywhere(block.getChunk());
-        return dominion == null || DominionUtils.hasPermission(player, dominion, DominionPermission.BUILD);
+        return Objects.isNull(dominion) || DominionUtils.hasPermission(player, dominion, DominionPermission.BUILD);
     }
 
     /**
@@ -383,8 +406,8 @@ public class AranarthBendingUtils {
      * back. Unlike setting health directly, this fires the damage events, so protection, combat tagging
      * and kill attribution all apply.
      *
-     * @param target  The entity being damaged.
-     * @param damage  The amount of damage.
+     * @param target The entity being damaged.
+     * @param damage The amount of damage.
      * @param ability The ability dealing the damage.
      * @return Whether the damage landed, which is false when a protection listener cancelled it.
      */
@@ -411,7 +434,7 @@ public class AranarthBendingUtils {
             for (int z = chunkZ - 1; z <= chunkZ + 1; z++) {
                 Chunk chunk = player.getWorld().getChunkAt(x, z);
                 Dominion dominion = DominionUtils.getDominionOfChunkAnywhere(chunk);
-                if (dominion == null) {
+                if (Objects.isNull(dominion)) {
                     continue;
                 }
                 if (!DominionUtils.hasPermission(player, dominion, DominionPermission.BUILD)) {
@@ -425,17 +448,17 @@ public class AranarthBendingUtils {
     /**
      * Removes an ability instance that fires as part of a combo's input sequence.
      *
-     * @param bPlayer     The BendingPlayer whose cooldown should be cleared.
-     * @param player      The Player whose active ability instances are searched.
+     * @param bPlayer The BendingPlayer whose cooldown should be cleared.
+     * @param player The Player whose active ability instances are searched.
      * @param abilityName The exact ability name to remove (case-sensitive).
      */
     public static void suppressComboTrigger(BendingPlayer bPlayer, Player player, String abilityName) {
-        final CoreAbility prototype = CoreAbility.getAbility(abilityName);
-        if (prototype == null) {
+        CoreAbility prototype = CoreAbility.getAbility(abilityName);
+        if (Objects.isNull(prototype)) {
             return;
         }
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
-            for (final CoreAbility ability : new ArrayList<>(CoreAbility.getAbilities(prototype.getClass()))) {
+            for (CoreAbility ability : new ArrayList<>(CoreAbility.getAbilities(prototype.getClass()))) {
                 if (ability.getPlayer().equals(player)) {
                     ability.remove();
                     bPlayer.removeCooldown(abilityName);
@@ -450,10 +473,10 @@ public class AranarthBendingUtils {
      * @param player The player.
      * @return Whether the player is wearing at least 1 piece of metal armor.
      */
-    public static boolean hasMetalArmor(final Player player) {
+    public static boolean hasMetalArmor(Player player) {
         int count = 0;
-        for (final ItemStack piece : player.getInventory().getArmorContents()) {
-            if (piece != null && METAL_ARMOR_PIECES.contains(piece.getType())) {
+        for (ItemStack piece : player.getInventory().getArmorContents()) {
+            if (Objects.nonNull(piece) && METAL_ARMOR_PIECES.contains(piece.getType())) {
                 return true;
             }
         }
@@ -467,9 +490,9 @@ public class AranarthBendingUtils {
      * @param player The player.
      * @return Whether the player has at least 1 metal ingot.
      */
-    public static boolean hasMetalIngot(final Player player) {
-        for (final ItemStack item : player.getInventory().getContents()) {
-            if (item != null && METAL_INGOTS.contains(item.getType())) {
+    public static boolean hasMetalIngot(Player player) {
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (Objects.nonNull(item) && METAL_INGOTS.contains(item.getType())) {
                 return true;
             }
         }
@@ -482,7 +505,7 @@ public class AranarthBendingUtils {
      * @param player The player.
      * @return Whether the player has metal armor or a metal ingot.
      */
-    public static boolean hasMetalRequirement(final Player player) {
+    public static boolean hasMetalRequirement(Player player) {
         return hasMetalArmor(player) || hasMetalIngot(player);
     }
 
@@ -528,9 +551,9 @@ public class AranarthBendingUtils {
      * Finds the sourceable flower closest to the player's look direction.
      *
      * @param ability The ability sourcing the flower.
-     * @param player  The player sourcing the flower.
-     * @param range   How far away the flower can be.
-     * @param angle   How far (in degrees) the flower can be from the look direction.
+     * @param player The player sourcing the flower.
+     * @param range How far away the flower can be.
+     * @param angle How far (in degrees) the flower can be from the look direction.
      * @return The flower, or null if there is none.
      */
     public static Block findTargetedFlower(Ability ability, Player player, double range, double angle) {
@@ -577,7 +600,7 @@ public class AranarthBendingUtils {
      * Checks that no solid block sits between the two locations.
      *
      * @param from The starting location.
-     * @param to   The ending location.
+     * @param to The ending location.
      * @return Whether the path between the locations is clear.
      */
     public static boolean isPathClear(Location from, Location to) {
@@ -656,7 +679,7 @@ public class AranarthBendingUtils {
      * @param extra The extra particle data, typically the speed.
      */
     public static void spawnParticle(World world, Particle particle, Location location, int count,
-                                     double offsetX, double offsetY, double offsetZ, double extra) {
+            double offsetX, double offsetY, double offsetZ, double extra) {
         spawnParticle(world, particle, location, count, offsetX, offsetY, offsetZ, extra, null, false);
     }
 
@@ -674,7 +697,7 @@ public class AranarthBendingUtils {
      * @param data The particle data.
      */
     public static <T> void spawnParticle(World world, Particle particle, Location location, int count,
-                                         double offsetX, double offsetY, double offsetZ, double extra, T data) {
+            double offsetX, double offsetY, double offsetZ, double extra, T data) {
         spawnParticle(world, particle, location, count, offsetX, offsetY, offsetZ, extra, data, false);
     }
 
@@ -693,7 +716,7 @@ public class AranarthBendingUtils {
      * @param force Whether the particle is sent to viewers at the extended range.
      */
     public static <T> void spawnParticle(World world, Particle particle, Location location, int count,
-                                         double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force) {
+            double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force) {
         spawnParticle(world, particle, location.getX(), location.getY(), location.getZ(), count,
                 offsetX, offsetY, offsetZ, extra, data, force);
     }
@@ -713,7 +736,7 @@ public class AranarthBendingUtils {
      * @param extra The extra particle data, typically the speed.
      */
     public static void spawnParticle(World world, Particle particle, double x, double y, double z, int count,
-                                     double offsetX, double offsetY, double offsetZ, double extra) {
+            double offsetX, double offsetY, double offsetZ, double extra) {
         spawnParticle(world, particle, x, y, z, count, offsetX, offsetY, offsetZ, extra, null, false);
     }
 
@@ -733,7 +756,7 @@ public class AranarthBendingUtils {
      * @param data The particle data.
      */
     public static <T> void spawnParticle(World world, Particle particle, double x, double y, double z, int count,
-                                         double offsetX, double offsetY, double offsetZ, double extra, T data) {
+            double offsetX, double offsetY, double offsetZ, double extra, T data) {
         spawnParticle(world, particle, x, y, z, count, offsetX, offsetY, offsetZ, extra, data, false);
     }
 
@@ -756,7 +779,7 @@ public class AranarthBendingUtils {
      * @param force Whether the particle is sent to viewers at the extended range.
      */
     private static <T> void spawnParticle(World world, Particle particle, double x, double y, double z, int count,
-                                          double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force) {
+            double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force) {
         double maxDistanceSquared = force ? PARTICLE_FORCED_RANGE_SQUARED : PARTICLE_RANGE_SQUARED;
         for (Player viewer : world.getPlayers()) {
             Location viewerLocation = viewer.getLocation();
@@ -768,7 +791,7 @@ public class AranarthBendingUtils {
             }
 
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(viewer.getUniqueId());
-            int percent = aranarthPlayer == null ? 100 : aranarthPlayer.getParticleNum();
+            int percent = Objects.isNull(aranarthPlayer) ? 100 : aranarthPlayer.getParticleNum();
             int amount = scaleParticleCount(Math.max(count, 1), percent);
             if (amount == 0) {
                 continue;
@@ -855,5 +878,20 @@ public class AranarthBendingUtils {
      */
     public static void playLightningbendingParticle(Location location, double offsetX, double offsetY, double offsetZ) {
         spawnParticle(location.getWorld(), Particle.DUST, location, 1, offsetX, offsetY, offsetZ, 0, LIGHTNING_PARTICLE_DUST, true);
+    }
+
+    /**
+     * Provides the bending damage multiplier of the player's rank, from 1x at Peasant up to 2.5x at Emperor. Damage that
+     * is treated like bending, such as the knives of Mai's Knives, scales with it too.
+     *
+     * @param player The player.
+     * @return The multiplier, 1 if the player has no data.
+     */
+    public static double getRankDamageMultiplier(Player player) {
+        AranarthPlayer aranarthPlayer = AranarthUtils.getAranarthPlayers().get(player.getUniqueId());
+        if (Objects.isNull(aranarthPlayer) || aranarthPlayer.getRank() <= 0) {
+            return 1.0;
+        }
+        return RANK_DAMAGE_MULTIPLIERS[Math.min(aranarthPlayer.getRank(), RANK_DAMAGE_MULTIPLIERS.length - 1)];
     }
 }

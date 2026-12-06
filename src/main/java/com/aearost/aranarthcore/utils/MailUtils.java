@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -56,7 +57,7 @@ public class MailUtils {
      */
     public static void removeMail(UUID recipientUUID, int index) {
         List<Mail> mail = mailbox.get(recipientUUID);
-        if (mail != null && index >= 0 && index < mail.size()) {
+        if (Objects.nonNull(mail) && index >= 0 && index < mail.size()) {
             mail.remove(index);
             locallyModifiedMail.add(recipientUUID);
         }

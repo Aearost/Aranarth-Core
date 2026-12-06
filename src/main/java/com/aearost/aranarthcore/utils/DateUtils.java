@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.crops.Crops;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.enums.Weather;
 import com.aearost.aranarthcore.enums.WorldEvent;
@@ -9,7 +10,13 @@ import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Boost;
 import com.projectkorra.projectkorra.util.TempBlock;
-import org.bukkit.*;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.Statistic;
+import org.bukkit.World;
 import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -19,14 +26,27 @@ import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.Snow;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Animals;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.SpawnCategory;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -177,17 +197,18 @@ public class DateUtils {
     /**
      * Displays the server date on new days.
      *
-     * @param recipient   The player or console the date is shown to.
-     * @param dayNum      The current server day.
+     * @param recipient The player or console the date is shown to.
+     * @param dayNum The current server day.
      * @param weekdayName The current server weekday name.
-     * @param monthName   The current server month name.
-     * @param yearNum     The current server year.
+     * @param monthName The current server month name.
+     * @param yearNum The current server year.
      */
     public static String[] determineServerDate(CommandSender recipient, int dayNum, String weekdayName, String monthName, int yearNum) {
         String dayNumAsString = getDayNumWithSuffix(recipient, dayNum);
         String[] messages = new String[3];
         messages[0] = ChatUtils.translateToColor("&6&l---------------------------------");
-        messages[1] = ChatUtils.translateToColor(Lang.getFor(recipient, "motd.date", "weekday", weekdayName, "day", dayNumAsString, "month", monthName, "year", yearNum) + "  ");
+        messages[1] = ChatUtils.translateToColor(
+                Lang.getFor(recipient, "motd.date", "weekday", weekdayName, "day", dayNumAsString, "month", monthName, "year", yearNum) + "  ");
         messages[2] = ChatUtils.translateToColor("&6&l---------------------------------");
         return messages;
     }
@@ -257,7 +278,7 @@ public class DateUtils {
      * Provides the day number with the ordinal suffix in the recipient's language.
      *
      * @param recipient The player or console the date is shown to.
-     * @param day       The day.
+     * @param day The day.
      * @return The day with the suffix.
      */
     public static String getDayNumWithSuffix(CommandSender recipient, int day) {
@@ -317,7 +338,7 @@ public class DateUtils {
 
     /**
      * Plays a soft descending chime melody for a player when rain begins.
-     * Notes descend A4 → G4 → E4 → D4, evoking the melancholic patter of raindrops.
+     * Notes descend A4 - G4 - E4 - D4, evoking the melancholic patter of raindrops.
      *
      * @param player The player to play the sound to.
      */
@@ -337,7 +358,7 @@ public class DateUtils {
 
     /**
      * Plays a dramatic bass rumble followed by a sharp chime crack for a player when a thunderstorm begins.
-     * Bass notes B3 → A3 build ominous tension; chimes Bb4 → G4 → E4 evoke a lightning flash.
+     * Bass notes B3 - A3 build ominous tension; chimes Bb4 - G4 - E4 evoke a lightning flash.
      *
      * @param player The player to play the sound to.
      */
@@ -360,7 +381,7 @@ public class DateUtils {
 
     /**
      * Plays a slow, ethereal high chime descent for a player when snow begins.
-     * Notes descend F#5 → D5 → B4 → G4, evoking the hush and magic of falling snow.
+     * Notes descend F#5 - D5 - B4 - G4, evoking the hush and magic of falling snow.
      *
      * @param player The player to play the sound to.
      */
@@ -379,8 +400,26 @@ public class DateUtils {
     }
 
     /**
+     * Provides the lang key announcing that the sky has cleared. While the Aquinvor bonus is active it names the
+     * rainbow, which glimmers in the moonlight at night instead of shining in the sun.
+     *
+     * @param plainKey The key to use when the Aquinvor bonus is not active.
+     * @return The lang key of the clear sky message.
+     */
+    public static String getClearSkyKey(String plainKey) {
+        if (!AranarthUtils.isRainbowActive()) {
+            return plainKey;
+        }
+
+        // The main world's time is synced to every weather world on both servers
+        long time = Bukkit.getWorlds().getFirst().getTime();
+        boolean isNight = time >= 13000 && time < 23000;
+        return isNight ? "weather.rainbow_night" : "weather.rainbow";
+    }
+
+    /**
      * Plays a bright ascending chime arpeggio for a player when the sky clears.
-     * Notes ascend C4 → E4 → G4 → C5 → E5 with accelerating gaps, evoking sunlight breaking through.
+     * Notes ascend C4 - E4 - G4 - C5 - E5 with accelerating gaps, evoking sunlight breaking through.
      *
      * @param player The player to play the sound to.
      */
@@ -474,7 +513,7 @@ public class DateUtils {
      */
     public void calculateServerDate() {
         World _mainWorld = Bukkit.getWorld("world");
-        if (_mainWorld == null) {
+        if (Objects.isNull(_mainWorld)) {
             return;
         }
         int time = (int) (_mainWorld.getTime() / 20);
@@ -487,7 +526,7 @@ public class DateUtils {
         boolean isNewMonth = false;
 
         // On first run after startup, restore any world event that should be active today
-        if (!startupEventCheckDone && WorldEventManager.getInstance() != null) {
+        if (!startupEventCheckDone && Objects.nonNull(WorldEventManager.getInstance())) {
             startupEventCheckDone = true;
             checkWorldEventForDay(dayNum, month, yearNum);
         }
@@ -538,14 +577,14 @@ public class DateUtils {
         AranarthUtils.setYear(yearNum);
 
         String monthName = provideMonthName(month);
-        if (monthName == null) {
-            Bukkit.getLogger().info("[AC] Something went wrong with calculating the month name!");
+        if (Objects.isNull(monthName)) {
+            AranarthCore.getInstance().getLogger().info("Something went wrong with calculating the month name!");
             return;
         }
 
         String weekdayName = provideWeekdayName(weekdayNum);
-        if (weekdayName == null) {
-            Bukkit.getLogger().info("[AC] Something went wrong with calculating the weekday name!");
+        if (Objects.isNull(weekdayName)) {
+            AranarthCore.getInstance().getLogger().info("Something went wrong with calculating the weekday name!");
             return;
         }
 
@@ -560,7 +599,8 @@ public class DateUtils {
             }
             if (!skipDayMessage) {
                 String mainTitle = ChatUtils.translateToColor("&e&l" + weekdayName);
-                String subTitle = ChatUtils.translateToColor(Lang.getFor(player, "date.title_subtitle", "day", getDayNumWithSuffix(player, dayNum), "month", monthName, "year", yearNum));
+                String subTitle = ChatUtils.translateToColor(
+                        Lang.getFor(player, "date.title_subtitle", "day", getDayNumWithSuffix(player, dayNum), "month", monthName, "year", yearNum));
                 player.sendTitle(mainTitle, subTitle);
             }
             for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
@@ -571,9 +611,9 @@ public class DateUtils {
             }
         }
 
-        Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(messages[0]));
-        Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(messages[1]));
-        Bukkit.getLogger().info("[AC] " + ChatUtils.stripColorFormatting(messages[2]));
+        AranarthCore.getInstance().getLogger().info(ChatUtils.stripColorFormatting(messages[0]));
+        AranarthCore.getInstance().getLogger().info(ChatUtils.stripColorFormatting(messages[1]));
+        AranarthCore.getInstance().getLogger().info(ChatUtils.stripColorFormatting(messages[2]));
 
         // The Discord post reuses the /aranarth calendar description, joined into a single paragraph
         String description = "";
@@ -645,7 +685,7 @@ public class DateUtils {
         // Check for world event start/end on this new day
         new DateUtils().checkWorldEventForDay(dayNum, month, yearNum);
         // Reset Lunaris Obscura blindness counter each new day
-        if (WorldEventManager.getInstance() != null) {
+        if (Objects.nonNull(WorldEventManager.getInstance())) {
             WorldEventManager.getInstance().resetNightBlindness();
         }
     }
@@ -653,7 +693,7 @@ public class DateUtils {
     /**
      * Determines if the day is exceeding the current month's length.
      *
-     * @param day   The current server day.
+     * @param day The current server day.
      * @param month The current server month.
      * @return Whether the day is exceeding the current month's length.
      */
@@ -739,8 +779,7 @@ public class DateUtils {
             case Month.GLACIVOR -> applyGlacivorEffects();
             case Month.FRIGORVOR -> applyFrigorvorEffects();
             case Month.OBSCURVOR -> applyObscurvorEffects();
-            default ->
-                    Bukkit.getLogger().info("[AC] Something went wrong with applying the " + AranarthUtils.getMonth() + "'s effects!");
+            default -> AranarthCore.getInstance().getLogger().info("Something went wrong with applying the " + AranarthUtils.getMonth() + "'s effects!");
         }
     }
 
@@ -754,7 +793,7 @@ public class DateUtils {
     private void applyMobSpawnRates(Month month) {
         if (!spawnBasesCached) {
             World world = Bukkit.getWorld("world");
-            if (world == null) {
+            if (Objects.isNull(world)) {
                 return;
             }
 
@@ -823,7 +862,7 @@ public class DateUtils {
 
         for (String worldName : new String[]{"world", AranarthCore.getSmpMainWorldName(), "resource"}) {
             World world = Bukkit.getWorld(worldName);
-            if (world == null) {
+            if (Objects.isNull(world)) {
                 continue;
             }
 
@@ -927,7 +966,7 @@ public class DateUtils {
         applyRain();
 
         World mainWorld = Bukkit.getWorld("world");
-        if (mainWorld == null) {
+        if (Objects.isNull(mainWorld)) {
             return;
         }
         // Heat effects only apply during the daytime
@@ -1061,6 +1100,7 @@ public class DateUtils {
 
     /**
      * Tracks outdoor exposure time in winter months and applies a frostbite burst.
+     *
      * @param baseSloAmp The base Slowness amplifier the month normally applies (0 = Slowness I, 1 = Slowness II, etc.)
      */
     private void applyFrostbiteTracking(int baseSloAmp) {
@@ -1069,6 +1109,12 @@ public class DateUtils {
             String worldName = player.getWorld().getName();
             if (!worldName.startsWith("world") && !AranarthUtils.isSmpWorld(worldName)
                     && !worldName.startsWith("resource")) {
+                outdoorExposureStart.remove(player.getUniqueId());
+                continue;
+            }
+
+            // Scorched Aranarthium makes you immune to frostbite
+            if (AranarthUtils.isWearingArmorType(player, "scorched")) {
                 outdoorExposureStart.remove(player.getUniqueId());
                 continue;
             }
@@ -1100,6 +1146,7 @@ public class DateUtils {
 
     /**
      * Removes a player's outdoor exposure tracking entry.
+     *
      * @param uuid The player's UUID.
      */
     public static void clearOutdoorExposure(UUID uuid) {
@@ -1123,7 +1170,7 @@ public class DateUtils {
                         slownessEffect = effect;
                     }
                 }
-                if (slownessEffect != null) {
+                if (Objects.nonNull(slownessEffect)) {
                     Location loc = player.getLocation();
                     boolean areAllBlocksAir = true;
                     Block highestBlock = loc.getWorld().getHighestBlockAt(loc.getBlockX(), loc.getBlockZ());
@@ -1133,9 +1180,8 @@ public class DateUtils {
 
                     if (!areAllBlocksAir) {
                         effects.remove(slownessEffect);
-                    }
-                    // Effect will apply
-                    else {
+                    } else {
+                        // Effect will apply
                         // Scorched Aranarthium makes you slow immune to the weather effects
                         if (AranarthUtils.isWearingArmorType(player, "scorched")) {
                             effects.remove(slownessEffect);
@@ -1185,7 +1231,7 @@ public class DateUtils {
      * Calculates the snowstorm duration and delays during the winter months of Aranarth.
      * Also applies the custom snow particle effects when it is snowing.
      *
-     * @param bigFlakeDensity   The density of the larger snowflakes, being end rod particles.
+     * @param bigFlakeDensity The density of the larger snowflakes, being end rod particles.
      * @param smallFlakeDensity The density of the smaller snowflakes, being white ash particles.
      */
     private void applySnow(int bigFlakeDensity, int smallFlakeDensity) {
@@ -1241,9 +1287,8 @@ public class DateUtils {
                                 // 100 ticks per execution
                                 AranarthUtils.setStormDuration(AranarthUtils.getStormDuration() - 100);
                             }
-                        }
-                        // If it is not storming
-                        else {
+                        } else {
+                            // If it is not storming
                             // If it is time for the next storm
                             if (AranarthUtils.getStormDelay() <= 0) {
                                 Random random = new Random();
@@ -1278,9 +1323,8 @@ public class DateUtils {
                                     } else {
                                         updateStorm(Weather.SNOW, duration);
                                     }
-                                }
-                                // Umbravor can either snow or rain, higher chance of rain
-                                else if (month == Month.UMBRAVOR) {
+                                } else if (month == Month.UMBRAVOR) {
+                                    // Umbravor can either snow or rain, higher chance of rain
                                     int chance = random.nextInt(100);
                                     if (chance >= 96) {
                                         updateStorm(Weather.THUNDER, duration);
@@ -1363,9 +1407,9 @@ public class DateUtils {
     /**
      * Creates snow particles while the player is exposed to the outside.
      *
-     * @param player            The player.
-     * @param loc               The location of the player.
-     * @param bigFlakeDensity   The density of the big snow flakes.
+     * @param player The player.
+     * @param loc The location of the player.
+     * @param bigFlakeDensity The density of the big snow flakes.
      * @param smallFlakeDensity The density of the small snow flakes.
      */
     private void applySnowParticles(Player player, Location loc, int bigFlakeDensity, int smallFlakeDensity) {
@@ -1384,8 +1428,10 @@ public class DateUtils {
         if (loc.getWorld().getTemperature(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()) < 0.85) {
             // If it is a temperate or cold biome
             if (loc.getWorld().getTemperature(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()) <= 1) {
-                int particleBigFlake = AranarthUtils.calculateParticlesForPlayer(bigFlakeDensity, AranarthUtils.getPlayer(player.getUniqueId()).getParticleNum());
-                int particleSmallFlake = AranarthUtils.calculateParticlesForPlayer(smallFlakeDensity, AranarthUtils.getPlayer(player.getUniqueId()).getParticleNum());
+                int particleBigFlake = AranarthUtils.calculateParticlesForPlayer(bigFlakeDensity,
+                        AranarthUtils.getPlayer(player.getUniqueId()).getParticleNum());
+                int particleSmallFlake = AranarthUtils.calculateParticlesForPlayer(smallFlakeDensity,
+                        AranarthUtils.getPlayer(player.getUniqueId()).getParticleNum());
 
                 player.spawnParticle(Particle.END_ROD, loc, particleBigFlake, 9, 12, 9, 0.05);
                 player.spawnParticle(Particle.WHITE_ASH, loc, particleSmallFlake, 9, 12, 9, 0.05);
@@ -1396,13 +1442,14 @@ public class DateUtils {
     /**
      * Handles the generation of snow nearby online players.
      *
-     * @param loc             The current location of the player.
+     * @param loc The current location of the player.
      * @param bigFlakeDensity The density of the large snowflakes to base the snowfall chance on.
      */
-    private void generateSnow(Player player, Location loc, final int bigFlakeDensity) {
+    private void generateSnow(Player player, Location loc, int bigFlakeDensity) {
         // Only apply logic in the survival world (overworld environments only)
         if (loc.getWorld().getEnvironment() != World.Environment.NORMAL
-                || (!loc.getWorld().getName().equals("world") && !AranarthUtils.isSmpWorld(loc.getWorld().getName()) && !loc.getWorld().getName().equals("resource"))) {
+                || (!loc.getWorld().getName().equals("world") && !AranarthUtils.isSmpWorld(loc.getWorld().getName()) &&
+                !loc.getWorld().getName().equals("resource"))) {
             return;
         }
 
@@ -1502,7 +1549,8 @@ public class DateUtils {
                 }
 
                 Block above = surfaceBlock.getRelative(BlockFace.UP);
-                if (above.getType() != Material.AIR && above.getType() != Material.SNOW && above.getType() != Material.SHORT_GRASS && above.getType() != Material.FERN
+                if (above.getType() != Material.AIR && above.getType() != Material.SNOW && above.getType() != Material.SHORT_GRASS &&
+                        above.getType() != Material.FERN
                         && above.getType() != Material.TALL_GRASS && above.getType() != Material.LARGE_FERN) {
                     continue;
                 }
@@ -1517,6 +1565,11 @@ public class DateUtils {
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                 for (Block above : toSnow) {
                     Block surfaceBlock = above.getRelative(BlockFace.DOWN);
+                    // Custom crops are built from grass, ferns and candles, which snow would otherwise replace
+                    if (Crops.isCropBlock(above) || Crops.isCropBlock(surfaceBlock)) {
+                        continue;
+                    }
+
                     // Places the snow or adds layer
                     if (above.getBlockData() instanceof Snow snow) {
                         if (snow.getLayers() < getMaxSnowLayersForMonth()) {
@@ -1537,13 +1590,14 @@ public class DateUtils {
 
                             if (block.getType().name().endsWith("LEAVES")) {
                                 continue;
-                            }
-                            // Prevent from going underneath non-tree blocks
-                            else if (block.getType() != Material.AIR && block.getType() != Material.SHORT_GRASS && block.getType() != Material.FERN && block.getType() != Material.SNOW && !block.getType().name().endsWith("_LOG")) {
+                            } else if (Crops.isCropBlock(block)) {
                                 break;
-                            }
-                            // The first solid block under the leaves
-                            else {
+                            } else if (block.getType() != Material.AIR && block.getType() != Material.SHORT_GRASS && block.getType() != Material.FERN &&
+                                    block.getType() != Material.SNOW && !block.getType().name().endsWith("_LOG")) {
+                                // Prevent from going underneath non-tree blocks
+                                break;
+                            } else {
+                                // The first solid block under the leaves
                                 Block blockUnderneath = location.getWorld().getBlockAt(surfaceBlock.getX(), i - 1, surfaceBlock.getZ());
                                 // Do not attempt to generate below if it is the trunk of the tree
                                 if (block.getType().name().endsWith("_LOG") && blockUnderneath.getType().name().endsWith("_LOG")) {
@@ -1591,6 +1645,10 @@ public class DateUtils {
 
                 // Remove both halves of tall grass/large fern and place snow at the lower half position
                 for (Block lowerHalf : tallGrassToSnow) {
+                    if (Crops.isCropBlock(lowerHalf)) {
+                        continue;
+                    }
+
                     lowerHalf.getRelative(BlockFace.UP).setType(Material.AIR);
                     lowerHalf.setType(Material.SNOW);
                 }
@@ -1601,10 +1659,10 @@ public class DateUtils {
     /**
      * Handles the generation of ice nearby online players.
      *
-     * @param loc             The current location of the player.
+     * @param loc The current location of the player.
      * @param bigFlakeDensity The density of the large snowflakes to base the ice generation rate on.
      */
-    private void generateIce(Location loc, final int bigFlakeDensity) {
+    private void generateIce(Location loc, int bigFlakeDensity) {
         // Only apply logic in the survival world
         if (!loc.getWorld().getName().equals("world") && !AranarthUtils.isSmpWorld(loc.getWorld().getName())) {
             return;
@@ -1704,7 +1762,7 @@ public class DateUtils {
     private void meltSnow(int meltMultiplier) {
         Month month = AranarthUtils.getMonth();
         if (!isWinterMonth(month) || month == Month.UMBRAVOR) {
-            final int meltRadius = getWeatherRadius();
+            int meltRadius = getWeatherRadius();
 
             new BukkitRunnable() {
                 int runs = 0;
@@ -1726,13 +1784,11 @@ public class DateUtils {
                                 AranarthUtils.setWindPlayTimer(0);
                                 AranarthUtils.setIsPlayingWindSound(false);
                                 isPlayingWindSound = false;
-                            }
-                            // During a wind sound
-                            else if (isPlayingWindSound) {
+                            } else if (isPlayingWindSound) {
+                                // During a wind sound
                                 AranarthUtils.setWindPlayTimer(AranarthUtils.getWindPlayTimer() + 20);
-                            }
-                            // If not already playing wind sound, every 5 seconds there's a 10% chance that it will start
-                            else if (!AranarthUtils.getIsPlayingWindSound() && random.nextInt(10) == 0) {
+                            } else if (!AranarthUtils.getIsPlayingWindSound() && random.nextInt(10) == 0) {
+                                // If not already playing wind sound, every 5 seconds there's a 10% chance that it will start
                                 AranarthUtils.setIsPlayingWindSound(true);
                                 isPlayingWindSound = true;
                             }
@@ -1740,10 +1796,10 @@ public class DateUtils {
                     }
 
                     // Capture player list and their locations on the main thread
-                    final int currentRuns = runs;
-                    final boolean windPlaying = isPlayingWindSound;
-                    final List<Player> players = new ArrayList<>();
-                    final List<Location> locs = new ArrayList<>();
+                    int currentRuns = runs;
+                    boolean windPlaying = isPlayingWindSound;
+                    List<Player> players = new ArrayList<>();
+                    List<Location> locs = new ArrayList<>();
                     for (Player p : Bukkit.getOnlinePlayers()) {
                         Location pLoc = p.getLocation();
                         String worldName = pLoc.getWorld().getName();
@@ -1755,7 +1811,7 @@ public class DateUtils {
 
                     Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
                         // Build melt candidates for all players in one async pass to improve performance
-                        final List<List<Location>> allToMelt = new ArrayList<>(players.size());
+                        List<List<Location>> allToMelt = new ArrayList<>(players.size());
                         ThreadLocalRandom tlr = ThreadLocalRandom.current();
 
                         for (int pi = 0; pi < players.size(); pi++) {
@@ -1806,9 +1862,8 @@ public class DateUtils {
                                     if (windPlaying && AranarthUtils.getWindPlayTimer() < 20) {
                                         playWindEffect(currentRuns, player);
                                     }
-                                }
-                                // Add pink petals effect in wind during Florivor
-                                else if (currentRuns == 0 && month == Month.FLORIVOR) {
+                                } else if (currentRuns == 0 && month == Month.FLORIVOR) {
+                                    // Add pink petals effect in wind during Florivor
                                     // Only display if above sea level
                                     if (loc.getBlockY() < 62) {
                                         continue;
@@ -1828,7 +1883,7 @@ public class DateUtils {
 
                                                     for (String _wn : new String[]{"world", AranarthCore.getSmpMainWorldName(), "resource"}) {
                                                         World _pw = Bukkit.getWorld(_wn);
-                                                        if (_pw != null) {
+                                                        if (Objects.nonNull(_pw)) {
                                                             _pw.spawnParticle(Particle.CHERRY_LEAVES, spawnLoc, 1);
                                                         }
                                                     }
@@ -1838,9 +1893,8 @@ public class DateUtils {
                                             AranarthUtils.setCherryParticleDelay(AranarthUtils.getCherryParticleDelay() + 20);
                                         }
                                     }
-                                }
-                                // Increase animal growth speed during the month of Calorvor
-                                else if (currentRuns < 4 && month == Month.CALORVOR) {
+                                } else if (currentRuns < 4 && month == Month.CALORVOR) {
+                                    // Increase animal growth speed during the month of Calorvor
                                     Collection<Entity> entitiesInRange = loc.getWorld().getNearbyEntities(loc, 50, 50, 50);
                                     for (Entity entity : entitiesInRange) {
                                         if (entity instanceof Animals animal && !animal.isAdult()) {
@@ -1873,16 +1927,16 @@ public class DateUtils {
                                             }
                                         }
 
-                                        double temperature = surfaceBlock.getWorld().getTemperature(surfaceBlock.getX(), surfaceBlock.getY(), surfaceBlock.getZ());
+                                        double temperature = surfaceBlock.getWorld().getTemperature(surfaceBlock.getX(), surfaceBlock.getY(),
+                                                surfaceBlock.getZ());
                                         int grassReplaceRate = random.nextInt(100) + 1;
                                         String biome = surfaceBlock.getBiome().toString();
 
                                         // Hot biomes never have snow
                                         if (temperature >= 0.85) {
                                             continue;
-                                        }
-                                        // Frozen biomes never melt
-                                        else if (temperature <= 0) {
+                                        } else if (temperature <= 0) {
+                                            // Frozen biomes never melt
                                             continue;
                                         }
 
@@ -1900,9 +1954,8 @@ public class DateUtils {
                                                 if (snowLayers > 1) {
                                                     snow.setLayers(snowLayers - 1);
                                                     above.setBlockData(snow);
-                                                }
-                                                // Removes snow when there is only 1 layer left
-                                                else {
+                                                } else {
+                                                    // Removes snow when there is only 1 layer left
                                                     above.setType(Material.AIR);
                                                 }
                                             }
@@ -1917,9 +1970,8 @@ public class DateUtils {
                                                         if (snowLayersAboveGround > 1) {
                                                             lowerSnow.setLayers(snowLayersAboveGround - 1);
                                                             block.setBlockData(lowerSnow);
-                                                        }
-                                                        // Removes snow when there is only 1 layer left
-                                                        else {
+                                                        } else {
+                                                            // Removes snow when there is only 1 layer left
                                                             block.setType(Material.AIR);
                                                         }
                                                         continue;
@@ -1937,7 +1989,8 @@ public class DateUtils {
                                                             }
                                                         }
 
-                                                        Block blockAboveDirt = location.getWorld().getBlockAt(location.getBlockX(), i + 1, location.getBlockZ());
+                                                        Block blockAboveDirt = location.getWorld().getBlockAt(location.getBlockX(), i + 1,
+                                                                location.getBlockZ());
                                                         if (blockAboveDirt.getType() != Material.AIR) {
                                                             continue;
                                                         }
@@ -1989,10 +2042,8 @@ public class DateUtils {
                                                         }
                                                     }
                                                 }
-                                            }
-                                            // Not under a tree
-                                            else {
-
+                                            } else {
+                                                // Not under a tree
                                                 // Only replace with grass if the block underneath is soil
                                                 if (surfaceBlock.getType() != Material.GRASS_BLOCK && surfaceBlock.getType() != Material.DIRT
                                                         && surfaceBlock.getType() != Material.PODZOL && surfaceBlock.getType() != Material.COARSE_DIRT) {
@@ -2197,11 +2248,10 @@ public class DateUtils {
                 // 100 ticks per execution
                 AranarthUtils.setStormDuration(AranarthUtils.getStormDuration() - 100);
             }
-        }
-        // If it is not storming
-        else {
+        } else {
+            // If it is not storming
             World world = Bukkit.getWorld("world");
-            if (world == null) {
+            if (Objects.isNull(world)) {
                 return;
             }
             // Raining from previous server restart
@@ -2284,13 +2334,13 @@ public class DateUtils {
     /**
      * Updates chat and storm variables based on the provided inputs.
      *
-     * @param type     The type of weather condition being added/removed.
+     * @param type The type of weather condition being added/removed.
      * @param duration The amount of ticks the storm will last.
      */
     private void updateStorm(Weather type, int duration) {
         String messageKey = null;
         World mainWorld = Bukkit.getWorld("world");
-        if (mainWorld == null) {
+        if (Objects.isNull(mainWorld)) {
             return; // survival main world must always exist
         }
 
@@ -2365,7 +2415,7 @@ public class DateUtils {
                 }
                 messageKey = "weather.started_snow";
             } else {
-                Bukkit.getLogger().info("[AC] Something went wrong with starting the storm...");
+                AranarthCore.getInstance().getLogger().info("Something went wrong with starting the storm...");
                 AranarthUtils.setWeather(Weather.CLEAR);
                 return;
             }
@@ -2390,7 +2440,7 @@ public class DateUtils {
                     }
                 }
             }
-            messageKey = AranarthUtils.isRainbowActive() ? "weather.rainbow" : "weather.storm_subsided";
+            messageKey = getClearSkyKey("weather.storm_subsided");
         }
         for (Player player : Bukkit.getOnlinePlayers()) {
             String playerWorld = player.getWorld().getName();
@@ -2407,7 +2457,7 @@ public class DateUtils {
     /**
      * Applies a gradually fading in and fading out wind sound effect during the month of Ventivor.
      *
-     * @param runs   The current number of runs within the runnable, one every 1/4 second up to 20 runs.
+     * @param runs The current number of runs within the runnable, one every 1/4 second up to 20 runs.
      * @param player The player to play the effect to.
      */
     private void playWindEffect(int runs, Player player) {
@@ -2472,6 +2522,14 @@ public class DateUtils {
         for (Player player : Bukkit.getOnlinePlayers()) {
             Location loc = player.getLocation();
             String name = loc.getWorld().getName();
+            // Spawned directly, so PhantomPreSpawnEvent never fires and its dimension and Fae checks must be repeated here
+            if (loc.getWorld().getEnvironment() != World.Environment.NORMAL) {
+                continue;
+            }
+            if (AranarthUtils.isWearingArmorType(player, "fae")) {
+                continue;
+            }
+
             if (name.equals("world") || AranarthUtils.isSmpWorld(name) || name.equals("resource")) {
                 // Skip if the player is below sea level
                 if (loc.getBlockY() < loc.getWorld().getSeaLevel()) {
@@ -2517,7 +2575,7 @@ public class DateUtils {
         WorldEvent active = AranarthUtils.getActiveWorldEvent();
         long startTime = AranarthUtils.getWorldEventStartTime();
 
-        if (active != null) {
+        if (Objects.nonNull(active)) {
             // End if the event's month has passed, or 24 real hours have elapsed since it started
             boolean monthPassed = active.getMonth() != month;
             boolean expired = startTime > 0 && System.currentTimeMillis() - startTime >= 24L * 60 * 60 * 1000;
@@ -2598,7 +2656,7 @@ public class DateUtils {
      */
     private void applyWorldEventEffects() {
         WorldEvent active = AranarthUtils.getActiveWorldEvent();
-        if (active == null) {
+        if (Objects.isNull(active)) {
             return;
         }
         int intensity = AranarthUtils.getActiveWorldEventIntensity();
@@ -2614,7 +2672,6 @@ public class DateUtils {
                 effects.add(new PotionEffect(PotionEffectType.HASTE, 320, 0));
             }
             applyWeatherEffectsToAllPlayers(effects);
-
         } else if (active == WorldEvent.LUNARIS && intensity > 0) {
             // Weakness at night for Normal and Obscura tiers
             int weaknessAmp = (intensity == 2) ? 1 : 0;
@@ -2629,10 +2686,9 @@ public class DateUtils {
                 }
             }
             // Sparse Blindness for Obscura
-            if (intensity == 2 && WorldEventManager.getInstance() != null) {
+            if (intensity == 2 && Objects.nonNull(WorldEventManager.getInstance())) {
                 WorldEventManager.getInstance().tryApplyLunarisObscuraBlindness();
             }
         }
     }
-
 }

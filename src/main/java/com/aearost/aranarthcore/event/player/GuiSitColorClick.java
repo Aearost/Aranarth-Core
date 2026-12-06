@@ -13,12 +13,14 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 
+import java.util.Objects;
+
 public class GuiSitColorClick {
 
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null || e.getClickedInventory().getType() == InventoryType.PLAYER) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory().getType() == InventoryType.PLAYER) {
             return;
         }
 
@@ -66,5 +68,4 @@ public class GuiSitColorClick {
         top.setItem(GuiSitColor.getSlotOfColor(oldColor), GuiSitColor.buildColorItem(player, oldColor, false));
         top.setItem(slot, GuiSitColor.buildColorItem(player, newColor, true));
     }
-
 }

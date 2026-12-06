@@ -27,5 +27,4 @@ public class RandomItem {
     public void setPercentage(int percentage) {
         this.percentage = percentage;
     }
-
 }

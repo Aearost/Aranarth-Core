@@ -27,7 +27,12 @@ import org.bukkit.potion.PotionEffectType;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Visually hides the armor of players with the Invisible Armor perk enabled, or who have Invisibility.
@@ -61,7 +66,7 @@ public class InvisibleArmorManager implements Listener {
      */
     public static boolean isArmorHidden(UUID uuid) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-        return aranarthPlayer != null && aranarthPlayer.isArmorHidden();
+        return Objects.nonNull(aranarthPlayer) && aranarthPlayer.isArmorHidden();
     }
 
     /**
@@ -80,7 +85,9 @@ public class InvisibleArmorManager implements Listener {
 
     private static void setArmorHidden(Player player, boolean isHidden) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (aranarthPlayer == null) return;
+        if (Objects.isNull(aranarthPlayer)) {
+            return;
+        }
         aranarthPlayer.setArmorHidden(isHidden);
         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
         persistToggles(player.getUniqueId());
@@ -117,14 +124,18 @@ public class InvisibleArmorManager implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         Player joined = e.getPlayer();
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            if (!joined.isOnline()) return;
+            if (!joined.isOnline()) {
+                return;
+            }
 
             refresh(joined);
 
             for (UUID uuid : new HashSet<>(fakedPlayers)) {
-                if (uuid.equals(joined.getUniqueId())) continue;
+                if (uuid.equals(joined.getUniqueId())) {
+                    continue;
+                }
                 Player hidden = Bukkit.getPlayer(uuid);
-                if (hidden != null) {
+                if (Objects.nonNull(hidden)) {
                     sendFakeEquipmentToViewer(joined, hidden);
                 }
             }
@@ -141,8 +152,12 @@ public class InvisibleArmorManager implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTrack(PlayerTrackEntityEvent e) {
-        if (!(e.getEntity() instanceof Player target)) return;
-        if (!fakedPlayers.contains(target.getUniqueId())) return;
+        if (!(e.getEntity() instanceof Player target)) {
+            return;
+        }
+        if (!fakedPlayers.contains(target.getUniqueId())) {
+            return;
+        }
         Player viewer = e.getPlayer();
         // The spawn and equipment packets are only sent after this event
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
@@ -158,7 +173,9 @@ public class InvisibleArmorManager implements Listener {
     @EventHandler
     public void onArmorChange(PlayerArmorChangeEvent e) {
         Player player = e.getPlayer();
-        if (!fakedPlayers.contains(player.getUniqueId())) return;
+        if (!fakedPlayers.contains(player.getUniqueId())) {
+            return;
+        }
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             if (player.isOnline() && fakedPlayers.contains(player.getUniqueId())) {
                 sendFakeEquipmentToAll(player);
@@ -195,7 +212,9 @@ public class InvisibleArmorManager implements Listener {
      * Re-sends the hidden armor to the wearer themselves 1 tick later.
      */
     public static void rehideForSelf(Player player) {
-        if (!fakedPlayers.contains(player.getUniqueId())) return;
+        if (!fakedPlayers.contains(player.getUniqueId())) {
+            return;
+        }
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             if (player.isOnline() && fakedPlayers.contains(player.getUniqueId())) {
                 sendFakeEquipmentToViewer(player, player);
@@ -205,8 +224,12 @@ public class InvisibleArmorManager implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent e) {
-        if (!(e.getEntity() instanceof Player player)) return;
-        if (!fakedPlayers.contains(player.getUniqueId())) return;
+        if (!(e.getEntity() instanceof Player player)) {
+            return;
+        }
+        if (!fakedPlayers.contains(player.getUniqueId())) {
+            return;
+        }
         // Re-send 1 tick later to override the equipment re-sync the server sends on hit
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             if (player.isOnline() && fakedPlayers.contains(player.getUniqueId())) {
@@ -218,8 +241,12 @@ public class InvisibleArmorManager implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onItemDamage(PlayerItemDamageEvent e) {
         Player player = e.getPlayer();
-        if (!player.isGliding()) return;
-        if (!fakedPlayers.contains(player.getUniqueId())) return;
+        if (!player.isGliding()) {
+            return;
+        }
+        if (!fakedPlayers.contains(player.getUniqueId())) {
+            return;
+        }
         // Elytra durability loss while gliding makes the server re-broadcast the real chest item,
         // so re-send 2 ticks later to keep the wings hidden for the whole flight
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
@@ -249,8 +276,12 @@ public class InvisibleArmorManager implements Listener {
     }
 
     private static boolean isGlider(ItemStack item) {
-        if (item == null || item.getType() == Material.AIR) return false;
-        if (item.getType() == Material.ELYTRA) return true;
+        if (Objects.isNull(item) || item.getType() == Material.AIR) {
+            return false;
+        }
+        if (item.getType() == Material.ELYTRA) {
+            return true;
+        }
         return item.hasItemMeta() && item.getItemMeta().isGlider();
     }
 
@@ -267,9 +298,13 @@ public class InvisibleArmorManager implements Listener {
      * Saves the player's toggles to MySQL right away so the change applies on the other server.
      */
     private static void persistToggles(UUID uuid) {
-        if (!DatabaseManager.isActive()) return;
+        if (!DatabaseManager.isActive()) {
+            return;
+        }
         String toggleJson = PersistenceUtils.buildPlayerToggleJson(uuid);
-        if (toggleJson == null) return;
+        if (Objects.isNull(toggleJson)) {
+            return;
+        }
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () ->
                 DatabaseManager.getInstance().savePlayerToggles(uuid, toggleJson));
     }
@@ -279,15 +314,21 @@ public class InvisibleArmorManager implements Listener {
      */
     private static void migrateLegacyFile() {
         Path legacyFile = plugin.getDataFolder().toPath().resolve("invisible_armor_players.dat");
-        if (!Files.exists(legacyFile)) return;
+        if (!Files.exists(legacyFile)) {
+            return;
+        }
         // Without MySQL the toggle would not be saved anywhere, so the file is kept
-        if (!DatabaseManager.isActive()) return;
+        if (!DatabaseManager.isActive()) {
+            return;
+        }
         try {
             List<String> toggleJsons = new ArrayList<>();
             List<UUID> uuids = new ArrayList<>();
             for (String line : Files.readAllLines(legacyFile)) {
                 line = line.trim();
-                if (line.isEmpty()) continue;
+                if (line.isEmpty()) {
+                    continue;
+                }
                 UUID uuid;
                 try {
                     uuid = UUID.fromString(line);
@@ -295,11 +336,13 @@ public class InvisibleArmorManager implements Listener {
                     continue;
                 }
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-                if (aranarthPlayer == null) continue;
+                if (Objects.isNull(aranarthPlayer)) {
+                    continue;
+                }
                 aranarthPlayer.setArmorHidden(true);
                 AranarthUtils.setPlayer(uuid, aranarthPlayer);
                 String toggleJson = PersistenceUtils.buildPlayerToggleJson(uuid);
-                if (toggleJson != null) {
+                if (Objects.nonNull(toggleJson)) {
                     uuids.add(uuid);
                     toggleJsons.add(toggleJson);
                 }
@@ -311,12 +354,12 @@ public class InvisibleArmorManager implements Listener {
                 try {
                     Files.deleteIfExists(legacyFile);
                 } catch (IOException ex) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[InvisibleArmor] Failed to delete the legacy file: " + ex.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("[InvisibleArmor] Failed to delete the legacy file: " + ex.getMessage());
                 }
             });
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[InvisibleArmor] Migrated " + uuids.size() + " player(s) from the legacy file");
+            AranarthCore.getInstance().getLogger().info("[InvisibleArmor] Migrated " + uuids.size() + " player(s) from the legacy file");
         } catch (IOException ex) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[InvisibleArmor] Failed to read the legacy file: " + ex.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[InvisibleArmor] Failed to read the legacy file: " + ex.getMessage());
         }
     }
 }

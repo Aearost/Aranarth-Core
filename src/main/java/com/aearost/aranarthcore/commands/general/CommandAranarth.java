@@ -6,14 +6,19 @@ import com.aearost.aranarthcore.gui.GuiAranarth;
 import com.aearost.aranarthcore.gui.GuiRecipes;
 import com.aearost.aranarthcore.gui.GuiTrees;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
+import com.aearost.aranarthcore.items.produce.FruitSeason;
 import com.aearost.aranarthcore.trees.CustomTrees;
+import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CustomTreeUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.FireParticleRegistry;
+import com.aearost.aranarthcore.utils.FruitUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.projectkorra.projectkorra.Element;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Material;
@@ -28,6 +33,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -43,7 +49,7 @@ public class CommandAranarth implements CommandExecutor {
 
     static final List<String> ARANARTHIUM_SECTIONS = List.of(
             "intro", "ingots", "elytra",
-            "aquatic", "ardent", "dwarven",
+            "aquatic", "ardent", "dwarven", "echo",
             "elven", "fae", "scorched", "soulbound"
     );
 
@@ -97,12 +103,20 @@ public class CommandAranarth implements CommandExecutor {
             "foraging", "autoplant", "croptrample"
     );
 
+    static final List<String> RELICS_SECTIONS = List.of(
+            "intro", "ownership", "fans", "knives", "glider",
+            "sword", "gauntlet", "hooks", "mask"
+    );
+
     /**
      * A row of the Tree Types chapter.
+     *
      * @param key The lang key of the row's name, after "trees.sapling_".
      * @param saplings The saplings whose trees are listed in the row.
      */
-    private record TreeRow(String key, Material... saplings) {}
+    private record TreeRow(String key, Material... saplings) {
+
+    }
 
     private static final List<TreeRow> TREE_ROWS = List.of(
             new TreeRow("oak", Material.OAK_SAPLING),
@@ -149,18 +163,24 @@ public class CommandAranarth implements CommandExecutor {
                 if (args.length == 1) {
                     sendCalendarMenu(player);
                 } else if (args[1].equalsIgnoreCase("events")) {
-                    if (args.length == 2) sendCalendarEventsMenu(player);
-                    else sendCalendarEventChapter(player, args[2].toLowerCase());
+                    if (args.length == 2) {
+                        sendCalendarEventsMenu(player);
+                    } else {
+                        sendCalendarEventChapter(player, args[2].toLowerCase());
+                    }
                 } else {
                     sendCalendarChapter(player, args[1].toLowerCase());
                 }
             }
             case "rules" -> sendRules(player);
-                case "aranarthium", "essences", "dominions", "bending", "ranks", "economy", "perks", "mechanics",
-                 "creative", "farmingtrees" -> {
+            case "aranarthium", "essences", "dominions", "bending", "ranks", "economy", "perks", "mechanics",
+                 "creative", "farmingtrees", "relics" -> {
                 String topic = args[0].toLowerCase();
-                if (args.length == 1) sendSectionMenu(player, topic);
-                else sendSectionChapter(player, topic, args[1].toLowerCase());
+                if (args.length == 1) {
+                    sendSectionMenu(player, topic);
+                } else {
+                    sendSectionChapter(player, topic, args[1].toLowerCase());
+                }
             }
             // An optional item name filters the guide, the same as searching with the spyglass
             case "recipes" -> GuiRecipes.open(player,
@@ -240,11 +260,13 @@ public class CommandAranarth implements CommandExecutor {
         sendMultilineIndented(player, desc);
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "guide.divider")));
         player.sendMessage(Component.text("  ")
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, "calendar." + prevMonth + "_name"), "/aranarth calendar " + prevMonth))
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, "calendar." + prevMonth + "_name"),
+                        "/aranarth calendar " + prevMonth))
                 .append(Component.text("   "))
                 .append(buildNavBtn(player, Lang.getFor(player, "calendar.guide_back"), "/aranarth calendar"))
                 .append(Component.text("   "))
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, "calendar." + nextMonth + "_name"), "/aranarth calendar " + nextMonth)));
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, "calendar." + nextMonth + "_name"),
+                        "/aranarth calendar " + nextMonth)));
     }
 
     private void sendCalendarEventsMenu(Player player) {
@@ -268,7 +290,8 @@ public class CommandAranarth implements CommandExecutor {
         })));
 
         player.sendMessage(Component.empty());
-        player.sendMessage(Component.text("                       ").append(buildNavBtn(player, Lang.getFor(player, "calendar.guide_back"), "/aranarth calendar")));
+        player.sendMessage(
+                Component.text("                       ").append(buildNavBtn(player, Lang.getFor(player, "calendar.guide_back"), "/aranarth calendar")));
     }
 
     private void sendCalendarEventChapter(Player player, String event) {
@@ -289,11 +312,13 @@ public class CommandAranarth implements CommandExecutor {
         sendMultilineIndented(player, Lang.getFor(player, "calendar." + event + "_desc"));
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "guide.divider")));
         player.sendMessage(Component.text("  ")
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, "calendar." + prevEvent + "_name"), "/aranarth calendar events " + prevEvent))
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, "calendar." + prevEvent + "_name"),
+                        "/aranarth calendar events " + prevEvent))
                 .append(Component.text("   "))
                 .append(buildNavBtn(player, Lang.getFor(player, "calendar.events_back"), "/aranarth calendar events"))
                 .append(Component.text("   "))
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, "calendar." + nextEvent + "_name"), "/aranarth calendar events " + nextEvent)));
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, "calendar." + nextEvent + "_name"),
+                        "/aranarth calendar events " + nextEvent)));
     }
 
     private void sendRules(Player player) {
@@ -321,6 +346,7 @@ public class CommandAranarth implements CommandExecutor {
             case "mechanics" -> MECHANICS_SECTIONS;
             case "creative" -> CREATIVE_SECTIONS;
             case "farmingtrees" -> FARMING_SECTIONS;
+            case "relics" -> RELICS_SECTIONS;
             default -> List.of();
         };
     }
@@ -330,7 +356,7 @@ public class CommandAranarth implements CommandExecutor {
      */
     private static int[] getMenuRows(String topic) {
         return switch (topic) {
-            case "aranarthium" -> new int[]{3, 3, 4};
+            case "aranarthium" -> new int[]{3, 4, 4};
             case "dominions" -> new int[]{3, 3, 3, 2, 2};
             case "bending" -> new int[]{3, 3, 1};
             case "ranks" -> new int[]{3, 3};
@@ -338,6 +364,7 @@ public class CommandAranarth implements CommandExecutor {
             case "economy" -> new int[]{2, 2, 2, 2};
             case "mechanics" -> new int[]{3, 3, 3, 3, 3, 3};
             case "farmingtrees" -> new int[]{3, 3, 3, 3};
+            case "relics" -> new int[]{2, 3, 2, 2};
             default -> new int[]{3, 3, 3};
         };
     }
@@ -408,22 +435,30 @@ public class CommandAranarth implements CommandExecutor {
             sendFruitSaplings(player);
         } else if (topic.equals("bending") || topic.equals("ranks")) {
             sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content", getElementColors()));
+        } else if (topic.equals("relics")) {
+            sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content", getRelicPlaceholders(player)));
         } else {
             sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content"));
         }
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "guide.divider")));
         player.sendMessage(Component.text("  ")
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, topic + ".section_" + prevSection + "_label"), "/aranarth " + topic + " " + prevSection))
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, topic + ".section_" + prevSection + "_label"),
+                        "/aranarth " + topic + " " + prevSection))
                 .append(Component.text("   "))
                 .append(buildNavBtn(player, Lang.getFor(player, topic + ".guide_back"), "/aranarth " + topic))
                 .append(Component.text("   "))
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, topic + ".section_" + nextSection + "_label"), "/aranarth " + topic + " " + nextSection)));
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, topic + ".section_" + nextSection + "_label"),
+                        "/aranarth " + topic + " " + nextSection)));
     }
 
-    /** The widest a row of sapling buttons may be before the next row starts, in pixels of the chat font. */
+    /**
+     * The widest a row of sapling buttons may be before the next row starts, in pixels of the chat font.
+     */
     private static final int SAPLING_ROW_WIDTH = 236;
 
-    /** Reads the hex colours of the saplings' names, which the plain legacy serializer would drop. */
+    /**
+     * Reads the hex colours of the saplings' names, which the plain legacy serializer would drop.
+     */
     private static final LegacyComponentSerializer HEX_SERIALIZER = LegacyComponentSerializer.builder()
             .character(LegacyComponentSerializer.SECTION_CHAR).hexColors().useUnusualXRepeatedCharacterHexFormat().build();
 
@@ -468,26 +503,31 @@ public class CommandAranarth implements CommandExecutor {
 
     /**
      * Sends the saplings as centred rows of [Sapling] buttons in the colour of their wood, listing their trees.
+     *
      * @param bySapling The trees of each sapling, by the sapling's lang key after "trees.sapling_".
      */
     private void sendSaplingButtons(Player player, Map<String, List<CustomTrees.Variant>> bySapling) {
         sendSaplingButtons(player, bySapling, this::getSaplingHover);
     }
 
-    /** Builds the hover text of a sapling button from the player, the sapling's name and its trees. */
+    /**
+     * Builds the hover text of a sapling button from the player, the sapling's name and its trees.
+     */
     @FunctionalInterface
     private interface SaplingHover {
+
         String build(Player player, String sapling, List<CustomTrees.Variant> variants);
     }
 
     /**
      * Sends the saplings as centred rows of [Sapling] buttons in the colour of their wood.
+     *
      * @param bySapling The trees of each sapling, by the sapling's lang key after "trees.sapling_".
      * @param hoverText The hover text of each button.
      */
     private void sendSaplingButtons(Player player, Map<String, List<CustomTrees.Variant>> bySapling, SaplingHover hoverText) {
         int gap = getPixelWidth("   ");
-        var row = Component.text();
+        TextComponent.Builder row = Component.text();
         int width = 0;
         for (Map.Entry<String, List<CustomTrees.Variant>> entry : bySapling.entrySet()) {
             String sapling = Lang.getFor(player, "trees.sapling_" + entry.getKey());
@@ -537,14 +577,26 @@ public class CommandAranarth implements CommandExecutor {
     }
 
     /**
-     * Provides the hover text of a fruit sapling button: each fruit that crafts a fruit sapling with this sapling,
-     * with where it grows if it is a rare tree.
+     * Provides the hover text of a fruit sapling button.
      */
     private String getFruitSaplingHover(Player player, String sapling, List<CustomTrees.Variant> variants) {
         StringBuilder hover = new StringBuilder(sapling.replaceFirst("^(&#[0-9A-Fa-f]{6}|&[0-9a-f])", "$1&l"));
+        Month month = AranarthUtils.getMonth();
         for (CustomTrees.Variant variant : variants) {
+            String fruitId = FruitSapling.getFruitId(variant);
+            FruitSeason season = FruitSeason.of(fruitId);
             hover.append("\n").append(Lang.getFor(player, "farmingtrees.fruit_hover_entry",
-                    "fruit", Lang.getFor(player, "produce." + FruitSapling.getFruitId(variant))));
+                    "fruit", Lang.getFor(player, "produce." + fruitId),
+                    "season", Lang.getFor(player, season.getNameKey())));
+            List<Month> peak = season.getPeakMonths();
+            hover.append("\n  ").append(Lang.getFor(player, "farmingtrees.fruit_hover_peak",
+                    "from", Lang.getFor(player, "calendar." + peak.getFirst().name().toLowerCase() + "_name"),
+                    "to", Lang.getFor(player, "calendar." + peak.getLast().name().toLowerCase() + "_name")));
+            long minutes = FruitUtils.getRegrowTime(season, month) / 60000;
+            hover.append("\n  ").append(Lang.getFor(player, "farmingtrees.fruit_hover_now",
+                    "percent", String.valueOf(Math.round(season.getShare(month) * 100)),
+                    "time", Lang.getFor(player, "farmingtrees.fruit_hover_time",
+                            "hours", String.valueOf(minutes / 60), "minutes", String.valueOf(minutes % 60))));
             if (variant.isRare()) {
                 hover.append("\n  ").append(Lang.getFor(player, "gui.trees.where",
                         "condition", Lang.getFor(player, FruitSapling.getConditionKey(variant))));
@@ -576,7 +628,7 @@ public class CommandAranarth implements CommandExecutor {
     }
 
     /**
-     * Provides the placeholders that colour element and sub-element names in the Bending and Ranks guides,
+     * Provides the placeholders that colour element and sub-element names in the Bending, Ranks and Relics guides,
      * so they always match the colours that ProjectKorra uses.
      */
     private static Object[] getElementColors() {
@@ -594,10 +646,22 @@ public class CommandAranarth implements CommandExecutor {
     }
 
     /**
+     * Provides the placeholders for the Relics guide: the element colours plus the share of sword damage the player's
+     * rank deals while dual wielding with the Blue Spirit Mask.
+     */
+    private static Object[] getRelicPlaceholders(Player player) {
+        Object[] elementColors = getElementColors();
+        Object[] placeholders = Arrays.copyOf(elementColors, elementColors.length + 2);
+        placeholders[elementColors.length] = "mask_damage";
+        placeholders[elementColors.length + 1] = (int) Math.round(MaskRelicUtils.getDamageMultiplier(player) * 100);
+        return placeholders;
+    }
+
+    /**
      * Provides the colour of a sub-element that AranarthCore registers itself, which is unset if bending failed to load.
      */
     private static String getColor(Element element) {
-        return element == null ? "" : element.getColor().toString();
+        return Objects.isNull(element) ? "" : element.getColor().toString();
     }
 
     /**
@@ -638,7 +702,7 @@ public class CommandAranarth implements CommandExecutor {
     }
 
     private Component buildRow(String[][] items) {
-        var row = Component.text();
+        TextComponent.Builder row = Component.text();
         for (int i = 0; i < items.length; i++) {
             row.append(buildBtn(items[i][0], items[i][1], items[i][2]));
             if (i < items.length - 1) {

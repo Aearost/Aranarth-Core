@@ -6,6 +6,8 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 
+import java.util.Objects;
+
 /**
  * Handles clicks inside the Recipe Viewer GUI.
  */
@@ -16,7 +18,7 @@ public class GuiRecipeViewClick {
         if (!(e.getWhoClicked() instanceof Player player)) {
             return;
         }
-        if (e.getClickedInventory() == null || e.getClickedInventory() != e.getView().getTopInventory()) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory() != e.getView().getTopInventory()) {
             return;
         }
 

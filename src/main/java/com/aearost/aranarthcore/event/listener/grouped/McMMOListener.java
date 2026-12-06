@@ -2,7 +2,14 @@ package com.aearost.aranarthcore.event.listener.grouped;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumIngot;
-import com.aearost.aranarthcore.items.essence.*;
+import com.aearost.aranarthcore.items.essence.Essence;
+import com.aearost.aranarthcore.items.essence.EssenceBeheading;
+import com.aearost.aranarthcore.items.essence.EssenceBlank;
+import com.aearost.aranarthcore.items.essence.EssenceLifesteal;
+import com.aearost.aranarthcore.items.essence.EssenceMagnetism;
+import com.aearost.aranarthcore.items.essence.EssencePlentiful;
+import com.aearost.aranarthcore.items.essence.EssencePreservation;
+import com.aearost.aranarthcore.items.essence.EssenceResilience;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AranarthUtils;
@@ -29,10 +36,17 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-import static com.aearost.aranarthcore.objects.CustomKeys.*;
+import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_LEVEL;
+import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_TYPE;
+import static com.aearost.aranarthcore.objects.CustomKeys.PRESERVATION_USES;
 
 /**
  * Handles mcMMO-specific restrictions and interactions.
@@ -53,7 +67,7 @@ public class McMMOListener implements Listener {
     @EventHandler
     public void onRepairCheck(McMMOPlayerRepairCheckEvent e) {
         ItemStack repairedObject = e.getRepairedObject();
-        if (repairedObject != null && repairedObject.getItemMeta() != null
+        if (Objects.nonNull(repairedObject) && Objects.nonNull(repairedObject.getItemMeta())
                 && repairedObject.getItemMeta().getPersistentDataContainer().has(CustomKeys.ARMOR_TYPE, PersistentDataType.STRING)) {
             e.setCancelled(true);
             e.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(e.getPlayer(), "aranarthium.cannot_repair")));
@@ -66,7 +80,7 @@ public class McMMOListener implements Listener {
     @EventHandler
     public void onSalvageCheck(McMMOPlayerSalvageCheckEvent e) {
         ItemStack salvageItem = e.getSalvageItem();
-        if (salvageItem != null && salvageItem.getItemMeta() != null
+        if (Objects.nonNull(salvageItem) && Objects.nonNull(salvageItem.getItemMeta())
                 && salvageItem.getItemMeta().getPersistentDataContainer().has(CustomKeys.ARMOR_TYPE, PersistentDataType.STRING)) {
             e.setCancelled(true);
             e.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(e.getPlayer(), "aranarthium.cannot_salvage")));
@@ -85,7 +99,7 @@ public class McMMOListener implements Listener {
         }
 
         ItemStack salvageItem = e.getSalvageItem();
-        if (salvageItem == null || !salvageItem.hasItemMeta()) {
+        if (Objects.isNull(salvageItem) || !salvageItem.hasItemMeta()) {
             return;
         }
         PersistentDataContainer pdc = salvageItem.getItemMeta().getPersistentDataContainer();
@@ -95,12 +109,12 @@ public class McMMOListener implements Listener {
 
         String essenceType = pdc.get(ESSENCE_TYPE, PersistentDataType.STRING);
         Essence essence = getEssence(essenceType);
-        if (essence == null) {
+        if (Objects.isNull(essence)) {
             return;
         }
 
         McMMOPlayer mcMMOPlayer = UserManager.getPlayer(player);
-        if (mcMMOPlayer == null) {
+        if (Objects.isNull(mcMMOPlayer)) {
             return;
         }
 
@@ -109,13 +123,13 @@ public class McMMOListener implements Listener {
         double appliedChance = getExtractionChance(salvageLevel, EXTRACT_APPLIED_CHANCES);
 
         Integer levelOnItem = pdc.get(ESSENCE_LEVEL, PersistentDataType.INTEGER);
-        int level = levelOnItem == null ? 1 : levelOnItem;
+        int level = Objects.isNull(levelOnItem) ? 1 : levelOnItem;
 
         // A partially used Preservation essence can only be extracted as a blank Essence, otherwise its uses could be refreshed
         boolean canExtractApplied = true;
         if (essenceType.equals("essence_preservation")) {
             Integer uses = pdc.get(PRESERVATION_USES, PersistentDataType.INTEGER);
-            canExtractApplied = uses != null && uses >= 3;
+            canExtractApplied = Objects.nonNull(uses) && uses >= 3;
         }
 
         ThreadLocalRandom random = ThreadLocalRandom.current();
@@ -143,13 +157,13 @@ public class McMMOListener implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onSalvageMaterialsSpawn(McMMOItemSpawnEvent e) {
-        if (e.getItemSpawnReason() != ItemSpawnReason.SALVAGE_MATERIALS || e.getPlayer() == null) {
+        if (e.getItemSpawnReason() != ItemSpawnReason.SALVAGE_MATERIALS || Objects.isNull(e.getPlayer())) {
             return;
         }
 
         Player player = e.getPlayer();
         List<ItemStack> extracted = pendingSalvageExtractions.remove(player.getUniqueId());
-        if (extracted == null) {
+        if (Objects.isNull(extracted)) {
             return;
         }
 
@@ -175,7 +189,7 @@ public class McMMOListener implements Listener {
      * Provides the chance at the input Salvage level, interpolated linearly between every 100 levels.
      *
      * @param salvageLevel The Salvage level.
-     * @param chances      The chances at levels 0, 100, 200, ..., 1000.
+     * @param chances The chances at levels 0, 100, 200, ..., 1000.
      * @return The chance as a percentage.
      */
     private double getExtractionChance(int salvageLevel, double[] chances) {
@@ -230,7 +244,7 @@ public class McMMOListener implements Listener {
     public void onMcmmoLevelUp(McMMOPlayerLevelUpEvent e) {
         Player player = e.getPlayer();
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        String displayName = aranarthPlayer != null ? aranarthPlayer.getNickname() : player.getName();
+        String displayName = Objects.nonNull(aranarthPlayer) ? aranarthPlayer.getNickname() : player.getName();
 
         int skillLevel = e.getSkillLevel();
         if (skillLevel % 100 == 0) {
@@ -243,5 +257,4 @@ public class McMMOListener implements Listener {
             Lang.broadcast("mcmmo.power_level", "player", displayName, "level", powerLevel);
         }
     }
-
 }

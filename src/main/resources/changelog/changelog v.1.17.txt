@@ -1,0 +1,97 @@
+AranarthCore v. 1.17
+
+World & Events
+[+] Essence of Plentiful now breaks naturally stripped logs and wood
+[~] Fixed Wandering Alchemist potions having two of the same effect
+[~] Dying while combat tagged now drops your inventory instead of saving it to the Reaper, unless wearing Soulbound
+[~] Tree fruit now gives a fixed amount per pick
+[~] Each fruit's growth speed/yield aligns with the actual season
+[-] Players can no longer plant crops, use bone meal, or pick crops on other players' shop islands
+[+] Moderators now get WorldEdit in survival worlds while in architect mode, matching Architects
+[+] Resource worlds now have immediate respawn enabled
+[~] Updated drop off locations of large arena to be 75 blocks lower
+[~] Fixed and overhauled the waterfall particle effects
+[-] Acorns no longer fall or drop in spawn or the shop islands
+[~] Wild crops no longer drop vanilla items like pitcher pods when a block next to them changes
+[~] Fixed Obscurvor phantoms spawning in the nether and the end, and around players wearing Fae Aranarthium
+[~] You no longer lose hunger in the spawn world
+[+] The arena now has its own health bar separate from Survival, in addition to its separate hunger bar
+[~] Snow no longer replaces the grass of custom crops such as corn
+[~] When a storm ends at night during Aquinvor, a new message appears indicative of the night time
+
+Bending & Abilities
+[+] Implemented per-world bending config control for most properties of abilities #304
+[+] Implemented the AirCrush combo for airbenders
+[+] Reworked and implemented the Illumination passive for Firebenders
+[~] Converted Tremorsense into an Earth passive, activated by sneaking and left-clicking with an unbound slot
+[+] Added an activate and deactivate sound effect to Tremorsense
+[~] Cleaned up the bundled abilities.yml by alphabetizing abilities within each section
+[-] Bending damage is no longer modified by mcMMO
+[~] AranarthCore now loads after ProjectAddons so its Sound sub-element always replaces ProjectAddons' version
+
+Dominion
+[+] Skeleton riders on spider jockeys from mob spawners now spawn in Dominions and Outposts with Mob Spawning disabled
+[+] /d who now shows the player's rank in their Dominion
+[~] Breezes no longer spawn in Dominion land with mob spawning disabled during Ventivor, and only replace naturally spawned mobs
+
+Aranarthium, Items & Crafting
+[+] Added custom Aranarthium texture support with unique animations and particles
+[+] Added Echo Aranarthium armour, which provides buffs involving sound and sonar
+[+] Added the Avatar relic system
+[+] Implemented the relic of Kyoshi's Fans, being individual twin weapons that boost your bending
+[+] Implemented the relic of Mai's Knives
+[+] Implemented the relic of Aang's Glider
+[+] Implemented the relic of Sokka's Meteorite Sword
+[+] Implemented the relic of Jet's Hook Swords
+[+] Implemented the relic of the Equalist's Gauntlet
+[+] Implemented the relic of the Blue Spirit Mask
+[+] Added /toggle aranarthium to toggle custom particles from Aranarthium armor
+[+] Made all Aranarthium armour particles follow /particles
+[~] Fixed mcMMO Salvage downgrading over-leveled enchantments to their vanilla max level
+[~] Fixed Essence of Lifesteal not healing when attacking with a spear
+[~] Eruption's cooldown now scales with the number of geysers summoned (4s each)
+[~] Scorched Aranarthium wearers are now immune to winter frostbite
+[~] Fixed over-leveled enchantments not scaling past vanilla levels as they were hardcoded levels
+[+] Netherite Elytra and other items no longer disappear when shift-clicked into or out of the Aranarthium Anvil
+[~] Fixed Essence of Lifesteal not healing on spear right-click lunges
+[~] Spear lunges no longer bypass pet hurt protection
+[+] Gunpowder can now be crafted from Sulfur, Charcoal and 2 Bone Meal
+[~] Reaper Inventories can no longer be claimed if the player leaves the Survival worlds while the claim is being processed
+[+] Implemented the Blue Spirit Mask relic #121
+[-] Echo Aranarthium no longer hides its wearer from the web map
+
+Economy, Jobs & Quests
+[~] Login streak money rewards now grow exponentially, granting much more money at later dates
+[+] Opening a crate now tells you in chat that your key was used and which crate is rolling
+[+] Farmers are now paid for picking sweet berries and glow berries by right-click
+
+Chat, UI & Sounds
+[+] Added fruits and berries to the unscramble word list
+[+] Added Spoiler tag support to and from Discord and Minecraft
+[~] Merged all Survival world-only error messages into one shared message
+[~] Fixed chat unscrambler capitalization for multi-word answers like Polar Bear Dog and Badger Mole
+
+Quality of Life
+[+] Implemented presets for /randomizer
+[~] Fixed right-clicking leaves with an axe saying you must be sneaking to strip logs
+[~] /countdown sparring and the death stun now only apply in Survival worlds, not the arena
+[~] The /recipe browse list now shows results as a single item
+[+] Added /home Bed to teleport to your bed spawn and reserved "bed" as a home name
+[+] Added a toggle button to the top of the /blacklist GUI
+[+] /countdown now prevents external damage to and from the duelers
+[+] Picked fruit and other seasonal produce now go directly into matching shulker box stacks again after the month changes
+[+] Glow berries and sweet berries are now correctly avoided when blacklisted
+[~] Diamond and other custom arrows are now refilled from the Quiver when shot from a bow with Infinity
+[+] Held shulker boxes now show their custom name as the GUI title
+
+Cross-server & Technical
+[~] Standardized Claude rules for code formatting and documentation
+[+] Added /itemupgrade to update all items in the player's inventory to their latest version while keeping their custom meta
+[+] Added functionality to support hover text previews in IntelliJ for text literals
+[+] Added /ac schemtransfer to transfer schematics between servers
+[~] Fixed /r and /msg failing after the other player switched servers
+[-] Removed all banner comments between class members and disallowed them in the code style rules
+
+Miscellaneous
+- World events are now announced in the renamed #roles-and-lore channel, and the World Events role is now the Roles and Lore role
+- Added /aranarth relics

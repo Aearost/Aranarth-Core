@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -48,7 +49,7 @@ public class PunishmentUtils {
      * Called by the commands after a punishment was applied on this server, saves it, and sends it to
      * the other server.
      *
-     * @param banExpiresAt  When a ban ends in epoch milliseconds, or -1 for a permanent ban.
+     * @param banExpiresAt When a ban ends in epoch milliseconds, or -1 for a permanent ban.
      * @param notifyCouncil Whether the punishment is an offence the Council must be alerted about.
      */
     public static void issued(Punishment punishment, String nickname, String duration, long banExpiresAt, boolean notifyCouncil) {
@@ -66,7 +67,7 @@ public class PunishmentUtils {
                 }
                 // A banned Avatar's reign ends right away
                 Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-                if (currentAvatar != null && currentAvatar.getUuid().equals(uuid)) {
+                if (Objects.nonNull(currentAvatar) && currentAvatar.getUuid().equals(uuid)) {
                     AvatarUtils.removeCurrentAvatar("banned");
                 }
             }
@@ -80,7 +81,7 @@ public class PunishmentUtils {
         }
         if (NetworkManager.isActive()) {
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-            String muteEndDate = aranarthPlayer != null ? aranarthPlayer.getMuteEndDate() : "";
+            String muteEndDate = Objects.nonNull(aranarthPlayer) ? aranarthPlayer.getMuteEndDate() : "";
             NetworkManager.getInstance().publishPunishment(punishment, nickname, duration, banExpiresAt, muteEndDate, notifyCouncil);
         }
     }
@@ -89,7 +90,7 @@ public class PunishmentUtils {
      * Deletes a punishment from the player's history on both servers, and logs the removal to Discord.
      *
      * @param punishment The punishment being deleted.
-     * @param removedBy  The UUID of the Council member deleting it, or null for the console.
+     * @param removedBy The UUID of the Council member deleting it, or null for the console.
      */
     public static void removed(Punishment punishment, UUID removedBy) {
         UUID uuid = punishment.getUuid();
@@ -107,7 +108,7 @@ public class PunishmentUtils {
      */
     public static void onRemoteRemoval(UUID uuid, long dateMillis, String type) {
         List<Punishment> punishments = AranarthUtils.getPunishments(uuid);
-        if (punishments == null) {
+        if (Objects.isNull(punishments)) {
             return;
         }
         punishments.removeIf(punishment -> punishment.getDateMillis() == dateMillis && punishment.getType().equals(type));
@@ -121,10 +122,10 @@ public class PunishmentUtils {
      * @param category The key of the offence category, or null if there is none.
      */
     public static void notifyCouncil(String nickname, String category) {
-        PunishmentCategory punishmentCategory = category == null ? null : PunishmentCategory.fromKey(category);
+        PunishmentCategory punishmentCategory = Objects.isNull(category) ? null : PunishmentCategory.fromKey(category);
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             if (onlinePlayer.hasPermission("aranarth.punishments")) {
-                String categoryName = punishmentCategory == null ? Lang.getFor(onlinePlayer, "punishment.type_other")
+                String categoryName = Objects.isNull(punishmentCategory) ? Lang.getFor(onlinePlayer, "punishment.type_other")
                         : Lang.getFor(onlinePlayer, "user.category_" + punishmentCategory.getKey());
                 onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "user.council_alert",
                         "player", nickname, "category", categoryName)));
@@ -137,7 +138,7 @@ public class PunishmentUtils {
      * Applies a punishment that was issued on the other server.
      */
     public static void onRemotePunishment(Punishment punishment, String nickname, String duration,
-                                          long banExpiresAt, String muteEndDate, boolean notifyCouncil) {
+            long banExpiresAt, String muteEndDate, boolean notifyCouncil) {
         UUID uuid = punishment.getUuid();
         if (notifyCouncil) {
             notifyCouncil(nickname, punishment.getCategory());
@@ -159,7 +160,7 @@ public class PunishmentUtils {
             }
             case MUTE -> {
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-                if (aranarthPlayer != null) {
+                if (Objects.nonNull(aranarthPlayer)) {
                     aranarthPlayer.setMuteEndDate(muteEndDate);
                     AranarthUtils.setPlayer(uuid, aranarthPlayer);
                     AranarthUtils.addMutedPlayer(uuid);
@@ -169,7 +170,7 @@ public class PunishmentUtils {
             }
             case UNMUTE -> {
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-                if (aranarthPlayer != null) {
+                if (Objects.nonNull(aranarthPlayer)) {
                     aranarthPlayer.setMuteEndDate("");
                     AranarthUtils.setPlayer(uuid, aranarthPlayer);
                     AranarthUtils.removeMutedPlayer(uuid);
@@ -185,7 +186,7 @@ public class PunishmentUtils {
      * Provides whether the sender ranks above the target, so staff can never punish or change the ranks
      * of a peer or a superior.
      *
-     * @param sender     The staff member using the command.
+     * @param sender The staff member using the command.
      * @param targetUuid The player being acted upon.
      * @return Whether the sender may act on the target.
      */
@@ -195,10 +196,10 @@ public class PunishmentUtils {
         }
         AranarthPlayer senderPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         AranarthPlayer targetPlayer = AranarthUtils.getPlayer(targetUuid);
-        if (targetPlayer == null) {
+        if (Objects.isNull(targetPlayer)) {
             return true;
         }
-        int senderRank = senderPlayer == null ? 0 : senderPlayer.getCouncilRank();
+        int senderRank = Objects.isNull(senderPlayer) ? 0 : senderPlayer.getCouncilRank();
         if (player.isOp()) {
             senderRank = Math.max(senderRank, 3);
         }
@@ -208,7 +209,8 @@ public class PunishmentUtils {
     public static void notifyBan(String nickname, String duration, String reason, boolean isPermanent) {
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             if (onlinePlayer.hasPermission("aranarth.punishments")) {
-                onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "ban.issued", "player", nickname, "duration", duration, "reason", reason)));
+                onlinePlayer.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "ban.issued", "player", nickname, "duration", duration, "reason", reason)));
             } else {
                 onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "ban.permanent", "player", nickname, "reason", reason)));
             }
@@ -221,7 +223,8 @@ public class PunishmentUtils {
                 onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "mute.received", "duration", duration, "reason", reason)));
                 onlinePlayer.playSound(onlinePlayer, Sound.ENTITY_GHAST_HURT, 1F, 1.1F);
             } else if (onlinePlayer.hasPermission("aranarth.punishments")) {
-                onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "mute.issued", "player", nickname, "duration", duration, "reason", reason)));
+                onlinePlayer.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "mute.issued", "player", nickname, "duration", duration, "reason", reason)));
             } else {
                 onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "mute.permanent", "player", nickname, "reason", reason)));
             }
@@ -230,7 +233,7 @@ public class PunishmentUtils {
 
     public static void notifyUnmute(UUID targetUuid) {
         Player target = Bukkit.getPlayer(targetUuid);
-        if (target != null) {
+        if (Objects.nonNull(target)) {
             target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "mute.unmuted")));
         }
     }
@@ -294,22 +297,22 @@ public class PunishmentUtils {
         if (!DatabaseManager.isActive()) {
             return;
         }
-        if (Bukkit.getPlayer(uuid) != null) {
+        if (Objects.nonNull(Bukkit.getPlayer(uuid))) {
             PersistenceUtils.saveAranarthPlayerImmediately(uuid);
             return;
         }
         // The other server saves it when the punishment arrives there
-        if (NetworkManager.isActive() && NetworkManager.getInstance().getRemotePlayer(uuid) != null) {
+        if (NetworkManager.isActive() && Objects.nonNull(NetworkManager.getInstance().getRemotePlayer(uuid))) {
             return;
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-        String muteEndDate = aranarthPlayer != null ? aranarthPlayer.getMuteEndDate() : "";
+        String muteEndDate = Objects.nonNull(aranarthPlayer) ? aranarthPlayer.getMuteEndDate() : "";
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
                 DatabaseManager.getInstance().setRawPlayerField(uuid, 15, muteEndDate));
     }
 
     private static void saveIfOnlineHere(UUID uuid) {
-        if (Bukkit.getPlayer(uuid) != null) {
+        if (Objects.nonNull(Bukkit.getPlayer(uuid))) {
             PersistenceUtils.saveAranarthPlayerImmediately(uuid);
         }
     }

@@ -1,4 +1,3 @@
-
 package com.aearost.aranarthcore.event.player;
 
 import com.aearost.aranarthcore.AranarthCore;
@@ -20,12 +19,17 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 
 public class GuiHeadExchangeClick {
 
     public void execute(InventoryClickEvent e) {
-        if (e.getClickedInventory() == null) return;
-        if (!(e.getWhoClicked() instanceof Player player)) return;
+        if (Objects.isNull(e.getClickedInventory())) {
+            return;
+        }
+        if (!(e.getWhoClicked() instanceof Player player)) {
+            return;
+        }
 
         boolean clickedTop = e.getClickedInventory() == e.getView().getTopInventory();
         Inventory topInv = e.getView().getTopInventory();
@@ -65,13 +69,17 @@ public class GuiHeadExchangeClick {
 
     private void cycleVariant(Player player, Inventory topInv, int direction) {
         ItemStack inputItem = topInv.getItem(GuiHeadExchange.SLOT_INPUT);
-        if (inputItem == null || inputItem.getType() == Material.AIR) return;
+        if (Objects.isNull(inputItem) || inputItem.getType() == Material.AIR) {
+            return;
+        }
 
         Material mat = inputItem.getType();
         List<HeadEntry> variants = HeadsDatabaseManager.getExchangeableHeads().stream()
                 .filter(h -> h.material() == mat)
                 .toList();
-        if (variants.size() <= 1) return;
+        if (variants.size() <= 1) {
+            return;
+        }
 
         int current = GuiHeadExchange.playerVariantIndex.getOrDefault(player.getUniqueId(), 0);
         int next = (current + direction + variants.size()) % variants.size();
@@ -83,9 +91,13 @@ public class GuiHeadExchangeClick {
 
     private void processExchange(Player player, Inventory topInv) {
         ItemStack outputItem = topInv.getItem(GuiHeadExchange.SLOT_OUTPUT);
-        if (outputItem == null || !outputItem.hasItemMeta()) return;
+        if (Objects.isNull(outputItem) || !outputItem.hasItemMeta()) {
+            return;
+        }
         if (!outputItem.getItemMeta().getPersistentDataContainer()
-                .has(CustomKeys.HEAD_TEXTURE, PersistentDataType.STRING)) return;
+                .has(CustomKeys.HEAD_TEXTURE, PersistentDataType.STRING)) {
+            return;
+        }
 
         String texture = outputItem.getItemMeta().getPersistentDataContainer()
                 .get(CustomKeys.HEAD_TEXTURE, PersistentDataType.STRING);
@@ -93,11 +105,17 @@ public class GuiHeadExchangeClick {
                 .get(CustomKeys.HEAD_REQUIRED_MATERIAL, PersistentDataType.STRING);
 
         Material requiredMaterial = Material.getMaterial(materialName);
-        if (requiredMaterial == null) return;
+        if (Objects.isNull(requiredMaterial)) {
+            return;
+        }
 
         ItemStack inputItem = topInv.getItem(GuiHeadExchange.SLOT_INPUT);
-        if (inputItem == null || inputItem.getType() == Material.AIR) return;
-        if (inputItem.getType() != requiredMaterial) return;
+        if (Objects.isNull(inputItem) || inputItem.getType() == Material.AIR) {
+            return;
+        }
+        if (inputItem.getType() != requiredMaterial) {
+            return;
+        }
 
         int qty = inputItem.getAmount();
         String headName = ChatUtils.stripColorFormatting(outputItem.getItemMeta().getDisplayName());
@@ -124,7 +142,7 @@ public class GuiHeadExchangeClick {
 
     static void returnInputItems(Player player, Inventory topInv) {
         ItemStack input = topInv.getItem(GuiHeadExchange.SLOT_INPUT);
-        if (input != null && input.getType() != Material.AIR) {
+        if (Objects.nonNull(input) && input.getType() != Material.AIR) {
             topInv.setItem(GuiHeadExchange.SLOT_INPUT, null);
             HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(input);
             for (ItemStack drop : leftover.values()) {

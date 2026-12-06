@@ -6,13 +6,21 @@ import com.aearost.aranarthcore.gui.GuiJobsStats;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 
+import java.util.Objects;
+
 public class GuiJobsClick {
 
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
-        if (!(e.getWhoClicked() instanceof Player player)) return;
-        if (e.getClickedInventory() == null) return;
-        if (!e.getClickedInventory().equals(e.getView().getTopInventory())) return;
+        if (!(e.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+        if (Objects.isNull(e.getClickedInventory())) {
+            return;
+        }
+        if (!e.getClickedInventory().equals(e.getView().getTopInventory())) {
+            return;
+        }
 
         int slot = e.getRawSlot();
 

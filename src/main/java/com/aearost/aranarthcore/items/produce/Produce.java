@@ -48,7 +48,7 @@ public class Produce implements AranarthItem {
             item.setItemMeta(meta);
         }
         ProduceType.Food food = type.getFood();
-        if (food != null) {
+        if (Objects.nonNull(food)) {
             item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(food.nutrition())
                     .saturation(food.saturation()).build());
             item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(food.seconds())
@@ -71,11 +71,12 @@ public class Produce implements AranarthItem {
 
     /**
      * Provides the produce type of the item.
+     *
      * @param item The item.
      * @return The produce type, or null if the item is not produce.
      */
     public static ProduceType getType(ItemStack item) {
-        if (item == null || !item.hasItemMeta()) {
+        if (Objects.isNull(item) || !item.hasItemMeta()) {
             return null;
         }
         PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
@@ -88,12 +89,13 @@ public class Produce implements AranarthItem {
     /**
      * Provides the same produce without its seasonal lore, as it is kept in containers and hoppers so it stacks and sorts
      * the same in every month.
+     *
      * @param item The produce.
      * @return The produce without lore, or null if the item is not produce.
      */
     public static ItemStack withoutLore(ItemStack item) {
         ProduceType type = getType(item);
-        if (type == null) {
+        if (Objects.isNull(type)) {
             return null;
         }
         ItemStack plain = new Produce(type).getItem();
@@ -103,6 +105,7 @@ public class Produce implements AranarthItem {
 
     /**
      * Rolls a random tree fruit for a Vote Crate, the vanilla Apple included.
+     *
      * @param amount The amount of fruit.
      * @return The fruit.
      */
@@ -116,6 +119,7 @@ public class Produce implements AranarthItem {
 
     /**
      * Provides every fruit that can be rolled from a Vote Crate, the vanilla Apple included, in display order.
+     *
      * @return The fruit items, each with an amount of 1.
      */
     public static List<ItemStack> getVoteCrateFruitItems() {
@@ -129,11 +133,12 @@ public class Produce implements AranarthItem {
 
     /**
      * Provides the lang key of the fruit's name, the vanilla Apple included.
+     *
      * @param item The fruit.
      * @return The lang key.
      */
     public static String getLangKey(ItemStack item) {
         ProduceType type = getType(item);
-        return type == null ? "produce.apple" : type.getLangKey();
+        return Objects.isNull(type) ? "produce.apple" : type.getLangKey();
     }
 }

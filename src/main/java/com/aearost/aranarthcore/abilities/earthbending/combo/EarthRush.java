@@ -33,6 +33,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -60,7 +61,7 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
     private static final long WINDOW_DURATION_TICKS = 100L;
     private static final int RISING_TICKS_PER_STEP = 2;
 
-    public enum Phase { RISING, LOADED, FLYING }
+    public enum Phase {RISING, LOADED, FLYING}
 
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
@@ -88,7 +89,7 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
     private int risingTickCounter = 0;
     private final Set<UUID> hitEntities = new HashSet<>();
 
-    public EarthRush(final Player player) {
+    public EarthRush(Player player) {
         super(player);
 
         this.phase = Phase.LOADED;
@@ -131,8 +132,8 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
 
         // On the first shot of a window, schedule the window-expiry cooldown task
         if (!PENDING_COOLDOWN_TASKS.containsKey(player.getUniqueId())) {
-            final EarthRush self = this;
-            final BukkitRunnable task = new BukkitRunnable() {
+            EarthRush self = this;
+            BukkitRunnable task = new BukkitRunnable() {
                 @Override
                 public void run() {
                     PENDING_COOLDOWN_TASKS.remove(self.player.getUniqueId());
@@ -148,19 +149,20 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
 
     /**
      * Searches in front of the player for a valid 2x2x2 earthbendable area and forms the boulder.
+     *
      * @return true if the boulder was successfully formed.
      */
     private boolean formBoulder() {
-        final Location feet = player.getLocation();
-        final World world = feet.getWorld();
-        final Vector horiz = player.getEyeLocation().getDirection().clone().setY(0).normalize();
+        Location feet = player.getLocation();
+        World world = feet.getWorld();
+        Vector horiz = player.getEyeLocation().getDirection().clone().setY(0).normalize();
 
         // Start at dist of 3 so the boulder forms a comfortable distance ahead of the player
         for (int dist = 3; dist <= sourceRange + 2; dist++) {
-            final int bx = (int) Math.floor(feet.getX() + horiz.getX() * dist) - 1;
-            final int bz = (int) Math.floor(feet.getZ() + horiz.getZ() * dist) - 1;
-            final Integer by = findGroundY(world, bx, bz, feet.getBlockY() + 3);
-            if (by == null) {
+            int bx = (int) Math.floor(feet.getX() + horiz.getX() * dist) - 1;
+            int bz = (int) Math.floor(feet.getZ() + horiz.getZ() * dist) - 1;
+            Integer by = findGroundY(world, bx, bz, feet.getBlockY() + 3);
+            if (Objects.isNull(by)) {
                 continue;
             }
             if (!isValidSourceArea(world, bx, by, bz)) {
@@ -192,10 +194,10 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
             boulderCenter = new Location(world, bx + 1.0, by - 0.5, bz + 1.0);
 
             // Rising sounds
-            final Location soundLoc = new Location(world, bx + 1.0, by, bz + 1.0);
-            world.playSound(soundLoc, Sound.ENTITY_GHAST_SHOOT,    0.9f, 0.55f);
-            world.playSound(soundLoc, Sound.BLOCK_GRAVEL_BREAK,    1.0f, 0.6f);
-            world.playSound(soundLoc, Sound.BLOCK_STONE_BREAK,     0.7f, 0.5f);
+            Location soundLoc = new Location(world, bx + 1.0, by, bz + 1.0);
+            world.playSound(soundLoc, Sound.ENTITY_GHAST_SHOOT, 0.9f, 0.55f);
+            world.playSound(soundLoc, Sound.BLOCK_GRAVEL_BREAK, 1.0f, 0.6f);
+            world.playSound(soundLoc, Sound.BLOCK_STONE_BREAK, 0.7f, 0.5f);
 
             return true;
         }
@@ -219,8 +221,8 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
         risingTickCounter++;
 
         // Determine which Y-step we are on
-        final int step = risingTickCounter / RISING_TICKS_PER_STEP;
-        final int currentBottomY = groundY - 1 + step;
+        int step = risingTickCounter / RISING_TICKS_PER_STEP;
+        int currentBottomY = groundY - 1 + step;
 
         clearProjectile();
 
@@ -245,8 +247,8 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
     /**
      * Places the 2x2x2 projectile with its bottom layer at {@code bottomY}.
      */
-    private void placeProjectileAt(final int bottomY) {
-        final World world = boulderCenter.getWorld();
+    private void placeProjectileAt(int bottomY) {
+        World world = boulderCenter.getWorld();
         for (int dx = 0; dx <= 1; dx++) {
             for (int dz = 0; dz <= 1; dz++) {
                 for (int py = bottomY; py <= bottomY + 1; py++) {
@@ -264,7 +266,7 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
     }
 
     private void progressFlying() {
-        final long now = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
         if (now - lastMoveTime < MOVE_INTERVAL_MS) {
             return;
         }
@@ -281,16 +283,16 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
         // Advance center in horizontal direction (Y determined by terrain)
         boulderCenter.add(direction.getX(), 0.0, direction.getZ());
 
-        final int bx = (int) Math.floor(boulderCenter.getX() - 1.0);
-        final int bz = (int) Math.floor(boulderCenter.getZ() - 1.0);
-        final World world = boulderCenter.getWorld();
+        int bx = (int) Math.floor(boulderCenter.getX() - 1.0);
+        int bz = (int) Math.floor(boulderCenter.getZ() - 1.0);
+        World world = boulderCenter.getWorld();
 
         // Skip ground detection when flying over the source hole
-        final boolean overSourceHole = bx <= srcBx + 1 && bx + 1 >= srcBx
+        boolean overSourceHole = bx <= srcBx + 1 && bx + 1 >= srcBx
                 && bz <= srcBz + 1 && bz + 1 >= srcBz;
         if (!overSourceHole) {
-            final Integer newBy = findGroundY(world, bx, bz, groundY + 4);
-            if (newBy == null) {
+            Integer newBy = findGroundY(world, bx, bz, groundY + 4);
+            if (Objects.isNull(newBy)) {
                 impact(false);
                 return;
             }
@@ -305,7 +307,7 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
         }
 
         // Entity collision - damage each entity once, push continuously while in range
-        for (final Entity entity : GeneralMethods.getEntitiesAroundPoint(boulderCenter, hitRadius)) {
+        for (Entity entity : GeneralMethods.getEntitiesAroundPoint(boulderCenter, hitRadius)) {
             if (!(entity instanceof LivingEntity)) {
                 continue;
             }
@@ -325,7 +327,7 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
         for (int dx = 0; dx <= 1; dx++) {
             for (int dz = 0; dz <= 1; dz++) {
                 for (int py = groundY + 1; py <= groundY + 2; py++) {
-                    final Block b = world.getBlockAt(bx + dx, py, bz + dz);
+                    Block b = world.getBlockAt(bx + dx, py, bz + dz);
                     if (ElementalAbility.isAir(b.getType()) || TempBlock.isTempBlock(b)) {
                         projectileTempBlocks.add(new TempBlock(b, projectileData));
                         anyPlaced = true;
@@ -368,15 +370,18 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
 
         AranarthBendingUtils.suppressComboTrigger(bPlayer, player, "RaiseEarth");
 
-        final int shots = SHOT_COUNT.merge(player.getUniqueId(), 1, Integer::sum);
-        final Long windowEnd = WINDOW_END_TIME.get(player.getUniqueId());
-        final boolean windowExpired = windowEnd == null || System.currentTimeMillis() >= windowEnd;
+        int shots = SHOT_COUNT.merge(player.getUniqueId(), 1, Integer::sum);
+        Long windowEnd = WINDOW_END_TIME.get(player.getUniqueId());
+        boolean windowExpired = Objects.isNull(windowEnd) || System.currentTimeMillis() >= windowEnd;
 
         if (shots >= AbilityConfig.getInt("EarthRush.Shots") || windowExpired) {
             // Final shot or window expired - apply cooldown immediately
-            final BukkitRunnable pending = PENDING_COOLDOWN_TASKS.remove(player.getUniqueId());
-            if (pending != null) {
-                try { pending.cancel(); } catch (final IllegalStateException ignored) {}
+            BukkitRunnable pending = PENDING_COOLDOWN_TASKS.remove(player.getUniqueId());
+            if (Objects.nonNull(pending)) {
+                try {
+                    pending.cancel();
+                } catch (IllegalStateException ignored) {
+                }
             }
             WINDOW_END_TIME.remove(player.getUniqueId());
             SHOT_COUNT.remove(player.getUniqueId());
@@ -391,7 +396,7 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
      *
      * @param hit true if an entity was struck.
      */
-    private void impact(final boolean hit) {
+    private void impact(boolean hit) {
         clearProjectile();
         holeScheduled = true;
         scheduleHoleRevert();
@@ -404,10 +409,11 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
      * Waits {@value #HOLE_LINGER_TICKS} ticks then reverts the source hole one block at a time.
      */
     private void scheduleHoleRevert() {
-        final List<TempBlock> toRevert = new ArrayList<>(sourceTempBlocks);
+        List<TempBlock> toRevert = new ArrayList<>(sourceTempBlocks);
         sourceTempBlocks.clear();
         new BukkitRunnable() {
             int index = 0;
+
             @Override
             public void run() {
                 if (index >= toRevert.size()) {
@@ -421,7 +427,7 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
     }
 
     private void clearProjectile() {
-        for (final TempBlock tb : projectileTempBlocks) {
+        for (TempBlock tb : projectileTempBlocks) {
             tb.revertBlock();
         }
         projectileTempBlocks.clear();
@@ -450,7 +456,7 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
         super.remove();
         clearProjectile();
         if (!holeScheduled) {
-            for (final TempBlock tb : sourceTempBlocks) {
+            for (TempBlock tb : sourceTempBlocks) {
                 tb.revertBlock();
             }
             sourceTempBlocks.clear();
@@ -464,10 +470,10 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
      *
      * @return the Y of the surface block, or null if none found.
      */
-    private Integer findGroundY(final World world, final int bx, final int bz, final int startY) {
+    private Integer findGroundY(World world, int bx, int bz, int startY) {
         for (int y = startY; y >= startY - 15; y--) {
-            final Block here = world.getBlockAt(bx, y, bz);
-            final Block above = world.getBlockAt(bx, y + 1, bz);
+            Block here = world.getBlockAt(bx, y, bz);
+            Block above = world.getBlockAt(bx, y + 1, bz);
             if (!here.isPassable() && !ElementalAbility.isAir(here.getType())
                     && (ElementalAbility.isAir(above.getType()) || above.isPassable())) {
                 return y;
@@ -480,7 +486,7 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
      * Checks that the 2x2x2 source area (surface + one layer below) is fully earthbendable
      * and that the 2x2x2 space above it is clear for the projectile to form.
      */
-    private boolean isValidSourceArea(final World world, final int bx, final int by, final int bz) {
+    private boolean isValidSourceArea(World world, int bx, int by, int bz) {
         for (int dx = 0; dx <= 1; dx++) {
             for (int dz = 0; dz <= 1; dz++) {
                 if (!isValidEarthBlock(world.getBlockAt(bx + dx, by, bz + dz))) {
@@ -489,11 +495,11 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
                 if (!isValidEarthBlock(world.getBlockAt(bx + dx, by - 1, bz + dz))) {
                     return false;
                 }
-                final Block above1 = world.getBlockAt(bx + dx, by + 1, bz + dz);
+                Block above1 = world.getBlockAt(bx + dx, by + 1, bz + dz);
                 if (!ElementalAbility.isAir(above1.getType()) && !above1.isPassable()) {
                     return false;
                 }
-                final Block above2 = world.getBlockAt(bx + dx, by + 2, bz + dz);
+                Block above2 = world.getBlockAt(bx + dx, by + 2, bz + dz);
                 if (!ElementalAbility.isAir(above2.getType()) && !above2.isPassable()) {
                     return false;
                 }
@@ -502,33 +508,39 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
         return true;
     }
 
-    private boolean isValidEarthBlock(final Block block) {
+    private boolean isValidEarthBlock(Block block) {
         return (this.isEarthbendable(block) || this.isSandbendable(block) || this.isMetalbendable(block))
                 && !TempBlock.isTempBlock(block);
     }
 
     /**
      * Converts gravity-affected materials to stable equivalents so the projectile
-     * does not fall: SAND -> SANDSTONE, RED_SAND -> RED_SANDSTONE, GRAVEL -> STONE.
+     * does not fall: SAND - SANDSTONE, RED_SAND - RED_SANDSTONE, GRAVEL - STONE.
      */
-    private static Material selectMaterial(final Material mat) {
-        if (mat == Material.SAND) return Material.SANDSTONE;
-        if (mat == Material.RED_SAND) return Material.RED_SANDSTONE;
-        if (mat == Material.GRAVEL) return Material.STONE;
+    private static Material selectMaterial(Material mat) {
+        if (mat == Material.SAND) {
+            return Material.SANDSTONE;
+        }
+        if (mat == Material.RED_SAND) {
+            return Material.RED_SANDSTONE;
+        }
+        if (mat == Material.GRAVEL) {
+            return Material.STONE;
+        }
         return mat;
     }
 
-    public static void markListenerTriggered(final UUID uuid) {
+    public static void markListenerTriggered(UUID uuid) {
         LISTENER_TRIGGERED.add(uuid);
     }
 
-    public static void markShockwaveSneak(final UUID uuid) {
+    public static void markShockwaveSneak(UUID uuid) {
         SHOCKWAVE_SNEAK_TIME.put(uuid, System.currentTimeMillis());
     }
 
-    public static boolean hasRecentShockwaveSneak(final UUID uuid) {
-        final Long ts = SHOCKWAVE_SNEAK_TIME.get(uuid);
-        if (ts == null) {
+    public static boolean hasRecentShockwaveSneak(UUID uuid) {
+        Long ts = SHOCKWAVE_SNEAK_TIME.get(uuid);
+        if (Objects.isNull(ts)) {
             return false;
         }
         if (System.currentTimeMillis() - ts > SNEAK_WINDOW_MS) {
@@ -538,20 +550,23 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
         return true;
     }
 
-    public static void markRaiseEarthTransition(final UUID uuid) {
+    public static void markRaiseEarthTransition(UUID uuid) {
         RAISEEARTH_TRANSITION_TIME.put(uuid, System.currentTimeMillis());
         // Reset window state so the constructor schedules a fresh expiry task
         WINDOW_END_TIME.put(uuid, System.currentTimeMillis() + WINDOW_DURATION_MS);
         SHOT_COUNT.put(uuid, 0);
-        final BukkitRunnable existing = PENDING_COOLDOWN_TASKS.remove(uuid);
-        if (existing != null) {
-            try { existing.cancel(); } catch (final IllegalStateException ignored) {}
+        BukkitRunnable existing = PENDING_COOLDOWN_TASKS.remove(uuid);
+        if (Objects.nonNull(existing)) {
+            try {
+                existing.cancel();
+            } catch (IllegalStateException ignored) {
+            }
         }
     }
 
-    public static boolean hasRecentRaiseEarthTransition(final UUID uuid) {
-        final Long ts = RAISEEARTH_TRANSITION_TIME.get(uuid);
-        if (ts == null) {
+    public static boolean hasRecentRaiseEarthTransition(UUID uuid) {
+        Long ts = RAISEEARTH_TRANSITION_TIME.get(uuid);
+        if (Objects.isNull(ts)) {
             return false;
         }
         if (System.currentTimeMillis() - ts > SNEAK_WINDOW_MS) {
@@ -566,22 +581,22 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
      * the first shot (combo transition just performed) or for subsequent shots while
      * the 5-second window is active and fewer than the configured number of shots have fired.
      */
-    public static boolean canCreateShot(final UUID uuid) {
+    public static boolean canCreateShot(UUID uuid) {
         if (hasRecentRaiseEarthTransition(uuid)) {
             return true;
         }
-        final Long end = WINDOW_END_TIME.get(uuid);
-        if (end == null || System.currentTimeMillis() >= end) {
+        Long end = WINDOW_END_TIME.get(uuid);
+        if (Objects.isNull(end) || System.currentTimeMillis() >= end) {
             return false;
         }
         return SHOT_COUNT.getOrDefault(uuid, 0) < AbilityConfig.getInt("EarthRush.Shots");
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static EarthRush getActiveInstance(final UUID uuid) {
+    public static EarthRush getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 
@@ -606,7 +621,7 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
 
     @Override
     public Location getLocation() {
-        return boulderCenter != null ? boulderCenter : player.getLocation();
+        return Objects.nonNull(boulderCenter) ? boulderCenter : player.getLocation();
     }
 
     @Override
@@ -615,12 +630,16 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
     public void stop() {
-        for (final BukkitRunnable task : PENDING_COOLDOWN_TASKS.values()) {
-            try { task.cancel(); } catch (final IllegalStateException ignored) {}
+        for (BukkitRunnable task : PENDING_COOLDOWN_TASKS.values()) {
+            try {
+                task.cancel();
+            } catch (IllegalStateException ignored) {
+            }
         }
         ACTIVE_INSTANCES.clear();
         SHOCKWAVE_SNEAK_TIME.clear();
@@ -642,13 +661,13 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
     }
 
     @Override
-    public Object createNewComboInstance(final Player player) {
+    public Object createNewComboInstance(Player player) {
         return new EarthRush(player);
     }
 
     @Override
     public ArrayList<AbilityInformation> getCombination() {
-        final ArrayList<AbilityInformation> combo = new ArrayList<>();
+        ArrayList<AbilityInformation> combo = new ArrayList<>();
         combo.add(new AbilityInformation("Shockwave", ClickType.SHIFT_DOWN));
         combo.add(new AbilityInformation("RaiseEarth", ClickType.SHIFT_UP));
         combo.add(new AbilityInformation("RaiseEarth", ClickType.SHIFT_DOWN));
@@ -657,7 +676,8 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
     }
 
     @Override
-    public void handleCollision(final Collision collision) {}
+    public void handleCollision(Collision collision) {
+    }
 
     @Override
     public String getDescription() {

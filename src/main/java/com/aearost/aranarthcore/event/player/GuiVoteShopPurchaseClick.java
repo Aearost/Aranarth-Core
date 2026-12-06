@@ -31,14 +31,16 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashMap;
+import java.util.Objects;
 
 /**
  * Handles the teleport logic for homes.
  */
 public class GuiVoteShopPurchaseClick {
+
     public void execute(InventoryClickEvent e) {
         // If the user did not click a slot
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -63,9 +65,8 @@ public class GuiVoteShopPurchaseClick {
                 if (e.getSlot() == 12) {
                     GuiVoteShop gui = new GuiVoteShop(player);
                     gui.openGui();
-                }
-                // Confirming the purchase
-                else if (e.getSlot() == 14) {
+                } else if (e.getSlot() == 14) {
+                    // Confirming the purchase
                     String pointsAsString = clicked.getItemMeta().getLore().get(0).split(" ")[0];
                     int requiredPoints = Integer.parseInt(ChatUtils.stripColorFormatting(pointsAsString));
                     // The points may have been spent since the shop was opened
@@ -114,14 +115,13 @@ public class GuiVoteShopPurchaseClick {
                                 addOrDropItem(player, new KeyGodly().getItem());
                             }
                         }
-                    }
-                    // Bending change
-                    else if (clicked.getType() == Material.WHITE_CONCRETE_POWDER) {
+                    } else if (clicked.getType() == Material.WHITE_CONCRETE_POWDER) {
+                        // Bending change
                         BendingPlayer bendingPlayer = new BendingPlayer(player);
-                        if (bendingPlayer == null) {
+                        if (Objects.isNull(bendingPlayer)) {
                             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.no_elements")));
                         } else {
-                            if (AvatarUtils.getCurrentAvatar() != null && AvatarUtils.getCurrentAvatar().getUuid().equals(player.getUniqueId())) {
+                            if (Objects.nonNull(AvatarUtils.getCurrentAvatar()) && AvatarUtils.getCurrentAvatar().getUuid().equals(player.getUniqueId())) {
                                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.avatar_no_perk")));
                             } else {
                                 Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), "b cooldown reset " + player.getName());
@@ -132,9 +132,8 @@ public class GuiVoteShopPurchaseClick {
                         aranarthPlayer.setVotePointsSpent(aranarthPlayer.getVotePointsSpent() - requiredPoints);
                         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                         return;
-                    }
-                    // Discord perk
-                    else if (clicked.getType() == Material.PURPLE_GLAZED_TERRACOTTA) {
+                    } else if (clicked.getType() == Material.PURPLE_GLAZED_TERRACOTTA) {
+                        // Discord perk
                         if (aranarthPlayer.getPerks().getOrDefault(Perk.DISCORD, 0) == 0) {
                             Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), "ac perks " + player.getName() + " discord 1 silent");
                         } else {
@@ -143,9 +142,8 @@ public class GuiVoteShopPurchaseClick {
                             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                         }
                         return;
-                    }
-                    // Tables perk
-                    else if (clicked.getType() == Material.CRAFTING_TABLE) {
+                    } else if (clicked.getType() == Material.CRAFTING_TABLE) {
+                        // Tables perk
                         if (aranarthPlayer.getPerks().getOrDefault(Perk.TABLES, 0) == 0) {
                             Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), "ac perks " + player.getName() + " tables 1 silent");
                         } else {
@@ -154,9 +152,8 @@ public class GuiVoteShopPurchaseClick {
                             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                         }
                         return;
-                    }
-                    // Invisible Item Frames perk
-                    else if (clicked.getType() == Material.GLOW_ITEM_FRAME) {
+                    } else if (clicked.getType() == Material.GLOW_ITEM_FRAME) {
+                        // Invisible Item Frames perk
                         if (aranarthPlayer.getPerks().getOrDefault(Perk.ITEMFRAME, 0) == 0) {
                             Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), "ac perks " + player.getName() + " itemframe 1 silent");
                         } else {
@@ -165,9 +162,8 @@ public class GuiVoteShopPurchaseClick {
                             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                         }
                         return;
-                    }
-                    // Colored chat perk
-                    else if (clicked.getType() == Material.WRITABLE_BOOK) {
+                    } else if (clicked.getType() == Material.WRITABLE_BOOK) {
+                        // Colored chat perk
                         if (aranarthPlayer.getPerks().getOrDefault(Perk.CHAT, 0) == 0) {
                             Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), "ac perks " + player.getName() + " chat 1 silent");
                         } else {
@@ -176,9 +172,8 @@ public class GuiVoteShopPurchaseClick {
                             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                         }
                         return;
-                    }
-                    // Nickname perk or Item name perk (both NAME_TAG - differentiated by tag)
-                    else if (clicked.getType() == Material.NAME_TAG) {
+                    } else if (clicked.getType() == Material.NAME_TAG) {
+                        // Nickname perk or Item name perk (both NAME_TAG - differentiated by tag)
                         NamespacedKey nicknamePerkNSKey = new NamespacedKey(AranarthCore.getInstance(), "nickname_perk");
                         if (clicked.getItemMeta().getPersistentDataContainer().has(nicknamePerkNSKey, PersistentDataType.STRING)) {
                             if (aranarthPlayer.getPerks().getOrDefault(Perk.NICKNAME, 0) == 0) {
@@ -198,9 +193,8 @@ public class GuiVoteShopPurchaseClick {
                             }
                         }
                         return;
-                    }
-                    // Blacklist perk
-                    else if (clicked.getType() == Material.LAVA_BUCKET) {
+                    } else if (clicked.getType() == Material.LAVA_BUCKET) {
+                        // Blacklist perk
                         if (aranarthPlayer.getPerks().getOrDefault(Perk.BLACKLIST, 0) == 0) {
                             Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), "ac perks " + player.getName() + " blacklist 1 silent");
                         } else {
@@ -209,9 +203,8 @@ public class GuiVoteShopPurchaseClick {
                             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                         }
                         return;
-                    }
-                    // Homes perk
-                    else if (clicked.getType() == Material.RED_BED) {
+                    } else if (clicked.getType() == Material.RED_BED) {
+                        // Homes perk
                         if (aranarthPlayer.getPerks().getOrDefault(Perk.HOMES, 0) <= 12) {
                             Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), "ac perks " + player.getName() + " homes silent");
                         } else {
@@ -220,9 +213,8 @@ public class GuiVoteShopPurchaseClick {
                             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                         }
                         return;
-                    }
-                    // mcMMO Boost
-                    else if (clicked.getType() == Material.PAPER) {
+                    } else if (clicked.getType() == Material.PAPER) {
+                        // mcMMO Boost
                         String displayName = ChatUtils.stripColorFormatting(clicked.getItemMeta().getDisplayName());
                         int levelsToIncrease = 0;
                         if (displayName.equals(getPurchaseName(player, "gui.voteshop.mcmmo_10"))) {
@@ -244,51 +236,43 @@ public class GuiVoteShopPurchaseClick {
                             profile.modifySkill(type, currentLevel + levelsToIncrease);
                             profile.setSkillXpLevel(type, currentXP); // Must re-apply or XP is lost
                         }
-                    }
-                    // $15000 money
-                    else if (clicked.getType() == Material.GOLD_INGOT) {
+                    } else if (clicked.getType() == Material.GOLD_INGOT) {
+                        // $15000 money
                         aranarthPlayer.setBalance(aranarthPlayer.getBalance() + 15000);
                         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                         PersistenceUtils.saveAranarthPlayerImmediately(player.getUniqueId());
                         if (NetworkManager.isActive()) {
                             NetworkManager.getInstance().publishBalanceAdjust(player.getUniqueId(), 15000);
                         }
-                    }
-                    // Acolyte
-                    else if (clicked.getType() == Material.PINK_CONCRETE_POWDER) {
+                    } else if (clicked.getType() == Material.PINK_CONCRETE_POWDER) {
+                        // Acolyte
                         Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), "ac rankset saintmonth " + player.getUniqueId() + " 1 silent");
                         return;
-                    }
-                    // Disciple
-                    else if (clicked.getType() == Material.MAGENTA_CONCRETE_POWDER) {
+                    } else if (clicked.getType() == Material.MAGENTA_CONCRETE_POWDER) {
+                        // Disciple
                         Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), "ac rankset saintmonth " + player.getUniqueId() + " 2 silent");
                         return;
-                    }
-                    // Seraph
-                    else if (clicked.getType() == Material.PURPLE_CONCRETE_POWDER) {
+                    } else if (clicked.getType() == Material.PURPLE_CONCRETE_POWDER) {
+                        // Seraph
                         Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), "ac rankset saintmonth " + player.getUniqueId() + " 3 silent");
                         return;
-                    }
-                    // Boost of the Miner
-                    else if (clicked.getType() == Material.NETHERITE_PICKAXE) {
+                    } else if (clicked.getType() == Material.NETHERITE_PICKAXE) {
+                        // Boost of the Miner
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "vote_shop.purchased", "item", itemName)));
                         AranarthUtils.addServerBoost(Boost.MINER, null, player.getUniqueId(), true);
                         return;
-                    }
-                    // Boost of the Harvest
-                    else if (clicked.getType() == Material.NETHERITE_HOE) {
+                    } else if (clicked.getType() == Material.NETHERITE_HOE) {
+                        // Boost of the Harvest
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "vote_shop.purchased", "item", itemName)));
                         AranarthUtils.addServerBoost(Boost.HARVEST, null, player.getUniqueId(), true);
                         return;
-                    }
-                    // Boost of the Hunter
-                    else if (clicked.getType() == Material.CROSSBOW) {
+                    } else if (clicked.getType() == Material.CROSSBOW) {
+                        // Boost of the Hunter
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "vote_shop.purchased", "item", itemName)));
                         AranarthUtils.addServerBoost(Boost.HUNTER, null, player.getUniqueId(), true);
                         return;
-                    }
-                    // Boost of Chi
-                    else if (clicked.getType() == Material.SUGAR) {
+                    } else if (clicked.getType() == Material.SUGAR) {
+                        // Boost of Chi
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "vote_shop.purchased", "item", itemName)));
                         AranarthUtils.addServerBoost(Boost.CHI, null, player.getUniqueId(), true);
                         return;
@@ -303,7 +287,7 @@ public class GuiVoteShopPurchaseClick {
     /**
      * Builds the color-stripped purchase button name for a vote shop item, in the player's language.
      *
-     * @param player  The player.
+     * @param player The player.
      * @param itemKey The lang key of the vote shop item.
      * @return The purchase button name without color formatting.
      */
@@ -315,7 +299,7 @@ public class GuiVoteShopPurchaseClick {
      * Adds the item to the player's inventory or drops it to the floor if there is not enough space.
      *
      * @param player The player.
-     * @param item   The item being added.
+     * @param item The item being added.
      */
     private void addOrDropItem(Player player, ItemStack item) {
         HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(item);
@@ -325,5 +309,4 @@ public class GuiVoteShopPurchaseClick {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.item_dropped")));
         }
     }
-
 }

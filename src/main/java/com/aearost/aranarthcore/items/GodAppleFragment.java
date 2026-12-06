@@ -18,32 +18,31 @@ import static com.aearost.aranarthcore.objects.CustomKeys.GOD_APPLE_FRAGMENT;
  */
 public class GodAppleFragment implements AranarthItem {
 
-	/**
-	 * @return The God Apple Fragment.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.GOLD_NUGGET, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "god_apple_fragment");
-			meta.setItemModel(key);
-			meta.setEnchantmentGlintOverride(true);
-			ArrayList<String> lore = new ArrayList<>();
-			meta.getPersistentDataContainer().set(GOD_APPLE_FRAGMENT, PersistentDataType.STRING, "god_apple_fragment");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			lore.add(ChatUtils.translateToColor(getLore()));
-			meta.setLore(lore);
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
-	
-	public String getName() {
-		return "&6God Apple Fragment";
-	}
-	
-	public String getLore() {
-		return "&eA gift from the gods...";
-	}
-	
+    /**
+     * @return The God Apple Fragment.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.GOLD_NUGGET, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "god_apple_fragment");
+            meta.setItemModel(key);
+            meta.setEnchantmentGlintOverride(true);
+            ArrayList<String> lore = new ArrayList<>();
+            meta.getPersistentDataContainer().set(GOD_APPLE_FRAGMENT, PersistentDataType.STRING, "god_apple_fragment");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            lore.add(ChatUtils.translateToColor(getLore()));
+            meta.setLore(lore);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getName() {
+        return "&6God Apple Fragment";
+    }
+
+    public String getLore() {
+        return "&eA gift from the gods...";
+    }
 }

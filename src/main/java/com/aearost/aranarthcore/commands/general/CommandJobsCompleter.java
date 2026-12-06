@@ -12,6 +12,8 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 public class CommandJobsCompleter implements TabCompleter {
 
@@ -27,7 +29,7 @@ public class CommandJobsCompleter implements TabCompleter {
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return completions;
         }
 
@@ -89,7 +91,7 @@ public class CommandJobsCompleter implements TabCompleter {
             if (sub.equals("remove")) {
                 // Complete target's active jobs if available
                 AranarthPlayer target = getTargetAp(args[1]);
-                List<JobType> jobs = target != null ? target.getJobData().getActiveJobs() : List.of(JobType.values());
+                List<JobType> jobs = Objects.nonNull(target) ? target.getJobData().getActiveJobs() : List.of(JobType.values());
                 for (JobType job : jobs) {
                     completions.add(job.getDisplayName().toLowerCase());
                 }
@@ -99,7 +101,7 @@ public class CommandJobsCompleter implements TabCompleter {
                 // Complete target's inactive jobs if available
                 AranarthPlayer target = getTargetAp(args[1]);
                 for (JobType job : JobType.values()) {
-                    if (target == null || !target.getJobData().hasJob(job)) {
+                    if (Objects.isNull(target) || !target.getJobData().hasJob(job)) {
                         completions.add(job.getDisplayName().toLowerCase());
                     }
                 }
@@ -111,8 +113,8 @@ public class CommandJobsCompleter implements TabCompleter {
     }
 
     private AranarthPlayer getTargetAp(String username) {
-        java.util.UUID uuid = AranarthUtils.getUUIDFromUsername(username);
-        return uuid != null ? AranarthUtils.getPlayer(uuid) : null;
+        UUID uuid = AranarthUtils.getUUIDFromUsername(username);
+        return Objects.nonNull(uuid) ? AranarthUtils.getPlayer(uuid) : null;
     }
 
     private List<String> filter(List<String> options, String prefix) {

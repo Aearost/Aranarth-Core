@@ -11,6 +11,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * GUI displaying the ingredients and result(s) of a single custom recipe.
@@ -51,7 +52,7 @@ public class GuiRecipeView {
         // Ingredients, leaving empty grid cells blank to resemble a crafting grid
         ItemStack[] grid = entry.getGrid();
         for (int i = 0; i < GRID_SLOTS.length; i++) {
-            inv.setItem(GRID_SLOTS[i], grid[i] == null ? null : createIngredientDisplay(grid[i], entry.getAlternatives(i)));
+            inv.setItem(GRID_SLOTS[i], Objects.isNull(grid[i]) ? null : createIngredientDisplay(grid[i], entry.getAlternatives(i)));
         }
 
         // Results

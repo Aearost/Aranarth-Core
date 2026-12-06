@@ -30,6 +30,7 @@ import org.bukkit.potion.PotionEffectTypeCategory;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -48,12 +49,12 @@ public class PotionEffectListener implements Listener {
      */
     @EventHandler
     public void onPotionSplash(PotionSplashEvent e) {
-		if (!(e.getEntity().getShooter() instanceof Player thrower)) {
-			return;
-		}
-		if (!AranarthUtils.isWearingArmorType(thrower, "fae")) {
-			return;
-		}
+        if (!(e.getEntity().getShooter() instanceof Player thrower)) {
+            return;
+        }
+        if (!AranarthUtils.isWearingArmorType(thrower, "fae")) {
+            return;
+        }
         UUID throwerUUID = thrower.getUniqueId();
         for (LivingEntity affected : e.getAffectedEntities()) {
             faeThrowerByTarget.put(affected.getUniqueId(), throwerUUID);
@@ -69,13 +70,13 @@ public class PotionEffectListener implements Listener {
     @EventHandler
     public void onAreaEffectCloud(AreaEffectCloudApplyEvent e) {
         UUID ownerUUID = e.getEntity().getOwnerUniqueId();
-		if (ownerUUID == null) {
-			return;
-		}
+        if (Objects.isNull(ownerUUID)) {
+            return;
+        }
         Player owner = Bukkit.getPlayer(ownerUUID);
-		if (owner == null || !AranarthUtils.isWearingArmorType(owner, "fae")) {
-			return;
-		}
+        if (Objects.isNull(owner) || !AranarthUtils.isWearingArmorType(owner, "fae")) {
+            return;
+        }
         for (LivingEntity affected : e.getAffectedEntities()) {
             faeThrowerByTarget.put(affected.getUniqueId(), ownerUUID);
         }
@@ -111,7 +112,7 @@ public class PotionEffectListener implements Listener {
         }
 
         // Only applies beacon effects if there are no Dominion conflicts
-        if (e.getCause() == Cause.BEACON && newEffect != null) {
+        if (e.getCause() == Cause.BEACON && Objects.nonNull(newEffect)) {
             if (e.getEntity() instanceof Player player) {
                 Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
                 int chunkX = player.getLocation().getChunk().getX();
@@ -121,11 +122,11 @@ public class PotionEffectListener implements Listener {
                         Chunk chunk = player.getWorld().getChunkAt(x, z);
                         Dominion chunkDominion = DominionUtils.getDominionOfChunk(chunk);
 
-                        if (chunkDominion == null) {
+                        if (Objects.isNull(chunkDominion)) {
                             continue;
                         }
 
-                        if (dominion == null) {
+                        if (Objects.isNull(dominion)) {
                             e.setCancelled(true);
                             return;
                         }
@@ -143,7 +144,7 @@ public class PotionEffectListener implements Listener {
             }
         }
 
-        if (newEffect != null && newEffect.getType().getCategory() == PotionEffectTypeCategory.HARMFUL) {
+        if (Objects.nonNull(newEffect) && newEffect.getType().getCategory() == PotionEffectTypeCategory.HARMFUL) {
             // Do not apply mining fatigue from Elder guardians to exempt players
             if (e.getEntity() instanceof Player player) {
                 if (newEffect.getType() == PotionEffectType.MINING_FATIGUE && e.getCause() == Cause.ATTACK) {
@@ -165,7 +166,7 @@ public class PotionEffectListener implements Listener {
                         }
                         UUID dominionId = DefenderUtils.getDefenderDominionId(nearby.getUniqueId());
                         Dominion defenderDominion = DominionUtils.getDominionById(dominionId);
-                        if (defenderDominion == null || DominionUtils.hasPermission(player, defenderDominion, DominionPermission.PVP)) {
+                        if (Objects.isNull(defenderDominion) || DominionUtils.hasPermission(player, defenderDominion, DominionPermission.PVP)) {
                             // PvP is enabled against this player - effect is legitimate
                             shouldBlock = false;
                             break;
@@ -182,7 +183,7 @@ public class PotionEffectListener implements Listener {
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
                 Long lastUsed = aranarthPlayer.getHorns().get(MusicInstrument.DREAM_GOAT_HORN);
                 // If the effect of the horn is still active, prevent new effects from being added
-                if (lastUsed != null && (lastUsed + 5000 > System.currentTimeMillis())) {
+                if (Objects.nonNull(lastUsed) && (lastUsed + 5000 > System.currentTimeMillis())) {
                     e.setCancelled(true);
                     return;
                 }
@@ -199,12 +200,12 @@ public class PotionEffectListener implements Listener {
                 if (e.getEntity() instanceof Player player) {
                     if (AranarthUtils.isWearingArmorType(player, "scorched")) {
                         // If it is the slowness applied by winter months
-                        boolean applyingWithoutExistingSlowness = oldEffect == null
-                                && newEffect != null
+                        boolean applyingWithoutExistingSlowness = Objects.isNull(oldEffect)
+                                && Objects.nonNull(newEffect)
                                 && newEffect.getType() == PotionEffectType.SLOWNESS;
-                        boolean applyingWithExistingSlowness = oldEffect != null
+                        boolean applyingWithExistingSlowness = Objects.nonNull(oldEffect)
                                 && oldEffect.getType() == PotionEffectType.SLOWNESS
-                                && newEffect != null
+                                && Objects.nonNull(newEffect)
                                 && newEffect.getType() == PotionEffectType.SLOWNESS;
 
                         if (applyingWithoutExistingSlowness || applyingWithExistingSlowness) {
@@ -216,28 +217,28 @@ public class PotionEffectListener implements Listener {
             }
 
             // Invisibility has no meaningful amplifier difference
-            if (newEffect != null && newEffect.getType() == PotionEffectType.INVISIBILITY) {
+            if (Objects.nonNull(newEffect) && newEffect.getType() == PotionEffectType.INVISIBILITY) {
                 return;
             }
 
             // Do not proceed if there is not a new effect being applied
-            if (newEffect == null) {
+            if (Objects.isNull(newEffect)) {
                 // Allow proceeding only for instant health arrows
-                if (e.getCause() != Cause.ARROW && oldEffect != null && oldEffect.getType() != PotionEffectType.INSTANT_HEALTH) {
+                if (e.getCause() != Cause.ARROW && Objects.nonNull(oldEffect) && oldEffect.getType() != PotionEffectType.INSTANT_HEALTH) {
                     return;
                 }
             }
 
             // Determine whether the Fae Aranarthium elevated cap applies
             boolean effectiveFae = resolveEffectiveFae(e, entity, newEffect);
-			if (e.isCancelled()) {
-				return;
-			}
+            if (e.isCancelled()) {
+                return;
+            }
 
             newEffect = applyStrigavorBuff(e);
 
             // If the player currently has that same effect and is re-applying it
-            if (oldEffect != null && newEffect != null) {
+            if (Objects.nonNull(oldEffect) && Objects.nonNull(newEffect)) {
                 int stackedAmplifier = getStackedAmplifier(oldEffect, newEffect);
                 int uncappedAmplifier = stackedAmplifier;
 
@@ -280,9 +281,8 @@ public class PotionEffectListener implements Listener {
                                 newHealth += 4;
                             } else if (oldEffect.getAmplifier() == 1) {
                                 newHealth += 8;
-                            }
-                            // Strigavor buffed it to be amplified III
-                            else {
+                            } else {
+                                // Strigavor buffed it to be amplified III
                                 newHealth += 12;
                             }
 
@@ -295,7 +295,7 @@ public class PotionEffectListener implements Listener {
                     }
                 }
 
-                if (newEffect != null) {
+                if (Objects.nonNull(newEffect)) {
                     int stackedAmplifier = getStackedAmplifier(oldEffect, newEffect);
                     // Adds amplifier restrictions based on the potion's type
                     stackedAmplifier = determineEffectAmplifierRestriction(stackedAmplifier, newEffect.getType(), effectiveFae);
@@ -310,8 +310,8 @@ public class PotionEffectListener implements Listener {
     /**
      * Determines whether the Fae Aranarthium elevated cap applies for this effect application.
      *
-     * @param e         The event.
-     * @param entity    The entity receiving the effect.
+     * @param e The event.
+     * @param entity The entity receiving the effect.
      * @param newEffect The effect being applied, or null.
      * @return True if the Fae Aranarthium elevated cap should be applied.
      */
@@ -320,16 +320,16 @@ public class PotionEffectListener implements Listener {
 
         if (cause == Cause.POTION_SPLASH || cause == Cause.AREA_EFFECT_CLOUD) {
             UUID throwerUUID = faeThrowerByTarget.get(entity.getUniqueId());
-			if (throwerUUID == null) {
-				return false;
-			}
+            if (Objects.isNull(throwerUUID)) {
+                return false;
+            }
             Player faePlayer = Bukkit.getPlayer(throwerUUID);
-			if (faePlayer == null || !AranarthUtils.isWearingArmorType(faePlayer, "fae")) {
-				return false;
-			}
-			if (newEffect == null) {
-				return false;
-			}
+            if (Objects.isNull(faePlayer) || !AranarthUtils.isWearingArmorType(faePlayer, "fae")) {
+                return false;
+            }
+            if (Objects.isNull(newEffect)) {
+                return false;
+            }
 
             PotionEffectTypeCategory category = newEffect.getType().getCategory();
             if (category == PotionEffectTypeCategory.BENEFICIAL) {
@@ -370,8 +370,8 @@ public class PotionEffectListener implements Listener {
      */
     private int getStackedAmplifier(PotionEffect oldEffect, PotionEffect newEffect) {
         int stackedAmplifier = 0;
-        int oldAmplifier = oldEffect == null ? 0 : oldEffect.getAmplifier();
-        int newAmplifier = newEffect == null ? 0 : newEffect.getAmplifier();
+        int oldAmplifier = Objects.isNull(oldEffect) ? 0 : oldEffect.getAmplifier();
+        int newAmplifier = Objects.isNull(newEffect) ? 0 : newEffect.getAmplifier();
 
         if (oldAmplifier == 0 && newAmplifier == 0) {
             stackedAmplifier = 1;
@@ -390,19 +390,19 @@ public class PotionEffectListener implements Listener {
      * then re-applies the cap so the result never exceeds the type's limit.
      */
     private int applySzetoBoost(LivingEntity entity, Cause cause, PotionEffectType type, int amplifier, boolean effectiveFae) {
-		if (!(entity instanceof Player player)) {
-			return amplifier;
-		}
-		if (cause != Cause.POTION_DRINK && cause != Cause.POTION_SPLASH && cause != Cause.AREA_EFFECT_CLOUD) {
-			return amplifier;
-		}
-		if (type.getCategory() != PotionEffectTypeCategory.BENEFICIAL) {
-			return amplifier;
-		}
+        if (!(entity instanceof Player player)) {
+            return amplifier;
+        }
+        if (cause != Cause.POTION_DRINK && cause != Cause.POTION_SPLASH && cause != Cause.AREA_EFFECT_CLOUD) {
+            return amplifier;
+        }
+        if (type.getCategory() != PotionEffectTypeCategory.BENEFICIAL) {
+            return amplifier;
+        }
         PastLives pl = PastLives.getActiveInstance(player.getUniqueId());
-		if (pl == null || pl.getActiveForm() != PastLives.AvatarForm.SZETO) {
-			return amplifier;
-		}
+        if (Objects.isNull(pl) || pl.getActiveForm() != PastLives.AvatarForm.SZETO) {
+            return amplifier;
+        }
         return determineEffectAmplifierRestriction(amplifier + 1, type, effectiveFae);
     }
 
@@ -420,9 +420,8 @@ public class PotionEffectListener implements Listener {
             // Amplify the effect
             if (chance < 25) {
                 return new PotionEffect(newEffect.getType(), newEffect.getDuration(), newEffect.getAmplifier() + 1);
-            }
-            // Amplify the duration
-            else if (chance < 50) {
+            } else if (chance < 50) {
+                // Amplify the duration
                 return new PotionEffect(newEffect.getType(), (int) (newEffect.getDuration() * 1.5), newEffect.getAmplifier());
             }
         }
@@ -464,10 +463,10 @@ public class PotionEffectListener implements Listener {
      * If the stacked amplifier exceeds the cap, extends the existing effect's duration by
      * 50% of the new effect's base duration instead, capped at 4x the base duration.
      *
-     * @param oldEffect   The existing effect on the entity.
-     * @param newEffect   The new effect being applied.
+     * @param oldEffect The existing effect on the entity.
+     * @param newEffect The new effect being applied.
      * @param uncappedAmp The stacked amplifier before the cap was applied.
-     * @param cappedAmp   The stacked amplifier after the cap was applied.
+     * @param cappedAmp The stacked amplifier after the cap was applied.
      * @return The duration to use for the new effect application.
      */
     private int getExtendedDuration(PotionEffect oldEffect, PotionEffect newEffect, int uncappedAmp, int cappedAmp) {
@@ -489,7 +488,7 @@ public class PotionEffectListener implements Listener {
      * All types inevitably will be restricted to an amplifier of 10.
      *
      * @param calculatedAmplifier The amplifier value that was calculated.
-     * @param type                The effect type.
+     * @param type The effect type.
      * @return The amplifier after it has been capped accordingly.
      */
     public static int determineEffectAmplifierRestriction(int calculatedAmplifier, PotionEffectType type) {
@@ -501,8 +500,8 @@ public class PotionEffectListener implements Listener {
      * with elevated caps when the entity is wearing Fae Aranarthium.
      *
      * @param calculatedAmplifier The amplifier value that was calculated.
-     * @param type                The effect type.
-     * @param entity              The entity receiving the effect, or null.
+     * @param type The effect type.
+     * @param entity The entity receiving the effect, or null.
      * @return The amplifier after it has been capped accordingly.
      */
     public static int determineEffectAmplifierRestriction(int calculatedAmplifier, PotionEffectType type, LivingEntity entity) {
@@ -515,63 +514,61 @@ public class PotionEffectListener implements Listener {
      * with elevated caps when the Fae Aranarthium bonus applies.
      *
      * @param calculatedAmplifier The amplifier value that was calculated.
-     * @param type                The effect type.
-     * @param wearingFae          Whether the Fae Aranarthium elevated caps should be used.
+     * @param type The effect type.
+     * @param wearingFae Whether the Fae Aranarthium elevated caps should be used.
      * @return The amplifier after it has been capped accordingly.
      */
     public static int determineEffectAmplifierRestriction(int calculatedAmplifier, PotionEffectType type, boolean wearingFae) {
         if (type == PotionEffectType.ABSORPTION || type == PotionEffectType.HEALTH_BOOST || type == PotionEffectType.DARKNESS) {
             int max = wearingFae ? 9 : 4;
-			if (calculatedAmplifier > max) {
-				calculatedAmplifier = max;
-			}
+            if (calculatedAmplifier > max) {
+                calculatedAmplifier = max;
+            }
         } else if (type == PotionEffectType.LEVITATION) {
             int max = wearingFae ? 7 : 4;
-			if (calculatedAmplifier > max) {
-				calculatedAmplifier = max;
-			}
+            if (calculatedAmplifier > max) {
+                calculatedAmplifier = max;
+            }
         } else if (type == PotionEffectType.REGENERATION) {
             int max = wearingFae ? 3 : 2;
-			if (calculatedAmplifier > max) {
-				calculatedAmplifier = max;
-			}
+            if (calculatedAmplifier > max) {
+                calculatedAmplifier = max;
+            }
         } else if (type == PotionEffectType.RESISTANCE) {
-			if (calculatedAmplifier > 2) {
-				calculatedAmplifier = 2;
-			}
+            if (calculatedAmplifier > 2) {
+                calculatedAmplifier = 2;
+            }
         } else if (type == PotionEffectType.SLOWNESS) {
             int max = wearingFae ? 5 : 4;
-			if (calculatedAmplifier > max) {
-				calculatedAmplifier = max;
-			}
+            if (calculatedAmplifier > max) {
+                calculatedAmplifier = max;
+            }
         } else if (type == PotionEffectType.STRENGTH) {
             int max = wearingFae ? 4 : 2;
-			if (calculatedAmplifier > max) {
-				calculatedAmplifier = max;
-			}
+            if (calculatedAmplifier > max) {
+                calculatedAmplifier = max;
+            }
         } else if (type == PotionEffectType.WEAKNESS) {
-			if (calculatedAmplifier > 2) {
-				calculatedAmplifier = 2;
-			}
+            if (calculatedAmplifier > 2) {
+                calculatedAmplifier = 2;
+            }
         } else if (type == PotionEffectType.WITHER) {
             int max = wearingFae ? 4 : 2;
             if (calculatedAmplifier > max) {
                 calculatedAmplifier = max;
             }
-        }
-        // Hard cap of Luck III, regardless of Fae Aranarthium
-        else if (type == PotionEffectType.LUCK) {
+        } else if (type == PotionEffectType.LUCK) {
+            // Hard cap of Luck III, regardless of Fae Aranarthium
             if (calculatedAmplifier > 2) {
                 calculatedAmplifier = 2;
             }
         } else {
             int max = wearingFae ? 14 : 9;
-			if (calculatedAmplifier > max) {
-				calculatedAmplifier = max;
-			}
+            if (calculatedAmplifier > max) {
+                calculatedAmplifier = max;
+            }
         }
 
         return calculatedAmplifier;
     }
-
 }

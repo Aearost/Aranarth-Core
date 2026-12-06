@@ -15,6 +15,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockFadeEvent;
 
+import java.util.Objects;
+
 /**
  * Centralizes all logic to be called by blocks fading.
  */
@@ -37,7 +39,7 @@ public class BlockFadeEventListener implements Listener {
         // Farmland drying out (no water nearby) reverts to dirt - decrement the cached count
         if (e.getBlock().getType() == Material.FARMLAND) {
             Dominion dominion = DominionUtils.getDominionOfChunkAnywhere(e.getBlock().getChunk());
-            if (dominion != null) {
+            if (Objects.nonNull(dominion)) {
                 dominion.setCachedFarmlandCount(Math.max(0, dominion.getCachedFarmlandCount() - 1));
                 DominionLevelUtils.reevaluateDominion(dominion);
             }

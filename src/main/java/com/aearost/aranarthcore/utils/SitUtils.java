@@ -19,6 +19,7 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -26,7 +27,7 @@ import java.util.UUID;
  */
 public class SitUtils {
 
-    // Player UUID -> cushion entity UUID
+    // Player UUID - cushion entity UUID
     private static final Map<UUID, UUID> sittingPlayers = new HashMap<>();
 
     /**
@@ -79,11 +80,11 @@ public class SitUtils {
      */
     public static void standUp(Player player) {
         UUID cushionUuid = sittingPlayers.remove(player.getUniqueId());
-        if (cushionUuid == null) {
+        if (Objects.isNull(cushionUuid)) {
             return;
         }
         Entity cushion = Bukkit.getEntity(cushionUuid);
-        if (cushion != null) {
+        if (Objects.nonNull(cushion)) {
             cushion.eject();
             cushion.remove();
         }
@@ -108,7 +109,7 @@ public class SitUtils {
      */
     public static void updateCushionColor(Player player, DyeColor color) {
         UUID cushionUuid = sittingPlayers.get(player.getUniqueId());
-        if (cushionUuid == null) {
+        if (Objects.isNull(cushionUuid)) {
             return;
         }
         if (Bukkit.getEntity(cushionUuid) instanceof Cushion cushion) {
@@ -122,11 +123,11 @@ public class SitUtils {
     public static void standUpAll() {
         for (UUID uuid : new HashMap<>(sittingPlayers).keySet()) {
             Player player = Bukkit.getPlayer(uuid);
-            if (player != null) {
+            if (Objects.nonNull(player)) {
                 standUp(player);
             } else {
                 Entity cushion = Bukkit.getEntity(sittingPlayers.remove(uuid));
-                if (cushion != null) {
+                if (Objects.nonNull(cushion)) {
                     cushion.remove();
                 }
             }
@@ -190,7 +191,7 @@ public class SitUtils {
 
     private static boolean isCushionAt(Location location) {
         World world = location.getWorld();
-        if (world == null) {
+        if (Objects.isNull(world)) {
             return false;
         }
         return !world.getNearbyEntities(location, 0.4, 0.4, 0.4, entity -> entity instanceof Cushion).isEmpty();
@@ -198,7 +199,7 @@ public class SitUtils {
 
     private static boolean spawnCushionAndSit(Player player, Location location) {
         World world = location.getWorld();
-        if (world == null) {
+        if (Objects.isNull(world)) {
             return false;
         }
 
@@ -221,5 +222,4 @@ public class SitUtils {
         sittingPlayers.put(player.getUniqueId(), cushion.getUniqueId());
         return true;
     }
-
 }

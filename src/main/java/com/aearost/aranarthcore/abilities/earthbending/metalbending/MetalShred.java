@@ -24,22 +24,23 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 public class MetalShred extends MetalAbility implements AddonAbility {
 
-    public enum Phase { SOURCING, SOURCED, FIRING, STAYING }
+    public enum Phase {SOURCING, SOURCED, FIRING, STAYING}
 
     private int maxBlocks;
     private long duration;
     private static final long EXTEND_INTERVAL_MS = 20L;
     private double damageRadius;
     private static final BlockFace[] HORIZONTAL_FACES = {
-        BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST
+            BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST
     };
     private static final BlockFace[] DIAGONAL_FACES = {
-        BlockFace.NORTH_EAST, BlockFace.NORTH_WEST, BlockFace.SOUTH_EAST, BlockFace.SOUTH_WEST
+            BlockFace.NORTH_EAST, BlockFace.NORTH_WEST, BlockFace.SOUTH_EAST, BlockFace.SOUTH_WEST
     };
 
     private static final Map<UUID, MetalShred> ACTIVE_INSTANCES = new HashMap<>();
@@ -64,7 +65,7 @@ public class MetalShred extends MetalAbility implements AddonAbility {
     private final List<TempBlock> tblocks = new ArrayList<>();
     private final Set<Vector> sourcedVectors = new HashSet<>();
 
-    public MetalShred(final Player player) {
+    public MetalShred(Player player) {
         super(player);
 
         if (hasAbility(player, MetalShred.class)) {
@@ -77,8 +78,8 @@ public class MetalShred extends MetalAbility implements AddonAbility {
             return;
         }
 
-        final Block adjacent = findAdjacentMetalBlock();
-        if (adjacent == null) {
+        Block adjacent = findAdjacentMetalBlock();
+        if (Objects.isNull(adjacent)) {
             return;
         }
 
@@ -111,7 +112,8 @@ public class MetalShred extends MetalAbility implements AddonAbility {
         }
         switch (phase) {
             case SOURCING -> progressSourcing();
-            case SOURCED -> { }
+            case SOURCED -> {
+            }
             case FIRING -> progressFiring();
             case STAYING -> progressStaying();
         }
@@ -129,8 +131,8 @@ public class MetalShred extends MetalAbility implements AddonAbility {
             phase = Phase.SOURCED;
             return;
         }
-        final Block next = findNextWallBlock();
-        if (next == null) {
+        Block next = findNextWallBlock();
+        if (Objects.isNull(next)) {
             return;
         }
         sourcedVectors.add(blockToVector(next));
@@ -150,14 +152,14 @@ public class MetalShred extends MetalAbility implements AddonAbility {
         }
         lastExtendTime = System.currentTimeMillis();
 
-        final Block next = nextCoilBlock();
-        if (next == null) {
+        Block next = nextCoilBlock();
+        if (Objects.isNull(next)) {
             endWithCooldown();
             return;
         }
         extendCoil(next);
 
-        for (final Entity entity : GeneralMethods.getEntitiesAroundPoint(next.getLocation(), damageRadius)) {
+        for (Entity entity : GeneralMethods.getEntitiesAroundPoint(next.getLocation(), damageRadius)) {
             if (!(entity instanceof LivingEntity) || entity.getEntityId() == player.getEntityId()) {
                 continue;
             }
@@ -177,12 +179,14 @@ public class MetalShred extends MetalAbility implements AddonAbility {
     }
 
     private Block findAdjacentMetalBlock() {
-        final Location feet = player.getLocation();
+        Location feet = player.getLocation();
         for (int dist = 1; dist <= 4; dist++) {
-            for (final BlockFace face : HORIZONTAL_FACES) {
+            for (BlockFace face : HORIZONTAL_FACES) {
                 for (int dy = -1; dy <= 2; dy++) {
-                    final Block b = feet.clone().add(0, dy, 0).getBlock().getRelative(face, dist);
-                    if (isMetal(b)) return b;
+                    Block b = feet.clone().add(0, dy, 0).getBlock().getRelative(face, dist);
+                    if (isMetal(b)) {
+                        return b;
+                    }
                 }
             }
         }
@@ -190,48 +194,62 @@ public class MetalShred extends MetalAbility implements AddonAbility {
     }
 
     private Block findNextWallBlock() {
-        final Block origin = (lastBlock != null) ? lastBlock : source;
+        Block origin = (Objects.nonNull(lastBlock)) ? lastBlock : source;
 
         // Direct 1-step search
         Block found = searchNeighbors(origin);
-        if (found != null) return found;
+        if (Objects.nonNull(found)) {
+            return found;
+        }
 
         // 2-hop fallback
-        for (final BlockFace linkFace : HORIZONTAL_FACES) {
-            final Block intermediate = origin.getRelative(linkFace);
-            if (!sourcedVectors.contains(blockToVector(intermediate))) continue;
+        for (BlockFace linkFace : HORIZONTAL_FACES) {
+            Block intermediate = origin.getRelative(linkFace);
+            if (!sourcedVectors.contains(blockToVector(intermediate))) {
+                continue;
+            }
             found = searchNeighbors(intermediate);
-            if (found != null) return found;
+            if (Objects.nonNull(found)) {
+                return found;
+            }
         }
-        for (final BlockFace linkFace : DIAGONAL_FACES) {
-            final Block intermediate = origin.getRelative(linkFace);
-            if (!sourcedVectors.contains(blockToVector(intermediate))) continue;
+        for (BlockFace linkFace : DIAGONAL_FACES) {
+            Block intermediate = origin.getRelative(linkFace);
+            if (!sourcedVectors.contains(blockToVector(intermediate))) {
+                continue;
+            }
             found = searchNeighbors(intermediate);
-            if (found != null) return found;
+            if (Objects.nonNull(found)) {
+                return found;
+            }
         }
 
         return null;
     }
 
-    private Block searchNeighbors(final Block origin) {
-        for (final BlockFace face : HORIZONTAL_FACES) {
-            final Block b = origin.getRelative(face);
-            if (isValidNextBlock(b)) return b;
+    private Block searchNeighbors(Block origin) {
+        for (BlockFace face : HORIZONTAL_FACES) {
+            Block b = origin.getRelative(face);
+            if (isValidNextBlock(b)) {
+                return b;
+            }
         }
-        for (final BlockFace face : DIAGONAL_FACES) {
-            final Block b = origin.getRelative(face);
-            if (isValidNextBlock(b)) return b;
+        for (BlockFace face : DIAGONAL_FACES) {
+            Block b = origin.getRelative(face);
+            if (isValidNextBlock(b)) {
+                return b;
+            }
         }
         return null;
     }
 
-    private boolean isValidNextBlock(final Block b) {
+    private boolean isValidNextBlock(Block b) {
         return isMetal(b) && !sourcedVectors.contains(blockToVector(b)) && isNearPlayer(b);
     }
 
-    private boolean isNearPlayer(final Block b) {
-        final double dx = b.getX() + 0.5 - player.getLocation().getX();
-        final double dz = b.getZ() + 0.5 - player.getLocation().getZ();
+    private boolean isNearPlayer(Block b) {
+        double dx = b.getX() + 0.5 - player.getLocation().getX();
+        double dz = b.getZ() + 0.5 - player.getLocation().getZ();
         return (dx * dx + dz * dz) <= 30.25; // 5.5 blocks
     }
 
@@ -239,8 +257,8 @@ public class MetalShred extends MetalAbility implements AddonAbility {
      * Returns the next block for the coil to extend into.
      */
     private Block nextCoilBlock() {
-        final Block origin = coilFront != null ? coilFront : (lastBlock != null ? lastBlock : source);
-        final Location target = GeneralMethods.getTargetedLocation(player, (int) range);
+        Block origin = Objects.nonNull(coilFront) ? coilFront : (Objects.nonNull(lastBlock) ? lastBlock : source);
+        Location target = GeneralMethods.getTargetedLocation(player, (int) range);
         return origin.getRelative(
                 GeneralMethods.getCardinalDirection(GeneralMethods.getDirection(origin.getLocation(), target)));
     }
@@ -248,12 +266,12 @@ public class MetalShred extends MetalAbility implements AddonAbility {
     /**
      * Determines whether the sourced block is part of a horizontal surface such as a floor.
      */
-    private boolean isHorizontalWall(final Block b) {
+    private boolean isHorizontalWall(Block b) {
         return ElementalAbility.isAir(b.getRelative(BlockFace.UP).getType())
                 && !isMetal(b.getRelative(BlockFace.DOWN));
     }
 
-    private void offsetBlock(final Block b, final Vector d) {
+    private void offsetBlock(Block b, Vector d) {
         if (horizontal) {
             raiseBlock(b, d);
         } else {
@@ -261,12 +279,12 @@ public class MetalShred extends MetalAbility implements AddonAbility {
         }
     }
 
-    private void raiseBlock(final Block b, final Vector d) {
-        final Block up = b.getRelative(BlockFace.UP);
-        final Block away = b.getRelative(GeneralMethods.getCardinalDirection(d));
-        final Block awayUp = away.getRelative(BlockFace.UP);
-        final Block deeperB = b.getRelative(BlockFace.DOWN);
-        final Block deeperA = away.getRelative(BlockFace.DOWN);
+    private void raiseBlock(Block b, Vector d) {
+        Block up = b.getRelative(BlockFace.UP);
+        Block away = b.getRelative(GeneralMethods.getCardinalDirection(d));
+        Block awayUp = away.getRelative(BlockFace.UP);
+        Block deeperB = b.getRelative(BlockFace.DOWN);
+        Block deeperA = away.getRelative(BlockFace.DOWN);
 
         clearOffsetBlocks();
 
@@ -293,10 +311,10 @@ public class MetalShred extends MetalAbility implements AddonAbility {
         b.getWorld().playSound(b.getLocation(), Sound.ENTITY_IRON_GOLEM_HURT, 1.0f, 1.0f);
     }
 
-    private void shiftBlock(final Block b, final Vector d) {
-        final Block under = b.getRelative(BlockFace.DOWN);
-        final Block above = b.getRelative(BlockFace.UP);
-        final BlockFace toward = GeneralMethods.getCardinalDirection(d).getOppositeFace();
+    private void shiftBlock(Block b, Vector d) {
+        Block under = b.getRelative(BlockFace.DOWN);
+        Block above = b.getRelative(BlockFace.UP);
+        BlockFace toward = GeneralMethods.getCardinalDirection(d).getOppositeFace();
 
         clearOffsetBlocks();
 
@@ -326,16 +344,16 @@ public class MetalShred extends MetalAbility implements AddonAbility {
 
     // Clears the currently displayed offset visual so only the most recent segment is visible
     private void clearOffsetBlocks() {
-        for (final TempBlock tb : tblocks) {
+        for (TempBlock tb : tblocks) {
             if (!ElementalAbility.isAir(tb.getBlock().getType())) {
                 tb.setType(Material.AIR);
             }
         }
     }
 
-    private void extendCoil(final Block b) {
-        final Block under = b.getRelative(BlockFace.DOWN);
-        final Block above = b.getRelative(BlockFace.UP);
+    private void extendCoil(Block b) {
+        Block under = b.getRelative(BlockFace.DOWN);
+        Block above = b.getRelative(BlockFace.UP);
         if (!b.getType().isSolid()) {
             tblocks.add(new TempBlock(b, Material.IRON_BLOCK.createBlockData()));
         } else {
@@ -360,7 +378,7 @@ public class MetalShred extends MetalAbility implements AddonAbility {
         this.lastExtendTime = 0L;
         this.coilRemaining = sourcedVectors.size();
 
-        final Block anchor = (lastBlock != null) ? lastBlock : source;
+        Block anchor = (Objects.nonNull(lastBlock)) ? lastBlock : source;
         this.coilFront = anchor.getRelative(
                 GeneralMethods.getCardinalDirection(
                         GeneralMethods.getDirection(player.getLocation(), anchor.getLocation())
@@ -380,13 +398,13 @@ public class MetalShred extends MetalAbility implements AddonAbility {
     }
 
     private void revertAll() {
-        for (final TempBlock tb : tblocks) {
+        for (TempBlock tb : tblocks) {
             tb.revertBlock();
         }
         tblocks.clear();
     }
 
-    private static Vector blockToVector(final Block b) {
+    private static Vector blockToVector(Block b) {
         return new Vector(b.getX(), b.getY(), b.getZ());
     }
 
@@ -402,11 +420,11 @@ public class MetalShred extends MetalAbility implements AddonAbility {
         ACTIVE_INSTANCES.clear();
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static MetalShred getActiveInstance(final UUID uuid) {
+    public static MetalShred getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 
@@ -431,7 +449,7 @@ public class MetalShred extends MetalAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return lastBlock != null ? lastBlock.getLocation() : player.getLocation();
+        return Objects.nonNull(lastBlock) ? lastBlock.getLocation() : player.getLocation();
     }
 
     @Override
@@ -440,7 +458,8 @@ public class MetalShred extends MetalAbility implements AddonAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
     public String getAuthor() {

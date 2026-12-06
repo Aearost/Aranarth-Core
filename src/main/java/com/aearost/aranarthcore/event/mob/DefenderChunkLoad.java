@@ -6,6 +6,8 @@ import org.bukkit.entity.Entity;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Objects;
+
 /**
  * Immediately removes any entity tagged with DEFENDER_DOMINION_ID that is not already registered in DefenderUtils.
  */
@@ -15,7 +17,7 @@ public class DefenderChunkLoad {
         for (Entity entity : e.getChunk().getEntities()) {
             String tag = entity.getPersistentDataContainer()
                     .get(CustomKeys.DEFENDER_DOMINION_ID, PersistentDataType.STRING);
-            if (tag == null) {
+            if (Objects.isNull(tag)) {
                 continue;
             }
 

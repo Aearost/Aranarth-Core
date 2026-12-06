@@ -9,6 +9,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.Objects;
+
 /**
  * Handles clicks inside the Recipes guide GUI.
  */
@@ -19,11 +21,11 @@ public class GuiRecipesClick {
         if (!(e.getWhoClicked() instanceof Player player)) {
             return;
         }
-        if (e.getClickedInventory() == null || e.getClickedInventory() != e.getView().getTopInventory()) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory() != e.getView().getTopInventory()) {
             return;
         }
         ItemStack clicked = e.getCurrentItem();
-        if (clicked == null || clicked.getType() == Material.AIR) {
+        if (Objects.isNull(clicked) || clicked.getType() == Material.AIR) {
             return;
         }
 
@@ -66,7 +68,7 @@ public class GuiRecipesClick {
         }
 
         RecipeGuideEntry entry = GuiRecipes.getEntryAt(currentPage, filter, slot);
-        if (entry != null) {
+        if (Objects.nonNull(entry)) {
             new GuiRecipeView(player, entry).openGui();
         }
     }

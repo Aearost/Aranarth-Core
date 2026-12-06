@@ -15,9 +15,11 @@ import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Objects;
 import java.util.Random;
 
-import static com.aearost.aranarthcore.objects.CustomKeys.*;
+import static com.aearost.aranarthcore.objects.CustomKeys.WRENCH;
+import static com.aearost.aranarthcore.objects.CustomKeys.WRENCH_LAST_BLOCK;
 
 /**
  * Handles right-clicking a block with a Wrench.
@@ -26,7 +28,7 @@ public class WrenchInteract {
 
     public void execute(PlayerInteractEvent e) {
         ItemStack item = e.getItem();
-        if (item == null || !item.hasItemMeta()) {
+        if (Objects.isNull(item) || !item.hasItemMeta()) {
             return;
         }
 
@@ -39,7 +41,7 @@ public class WrenchInteract {
         e.setCancelled(true);
 
         Block block = e.getClickedBlock();
-        if (block == null) {
+        if (Objects.isNull(block)) {
             return;
         }
 

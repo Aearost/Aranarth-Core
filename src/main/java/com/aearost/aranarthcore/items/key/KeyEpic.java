@@ -15,24 +15,23 @@ import static com.aearost.aranarthcore.objects.CustomKeys.CRATE_KEY;
 
 public class KeyEpic implements AranarthItem {
 
-	/**
-	 * @return The Epic Crate Key.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.TRIAL_KEY, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "key_epic");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(CRATE_KEY, PersistentDataType.STRING, "key_epic");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
-	
-	public String getName() {
-		return "&3Epic Crate Key";
-	}
-	
+    /**
+     * @return The Epic Crate Key.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.TRIAL_KEY, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "key_epic");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(CRATE_KEY, PersistentDataType.STRING, "key_epic");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    public String getName() {
+        return "&3Epic Crate Key";
+    }
 }

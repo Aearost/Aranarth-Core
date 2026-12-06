@@ -18,7 +18,7 @@ public abstract class SoundAbility extends AirAbility implements SubAbility {
 
     public static Element.SubElement SOUND;
 
-    public SoundAbility(final Player player) {
+    public SoundAbility(Player player) {
         super(player);
     }
 
@@ -81,5 +81,4 @@ public abstract class SoundAbility extends AirAbility implements SubAbility {
         entity.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, AbilityConfig.getInt("SoundDebuff.SlownessDurationTicks"), 0, false, true));
         entity.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, AbilityConfig.getInt("SoundDebuff.DarknessDurationTicks"), 0, false, true));
     }
-
 }

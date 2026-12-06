@@ -12,31 +12,31 @@ import org.bukkit.entity.Player;
  */
 public class CommandSpy {
 
-	/**
-	 * @param sender The user that entered the command.
-	 * @param args The arguments of the command.
-	 */
-	public static boolean onCommand(CommandSender sender, String[] args) {
-		if (sender instanceof Player player) {
-			AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+    /**
+     * @param sender The user that entered the command.
+     * @param args The arguments of the command.
+     */
+    public static boolean onCommand(CommandSender sender, String[] args) {
+        if (sender instanceof Player player) {
+            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
 
-			if (!player.hasPermission("aranarth.spy")) {
-				player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
-				return true;
-			}
+            if (!player.hasPermission("aranarth.spy")) {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
+                return true;
+            }
 
-			if (aranarthPlayer.isInSpyMode()) {
-				player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "spy.mode_exit")));
-				aranarthPlayer.setInSpyMode(false);
-			} else {
-				player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "spy.mode_enter")));
-				aranarthPlayer.setInSpyMode(true);
-			}
-			AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-			return true;
-		} else {
-			sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
-			return true;
-		}
-	}
+            if (aranarthPlayer.isInSpyMode()) {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "spy.mode_exit")));
+                aranarthPlayer.setInSpyMode(false);
+            } else {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "spy.mode_enter")));
+                aranarthPlayer.setInSpyMode(true);
+            }
+            AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+            return true;
+        } else {
+            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
+            return true;
+        }
+    }
 }

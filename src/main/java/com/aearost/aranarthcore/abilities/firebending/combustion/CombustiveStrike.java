@@ -20,6 +20,7 @@ import org.bukkit.util.Vector;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -169,7 +170,7 @@ public class CombustiveStrike extends CombustionAbility implements AddonAbility 
 
             // Center the explosion on the entity's body
             LivingEntity hit = findNearbyLivingEntity(strikePosition, hitRadius);
-            if (hit != null) {
+            if (Objects.nonNull(hit)) {
                 createExplosion(hit.getLocation().add(0, hit.getHeight() / 2.0, 0));
                 finishAbility();
                 return;
@@ -268,7 +269,7 @@ public class CombustiveStrike extends CombustionAbility implements AddonAbility 
     }
 
     private void scatterBlockDamage(Location center) {
-        final long revertMs = 10_000;
+        long revertMs = 10_000;
         int r = (int) Math.ceil(explosionRadius);
 
         for (int x = -r; x <= r; x++) {
@@ -373,7 +374,7 @@ public class CombustiveStrike extends CombustionAbility implements AddonAbility 
 
     @Override
     public Location getLocation() {
-        if (strikePosition != null) {
+        if (Objects.nonNull(strikePosition)) {
             return strikePosition.clone();
         }
         return player.getLocation();
@@ -385,7 +386,7 @@ public class CombustiveStrike extends CombustionAbility implements AddonAbility 
 
     @Override
     public void stop() {
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             cleanup();
         }
     }

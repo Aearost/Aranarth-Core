@@ -9,23 +9,23 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeRootedDirt {
 
-	public RecipeRootedDirt(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeRootedDirt(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting a Rooted Dirt.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_ROOTED_DIRT");
-		ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.ROOTED_DIRT, 1));
-		
-		recipe.addIngredient(1, Material.DIRT);
-		recipe.addIngredient(2, Material.WHEAT_SEEDS);
-		recipe.addIngredient(1, Material.BONE_MEAL);
-		
-		Bukkit.addRecipe(recipe);
-	}
-	
+    /**
+     * Creates the recipe for getting a Rooted Dirt.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_ROOTED_DIRT");
+        ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.ROOTED_DIRT, 1));
+
+        recipe.addIngredient(1, Material.DIRT);
+        recipe.addIngredient(2, Material.WHEAT_SEEDS);
+        recipe.addIngredient(1, Material.BONE_MEAL);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

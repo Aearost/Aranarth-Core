@@ -1,8 +1,17 @@
 package com.aearost.aranarthcore.event.player;
 
 import com.aearost.aranarthcore.gui.GuiDefenderManage;
-import com.aearost.aranarthcore.objects.*;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.objects.DefenderMode;
+import com.aearost.aranarthcore.objects.DefenderType;
+import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.objects.DominionPermission;
+import com.aearost.aranarthcore.objects.Outpost;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.DefenderUtils;
+import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.OutpostUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -11,9 +20,11 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -24,30 +35,30 @@ public class GuiDefenderManageClick {
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null || e.getClickedInventory().getType() != InventoryType.CHEST) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory().getType() != InventoryType.CHEST) {
             return;
         }
 
         Player player = (Player) e.getWhoClicked();
 
         UUID defenderUUID = GuiDefenderManage.getDefenderForPlayer(player.getUniqueId());
-        if (defenderUUID == null) {
+        if (Objects.isNull(defenderUUID)) {
             return;
         }
 
         UUID dominionId = DefenderUtils.getDefenderDominionId(defenderUUID);
-        if (dominionId == null) {
+        if (Objects.isNull(dominionId)) {
             return;
         }
 
         Dominion dominion = DominionUtils.getDominionById(dominionId);
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
         // Permission check
         boolean canManage = dominion.getLeader().equals(player.getUniqueId())
-                || (dominion.getMemberRank(player.getUniqueId()) != null
+                || (Objects.nonNull(dominion.getMemberRank(player.getUniqueId()))
                 && dominion.getDominionPermissions().hasPermission(
                 dominion.getMemberRank(player.getUniqueId()), DominionPermission.MANAGE_DEFENDERS));
         if (!canManage) {
@@ -57,7 +68,7 @@ public class GuiDefenderManageClick {
         }
 
         ItemStack clicked = e.getCurrentItem();
-        if (clicked == null || clicked.getType() == Material.AIR) {
+        if (Objects.isNull(clicked) || clicked.getType() == Material.AIR) {
             return;
         }
 
@@ -66,8 +77,8 @@ public class GuiDefenderManageClick {
         if (slot == GuiDefenderManage.SLOT_MODE) {
             if (DefenderUtils.isFollowLockedFor(defenderUUID, player.getUniqueId(), dominion.getLeader())) {
                 UUID followId = DefenderUtils.getFollowPlayerId(defenderUUID);
-                String followerName = followId != null
-                        ? (Bukkit.getOfflinePlayer(followId).getName() != null
+                String followerName = Objects.nonNull(followId)
+                        ? (Objects.nonNull(Bukkit.getOfflinePlayer(followId).getName())
                         ? Bukkit.getOfflinePlayer(followId).getName() : Lang.getFor(player, "defender.another_player"))
                         : Lang.getFor(player, "defender.another_player");
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "defender.following", "player", followerName)));
@@ -85,7 +96,7 @@ public class GuiDefenderManageClick {
                 followPlayerId = player.getUniqueId();
             } else if (nextMode == DefenderMode.GUARD) {
                 Entity entity = Bukkit.getEntity(defenderUUID);
-                if (entity != null) {
+                if (Objects.nonNull(entity)) {
                     guardPosition = entity.getLocation();
                 } else {
                     // Entity is not loaded, fall back to dominion home
@@ -105,30 +116,29 @@ public class GuiDefenderManageClick {
             player.playSound(player, Sound.UI_BUTTON_CLICK, 0.5F, 1F);
             DefenderType type = DefenderUtils.getDefenderType(defenderUUID);
             boolean nowFollowLocked = DefenderUtils.isFollowLockedFor(defenderUUID, player.getUniqueId(), dominion.getLeader());
-            org.bukkit.inventory.Inventory inv = player.getOpenInventory().getTopInventory();
+            Inventory inv = player.getOpenInventory().getTopInventory();
             inv.setItem(GuiDefenderManage.SLOT_MODE, nowFollowLocked
                     ? GuiDefenderManage.buildLockedModeButton(player, defenderUUID)
                     : GuiDefenderManage.buildModeButton(player, nextMode, defenderUUID));
             inv.setItem(13, GuiDefenderManage.buildInfoItem(player, type, defenderUUID, dominion, nextMode));
-
         } else if (slot == GuiDefenderManage.SLOT_TELEPORT_HOME) {
             Entity defender = Bukkit.getEntity(defenderUUID);
-            if (defender == null) {
+            if (Objects.isNull(defender)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "defender.no_longer_available")));
                 GuiDefenderManage.clearSession(player.getUniqueId());
                 player.closeInventory();
                 return;
             }
             Location homeLocation = DefenderUtils.getDefenderHomeLocation(defenderUUID);
-            if (homeLocation == null) {
+            if (Objects.isNull(homeLocation)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "defender.no_home_set")));
                 return;
             }
             UUID assignedOutpostId = DefenderUtils.getAssignedOutpostId(defenderUUID);
             String homeName;
-            if (assignedOutpostId != null) {
+            if (Objects.nonNull(assignedOutpostId)) {
                 Outpost outpost = OutpostUtils.getOutpostById(assignedOutpostId);
-                homeName = outpost != null ? outpost.getName() : dominion.getName();
+                homeName = Objects.nonNull(outpost) ? outpost.getName() : dominion.getName();
             } else {
                 homeName = dominion.getName();
             }
@@ -141,7 +151,6 @@ public class GuiDefenderManageClick {
             }
             GuiDefenderManage.clearSession(player.getUniqueId());
             player.closeInventory();
-
         } else if (slot == GuiDefenderManage.SLOT_LOCATION) {
             List<Outpost> outposts = OutpostUtils.getDominionOutposts(dominionId);
             if (outposts.isEmpty()) {
@@ -150,7 +159,7 @@ public class GuiDefenderManageClick {
             }
             UUID currentOutpostId = DefenderUtils.getAssignedOutpostId(defenderUUID);
             UUID nextOutpostId = null;
-            if (currentOutpostId == null) {
+            if (Objects.isNull(currentOutpostId)) {
                 nextOutpostId = outposts.get(0).getId();
             } else {
                 int currentIndex = -1;
@@ -167,14 +176,13 @@ public class GuiDefenderManageClick {
                 }
             }
             DefenderUtils.setAssignedOutpost(defenderUUID, nextOutpostId);
-            String assignMsg = nextOutpostId == null
+            String assignMsg = Objects.isNull(nextOutpostId)
                     ? Lang.getFor(player, "defender.assigned_main", "name", dominion.getName())
                     : Lang.getFor(player, "defender.assigned_outpost", "name", OutpostUtils.getOutpostById(nextOutpostId).getName());
             player.sendMessage(ChatUtils.chatMessage(assignMsg));
             player.playSound(player, Sound.UI_BUTTON_CLICK, 0.5F, 1F);
             player.getOpenInventory().getTopInventory().setItem(GuiDefenderManage.SLOT_LOCATION,
                     GuiDefenderManage.buildLocationButton(player, defenderUUID, dominion));
-
         } else if (slot == GuiDefenderManage.SLOT_SELL) {
             DefenderType type = DefenderUtils.getDefenderType(defenderUUID);
             String result = DefenderUtils.sellDefender(player, dominion, type, defenderUUID);

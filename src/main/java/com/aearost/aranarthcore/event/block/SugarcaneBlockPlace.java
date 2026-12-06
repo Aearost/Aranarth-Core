@@ -11,15 +11,14 @@ import static com.aearost.aranarthcore.objects.CustomKeys.SUGARCANE_BLOCK;
  * Prevents the placement of Sugarcane Blocks.
  */
 public class SugarcaneBlockPlace {
-	
-	public void execute(BlockPlaceEvent e) {
-		if (e.getItemInHand().hasItemMeta()) {
-			ItemMeta meta = e.getItemInHand().getItemMeta();
-			if (meta.getPersistentDataContainer().has(SUGARCANE_BLOCK)) {
-				e.setCancelled(true);
-				e.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(e.getPlayer(), "shop.cannot_place_sugarcane")));
-			}
-		}
-	}
 
+    public void execute(BlockPlaceEvent e) {
+        if (e.getItemInHand().hasItemMeta()) {
+            ItemMeta meta = e.getItemInHand().getItemMeta();
+            if (meta.getPersistentDataContainer().has(SUGARCANE_BLOCK)) {
+                e.setCancelled(true);
+                e.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(e.getPlayer(), "shop.cannot_place_sugarcane")));
+            }
+        }
+    }
 }

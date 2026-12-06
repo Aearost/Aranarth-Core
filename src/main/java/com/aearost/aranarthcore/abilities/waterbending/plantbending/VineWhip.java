@@ -9,7 +9,10 @@ import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.BlockSource;
 import com.projectkorra.projectkorra.util.ClickType;
 import com.projectkorra.projectkorra.util.DamageHandler;
-import org.bukkit.*;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Leaves;
@@ -18,11 +21,19 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class VineWhip extends PlantAbility implements AddonAbility {
 
-    public enum Phase { SELECTING, EXTENDING, HOLDING, RETRACTING }
+    public enum Phase {SELECTING, EXTENDING, HOLDING, RETRACTING}
 
     @Attribute(Attribute.COOLDOWN)
     private long cooldown;
@@ -84,23 +95,15 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         start();
     }
 
-    // -------------------------------------------------------------------------
-    // PK tick
-    // -------------------------------------------------------------------------
-
     @Override
     public void progress() {
         switch (phase) {
-            case SELECTING  -> progressSelecting();
-            case EXTENDING  -> progressExtending();
-            case HOLDING    -> progressHolding();
+            case SELECTING -> progressSelecting();
+            case EXTENDING -> progressExtending();
+            case HOLDING -> progressHolding();
             case RETRACTING -> progressRetracting();
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Phase: SELECTING
-    // -------------------------------------------------------------------------
 
     private void progressSelecting() {
         if (!player.isSneaking()) {
@@ -109,7 +112,7 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         }
 
         Block found = BlockSource.getWaterSourceBlock(player, selectRange, ClickType.SHIFT_DOWN, false, false, bPlayer.canPlantbend());
-        if (found != null && isValidPlantSource(found)) {
+        if (Objects.nonNull(found) && isValidPlantSource(found)) {
             sourceBlock = found;
             // Show particles at the source block as visual feedback
             AranarthBendingUtils.spawnParticle(
@@ -133,7 +136,9 @@ public class VineWhip extends PlantAbility implements AddonAbility {
      */
     public void onLeftClick() {
         if (phase == Phase.SELECTING) {
-            if (sourceBlock == null) return;
+            if (Objects.isNull(sourceBlock)) {
+                return;
+            }
 
             // Turn the source block into oak leaves for the duration of the ability
             sourceOriginalData = sourceBlock.getBlockData().clone();
@@ -148,7 +153,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
             phase = Phase.EXTENDING;
 
             player.getWorld().playSound(player.getLocation(), Sound.BLOCK_GRASS_STEP, 0.5f, 0.65f);
-
         } else if (phase == Phase.EXTENDING || phase == Phase.HOLDING) {
             pullNearbyEntity();
         }
@@ -161,7 +165,9 @@ public class VineWhip extends PlantAbility implements AddonAbility {
      * No damage is dealt - the entity is pulled toward the player via velocity.
      */
     private void pullNearbyEntity() {
-        if (vineBlocks.isEmpty()) return;
+        if (vineBlocks.isEmpty()) {
+            return;
+        }
 
         double searchRadius = 5;
         LivingEntity nearest = null;
@@ -171,8 +177,12 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         for (Block vineBlock : vineBlocks) {
             Location center = vineBlock.getLocation().add(0.5, 0.5, 0.5);
             for (Entity entity : center.getWorld().getNearbyEntities(center, searchRadius, searchRadius, searchRadius)) {
-                if (!(entity instanceof LivingEntity living) || living.equals(player)) continue;
-                if (!checked.add(living.getUniqueId())) continue; // skip already-evaluated entities
+                if (!(entity instanceof LivingEntity living) || living.equals(player)) {
+                    continue;
+                }
+                if (!checked.add(living.getUniqueId())) {
+                    continue; // skip already-evaluated entities
+                }
                 double distSq = living.getLocation().distanceSquared(center);
                 if (distSq < nearestDistSq) {
                     nearestDistSq = distSq;
@@ -181,15 +191,13 @@ public class VineWhip extends PlantAbility implements AddonAbility {
             }
         }
 
-        if (nearest == null) return;
+        if (Objects.isNull(nearest)) {
+            return;
+        }
 
         pulledEntity = nearest;
         startRetracting();
     }
-
-    // -------------------------------------------------------------------------
-    // Phase: EXTENDING
-    // -------------------------------------------------------------------------
 
     private void progressExtending() {
         if (!player.isSneaking()) {
@@ -226,7 +234,7 @@ public class VineWhip extends PlantAbility implements AddonAbility {
 
             // Entity hit - deal damage and retract
             LivingEntity hit = findNearbyLivingEntity(tipPosition, 2.0);
-            if (hit != null) {
+            if (Objects.nonNull(hit)) {
                 DamageHandler.damageEntity(hit, damage, this);
                 startRetracting();
                 return;
@@ -256,10 +264,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Phase: HOLDING
-    // -------------------------------------------------------------------------
-
     private void progressHolding() {
         if (!player.isSneaking()) {
             startRetracting();
@@ -269,10 +273,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
             startRetracting();
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Phase: RETRACTING
-    // -------------------------------------------------------------------------
 
     private void startRetracting() {
         retractionStartTime = System.currentTimeMillis();
@@ -289,11 +289,13 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         // Remove blocks from tip toward source
         while (retractionBlocksRemoved < targetRemoved) {
             int tipIndex = vineBlocks.size() - 1 - retractionBlocksRemoved;
-            if (tipIndex < 0) break;
+            if (tipIndex < 0) {
+                break;
+            }
 
             Block block = vineBlocks.get(tipIndex);
             BlockData original = originalBlockData.get(block);
-            block.setBlockData(original != null ? original : Material.AIR.createBlockData());
+            block.setBlockData(Objects.nonNull(original) ? original : Material.AIR.createBlockData());
 
             if (random.nextInt(4) == 0) {
                 block.getWorld().playSound(block.getLocation(), Sound.BLOCK_GRASS_BREAK,
@@ -306,7 +308,7 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         }
 
         // Pull the entity along the vine path as it retracts
-        if (pulledEntity != null && pulledEntity.isValid()) {
+        if (Objects.nonNull(pulledEntity) && pulledEntity.isValid()) {
             Location target;
             int currentFrontIndex = vineBlocks.size() - 1 - retractionBlocksRemoved;
             if (currentFrontIndex >= 0) {
@@ -335,10 +337,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Cleanup helpers
-    // -------------------------------------------------------------------------
-
     /**
      * Restores all placed blocks and the source block, and unregisters this instance.
      * Safe to call multiple times (idempotent after the first call).
@@ -350,7 +348,7 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         vineBlocks.clear();
         originalBlockData.clear();
 
-        if (sourceBlock != null && sourceOriginalData != null) {
+        if (Objects.nonNull(sourceBlock) && Objects.nonNull(sourceOriginalData)) {
             sourceBlock.setBlockData(sourceOriginalData);
             sourceOriginalData = null;
         }
@@ -376,10 +374,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         cleanupBlocks();
         remove();
     }
-
-    // -------------------------------------------------------------------------
-    // Utility
-    // -------------------------------------------------------------------------
 
     private boolean isValidPlantSource(Block block) {
         Material mat = block.getType();
@@ -407,10 +401,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // Static registry
-    // -------------------------------------------------------------------------
-
     public static boolean hasActiveInstance(UUID uuid) {
         return activeInstances.containsKey(uuid);
     }
@@ -422,10 +412,6 @@ public class VineWhip extends PlantAbility implements AddonAbility {
     public Phase getPhase() {
         return phase;
     }
-
-    // -------------------------------------------------------------------------
-    // PK ability interface
-    // -------------------------------------------------------------------------
 
     @Override
     public boolean isSneakAbility() {
@@ -449,13 +435,18 @@ public class VineWhip extends PlantAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        if (tipPosition != null) return tipPosition;
-        if (sourceBlock != null) return sourceBlock.getLocation();
+        if (Objects.nonNull(tipPosition)) {
+            return tipPosition;
+        }
+        if (Objects.nonNull(sourceBlock)) {
+            return sourceBlock.getLocation();
+        }
         return player.getLocation();
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     /**
      * Called on plugin shutdown. Restores all blocks without going through remove()
@@ -463,7 +454,9 @@ public class VineWhip extends PlantAbility implements AddonAbility {
      */
     @Override
     public void stop() {
-        if (originalBlockData != null) cleanupBlocks();
+        if (Objects.nonNull(originalBlockData)) {
+            cleanupBlocks();
+        }
     }
 
     @Override

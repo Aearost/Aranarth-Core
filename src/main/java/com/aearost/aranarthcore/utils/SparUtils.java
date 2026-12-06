@@ -16,6 +16,7 @@ import org.bukkit.util.Vector;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -57,7 +58,7 @@ public class SparUtils {
         UUID partner = partners.remove(uuid);
         lastActivity.remove(uuid);
         lastHitByPartner.remove(uuid);
-        if (partner != null) {
+        if (Objects.nonNull(partner)) {
             partners.remove(partner);
             lastActivity.remove(partner);
             lastHitByPartner.remove(partner);
@@ -70,11 +71,11 @@ public class SparUtils {
      */
     public static UUID getPartner(UUID uuid) {
         UUID partner = partners.get(uuid);
-        if (partner == null) {
+        if (Objects.isNull(partner)) {
             return null;
         }
         Long last = lastActivity.get(uuid);
-        if (last == null || System.currentTimeMillis() - last > SPAR_EXPIRY_MILLIS) {
+        if (Objects.isNull(last) || System.currentTimeMillis() - last > SPAR_EXPIRY_MILLIS) {
             endSpar(uuid);
             return null;
         }
@@ -91,7 +92,7 @@ public class SparUtils {
         lastHitByPartner.put(victim, now);
         lastActivity.put(victim, now);
         UUID partner = partners.get(victim);
-        if (partner != null) {
+        if (Objects.nonNull(partner)) {
             lastActivity.put(partner, now);
         }
     }
@@ -102,7 +103,7 @@ public class SparUtils {
      */
     public static boolean wasRecentlyHitByPartner(UUID victim) {
         Long last = lastHitByPartner.get(victim);
-        return last != null && System.currentTimeMillis() - last <= RECENT_HIT_MILLIS;
+        return Objects.nonNull(last) && System.currentTimeMillis() - last <= RECENT_HIT_MILLIS;
     }
 
     /**
@@ -123,7 +124,7 @@ public class SparUtils {
         endSpar(loser.getUniqueId());
 
         String loserNickname = AranarthUtils.getNickname(loser);
-        if (winner != null) {
+        if (Objects.nonNull(winner)) {
             String winnerNickname = AranarthUtils.getNickname(winner);
             loser.sendMessage(ChatUtils.chatMessage(Lang.getFor(loser, "countdown.spar_lost", "player", winnerNickname)));
             winner.sendMessage(ChatUtils.chatMessage(Lang.getFor(winner, "countdown.spar_won", "player", loserNickname)));
@@ -142,13 +143,13 @@ public class SparUtils {
     private static void stun(Player player) {
         UUID uuid = player.getUniqueId();
         BukkitRunnable existing = stunnedPlayers.remove(uuid);
-        if (existing != null) {
+        if (Objects.nonNull(existing)) {
             existing.cancel();
         }
 
         // Drop off any mount so the player falls straight down to the ground
         Entity vehicle = player.getVehicle();
-        if (vehicle != null && !SitUtils.isSitCushion(vehicle)) {
+        if (Objects.nonNull(vehicle) && !SitUtils.isSitCushion(vehicle)) {
             player.leaveVehicle();
         }
         player.setGliding(false);
@@ -193,7 +194,7 @@ public class SparUtils {
      */
     public static void clearStun(Player player) {
         BukkitRunnable task = stunnedPlayers.remove(player.getUniqueId());
-        if (task == null) {
+        if (Objects.isNull(task)) {
             return;
         }
         task.cancel();
@@ -208,12 +209,12 @@ public class SparUtils {
      * @return The UUID of the player responsible, including the owner of a tamed pet, otherwise the entity's own UUID.
      */
     public static UUID getAttackerUuid(Entity entity) {
-        if (entity == null) {
+        if (Objects.isNull(entity)) {
             return null;
         }
         if (entity instanceof Tameable tameable && tameable.isTamed()) {
             AnimalTamer owner = tameable.getOwner();
-            if (owner != null) {
+            if (Objects.nonNull(owner)) {
                 return owner.getUniqueId();
             }
         }
@@ -247,11 +248,11 @@ public class SparUtils {
     public static void clearAllStuns() {
         for (UUID uuid : new HashMap<>(stunnedPlayers).keySet()) {
             Player player = Bukkit.getPlayer(uuid);
-            if (player != null) {
+            if (Objects.nonNull(player)) {
                 clearStun(player);
             } else {
                 BukkitRunnable task = stunnedPlayers.remove(uuid);
-                if (task != null) {
+                if (Objects.nonNull(task)) {
                     task.cancel();
                 }
             }

@@ -31,7 +31,17 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.BoundingBox;
 
 import java.io.File;
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -54,13 +64,13 @@ public class PlotUtils {
         @Override
         public boolean isMergedEast(int gridX, int gridZ) {
             CreativePlot plot = plots.get(gridX + ";" + gridZ);
-            return plot != null && plot.isMergedEast();
+            return Objects.nonNull(plot) && plot.isMergedEast();
         }
 
         @Override
         public boolean isMergedSouth(int gridX, int gridZ) {
             CreativePlot plot = plots.get(gridX + ";" + gridZ);
-            return plot != null && plot.isMergedSouth();
+            return Objects.nonNull(plot) && plot.isMergedSouth();
         }
     };
 
@@ -72,15 +82,15 @@ public class PlotUtils {
         int plotSize = config.getInt("creative-plots.plot-size", 100);
         int roadWidth = config.getInt("creative-plots.road-width", 11);
         PlotPattern loaded = null;
-        if (Bukkit.getPluginManager().getPlugin("WorldEdit") != null) {
+        if (Objects.nonNull(Bukkit.getPluginManager().getPlugin("WorldEdit"))) {
             File folder = new File(AranarthCore.getInstance().getDataFolder(), "plots");
             if (!folder.exists() && !folder.mkdirs()) {
-                Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Plots] Could not create the plots schematic folder");
+                AranarthCore.getInstance().getLogger().warning("[Plots] Could not create the plots schematic folder");
             }
             loaded = WorldEditPlotIntegration.loadPattern(folder, plotSize, roadWidth);
         }
-        pattern = loaded != null ? loaded : PlotPattern.createDefault(plotSize, roadWidth);
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Plots] Using " + (loaded != null ? "schematic" : "default")
+        pattern = Objects.nonNull(loaded) ? loaded : PlotPattern.createDefault(plotSize, roadWidth);
+        AranarthCore.getInstance().getLogger().info("[Plots] Using " + (Objects.nonNull(loaded) ? "schematic" : "default")
                 + " plot pattern (plot " + plotSize + ", road " + roadWidth + ")");
     }
 
@@ -92,7 +102,7 @@ public class PlotUtils {
      * Provides whether the world is the Creative plots world. Always false on the SMP server.
      */
     public static boolean isPlotWorld(World world) {
-        return world != null && isPlotWorld(world.getName());
+        return Objects.nonNull(world) && isPlotWorld(world.getName());
     }
 
     public static boolean isPlotWorld(String worldName) {
@@ -137,7 +147,6 @@ public class PlotUtils {
         World world = AranarthCore.isSmpServer() ? Bukkit.getWorld(WORLD_NAME) : null;
         return new Location(world, 0, -60, 0, 0, 2);
     }
-
 
     public static String getKey(int gridX, int gridZ) {
         return gridX + ";" + gridZ;
@@ -187,7 +196,7 @@ public class PlotUtils {
         if (!roadX && !roadZ) {
             return plot;
         }
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             return null;
         }
         if (roadX && !roadZ) {
@@ -217,7 +226,7 @@ public class PlotUtils {
             return false;
         }
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (aranarthPlayer != null && (aranarthPlayer.isInAdminMode() || aranarthPlayer.isInArchitectMode())) {
+        if (Objects.nonNull(aranarthPlayer) && (aranarthPlayer.isInAdminMode() || aranarthPlayer.isInArchitectMode())) {
             return true;
         }
         return canBuild(player.getUniqueId(), loc.getBlockX(), loc.getBlockZ());
@@ -228,7 +237,7 @@ public class PlotUtils {
      */
     public static boolean canBuild(UUID uuid, int x, int z) {
         CreativePlot plot = getAreaPlot(x, z);
-        if (plot == null || plot.isSpawn()) {
+        if (Objects.isNull(plot) || plot.isSpawn()) {
             return false;
         }
         return uuid.equals(plot.getOwner()) || plot.getMembers().contains(uuid);
@@ -240,7 +249,7 @@ public class PlotUtils {
     public static boolean isSameArea(Location from, Location to) {
         CreativePlot fromPlot = getAreaPlot(from.getBlockX(), from.getBlockZ());
         CreativePlot toPlot = getAreaPlot(to.getBlockX(), to.getBlockZ());
-        if (fromPlot == null || toPlot == null) {
+        if (Objects.isNull(fromPlot) || Objects.isNull(toPlot)) {
             return fromPlot == toPlot;
         }
         if (fromPlot == toPlot) {
@@ -257,7 +266,7 @@ public class PlotUtils {
      */
     public static boolean isSpawnPlotLocation(Location loc) {
         CreativePlot plot = getAreaPlot(loc);
-        return plot != null && plot.isSpawn();
+        return Objects.nonNull(plot) && plot.isSpawn();
     }
 
     public static List<CreativePlot> getOwnedPlots(UUID uuid) {
@@ -398,7 +407,7 @@ public class PlotUtils {
                 neighbours.add(getPlot(x, z - 1));
             }
             for (CreativePlot neighbour : neighbours) {
-                if (neighbour != null && visited.add(neighbour.getKey())) {
+                if (Objects.nonNull(neighbour) && visited.add(neighbour.getKey())) {
                     queue.add(neighbour);
                 }
             }
@@ -425,7 +434,7 @@ public class PlotUtils {
     public static boolean isEntityLimitReached(Location loc) {
         CreativePlot plot = getAreaPlot(loc);
         World world = loc.getWorld();
-        if (plot == null || world == null) {
+        if (Objects.isNull(plot) || Objects.isNull(world)) {
             return false;
         }
         // A plot's area, including the merged roads that belong to it, is always within its tile
@@ -503,7 +512,7 @@ public class PlotUtils {
      * gets a new name so that each one can still be reached with /plot home.
      */
     private static void renameSplitGroups(CreativePlot removed) {
-        if (removed.getOwner() == null) {
+        if (Objects.isNull(removed.getOwner())) {
             return;
         }
         int[][] offsets = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
@@ -511,7 +520,7 @@ public class PlotUtils {
         boolean first = true;
         for (int[] offset : offsets) {
             CreativePlot neighbour = getPlot(removed.getGridX() + offset[0], removed.getGridZ() + offset[1]);
-            if (neighbour == null || !removed.getOwner().equals(neighbour.getOwner())
+            if (Objects.isNull(neighbour) || !removed.getOwner().equals(neighbour.getOwner())
                     || !neighbour.getName().equals(removed.getName()) || seen.contains(neighbour.getKey())) {
                 continue;
             }
@@ -538,7 +547,7 @@ public class PlotUtils {
             String candidate = stripped.length() + suffix.length() <= MAX_NAME_LENGTH
                     ? base + suffix
                     : stripped.substring(0, MAX_NAME_LENGTH - suffix.length()) + suffix;
-            if (getOwnedPlotByName(owner, candidate) == null) {
+            if (Objects.isNull(getOwnedPlotByName(owner, candidate))) {
                 return candidate;
             }
         }
@@ -546,12 +555,13 @@ public class PlotUtils {
 
     /**
      * Provides the folder of a world whether or not it is loaded.
+     *
      * @return The folder, or null if the world has never been created.
      */
     public static File getWorldFolder(String worldName) {
         File container = Bukkit.getWorldContainer();
         File[] levels = container.listFiles(file -> new File(file, "dimensions").isDirectory());
-        if (levels != null) {
+        if (Objects.nonNull(levels)) {
             for (File level : levels) {
                 File folder = new File(level, "dimensions" + File.separator + "minecraft" + File.separator + worldName);
                 if (folder.isDirectory()) {
@@ -600,17 +610,17 @@ public class PlotUtils {
         List<CreativePlot[]> pairs = new ArrayList<>();
         for (CreativePlot groupPlot : group) {
             CreativePlot east = getPlot(groupPlot.getGridX() + 1, groupPlot.getGridZ());
-            if (groupPlot.isMergedEast() && east != null) {
+            if (groupPlot.isMergedEast() && Objects.nonNull(east)) {
                 pairs.add(new CreativePlot[]{groupPlot, east});
             }
             CreativePlot south = getPlot(groupPlot.getGridX(), groupPlot.getGridZ() + 1);
-            if (groupPlot.isMergedSouth() && south != null) {
+            if (groupPlot.isMergedSouth() && Objects.nonNull(south)) {
                 pairs.add(new CreativePlot[]{groupPlot, south});
             }
         }
         splitGroup(group);
         if (pairs.isEmpty()) {
-            if (onComplete != null) {
+            if (Objects.nonNull(onComplete)) {
                 onComplete.run();
             }
             return;
@@ -634,7 +644,7 @@ public class PlotUtils {
         }
         for (int i = 1; i < sorted.size(); i++) {
             CreativePlot groupPlot = sorted.get(i);
-            if (groupPlot.getOwner() != null) {
+            if (Objects.nonNull(groupPlot.getOwner())) {
                 // Each name is set before the next is generated so they all differ
                 groupPlot.setName(getUnusedName(groupPlot.getOwner(), name));
             }
@@ -651,7 +661,7 @@ public class PlotUtils {
         int[] remaining = {count};
         return () -> {
             remaining[0]--;
-            if (remaining[0] == 0 && onComplete != null) {
+            if (remaining[0] == 0 && Objects.nonNull(onComplete)) {
                 onComplete.run();
             }
         };
@@ -683,7 +693,7 @@ public class PlotUtils {
         int[][] offsets = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
         for (int[] offset : offsets) {
             CreativePlot neighbour = getPlot(gridX + offset[0], gridZ + offset[1]);
-            if (neighbour != null && neighbour.isSpawn()) {
+            if (Objects.nonNull(neighbour) && neighbour.isSpawn()) {
                 mergePlots(plot, neighbour);
             }
         }
@@ -710,6 +720,7 @@ public class PlotUtils {
 
     /**
      * Removes every merge between the plot and its neighbours.
+     *
      * @return The neighbouring plots whose merge state changed.
      */
     private static List<CreativePlot> splitFromNeighbours(CreativePlot plot) {
@@ -717,12 +728,12 @@ public class PlotUtils {
         plot.setMergedEast(false);
         plot.setMergedSouth(false);
         CreativePlot westPlot = getPlot(plot.getGridX() - 1, plot.getGridZ());
-        if (westPlot != null && westPlot.isMergedEast()) {
+        if (Objects.nonNull(westPlot) && westPlot.isMergedEast()) {
             westPlot.setMergedEast(false);
             changed.add(westPlot);
         }
         CreativePlot northPlot = getPlot(plot.getGridX(), plot.getGridZ() - 1);
-        if (northPlot != null && northPlot.isMergedSouth()) {
+        if (Objects.nonNull(northPlot) && northPlot.isMergedSouth()) {
             northPlot.setMergedSouth(false);
             changed.add(northPlot);
         }
@@ -823,7 +834,7 @@ public class PlotUtils {
             Bukkit.dispatchCommand(console, "chunky center " + center + " " + center);
             Bukkit.dispatchCommand(console, "chunky radius " + (size + 1) / 2);
             Bukkit.dispatchCommand(console, "chunky start");
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "Chunky pre-generation started for world: " + WORLD_NAME
+            AranarthCore.getInstance().getLogger().info("Chunky pre-generation started for world: " + WORLD_NAME
                     + " (" + plotsAcross + "x" + plotsAcross + " plots)");
         });
         return plotsAcross;
@@ -836,7 +847,7 @@ public class PlotUtils {
      */
     public static int expand(int rings) {
         World world = Bukkit.getWorld(WORLD_NAME);
-        if (world == null || !isPlotServer()) {
+        if (Objects.isNull(world) || !isPlotServer()) {
             return -1;
         }
         return setRings(world, getRings(world) + rings);
@@ -874,14 +885,14 @@ public class PlotUtils {
     /**
      * Regenerates the columns of each area to match the plot pattern, a few columns per tick.
      *
-     * @param areas          Areas as {minX, minZ, maxX, maxZ}.
-     * @param keys           Plot keys that are marked busy until the regeneration completes.
+     * @param areas Areas as {minX, minZ, maxX, maxZ}.
+     * @param keys Plot keys that are marked busy until the regeneration completes.
      * @param removeEntities Whether non-player entities in the areas should be removed.
      */
     private static void regenerate(List<int[]> areas, Set<String> keys, boolean removeEntities, Runnable onComplete) {
         World world = Bukkit.getWorld(WORLD_NAME);
-        if (world == null || !isPlotServer()) {
-            if (onComplete != null) {
+        if (Objects.isNull(world) || !isPlotServer()) {
+            if (Objects.nonNull(onComplete)) {
                 onComplete.run();
             }
             return;
@@ -921,7 +932,7 @@ public class PlotUtils {
                 if (index >= columns.size()) {
                     busyPlots.removeAll(keys);
                     cancel();
-                    if (onComplete != null) {
+                    if (Objects.nonNull(onComplete)) {
                         onComplete.run();
                     }
                 }
@@ -991,7 +1002,7 @@ public class PlotUtils {
         JsonObject json = new JsonObject();
         json.addProperty("x", plot.getGridX());
         json.addProperty("z", plot.getGridZ());
-        if (plot.getOwner() != null) {
+        if (Objects.nonNull(plot.getOwner())) {
             json.addProperty("owner", plot.getOwner().toString());
         }
         json.addProperty("name", plot.getName());

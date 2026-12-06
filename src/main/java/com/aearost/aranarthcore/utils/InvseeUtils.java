@@ -6,6 +6,8 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
+import java.util.Objects;
+
 /**
  * Reads and changes the slots of a player's inventory or ender chest by their slot in the invsee GUIs.
  */
@@ -15,7 +17,7 @@ public class InvseeUtils {
      * Provides the item in the slot, or null if it is empty or not a real slot.
      *
      * @param container Either NetworkManager.CONTAINER_INVENTORY or NetworkManager.CONTAINER_ENDER_CHEST.
-     * @param guiSlot   The slot in the invsee GUI.
+     * @param guiSlot The slot in the invsee GUI.
      */
     public static ItemStack getSlot(Player target, String container, int guiSlot) {
         ItemStack item;
@@ -36,14 +38,14 @@ public class InvseeUtils {
                 }
             };
         }
-        return item == null || item.getType().isAir() ? null : item;
+        return Objects.isNull(item) || item.getType().isAir() ? null : item;
     }
 
     /**
      * Sets the item in the slot, if it is a real slot.
      *
      * @param container Either NetworkManager.CONTAINER_INVENTORY or NetworkManager.CONTAINER_ENDER_CHEST.
-     * @param guiSlot   The slot in the invsee GUI.
+     * @param guiSlot The slot in the invsee GUI.
      */
     public static void setSlot(Player target, String container, int guiSlot, ItemStack item) {
         if (NetworkManager.CONTAINER_ENDER_CHEST.equals(container)) {
@@ -78,7 +80,7 @@ public class InvseeUtils {
         ItemStack remaining = item.clone();
         if (guiSlot != -1 && isRealSlot(target, container, guiSlot)) {
             ItemStack current = getSlot(target, container, guiSlot);
-            if (current == null) {
+            if (Objects.isNull(current)) {
                 setSlot(target, container, guiSlot, remaining);
                 return;
             }

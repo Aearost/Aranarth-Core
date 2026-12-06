@@ -23,7 +23,7 @@ public class CommandWeather {
 
     /**
      * @param sender The user that entered the command.
-     * @param args   The arguments of the command.
+     * @param args The arguments of the command.
      * @return Confirmation of whether the command was a success or not.
      */
     public static boolean onCommand(CommandSender sender, String[] args) {
@@ -62,23 +62,22 @@ public class CommandWeather {
                     NetworkManager.getInstance().publishSyncWeather("CLEAR", delay, false, 0, delay - 100);
                 }
 
-                String clearKey = AranarthUtils.isRainbowActive() ? "weather.rainbow" : "weather.clear";
+                String clearKey = DateUtils.getClearSkyKey("weather.clear");
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     String pWorld = p.getWorld().getName();
-					if (pWorld.equals("arena") || pWorld.startsWith("creative")) {
-						continue;
-					}
+                    if (pWorld.equals("arena") || pWorld.startsWith("creative")) {
+                        continue;
+                    }
                     AranarthPlayer ap = AranarthUtils.getPlayer(p.getUniqueId());
-					if (ap.isWeatherMessageDisabled()) {
-						continue;
-					}
+                    if (ap.isWeatherMessageDisabled()) {
+                        continue;
+                    }
                     p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, clearKey)));
                     int wVol = ap.getWeatherSoundVolume();
-					if (wVol > 0) {
-						DateUtils.playClearSound(p, wVol / 100f);
-					}
+                    if (wVol > 0) {
+                        DateUtils.playClearSound(p, wVol / 100f);
+                    }
                 }
-
             } else if (args[1].equalsIgnoreCase("RAIN") || args[1].equalsIgnoreCase("THUNDER")) {
                 boolean isThunder = args[1].equalsIgnoreCase("THUNDER");
 
@@ -122,13 +121,13 @@ public class CommandWeather {
                     String broadcastKey = isThunder ? "weather.thunder" : "weather.rain";
                     for (Player p : Bukkit.getOnlinePlayers()) {
                         String pWorld = p.getWorld().getName();
-						if (pWorld.equals("arena") || pWorld.startsWith("creative")) {
-							continue;
-						}
+                        if (pWorld.equals("arena") || pWorld.startsWith("creative")) {
+                            continue;
+                        }
                         AranarthPlayer ap = AranarthUtils.getPlayer(p.getUniqueId());
-						if (ap.isWeatherMessageDisabled()) {
-							continue;
-						}
+                        if (ap.isWeatherMessageDisabled()) {
+                            continue;
+                        }
                         p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, broadcastKey)));
                         int wVol = ap.getWeatherSoundVolume();
                         if (wVol > 0) {
@@ -162,7 +161,8 @@ public class CommandWeather {
                     sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "admin.weather_ticks_syntax", "type", args[1].toUpperCase())));
                 }
             } else {
-                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.invalid_syntax", "usage", "ac weather <CLEAR|RAIN|THUNDER|DURATION|DELAY>")));
+                sender.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(sender, "general.invalid_syntax", "usage", "ac weather <CLEAR|RAIN|THUNDER|DURATION|DELAY>")));
             }
         } else {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.invalid_syntax", "usage", "ac weather <CLEAR|RAIN|THUNDER|DURATION|DELAY>")));
@@ -176,7 +176,7 @@ public class CommandWeather {
      * storm-ending check from interfering, then restores the correct tracking value afterwards.
      *
      * @param syncWorlds The worlds to apply snow to.
-     * @param duration   The duration in ticks.
+     * @param duration The duration in ticks.
      */
     private static void setSnow(List<World> syncWorlds, int duration) {
         // Set weather type before world changes; zero duration first to block the
@@ -203,18 +203,18 @@ public class CommandWeather {
 
         for (Player p : Bukkit.getOnlinePlayers()) {
             String pWorld = p.getWorld().getName();
-			if (pWorld.equals("arena") || pWorld.startsWith("creative")) {
-				continue;
-			}
+            if (pWorld.equals("arena") || pWorld.startsWith("creative")) {
+                continue;
+            }
             AranarthPlayer ap = AranarthUtils.getPlayer(p.getUniqueId());
-			if (ap.isWeatherMessageDisabled()) {
-				continue;
-			}
+            if (ap.isWeatherMessageDisabled()) {
+                continue;
+            }
             p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, "weather.snow")));
             int wVol = ap.getWeatherSoundVolume();
-			if (wVol > 0) {
-				DateUtils.playSnowStartSound(p, wVol / 100f);
-			}
+            if (wVol > 0) {
+                DateUtils.playSnowStartSound(p, wVol / 100f);
+            }
         }
     }
 
@@ -222,7 +222,7 @@ public class CommandWeather {
      * Computes the delay before the next storm after clearing the weather. Uses the same
      * random ranges DateUtils applies naturally when a storm ends for the given month.
      *
-     * @param month  The current month.
+     * @param month The current month.
      * @param random A Random instance.
      * @return The delay in ticks.
      */
@@ -251,7 +251,7 @@ public class CommandWeather {
      * Computes the snow duration for a snow-only month. Uses the same random ranges
      * DateUtils applies naturally for snowstorms.
      *
-     * @param month  The current month.
+     * @param month The current month.
      * @param random A Random instance.
      * @return The duration in ticks.
      */

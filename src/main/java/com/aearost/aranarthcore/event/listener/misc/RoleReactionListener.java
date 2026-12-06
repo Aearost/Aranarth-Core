@@ -7,7 +7,13 @@ import github.scarsz.discordsrv.dependencies.jda.api.entities.MessageReaction;
 import github.scarsz.discordsrv.dependencies.jda.api.entities.Role;
 import github.scarsz.discordsrv.dependencies.jda.api.entities.TextChannel;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -28,7 +34,9 @@ public class RoleReactionListener {
         EMOJI_TO_ROLE_ID.put("🔔", "1516255725205192855"); // Announcements
     }
 
-    /** Tracks who reacted last poll so we only act on changes. */
+    /**
+     * Tracks who reacted last poll so we only act on changes.
+     */
     private final Map<String, Set<String>> previousReactors = new HashMap<>();
 
     private static String normalizeEmoji(String emoji) {
@@ -41,7 +49,7 @@ public class RoleReactionListener {
     public void initReactions() {
         JDA jda = DiscordSRV.getPlugin().getJda();
         TextChannel channel = jda.getTextChannelById(CHANNEL_ID);
-        if (channel == null) {
+        if (Objects.isNull(channel)) {
             return;
         }
         channel.retrieveMessageById(MESSAGE_ID).queue(message -> {
@@ -54,11 +62,11 @@ public class RoleReactionListener {
     public void pollReactions() {
         JDA jda = DiscordSRV.getPlugin().getJda();
         TextChannel channel = jda.getTextChannelById(CHANNEL_ID);
-        if (channel == null) {
+        if (Objects.isNull(channel)) {
             return;
         }
         Guild guild = DiscordSRV.getPlugin().getMainGuild();
-        if (guild == null) {
+        if (Objects.isNull(guild)) {
             return;
         }
 
@@ -68,21 +76,21 @@ public class RoleReactionListener {
                 String roleId = entry.getValue();
 
                 Role role = guild.getRoleById(roleId);
-                if (role == null) {
+                if (Objects.isNull(role)) {
                     continue;
                 }
 
                 Optional<MessageReaction> reactionOpt = message.getReactions().stream()
-                    .filter(r -> r.getReactionEmote().isEmoji()
-                            && normalizeEmoji(r.getReactionEmote().getEmoji()).equals(emoji))
-                    .findFirst();
+                        .filter(r -> r.getReactionEmote().isEmoji()
+                                && normalizeEmoji(r.getReactionEmote().getEmoji()).equals(emoji))
+                        .findFirst();
 
                 if (reactionOpt.isPresent()) {
                     reactionOpt.get().retrieveUsers().queue(users -> {
                         Set<String> current = users.stream()
-                            .filter(u -> !u.isBot())
-                            .map(u -> u.getId())
-                            .collect(Collectors.toSet());
+                                .filter(u -> !u.isBot())
+                                .map(u -> u.getId())
+                                .collect(Collectors.toSet());
 
                         Set<String> previous = previousReactors.getOrDefault(emoji, new HashSet<>());
 
@@ -102,7 +110,7 @@ public class RoleReactionListener {
                     }, t -> {});
                 } else {
                     Set<String> previous = previousReactors.remove(emoji);
-                    if (previous != null) {
+                    if (Objects.nonNull(previous)) {
                         for (String userId : previous) {
                             guild.removeRoleFromMember(userId, role).queue(null, t -> {});
                         }

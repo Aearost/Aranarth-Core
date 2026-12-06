@@ -11,7 +11,9 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 public class QuestNpcInteract {
 
     public void execute(PlayerInteractEntityEvent e) {
-        if (!QuestUtils.isQuestNpc(e.getRightClicked())) return;
+        if (!QuestUtils.isQuestNpc(e.getRightClicked())) {
+            return;
+        }
         e.setCancelled(true);
         Player player = e.getPlayer();
         new GuiQuests(player).openGui();

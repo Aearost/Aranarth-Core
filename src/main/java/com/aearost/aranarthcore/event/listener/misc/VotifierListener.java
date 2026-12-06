@@ -20,6 +20,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -37,7 +38,7 @@ public class VotifierListener implements Listener {
     public void onPlayerVote(VotifierEvent e) {
         String username = e.getVote().getUsername();
         UUID uuid = AranarthUtils.getUUIDFromUsername(username);
-        if (uuid != null) {
+        if (Objects.nonNull(uuid)) {
             Vote vote = e.getVote();
 
             OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(uuid);
@@ -47,21 +48,17 @@ public class VotifierListener implements Listener {
             // 0.1% chance
             if (random == 0) {
                 amount = 25;
-            }
-            // 0.5% chance
-            else if (random == 5) {
+            } else if (random == 5) {
+                // 0.5% chance
                 amount = 10;
-            }
-            // 1.2% chance
-            else if (random < 12) {
+            } else if (random < 12) {
+                // 1.2% chance
                 amount = 5;
-            }
-            // 5% chance
-            else if (random < 50) {
+            } else if (random < 50) {
+                // 5% chance
                 amount = 3;
-            }
-            // 15% chance
-            else if (random < 150) {
+            } else if (random < 150) {
+                // 15% chance
                 amount = 2;
             }
 
@@ -93,7 +90,7 @@ public class VotifierListener implements Listener {
             AranarthUtils.addVote(new AranarthVote(offlinePlayer.getUniqueId(), amount, voteTimestamp));
             int totalVotePoints = AranarthUtils.getVotePoints(uuid);
             int totalVoteNum = AranarthUtils.getVoteNum(uuid);
-            Bukkit.getLogger().info("[AC] [VOTE] Vote recorded for " + username + " (" + uuid + "): +"
+            AranarthCore.getInstance().getLogger().info("[VOTE] Vote recorded for " + username + " (" + uuid + "): +"
                     + amount + " points. In-memory totals - votes: " + totalVoteNum + ", points: " + totalVotePoints);
 
             // Relay the vote to the other server so its in-memory vote list stays in sync
@@ -105,18 +102,19 @@ public class VotifierListener implements Listener {
                 // Check if the player is on the remote server (e.g. SMP) before marking as pending
                 if (NetworkManager.isActive() && NetworkManager.getInstance().getRemoteRoster().containsKey(uuid)) {
                     NetworkManager.getInstance().publishVoteKey(uuid);
-                    Bukkit.getLogger().info("[AC] [VOTE] " + username + " is on remote server - key delivery published cross-server");
+                    AranarthCore.getInstance().getLogger().info("[VOTE] " + username + " is on remote server - key delivery published cross-server");
                     return;
                 }
                 // Player is truly offline - store as pending and immediately persist
-                // to DB so that /keyclaim on any server picks it up without waiting 30 minutes.
+                // to DB so that /claim on any server picks it up without waiting 30 minutes.
                 AranarthUtils.addPendingVoteKeys(uuid, 1);
-                Bukkit.getLogger().info("[AC] [VOTE] " + username + " is offline - storing pending key and syncing to DB");
+                AranarthCore.getInstance().getLogger().info("[VOTE] " + username + " is offline - storing pending key and syncing to DB");
                 if (DatabaseManager.isActive()) {
                     Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
                             () -> PersistenceUtils.syncVoteKeysForPlayerToDatabase(uuid));
                 } else {
-                    Bukkit.getLogger().warning("[AC] [VOTE] DB is not active - vote for " + username + " will only persist on next scheduled save");
+                    AranarthCore.getInstance().getLogger().warning(
+                            "[VOTE] DB is not active - vote for " + username + " will only persist on next scheduled save");
                 }
                 return;
             } else {
@@ -130,32 +128,36 @@ public class VotifierListener implements Listener {
                     if (!remainder.isEmpty()) {
                         AranarthUtils.addPendingVoteKeys(uuid, 1);
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.inventory_full_keyclaim")));
-                        Bukkit.getLogger().info("[AC] [VOTE] " + username + " inventory full - key stored as pending");
+                        AranarthCore.getInstance().getLogger().info("[VOTE] " + username + " inventory full - key stored as pending");
                     } else {
-                        Bukkit.getLogger().info("[AC] [VOTE] " + username + " is online in valid world (" + worldName + ") - key given directly");
+                        AranarthCore.getInstance().getLogger().info(
+                                "[VOTE] " + username + " is online in valid world (" + worldName + ") - key given directly");
                     }
                     if (DatabaseManager.isActive()) {
                         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
                                 () -> PersistenceUtils.syncVoteKeysForPlayerToDatabase(uuid));
                     } else {
-                        Bukkit.getLogger().warning("[AC] [VOTE] DB is not active - vote for " + username + " will only persist on next scheduled save");
+                        AranarthCore.getInstance().getLogger().warning(
+                                "[VOTE] DB is not active - vote for " + username + " will only persist on next scheduled save");
                     }
                 } else {
                     AranarthUtils.addPendingVoteKeys(uuid, 1);
-                    Bukkit.getLogger().info("[AC] [VOTE] " + username + " is online in invalid world (" + worldName + ") - key stored as pending");
-                    if (player != null) {
+                    AranarthCore.getInstance().getLogger().info(
+                            "[VOTE] " + username + " is online in invalid world (" + worldName + ") - key stored as pending");
+                    if (Objects.nonNull(player)) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crate.cannot_receive_here")));
                     }
                     if (DatabaseManager.isActive()) {
                         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
                                 () -> PersistenceUtils.syncVoteKeysForPlayerToDatabase(uuid));
                     } else {
-                        Bukkit.getLogger().warning("[AC] [VOTE] DB is not active - vote for " + username + " will only persist on next scheduled save");
+                        AranarthCore.getInstance().getLogger().warning(
+                                "[VOTE] DB is not active - vote for " + username + " will only persist on next scheduled save");
                     }
                 }
             }
         } else {
-            Bukkit.getLogger().info("[AC] Player " + username + " voted but has never joined the server before");
+            AranarthCore.getInstance().getLogger().info("Player " + username + " voted but has never joined the server before");
         }
     }
 }

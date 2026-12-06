@@ -5,6 +5,7 @@ import org.bukkit.Bukkit;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -24,7 +25,7 @@ public class CachedQuery<T> {
     private boolean isLoading = false;
 
     /**
-     * @param query    The query, which is run asynchronously.
+     * @param query The query, which is run asynchronously.
      * @param maxAgeMs How long a result is reused before the query runs again.
      */
     public CachedQuery(Supplier<T> query, long maxAgeMs) {
@@ -39,7 +40,7 @@ public class CachedQuery<T> {
      * @param callback Receives the result on the main thread.
      */
     public void get(Consumer<T> callback) {
-        if (cached != null && System.currentTimeMillis() - cachedAt < maxAgeMs) {
+        if (Objects.nonNull(cached) && System.currentTimeMillis() - cachedAt < maxAgeMs) {
             callback.accept(cached);
             return;
         }

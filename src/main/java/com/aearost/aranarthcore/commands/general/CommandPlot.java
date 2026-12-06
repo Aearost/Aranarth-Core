@@ -21,7 +21,12 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Handles claiming and managing plots in the Creative plots world.
@@ -31,6 +36,7 @@ public class CommandPlot implements CommandExecutor {
     private static final long CONFIRM_MILLIS = 30_000;
 
     private record PendingConfirm(String action, String plotKey, long expiresAt) {
+
     }
 
     private static final Map<UUID, PendingConfirm> pendingConfirms = new HashMap<>();
@@ -80,10 +86,10 @@ public class CommandPlot implements CommandExecutor {
             return;
         }
         int[] coordinates = getStandingPlotCoordinates(player);
-        if (coordinates == null) {
+        if (Objects.isNull(coordinates)) {
             return;
         }
-        if (PlotUtils.getPlot(coordinates[0], coordinates[1]) != null) {
+        if (Objects.nonNull(PlotUtils.getPlot(coordinates[0], coordinates[1]))) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.already_claimed")));
             return;
         }
@@ -92,7 +98,7 @@ public class CommandPlot implements CommandExecutor {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.invalid_name")));
             return;
         }
-        if (PlotUtils.getOwnedPlotByName(player.getUniqueId(), name) != null) {
+        if (Objects.nonNull(PlotUtils.getOwnedPlotByName(player.getUniqueId(), name))) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.name_taken", "plot", name)));
             return;
         }
@@ -109,7 +115,7 @@ public class CommandPlot implements CommandExecutor {
     private void unclaim(Player player, String[] args) {
         if (args.length == 2 && args[1].equalsIgnoreCase("confirm")) {
             PendingConfirm pending = takePendingConfirm(player, "unclaim");
-            if (pending != null) {
+            if (Objects.nonNull(pending)) {
                 executeUnclaim(player, pending);
                 return;
             }
@@ -119,13 +125,13 @@ public class CommandPlot implements CommandExecutor {
         // Staff in admin mode can unclaim another player's plot by name
         if (args.length == 3 || (args.length == 4 && confirmed)) {
             CreativePlot plot = getOtherPlayersPlot(player, args);
-            if (plot != null) {
+            if (Objects.nonNull(plot)) {
                 confirmOrRequest(player, "unclaim", plot.getKey(), plot, confirmed);
             }
             return;
         }
         CreativePlot plot = getManageablePlot(player);
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             return;
         }
         confirmOrRequest(player, "unclaim", plot.getKey(), plot, confirmed);
@@ -134,7 +140,7 @@ public class CommandPlot implements CommandExecutor {
     private void reset(Player player, String[] args) {
         if (args.length == 2 && args[1].equalsIgnoreCase("confirm")) {
             PendingConfirm pending = takePendingConfirm(player, "reset");
-            if (pending != null) {
+            if (Objects.nonNull(pending)) {
                 executeReset(player, pending);
                 return;
             }
@@ -145,26 +151,26 @@ public class CommandPlot implements CommandExecutor {
         // Staff in admin mode can reset another player's plot by name
         if (args.length == 3 || (args.length == 4 && confirmed)) {
             CreativePlot plot = getOtherPlayersPlot(player, args);
-            if (plot != null) {
+            if (Objects.nonNull(plot)) {
                 confirmOrRequest(player, "reset", plot.getKey(), plot, confirmed);
             }
             return;
         }
 
         int[] coordinates = getStandingPlotCoordinates(player);
-        if (coordinates == null) {
+        if (Objects.isNull(coordinates)) {
             return;
         }
         CreativePlot plot = PlotUtils.getPlot(coordinates[0], coordinates[1]);
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         // Staff in admin mode can reset unclaimed plots too
-        if (plot == null && aranarthPlayer.isInAdminMode()) {
+        if (Objects.isNull(plot) && aranarthPlayer.isInAdminMode()) {
             String key = PlotUtils.getKey(coordinates[0], coordinates[1]);
             confirmOrRequest(player, "reset", key, null, confirmed);
             return;
         }
         plot = getManageablePlot(player);
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             return;
         }
         confirmOrRequest(player, "reset", plot.getKey(), plot, confirmed);
@@ -173,7 +179,7 @@ public class CommandPlot implements CommandExecutor {
     private void unmerge(Player player, String[] args) {
         if (args.length == 2 && args[1].equalsIgnoreCase("confirm")) {
             PendingConfirm pending = takePendingConfirm(player, "unmerge");
-            if (pending != null) {
+            if (Objects.nonNull(pending)) {
                 executeUnmerge(player, pending);
                 return;
             }
@@ -191,13 +197,13 @@ public class CommandPlot implements CommandExecutor {
         CreativePlot plot;
         if (targetArgs == 2) {
             plot = PlotUtils.getOwnedPlotByName(player.getUniqueId(), args[1]);
-            if (plot == null) {
+            if (Objects.isNull(plot)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.not_found", "plot", args[1])));
                 return;
             }
         } else {
             plot = getManageablePlot(player);
-            if (plot == null) {
+            if (Objects.isNull(plot)) {
                 return;
             }
         }
@@ -218,7 +224,7 @@ public class CommandPlot implements CommandExecutor {
     private CreativePlot getConfirmedPlot(Player player, PendingConfirm pending) {
         CreativePlot plot = PlotUtils.getPlot(pending.plotKey());
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (plot == null || (!player.getUniqueId().equals(plot.getOwner()) && !aranarthPlayer.isInAdminMode())) {
+        if (Objects.isNull(plot) || (!player.getUniqueId().equals(plot.getOwner()) && !aranarthPlayer.isInAdminMode())) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.nothing_to_confirm")));
             return null;
         }
@@ -234,7 +240,7 @@ public class CommandPlot implements CommandExecutor {
      */
     private void executeUnclaim(Player player, PendingConfirm pending) {
         CreativePlot plot = getConfirmedPlot(player, pending);
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             return;
         }
         String name = plot.getName();
@@ -250,7 +256,7 @@ public class CommandPlot implements CommandExecutor {
      */
     private void executeReset(Player player, PendingConfirm pending) {
         // Staff in admin mode can reset unclaimed plots too
-        if (PlotUtils.getPlot(pending.plotKey()) == null && AranarthUtils.getPlayer(player.getUniqueId()).isInAdminMode()) {
+        if (Objects.isNull(PlotUtils.getPlot(pending.plotKey())) && AranarthUtils.getPlayer(player.getUniqueId()).isInAdminMode()) {
             String[] parts = pending.plotKey().split(";");
             PlotUtils.resetPlotArea(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), () -> {
                 if (player.isOnline()) {
@@ -260,7 +266,7 @@ public class CommandPlot implements CommandExecutor {
             return;
         }
         CreativePlot plot = getConfirmedPlot(player, pending);
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             return;
         }
         String name = plot.getName();
@@ -276,7 +282,7 @@ public class CommandPlot implements CommandExecutor {
      */
     private void executeUnmerge(Player player, PendingConfirm pending) {
         CreativePlot plot = getConfirmedPlot(player, pending);
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             return;
         }
         int count = PlotUtils.getMergedGroup(plot).size();
@@ -301,12 +307,12 @@ public class CommandPlot implements CommandExecutor {
             return;
         }
         CreativePlot first = PlotUtils.getOwnedPlotByName(player.getUniqueId(), args[1]);
-        if (first == null) {
+        if (Objects.isNull(first)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.not_found", "plot", args[1])));
             return;
         }
         CreativePlot second = PlotUtils.getOwnedPlotByName(player.getUniqueId(), args[2]);
-        if (second == null) {
+        if (Objects.isNull(second)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.not_found", "plot", args[2])));
             return;
         }
@@ -330,7 +336,7 @@ public class CommandPlot implements CommandExecutor {
         }
         // The new name may only already be used by one of the two plots being merged
         CreativePlot nameOwner = PlotUtils.getOwnedPlotByName(player.getUniqueId(), newName);
-        if (nameOwner != null && !firstGroup.contains(nameOwner) && !secondGroup.contains(nameOwner)) {
+        if (Objects.nonNull(nameOwner) && !firstGroup.contains(nameOwner) && !secondGroup.contains(nameOwner)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.name_taken", "plot", newName)));
             return;
         }
@@ -367,7 +373,7 @@ public class CommandPlot implements CommandExecutor {
             return;
         }
         CreativePlot plot = PlotUtils.getOwnedPlotByName(player.getUniqueId(), args[1]);
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.not_found", "plot", args[1])));
             return;
         }
@@ -378,7 +384,7 @@ public class CommandPlot implements CommandExecutor {
         }
         // Allows changing only the capitalization of the plot's own name
         CreativePlot nameOwner = PlotUtils.getOwnedPlotByName(player.getUniqueId(), newName);
-        if (nameOwner != null && !PlotUtils.getMergedGroup(plot).contains(nameOwner)) {
+        if (Objects.nonNull(nameOwner) && !PlotUtils.getMergedGroup(plot).contains(nameOwner)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.name_taken", "plot", newName)));
             return;
         }
@@ -393,11 +399,11 @@ public class CommandPlot implements CommandExecutor {
             return;
         }
         CreativePlot plot = getManageablePlot(player);
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             return;
         }
         UUID targetUuid = AranarthUtils.getUUIDFromUsername(args[1]);
-        if (targetUuid == null) {
+        if (Objects.isNull(targetUuid)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
             return;
         }
@@ -423,11 +429,11 @@ public class CommandPlot implements CommandExecutor {
             return;
         }
         CreativePlot plot = getManageablePlot(player);
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             return;
         }
         UUID targetUuid = AranarthUtils.getUUIDFromUsername(args[1]);
-        if (targetUuid == null || !plot.getMembers().contains(targetUuid)) {
+        if (Objects.isNull(targetUuid) || !plot.getMembers().contains(targetUuid)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.member_not_added", "player", args[1], "plot", plot.getName())));
             return;
         }
@@ -444,7 +450,7 @@ public class CommandPlot implements CommandExecutor {
             return;
         }
         CreativePlot plot = PlotUtils.getOwnedPlotByName(player.getUniqueId(), args[1]);
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.not_found", "plot", args[1])));
             return;
         }
@@ -457,12 +463,12 @@ public class CommandPlot implements CommandExecutor {
             return;
         }
         UUID targetUuid = AranarthUtils.getUUIDFromUsername(args[1]);
-        if (targetUuid == null) {
+        if (Objects.isNull(targetUuid)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
             return;
         }
         CreativePlot plot = PlotUtils.getOwnedPlotByName(targetUuid, args[2]);
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.not_found_player", "player", args[1], "plot", args[2])));
             return;
         }
@@ -476,7 +482,7 @@ public class CommandPlot implements CommandExecutor {
      */
     private void teleportToPlot(Player player, CreativePlot plot, String transferCommand) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (AranarthUtils.getTeleportTask(player.getUniqueId()) != null) {
+        if (Objects.nonNull(AranarthUtils.getTeleportTask(player.getUniqueId()))) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.already_teleporting")));
             return;
         }
@@ -488,7 +494,7 @@ public class CommandPlot implements CommandExecutor {
         }
 
         World world = Bukkit.getWorld(PlotUtils.WORLD_NAME);
-        if (world == null) {
+        if (Objects.isNull(world)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.could_not_creative")));
             return;
         }
@@ -530,11 +536,11 @@ public class CommandPlot implements CommandExecutor {
 
     private void info(Player player) {
         int[] coordinates = getStandingPlotCoordinates(player);
-        if (coordinates == null) {
+        if (Objects.isNull(coordinates)) {
             return;
         }
         CreativePlot plot = PlotUtils.getPlot(coordinates[0], coordinates[1]);
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.info_unclaimed")));
             return;
         }
@@ -548,7 +554,7 @@ public class CommandPlot implements CommandExecutor {
             List<String> names = new ArrayList<>();
             for (UUID member : plot.getMembers()) {
                 String memberName = Bukkit.getOfflinePlayer(member).getName();
-                names.add(memberName != null ? memberName : member.toString());
+                names.add(Objects.nonNull(memberName) ? memberName : member.toString());
             }
             player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "plot.info_members", "list", String.join(", ", names))));
         }
@@ -568,19 +574,19 @@ public class CommandPlot implements CommandExecutor {
             return;
         }
         int[] coordinates = getStandingPlotCoordinates(player);
-        if (coordinates == null) {
+        if (Objects.isNull(coordinates)) {
             return;
         }
         CreativePlot plot = PlotUtils.getPlot(coordinates[0], coordinates[1]);
         if (args[1].equalsIgnoreCase("claim")) {
-            if (plot != null) {
+            if (Objects.nonNull(plot)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.already_claimed")));
                 return;
             }
             PlotUtils.claimSpawnPlot(coordinates[0], coordinates[1]);
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.spawn_claimed")));
         } else {
-            if (plot == null || !plot.isSpawn()) {
+            if (Objects.isNull(plot) || !plot.isSpawn()) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.not_spawn")));
                 return;
             }
@@ -612,7 +618,7 @@ public class CommandPlot implements CommandExecutor {
             return null;
         }
         int[] coordinates = PlotUtils.getPlotCoordinates(player.getLocation());
-        if (coordinates == null) {
+        if (Objects.isNull(coordinates)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.not_in_plot")));
         }
         return coordinates;
@@ -623,12 +629,12 @@ public class CommandPlot implements CommandExecutor {
      */
     private CreativePlot getManageablePlot(Player player) {
         int[] coordinates = getStandingPlotCoordinates(player);
-        if (coordinates == null) {
+        if (Objects.isNull(coordinates)) {
             return null;
         }
         CreativePlot plot = PlotUtils.getPlot(coordinates[0], coordinates[1]);
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (plot == null || plot.isSpawn()
+        if (Objects.isNull(plot) || plot.isSpawn()
                 || (!player.getUniqueId().equals(plot.getOwner()) && !aranarthPlayer.isInAdminMode())) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.not_owner")));
             return null;
@@ -656,12 +662,12 @@ public class CommandPlot implements CommandExecutor {
             return null;
         }
         UUID targetUuid = AranarthUtils.getUUIDFromUsername(args[1]);
-        if (targetUuid == null) {
+        if (Objects.isNull(targetUuid)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
             return null;
         }
         CreativePlot plot = PlotUtils.getOwnedPlotByName(targetUuid, args[2]);
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "plot.not_found_player", "player", args[1], "plot", args[2])));
             return null;
         }
@@ -707,7 +713,7 @@ public class CommandPlot implements CommandExecutor {
         }
         pendingConfirms.put(player.getUniqueId(), pending);
         String message;
-        if (plot == null) {
+        if (Objects.isNull(plot)) {
             message = Lang.getFor(player, "plot.confirm_" + action, "plot", plotKey);
         } else {
             // Warns that a reset or unclaim applies to every plot of a merged group
@@ -735,7 +741,7 @@ public class CommandPlot implements CommandExecutor {
      */
     private PendingConfirm takePendingConfirm(Player player, String action) {
         PendingConfirm pending = pendingConfirms.remove(player.getUniqueId());
-        if (pending == null || !pending.action().equals(action) || System.currentTimeMillis() > pending.expiresAt()) {
+        if (Objects.isNull(pending) || !pending.action().equals(action) || System.currentTimeMillis() > pending.expiresAt()) {
             return null;
         }
         return pending;

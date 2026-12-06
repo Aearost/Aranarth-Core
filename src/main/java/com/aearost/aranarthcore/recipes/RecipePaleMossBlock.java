@@ -9,22 +9,21 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipePaleMossBlock {
 
-	public RecipePaleMossBlock(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipePaleMossBlock(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting Pale Moss Block.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_PALE_MOSS_BLOCK");
-		ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.PALE_MOSS_BLOCK, 1));
-		
-		recipe.addIngredient(8, Material.PALE_MOSS_CARPET);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+    /**
+     * Creates the recipe for getting Pale Moss Block.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_PALE_MOSS_BLOCK");
+        ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.PALE_MOSS_BLOCK, 1));
+
+        recipe.addIngredient(8, Material.PALE_MOSS_CARPET);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

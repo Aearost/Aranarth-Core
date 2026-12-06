@@ -1,15 +1,31 @@
 package com.aearost.aranarthcore.database;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.RelicDestroyCause;
+import com.aearost.aranarthcore.enums.RelicStatus;
+import com.aearost.aranarthcore.enums.RelicType;
 import com.aearost.aranarthcore.network.NetworkPlayer;
 import com.aearost.aranarthcore.objects.Coupon;
+import com.aearost.aranarthcore.objects.Relic;
+import com.aearost.aranarthcore.objects.RelicProgress;
 import com.aearost.aranarthcore.objects.TradeMarketData;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
-import org.bukkit.Bukkit;
 
-import java.sql.*;
-import java.util.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
@@ -24,10 +40,6 @@ import java.util.regex.Pattern;
  */
 public class DatabaseManager {
 
-    // -------------------------------------------------------------------------
-    // Singleton
-    // -------------------------------------------------------------------------
-
     private static DatabaseManager instance;
 
     public static DatabaseManager getInstance() {
@@ -35,34 +47,31 @@ public class DatabaseManager {
     }
 
     public static boolean isActive() {
-        return instance != null && instance.dataSource != null && !instance.dataSource.isClosed();
+        return Objects.nonNull(instance) && Objects.nonNull(instance.dataSource) && !instance.dataSource.isClosed();
     }
 
     public static void initialize(String host, int port, String database, String username, String password) {
-        if (instance != null) {
+        if (Objects.nonNull(instance)) {
             instance.doShutdown();
         }
         try {
             instance = new DatabaseManager(host, port, database, username, password);
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "DatabaseManager connected to MySQL at " + host + ":" + port + "/" + database);
+            AranarthCore.getInstance().getLogger().info("DatabaseManager connected to MySQL at " + host + ":" + port + "/" + database);
         } catch (Exception e) {
-            Bukkit.getLogger().log(Level.SEVERE, AranarthCore.LOG_PREFIX + "Failed to connect to MySQL: " + e.getMessage(), e);
+            AranarthCore.getInstance().getLogger().log(Level.SEVERE, "Failed to connect to MySQL: " + e.getMessage(), e);
             instance = null;
         }
     }
 
     public static void shutdown() {
-        if (instance != null) {
+        if (Objects.nonNull(instance)) {
             instance.doShutdown();
             instance = null;
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Message row record
-    // -------------------------------------------------------------------------
-
     public static class MessageRow {
+
         public final long id;
         public final String channel;
         public final String payload;
@@ -74,11 +83,8 @@ public class DatabaseManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Last location record
-    // -------------------------------------------------------------------------
-
     public static class LastLocation {
+
         public final String server;
         public final String world;
         public final double x, y, z;
@@ -95,15 +101,7 @@ public class DatabaseManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // State
-    // -------------------------------------------------------------------------
-
     private final HikariDataSource dataSource;
-
-    // -------------------------------------------------------------------------
-    // Constructor
-    // -------------------------------------------------------------------------
 
     private DatabaseManager(String host, int port, String database, String username, String password) {
         HikariConfig config = new HikariConfig();
@@ -154,19 +152,19 @@ public class DatabaseManager {
                         continue;
                     }
                     if (tableExists(conn, rename[1])) {
-                        Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Both " + rename[0] + " and " + rename[1]
+                        AranarthCore.getInstance().getLogger().warning("[DB] Both " + rename[0] + " and " + rename[1]
                                 + " exist, so " + rename[0] + " was not renamed. Its data is not being used");
                         continue;
                     }
                     stmt.execute("RENAME TABLE " + rename[0] + " TO " + rename[1]);
-                    Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[DB] Renamed table " + rename[0] + " to " + rename[1]);
+                    AranarthCore.getInstance().getLogger().info("[DB] Renamed table " + rename[0] + " to " + rename[1]);
                 } catch (SQLException e) {
                     // The other server may have renamed it at the same moment
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to rename table " + rename[0] + ": " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("[DB] Failed to rename table " + rename[0] + ": " + e.getMessage());
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Table rename error: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Table rename error: " + e.getMessage());
         }
     }
 
@@ -177,19 +175,15 @@ public class DatabaseManager {
     }
 
     private void doShutdown() {
-        if (dataSource != null && !dataSource.isClosed()) {
+        if (Objects.nonNull(dataSource) && !dataSource.isClosed()) {
             dataSource.close();
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "DatabaseManager disconnected from MySQL");
+            AranarthCore.getInstance().getLogger().info("DatabaseManager disconnected from MySQL");
         }
     }
 
     public Connection getConnection() throws SQLException {
         return dataSource.getConnection();
     }
-
-    // -------------------------------------------------------------------------
-    // Schema creation
-    // -------------------------------------------------------------------------
 
     private void createTables() {
         String[] ddl = {
@@ -545,31 +539,59 @@ public class DatabaseManager {
                 code VARCHAR(64) NOT NULL UNIQUE,
                 INDEX idx_discount (discount, id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+                """
+            CREATE TABLE IF NOT EXISTS relic_instances (
+                id VARCHAR(36) PRIMARY KEY,
+                type VARCHAR(16) NOT NULL,
+                owner_uuid VARCHAR(36) NOT NULL,
+                first_owner_uuid VARCHAR(36) NOT NULL,
+                obtained_at BIGINT NOT NULL,
+                lock_until BIGINT NOT NULL DEFAULT 0,
+                owned_since BIGINT NOT NULL DEFAULT 0,
+                holder_uuid VARCHAR(36) NULL DEFAULT NULL,
+                holder_server VARCHAR(16) NULL DEFAULT NULL,
+                status VARCHAR(16) NOT NULL,
+                destroyed_cause VARCHAR(16) NULL DEFAULT NULL,
+                destroyed_at BIGINT NOT NULL DEFAULT 0,
+                custom_name TEXT NULL DEFAULT NULL,
+                enchantments VARCHAR(1024) NULL DEFAULT NULL,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+                """
+            CREATE TABLE IF NOT EXISTS player_relic_progress (
+                uuid VARCHAR(36) NOT NULL,
+                type VARCHAR(16) NOT NULL,
+                progress DOUBLE NOT NULL DEFAULT 0,
+                unlocked_at BIGINT NOT NULL DEFAULT 0,
+                claimed_at BIGINT NOT NULL DEFAULT 0,
+                PRIMARY KEY (uuid, type)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """
         };
 
         try (Connection conn = dataSource.getConnection();
-             Statement stmt = conn.createStatement()) {
+                Statement stmt = conn.createStatement()) {
             for (String sql : ddl) {
                 try {
                     stmt.execute(sql.trim());
                 } catch (SQLException e) {
-                    Bukkit.getLogger().log(Level.SEVERE, AranarthCore.LOG_PREFIX + "Failed to create MySQL schema: " + e.getMessage(), e);
+                    AranarthCore.getInstance().getLogger().log(Level.SEVERE, "Failed to create MySQL schema: " + e.getMessage(), e);
                 }
             }
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "MySQL schema verified/created");
+            AranarthCore.getInstance().getLogger().info("MySQL schema verified/created");
         } catch (SQLException e) {
-            Bukkit.getLogger().log(Level.SEVERE, AranarthCore.LOG_PREFIX + "Failed to connect for schema creation: " + e.getMessage(), e);
+            AranarthCore.getInstance().getLogger().log(Level.SEVERE, "Failed to connect for schema creation: " + e.getMessage(), e);
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Schema migrations
-    // -------------------------------------------------------------------------
 
     private void migrateSchema() {
         String[] migrations = {
                 "ALTER TABLE aranarth_players ADD COLUMN IF NOT EXISTS raw_data LONGTEXT",
+                "ALTER TABLE relic_instances ADD COLUMN IF NOT EXISTS owned_since BIGINT NOT NULL DEFAULT 0",
+                "ALTER TABLE relic_instances ADD COLUMN IF NOT EXISTS custom_name TEXT NULL DEFAULT NULL",
+                "ALTER TABLE relic_instances ADD COLUMN IF NOT EXISTS enchantments VARCHAR(1024) NULL DEFAULT NULL",
                 "ALTER TABLE player_votes ADD COLUMN IF NOT EXISTS history_json MEDIUMTEXT",
                 "ALTER TABLE network_roster MODIFY COLUMN nickname VARCHAR(1000) DEFAULT ''",
                 "ALTER TABLE player_chat_game_guesses ADD COLUMN IF NOT EXISTS total_earnings DOUBLE NOT NULL DEFAULT 0",
@@ -595,17 +617,17 @@ public class DatabaseManager {
                         String column = addColumn.group(2);
                         if (!columnExists(conn, table, column)) {
                             stmt.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + addColumn.group(3));
-                            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[DB] Added column " + table + "." + column);
+                            AranarthCore.getInstance().getLogger().info("[DB] Added column " + table + "." + column);
                         }
                     } else {
                         stmt.execute(sql);
                     }
                 } catch (SQLException e) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Schema migration failed (" + sql + "): " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("[DB] Schema migration failed (" + sql + "): " + e.getMessage());
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Schema migration error: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Schema migration error: " + e.getMessage());
         }
     }
 
@@ -618,24 +640,20 @@ public class DatabaseManager {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Bulk-load methods (DB-primary loading on startup)
-    // -------------------------------------------------------------------------
-
     /**
-     * Returns uuid -> raw pipe-delimited player row.
+     * Returns uuid - raw pipe-delimited player row.
      */
     public Map<UUID, String> loadAllAranarthPlayersRaw() {
         String sql = "SELECT uuid, raw_data FROM aranarth_players WHERE raw_data IS NOT NULL AND raw_data != ''";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), rs.getString("raw_data"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load raw player data: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load raw player data: " + e.getMessage());
         }
         return result;
     }
@@ -668,10 +686,11 @@ public class DatabaseManager {
      * Row returned by {@link #loadAllPlayerBalances()}.
      */
     public record BalanceEntry(double balance, String username, String nickname) {
+
     }
 
     /**
-     * Returns a map of UUID -> BalanceEntry for all players by parsing raw_data.
+     * Returns a map of UUID - BalanceEntry for all players by parsing raw_data.
      * Includes username and nickname so /baltop can display players not loaded on this server.
      */
     public Map<UUID, BalanceEntry> loadAllPlayerBalances() {
@@ -679,8 +698,8 @@ public class DatabaseManager {
         String sql = "SELECT uuid, username, SUBSTRING_INDEX(raw_data, '|', 10) AS raw_data FROM aranarth_players WHERE raw_data IS NOT NULL AND raw_data != ''";
         Map<UUID, BalanceEntry> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 String[] fields = rs.getString("raw_data").split("\\|");
                 if (fields.length > 9) {
@@ -694,7 +713,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load player balances: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load player balances: " + e.getMessage());
         }
         return result;
     }
@@ -705,7 +724,7 @@ public class DatabaseManager {
     public UUID getUUIDByUsername(String username) {
         String sql = "SELECT uuid FROM aranarth_players WHERE LOWER(username) = LOWER(?) AND username != '' AND username IS NOT NULL LIMIT 1";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, username);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -713,7 +732,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to look up UUID for username " + username + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to look up UUID for username " + username + ": " + e.getMessage());
         }
         return null;
     }
@@ -726,13 +745,13 @@ public class DatabaseManager {
                 "ON DUPLICATE KEY UPDATE raw_data=VALUES(raw_data), " +
                 "username=IF(COALESCE(username,'')='', VALUES(username), username)";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
-            ps.setString(2, username != null ? username : "");
+            ps.setString(2, Objects.nonNull(username) ? username : "");
             ps.setString(3, rawData);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save raw player data for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save raw player data for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -781,7 +800,7 @@ public class DatabaseManager {
                 conn.setAutoCommit(true);
             }
         } catch (SQLException | NumberFormatException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to adjust raw balance for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to adjust raw balance for " + uuid + ": " + e.getMessage());
         }
         return false;
     }
@@ -825,24 +844,24 @@ public class DatabaseManager {
                 conn.setAutoCommit(true);
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to set field " + index + " for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to set field " + index + " for " + uuid + ": " + e.getMessage());
         }
     }
 
     /**
-     * Returns uuid -> stored username for every player that has one.
+     * Returns uuid - stored username for every player that has one.
      */
     public Map<UUID, String> loadAllPlayerUsernames() {
         String sql = "SELECT uuid, username FROM aranarth_players WHERE username IS NOT NULL AND username != ''";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), rs.getString("username"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load player usernames: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load player usernames: " + e.getMessage());
         }
         return result;
     }
@@ -853,7 +872,7 @@ public class DatabaseManager {
     public String loadPlayerUsername(UUID uuid) {
         String sql = "SELECT username FROM aranarth_players WHERE uuid = ? AND username IS NOT NULL AND username != ''";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -861,7 +880,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load username for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load username for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
@@ -872,7 +891,7 @@ public class DatabaseManager {
     public String loadAranarthPlayerRaw(UUID uuid) {
         String sql = "SELECT raw_data FROM aranarth_players WHERE uuid = ? AND raw_data IS NOT NULL AND raw_data != ''";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -880,27 +899,27 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load raw player data for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load raw player data for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
 
     /**
-     * Returns uuid -> {worldPrefix -> int[]{kills, deaths}} for all players.
+     * Returns uuid - {worldPrefix - int[]{kills, deaths}} for all players.
      */
     public Map<UUID, Map<String, int[]>> loadAllKillDeathData() {
         String sql = "SELECT uuid, target_uuid, kill_count, death_count FROM player_kill_death";
         Map<UUID, Map<String, int[]>> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 UUID uuid = UUID.fromString(rs.getString("uuid"));
                 result.computeIfAbsent(uuid, k -> new HashMap<>())
                         .put(rs.getString("target_uuid"), new int[]{rs.getInt("kill_count"), rs.getInt("death_count")});
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all kill/death data: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all kill/death data: " + e.getMessage());
         }
         return result;
     }
@@ -909,7 +928,7 @@ public class DatabaseManager {
      * Holds a player's chat game stats loaded from the database.
      */
     public record ChatGameEntry(int guessCount, double totalEarnings, String username, String nickname, double bestTime,
-                                int highestStreak) {
+            int highestStreak) {
         /**
          * Constructor used during startup load (no display info needed).
          */
@@ -930,6 +949,7 @@ public class DatabaseManager {
      * Holds the global all-time best unscramble speed record.
      */
     public record GlobalBestEntry(UUID holderUUID, double time, String nickname) {
+
     }
 
     /**
@@ -945,7 +965,7 @@ public class DatabaseManager {
                     highest_streak = IF(VALUES(highest_streak) > highest_streak, VALUES(highest_streak), highest_streak)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setInt(2, guessCount);
             ps.setDouble(3, totalEarnings);
@@ -953,7 +973,7 @@ public class DatabaseManager {
             ps.setInt(5, highestStreak);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save chat game guess count for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save chat game guess count for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -967,12 +987,12 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE highest_streak = IF(VALUES(highest_streak) > highest_streak, VALUES(highest_streak), highest_streak)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setInt(2, streak);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to update highest streak for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to update highest streak for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -986,12 +1006,12 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE best_time = IF(best_time = 0 OR VALUES(best_time) < best_time, VALUES(best_time), best_time)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setDouble(2, time);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to update personal best time for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to update personal best time for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -1008,12 +1028,12 @@ public class DatabaseManager {
                 LIMIT 1
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 String rawData = rs.getString("raw_data");
                 String nickname = "";
-                if (rawData != null && !rawData.isEmpty()) {
+                if (Objects.nonNull(rawData) && !rawData.isEmpty()) {
                     String[] fields = rawData.split("\\|");
                     if (fields.length > 1) {
                         nickname = fields[1];
@@ -1022,7 +1042,7 @@ public class DatabaseManager {
                 return new GlobalBestEntry(UUID.fromString(rs.getString("uuid")), rs.getDouble("best_time"), nickname);
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load global best time: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load global best time: " + e.getMessage());
         }
         return null;
     }
@@ -1038,12 +1058,12 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE guess_count = guess_count + 1, total_earnings = total_earnings + VALUES(total_earnings)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setDouble(2, earnedAmount);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to increment chat game guess count for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to increment chat game guess count for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -1063,12 +1083,12 @@ public class DatabaseManager {
                 """;
         Map<UUID, ChatGameEntry> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 String rawData = rs.getString("raw_data");
                 String nickname = "";
-                if (rawData != null && !rawData.isEmpty()) {
+                if (Objects.nonNull(rawData) && !rawData.isEmpty()) {
                     String[] fields = rawData.split("\\|");
                     if (fields.length > 1) {
                         nickname = fields[1]; // raw_data[1] = nickname
@@ -1079,7 +1099,7 @@ public class DatabaseManager {
                                 rs.getString("username"), nickname, rs.getDouble("best_time"), rs.getInt("highest_streak")));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load chat game guesses: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load chat game guesses: " + e.getMessage());
         }
         return result;
     }
@@ -1091,12 +1111,12 @@ public class DatabaseManager {
         String sql = "INSERT INTO player_votes (uuid, vote_count, pending_vote_keys, pending_rare_keys, pending_epic_keys, pending_godly_keys, history_json) " +
                 "VALUES (?, 0, 0, 0, 0, 0, ?) ON DUPLICATE KEY UPDATE history_json=VALUES(history_json)";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, historyJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save vote history for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save vote history for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -1107,8 +1127,8 @@ public class DatabaseManager {
         String sql = "SELECT uuid, vote_count, pending_vote_keys, pending_rare_keys, pending_epic_keys, pending_godly_keys FROM player_votes";
         Map<UUID, int[]> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), new int[]{
                         rs.getInt("vote_count"),
@@ -1119,7 +1139,7 @@ public class DatabaseManager {
                 });
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load vote counts: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load vote counts: " + e.getMessage());
             return null; // Query error
         }
         return result;
@@ -1131,7 +1151,7 @@ public class DatabaseManager {
     public String loadVoteHistoryForPlayer(UUID uuid) {
         String sql = "SELECT history_json FROM player_votes WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -1139,69 +1159,69 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load vote history for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load vote history for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
 
     /**
-     * Returns uuid -> history_json for players that have vote history stored.
+     * Returns uuid - history_json for players that have vote history stored.
      */
     public Map<UUID, String> loadAllVoteHistories() {
         String sql = "SELECT uuid, history_json FROM player_votes WHERE history_json IS NOT NULL AND history_json != ''";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), rs.getString("history_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load vote histories: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load vote histories: " + e.getMessage());
             return null; // Query error
         }
         return result;
     }
 
     /**
-     * Returns uuid -> [quest_state_json, quest_progress_json] for all rows in player_quest_data.
+     * Returns uuid - [quest_state_json, quest_progress_json] for all rows in player_quest_data.
      */
     public Map<UUID, String[]> loadAllQuestData() {
         String sql = "SELECT uuid, quest_state_json, quest_progress_json FROM player_quest_data";
         Map<UUID, String[]> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")),
                         new String[]{rs.getString("quest_state_json"), rs.getString("quest_progress_json")});
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all quest data: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all quest data: " + e.getMessage());
         }
         return result;
     }
 
     /**
-     * Returns uuid -> data_json for all login streak rows.
+     * Returns uuid - data_json for all login streak rows.
      */
     public Map<UUID, String> loadAllLoginStreaks() {
         String sql = "SELECT uuid, data_json FROM player_login_streaks";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all login streaks: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all login streaks: " + e.getMessage());
         }
         return result;
     }
 
     /**
-     * Returns recipient_uuid -> data_json for every row in player_mail.
+     * Returns recipient_uuid - data_json for every row in player_mail.
      * Returns an empty map when the table is genuinely empty. Returns null on SQL failure
      * so callers can distinguish "no mail" from "query error". #195
      */
@@ -1209,68 +1229,64 @@ public class DatabaseManager {
         String sql = "SELECT recipient_uuid, data_json FROM player_mail";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("recipient_uuid")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all mail: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all mail: " + e.getMessage());
             return null; // null = query error; empty map = table genuinely has no rows
         }
         return result;
     }
 
     /**
-     * Returns uuid -> data_json for all mount rows.
+     * Returns uuid - data_json for all mount rows.
      */
     public Map<UUID, String> loadAllMountsData() {
         String sql = "SELECT uuid, data_json FROM player_mounts";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all mounts: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all mounts: " + e.getMessage());
         }
         return result;
     }
 
     /**
-     * Returns uuid -> data_json for all punishment rows.
+     * Returns uuid - data_json for all punishment rows.
      */
     public Map<UUID, String> loadAllPunishmentsData() {
         String sql = "SELECT uuid, data_json FROM server_punishments";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all punishments: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all punishments: " + e.getMessage());
         }
         return result;
     }
 
-    // -------------------------------------------------------------------------
-    // Cross-server messaging
-    // -------------------------------------------------------------------------
-
     public void publishMessage(String channel, String payloadJson, String originServer) {
         String sql = "INSERT INTO network_messages (channel, payload, origin_server) VALUES (?, ?, ?)";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, channel);
             ps.setString(2, payloadJson);
             ps.setString(3, originServer);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to publish message on " + channel + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to publish message on " + channel + ": " + e.getMessage());
         }
     }
 
@@ -1281,7 +1297,7 @@ public class DatabaseManager {
         String sql = "SELECT id, channel, payload FROM network_messages WHERE id > ? AND origin_server != ? ORDER BY id ASC";
         List<MessageRow> rows = new ArrayList<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, lastMessageId);
             ps.setString(2, thisServer);
             try (ResultSet rs = ps.executeQuery()) {
@@ -1290,7 +1306,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to poll messages: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to poll messages: " + e.getMessage());
         }
         return rows;
     }
@@ -1301,13 +1317,13 @@ public class DatabaseManager {
     public long getMaxMessageId() {
         String sql = "SELECT COALESCE(MAX(id), 0) FROM network_messages";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return rs.getLong(1);
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to get max message id: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to get max message id: " + e.getMessage());
         }
         return 0L;
     }
@@ -1318,20 +1334,16 @@ public class DatabaseManager {
     public void cleanupMessages() {
         String sql = "DELETE FROM network_messages WHERE created_at < DATE_SUB(NOW(3), INTERVAL 5 MINUTE)";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to cleanup messages: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to cleanup messages: " + e.getMessage());
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Roster methods
-    // -------------------------------------------------------------------------
-
     public void upsertRosterEntry(UUID uuid, String username, String nickname, String server,
-                                  int rank, int councilRank, int saintRank, int architectRank, boolean vanished,
-                                  String pronouns) {
+            int rank, int councilRank, int saintRank, int architectRank, boolean vanished,
+            String pronouns) {
         String sql = """
                 INSERT INTO network_roster (uuid, username, nickname, server, `rank`, council_rank, saint_rank, architect_rank, vanished, pronouns)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -1340,10 +1352,10 @@ public class DatabaseManager {
                 architect_rank=VALUES(architect_rank), vanished=VALUES(vanished), pronouns=VALUES(pronouns), afk=0
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, username);
-            String safeNick = nickname != null ? nickname : "";
+            String safeNick = Objects.nonNull(nickname) ? nickname : "";
             if (safeNick.length() > 750) {
                 safeNick = safeNick.substring(0, 750);
             }
@@ -1354,69 +1366,73 @@ public class DatabaseManager {
             ps.setInt(7, saintRank);
             ps.setInt(8, architectRank);
             ps.setBoolean(9, vanished);
-            ps.setString(10, pronouns != null ? pronouns : "MALE");
+            ps.setString(10, Objects.nonNull(pronouns) ? pronouns : "MALE");
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to upsert roster entry for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to upsert roster entry for " + uuid + ": " + e.getMessage());
         }
     }
 
     public void updateRosterPronouns(UUID uuid, String pronouns) {
         String sql = "UPDATE network_roster SET pronouns = ? WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, pronouns != null ? pronouns : "MALE");
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, Objects.nonNull(pronouns) ? pronouns : "MALE");
             ps.setString(2, uuid.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to update roster pronouns for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to update roster pronouns for " + uuid + ": " + e.getMessage());
         }
     }
 
     public void updateRosterNickname(UUID uuid, String nickname) {
         String sql = "UPDATE network_roster SET nickname = ? WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, nickname);
             ps.setString(2, uuid.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to update roster nickname for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to update roster nickname for " + uuid + ": " + e.getMessage());
         }
     }
 
     public void updateRosterVanished(UUID uuid, boolean vanished) {
         String sql = "UPDATE network_roster SET vanished = ? WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setBoolean(1, vanished);
             ps.setString(2, uuid.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to update roster vanished for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to update roster vanished for " + uuid + ": " + e.getMessage());
         }
     }
 
     public void updateRosterAfk(UUID uuid, boolean afk) {
         String sql = "UPDATE network_roster SET afk = ? WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setBoolean(1, afk);
             ps.setString(2, uuid.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to update roster AFK status for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to update roster AFK status for " + uuid + ": " + e.getMessage());
         }
     }
 
-    public void removeRosterEntry(UUID uuid) {
-        String sql = "DELETE FROM network_roster WHERE uuid = ?";
+    /**
+     * Removes the player's roster entry only if it still belongs to the given server.
+     */
+    public void removeRosterEntry(UUID uuid, String server) {
+        String sql = "DELETE FROM network_roster WHERE uuid = ? AND server = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
+            ps.setString(2, server);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to remove roster entry for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to remove roster entry for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -1424,13 +1440,13 @@ public class DatabaseManager {
      * Removes all roster entries for the given server. Used on startup/shutdown to prevent stale entries.
      */
     public void clearRosterForServer(String server) {
-        try (java.sql.Connection conn = dataSource.getConnection();
-             java.sql.PreparedStatement stmt = conn.prepareStatement(
-                     "DELETE FROM network_roster WHERE server = ?")) {
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement stmt = conn.prepareStatement(
+                        "DELETE FROM network_roster WHERE server = ?")) {
             stmt.setString(1, server);
             stmt.executeUpdate();
         } catch (Exception e) {
-            Bukkit.getLogger().warning("[AC] Failed to clear roster for server " + server + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to clear roster for server " + server + ": " + e.getMessage());
         }
     }
 
@@ -1441,7 +1457,7 @@ public class DatabaseManager {
         String sql = "SELECT uuid, username, nickname, server, `rank`, council_rank, saint_rank, architect_rank, vanished, pronouns FROM network_roster WHERE server != ?";
         Map<UUID, NetworkPlayer> roster = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, thisServer);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -1463,14 +1479,10 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load remote roster: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load remote roster: " + e.getMessage());
         }
         return roster;
     }
-
-    // -------------------------------------------------------------------------
-    // aranarth_players
-    // -------------------------------------------------------------------------
 
     public void saveAranarthPlayer(UUID uuid, String username, String dataJson) {
         String sql = """
@@ -1479,13 +1491,13 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE username=VALUES(username), data_json=VALUES(data_json)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, username);
             ps.setString(3, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save aranarth player " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save aranarth player " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -1495,7 +1507,7 @@ public class DatabaseManager {
     public String loadAranarthPlayerJson(UUID uuid) {
         String sql = "SELECT data_json FROM aranarth_players WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -1503,14 +1515,10 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load aranarth player " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load aranarth player " + uuid + ": " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // player_kill_death
-    // -------------------------------------------------------------------------
 
     /**
      * Saves kill/death data for a player. The data map uses worldPrefix strings as keys
@@ -1537,18 +1545,18 @@ public class DatabaseManager {
             }
             conn.commit();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save kill/death data for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save kill/death data for " + uuid + ": " + e.getMessage());
         }
     }
 
     /**
-     * Returns worldPrefix -> int[]{kills, deaths}
+     * Returns worldPrefix - int[]{kills, deaths}
      */
     public Map<String, int[]> loadKillDeathData(UUID uuid) {
         String sql = "SELECT target_uuid, kill_count, death_count FROM player_kill_death WHERE uuid = ?";
         Map<String, int[]> data = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -1556,14 +1564,10 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load kill/death data for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load kill/death data for " + uuid + ": " + e.getMessage());
         }
         return data;
     }
-
-    // -------------------------------------------------------------------------
-    // player_votes
-    // -------------------------------------------------------------------------
 
     public void saveVoteData(UUID uuid, int voteCount, int voteKeys, int rareKeys, int epicKeys, int godlyKeys) {
         String sql = """
@@ -1574,7 +1578,7 @@ public class DatabaseManager {
                 pending_godly_keys=VALUES(pending_godly_keys)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setInt(2, voteCount);
             ps.setInt(3, voteKeys);
@@ -1583,7 +1587,7 @@ public class DatabaseManager {
             ps.setInt(6, godlyKeys);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save vote data for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save vote data for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -1599,12 +1603,12 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE vote_count=VALUES(vote_count)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setInt(2, voteCount);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save vote count for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save vote count for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -1614,7 +1618,7 @@ public class DatabaseManager {
     public int[] loadVoteData(UUID uuid) {
         String sql = "SELECT vote_count, pending_vote_keys, pending_rare_keys, pending_epic_keys, pending_godly_keys FROM player_votes WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -1628,14 +1632,10 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load vote data for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load vote data for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // player_quest_data
-    // -------------------------------------------------------------------------
 
     public void saveQuestData(UUID uuid, String questStateJson, String questProgressJson) {
         String sql = """
@@ -1644,13 +1644,13 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE quest_state_json=VALUES(quest_state_json), quest_progress_json=VALUES(quest_progress_json)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, questStateJson);
             ps.setString(3, questProgressJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save quest data for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save quest data for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -1660,7 +1660,7 @@ public class DatabaseManager {
     public String[] loadQuestData(UUID uuid) {
         String sql = "SELECT quest_state_json, quest_progress_json FROM player_quest_data WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -1668,14 +1668,10 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load quest data for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load quest data for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // player_login_streaks
-    // -------------------------------------------------------------------------
 
     public void saveLoginStreak(UUID uuid, String dataJson) {
         String sql = """
@@ -1684,19 +1680,19 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save login streak for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save login streak for " + uuid + ": " + e.getMessage());
         }
     }
 
     public String loadLoginStreak(UUID uuid) {
         String sql = "SELECT data_json FROM player_login_streaks WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -1704,14 +1700,10 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load login streak for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load login streak for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // player_mail  (stored as one JSON blob per recipient)
-    // -------------------------------------------------------------------------
 
     public void saveAllMail(UUID recipientUuid, String dataJson) {
         // Delete existing rows for this recipient then insert a single blob row
@@ -1723,7 +1715,7 @@ public class DatabaseManager {
                 del.setString(1, recipientUuid.toString());
                 del.executeUpdate();
             }
-            if (dataJson != null && !dataJson.isEmpty()) {
+            if (Objects.nonNull(dataJson) && !dataJson.isEmpty()) {
                 try (PreparedStatement ins = conn.prepareStatement(insertSql)) {
                     ins.setString(1, recipientUuid.toString());
                     ins.setString(2, dataJson);
@@ -1732,14 +1724,14 @@ public class DatabaseManager {
             }
             conn.commit();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save mail for " + recipientUuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save mail for " + recipientUuid + ": " + e.getMessage());
         }
     }
 
     public String loadAllMail(UUID recipientUuid) {
         String sql = "SELECT data_json FROM player_mail WHERE recipient_uuid = ? ORDER BY created_at ASC LIMIT 1";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, recipientUuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -1747,14 +1739,10 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load mail for " + recipientUuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load mail for " + recipientUuid + ": " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // player_mounts
-    // -------------------------------------------------------------------------
 
     public void saveMountData(UUID uuid, String dataJson) {
         String sql = """
@@ -1763,19 +1751,19 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save mount data for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save mount data for " + uuid + ": " + e.getMessage());
         }
     }
 
     public String loadMountData(UUID uuid) {
         String sql = "SELECT data_json FROM player_mounts WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -1783,14 +1771,10 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load mount data for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load mount data for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // server_punishments  (single row per player, JSON blob)
-    // -------------------------------------------------------------------------
 
     public void savePunishments(UUID uuid, String dataJson) {
         String sql = """
@@ -1799,12 +1783,12 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save punishments for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save punishments for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -1818,23 +1802,23 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE reason=VALUES(reason), expires_at=VALUES(expires_at)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, reason);
             ps.setLong(3, expiresAt);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save network ban for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save network ban for " + uuid + ": " + e.getMessage());
         }
     }
 
     public void deleteNetworkBan(UUID uuid) {
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement("DELETE FROM network_bans WHERE uuid = ?")) {
+                PreparedStatement ps = conn.prepareStatement("DELETE FROM network_bans WHERE uuid = ?")) {
             ps.setString(1, uuid.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to delete network ban for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to delete network ban for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -1843,7 +1827,7 @@ public class DatabaseManager {
      */
     public String[] loadNetworkBan(UUID uuid) {
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement("SELECT reason, expires_at FROM network_bans WHERE uuid = ?")) {
+                PreparedStatement ps = conn.prepareStatement("SELECT reason, expires_at FROM network_bans WHERE uuid = ?")) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -1851,7 +1835,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load network ban for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load network ban for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
@@ -1859,7 +1843,7 @@ public class DatabaseManager {
     public String loadPunishments(UUID uuid) {
         String sql = "SELECT data_json FROM server_punishments WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -1867,14 +1851,10 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load punishments for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load punishments for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // server_boosts  (single row, id=1)
-    // -------------------------------------------------------------------------
 
     public void saveBoosts(String dataJson) {
         String sql = """
@@ -1883,29 +1863,30 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save boosts: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save boosts: " + e.getMessage());
         }
     }
 
     public String loadBoosts() {
         String sql = "SELECT data_json FROM server_boosts WHERE id = 1";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return rs.getString("data_json");
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load boosts: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load boosts: " + e.getMessage());
         }
         return null;
     }
 
     public record ClaimedCoupon(String code, int remaining) {
+
     }
 
     /**
@@ -1934,7 +1915,7 @@ public class DatabaseManager {
                 conn.setAutoCommit(true);
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to import coupons: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to import coupons: " + e.getMessage());
             return null;
         }
     }
@@ -1994,29 +1975,32 @@ public class DatabaseManager {
                 conn.setAutoCommit(true);
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to claim a " + discount + "% coupon: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to claim a " + discount + "% coupon: " + e.getMessage());
             return null;
         }
     }
 
-    // -------------------------------------------------------------------------
-    // network_temp_data  (pending teleports + return locations)
-    // -------------------------------------------------------------------------
-
-    public void saveTempData(String key, String valueJson, int ttlSeconds) {
+    /**
+     * Saves a temp data row that expires after the given time.
+     *
+     * @return True if the row was saved.
+     */
+    public boolean saveTempData(String key, String valueJson, int ttlSeconds) {
         String sql = """
                 INSERT INTO network_temp_data (key_name, value_json, expires_at)
                 VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ? SECOND))
                 ON DUPLICATE KEY UPDATE value_json=VALUES(value_json), expires_at=VALUES(expires_at)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, key);
             ps.setString(2, valueJson);
             ps.setInt(3, ttlSeconds);
             ps.executeUpdate();
+            return true;
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save temp data key=" + key + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save temp data key=" + key + ": " + e.getMessage());
+            return false;
         }
     }
 
@@ -2026,7 +2010,7 @@ public class DatabaseManager {
     public String loadTempData(String key) {
         String sql = "SELECT value_json FROM network_temp_data WHERE key_name = ? AND expires_at > NOW()";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, key);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -2034,7 +2018,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load temp data key=" + key + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load temp data key=" + key + ": " + e.getMessage());
         }
         return null;
     }
@@ -2042,11 +2026,11 @@ public class DatabaseManager {
     public void deleteTempData(String key) {
         String sql = "DELETE FROM network_temp_data WHERE key_name = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, key);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to delete temp data key=" + key + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to delete temp data key=" + key + ": " + e.getMessage());
         }
     }
 
@@ -2056,16 +2040,12 @@ public class DatabaseManager {
     public void cleanupTempData() {
         String sql = "DELETE FROM network_temp_data WHERE expires_at <= NOW()";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to cleanup temp data: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to cleanup temp data: " + e.getMessage());
         }
     }
-
-    // -------------------------------------------------------------------------
-    // server_date  (singleton row, id=1)
-    // -------------------------------------------------------------------------
 
     public void saveServerDate(String dataJson) {
         String sql = "INSERT INTO server_date (id, data_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)";
@@ -2073,26 +2053,22 @@ public class DatabaseManager {
             ps.setString(1, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save server_date: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save server_date: " + e.getMessage());
         }
     }
 
     public String loadServerDate() {
         String sql = "SELECT data_json FROM server_date WHERE id = 1";
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return rs.getString("data_json");
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load server_date: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load server_date: " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // server_homepads  (singleton row, id=1)
-    // -------------------------------------------------------------------------
 
     public void saveHomepads(String dataJson) {
         String sql = "INSERT INTO server_homepads (id, data_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)";
@@ -2100,26 +2076,22 @@ public class DatabaseManager {
             ps.setString(1, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save homepads: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save homepads: " + e.getMessage());
         }
     }
 
     public String loadHomepads() {
         String sql = "SELECT data_json FROM server_homepads WHERE id = 1";
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return rs.getString("data_json");
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load homepads: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load homepads: " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // server_warps  (singleton row, id=1)
-    // -------------------------------------------------------------------------
 
     public void saveWarps(String dataJson) {
         String sql = "INSERT INTO server_warps (id, data_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)";
@@ -2127,26 +2099,22 @@ public class DatabaseManager {
             ps.setString(1, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save warps: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save warps: " + e.getMessage());
         }
     }
 
     public String loadWarps() {
         String sql = "SELECT data_json FROM server_warps WHERE id = 1";
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return rs.getString("data_json");
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load warps: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load warps: " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // server_locked_containers  (singleton row, id=1)
-    // -------------------------------------------------------------------------
 
     public void saveLockedContainers(String dataJson) {
         String sql = "INSERT INTO server_locked_containers (id, data_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)";
@@ -2154,26 +2122,22 @@ public class DatabaseManager {
             ps.setString(1, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save locked containers: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save locked containers: " + e.getMessage());
         }
     }
 
     public String loadLockedContainers() {
         String sql = "SELECT data_json FROM server_locked_containers WHERE id = 1";
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return rs.getString("data_json");
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load locked containers: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load locked containers: " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // server_gates  (singleton row, id=1)
-    // -------------------------------------------------------------------------
 
     public void saveGates(String dataJson) {
         String sql = "INSERT INTO server_gates (id, data_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)";
@@ -2181,26 +2145,22 @@ public class DatabaseManager {
             ps.setString(1, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save gates: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save gates: " + e.getMessage());
         }
     }
 
     public String loadGates() {
         String sql = "SELECT data_json FROM server_gates WHERE id = 1";
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return rs.getString("data_json");
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load gates: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load gates: " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // server_avatars  (singleton row, id=1)
-    // -------------------------------------------------------------------------
 
     public void saveAvatars(String dataJson) {
         String sql = "INSERT INTO server_avatars (id, data_json) VALUES (1, ?) ON DUPLICATE KEY UPDATE data_json=VALUES(data_json)";
@@ -2208,26 +2168,22 @@ public class DatabaseManager {
             ps.setString(1, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save avatars: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save avatars: " + e.getMessage());
         }
     }
 
     public String loadAvatars() {
         String sql = "SELECT data_json FROM server_avatars WHERE id = 1";
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return rs.getString("data_json");
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load avatars: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load avatars: " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // server_dominions  (per-dominion raw pipe-delimited rows)
-    // -------------------------------------------------------------------------
 
     public void saveDominion(UUID id, String rawData) {
         String sql = "INSERT INTO server_dominions (id, raw_data) VALUES (?, ?) ON DUPLICATE KEY UPDATE raw_data=VALUES(raw_data)";
@@ -2236,7 +2192,7 @@ public class DatabaseManager {
             ps.setString(2, rawData);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save dominion " + id + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save dominion " + id + ": " + e.getMessage());
         }
     }
 
@@ -2282,7 +2238,7 @@ public class DatabaseManager {
                 conn.setAutoCommit(true);
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to merge dominion " + id + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to merge dominion " + id + ": " + e.getMessage());
         }
         return false;
     }
@@ -2297,7 +2253,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load dominion " + id + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load dominion " + id + ": " + e.getMessage());
         }
         return null;
     }
@@ -2306,12 +2262,12 @@ public class DatabaseManager {
         String sql = "SELECT id, raw_data FROM server_dominions";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("id")), rs.getString("raw_data"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all dominions: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all dominions: " + e.getMessage());
         }
         return result;
     }
@@ -2322,7 +2278,7 @@ public class DatabaseManager {
             ps.setString(1, id.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to delete dominion " + id + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to delete dominion " + id + ": " + e.getMessage());
         }
     }
 
@@ -2332,7 +2288,7 @@ public class DatabaseManager {
             ps.setString(1, dominionId.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to delete dominion permissions for " + dominionId + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to delete dominion permissions for " + dominionId + ": " + e.getMessage());
         }
     }
 
@@ -2342,7 +2298,7 @@ public class DatabaseManager {
             ps.setString(1, dominionId.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to delete dominion player perms for " + dominionId + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to delete dominion player perms for " + dominionId + ": " + e.getMessage());
         }
     }
 
@@ -2352,7 +2308,7 @@ public class DatabaseManager {
             ps.setString(1, dominionId.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to delete defenders for dominion " + dominionId + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to delete defenders for dominion " + dominionId + ": " + e.getMessage());
         }
     }
 
@@ -2363,7 +2319,7 @@ public class DatabaseManager {
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save dominion permissions for " + dominionId + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save dominion permissions for " + dominionId + ": " + e.getMessage());
         }
     }
 
@@ -2371,12 +2327,12 @@ public class DatabaseManager {
         String sql = "SELECT dominion_id, data_json FROM server_dominion_permissions";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("dominion_id")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all dominion permissions: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all dominion permissions: " + e.getMessage());
         }
         return result;
     }
@@ -2391,7 +2347,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load permissions for dominion " + dominionId + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load permissions for dominion " + dominionId + ": " + e.getMessage());
         }
         return null;
     }
@@ -2406,7 +2362,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load player perms for dominion " + dominionId + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load player perms for dominion " + dominionId + ": " + e.getMessage());
         }
         return null;
     }
@@ -2418,7 +2374,7 @@ public class DatabaseManager {
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save dominion player perms for " + dominionId + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save dominion player perms for " + dominionId + ": " + e.getMessage());
         }
     }
 
@@ -2426,12 +2382,12 @@ public class DatabaseManager {
         String sql = "SELECT dominion_id, data_json FROM server_dominion_player_perms";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("dominion_id")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all dominion player perms: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all dominion player perms: " + e.getMessage());
         }
         return result;
     }
@@ -2442,7 +2398,7 @@ public class DatabaseManager {
             ps.setString(1, dominionId.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to delete dominion regions for " + dominionId + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to delete dominion regions for " + dominionId + ": " + e.getMessage());
         }
     }
 
@@ -2453,7 +2409,7 @@ public class DatabaseManager {
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save dominion regions for " + dominionId + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save dominion regions for " + dominionId + ": " + e.getMessage());
         }
     }
 
@@ -2467,7 +2423,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load regions for dominion " + dominionId + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load regions for dominion " + dominionId + ": " + e.getMessage());
         }
         return null;
     }
@@ -2476,12 +2432,12 @@ public class DatabaseManager {
         String sql = "SELECT dominion_id, data_json FROM server_dominion_regions";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("dominion_id")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all dominion regions: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all dominion regions: " + e.getMessage());
         }
         return result;
     }
@@ -2493,7 +2449,7 @@ public class DatabaseManager {
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save outpost " + id + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save outpost " + id + ": " + e.getMessage());
         }
     }
 
@@ -2501,12 +2457,12 @@ public class DatabaseManager {
         String sql = "SELECT id, data_json FROM server_outposts";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("id")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all outposts: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all outposts: " + e.getMessage());
         }
         return result;
     }
@@ -2518,7 +2474,7 @@ public class DatabaseManager {
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save creative plot " + plotKey + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save creative plot " + plotKey + ": " + e.getMessage());
         }
     }
 
@@ -2526,12 +2482,12 @@ public class DatabaseManager {
         String sql = "SELECT plot_key, data_json FROM server_creative_plots";
         Map<String, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(rs.getString("plot_key"), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load creative plots: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load creative plots: " + e.getMessage());
         }
         return result;
     }
@@ -2542,7 +2498,7 @@ public class DatabaseManager {
             ps.setString(1, plotKey);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to delete creative plot " + plotKey + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to delete creative plot " + plotKey + ": " + e.getMessage());
         }
     }
 
@@ -2552,7 +2508,7 @@ public class DatabaseManager {
             ps.setString(1, id.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to delete outpost " + id + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to delete outpost " + id + ": " + e.getMessage());
         }
     }
 
@@ -2563,7 +2519,7 @@ public class DatabaseManager {
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save defenders for dominion " + dominionId + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save defenders for dominion " + dominionId + ": " + e.getMessage());
         }
     }
 
@@ -2571,12 +2527,12 @@ public class DatabaseManager {
         String sql = "SELECT dominion_id, data_json FROM server_defenders";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("dominion_id")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all defenders: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all defenders: " + e.getMessage());
         }
         return result;
     }
@@ -2588,7 +2544,7 @@ public class DatabaseManager {
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save player toggles for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save player toggles for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -2596,12 +2552,12 @@ public class DatabaseManager {
         String sql = "SELECT uuid, data_json FROM player_toggles";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all player toggles: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player toggles: " + e.getMessage());
         }
         return result;
     }
@@ -2616,7 +2572,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load player toggles for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load player toggles for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
@@ -2628,7 +2584,7 @@ public class DatabaseManager {
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save player compressible for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save player compressible for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -2636,12 +2592,12 @@ public class DatabaseManager {
         String sql = "SELECT uuid, data_json FROM player_compressible";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all player compressible: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player compressible: " + e.getMessage());
         }
         return result;
     }
@@ -2653,7 +2609,7 @@ public class DatabaseManager {
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save player sentinels for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save player sentinels for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -2661,12 +2617,12 @@ public class DatabaseManager {
         String sql = "SELECT uuid, data_json FROM player_sentinels";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all player sentinels: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player sentinels: " + e.getMessage());
         }
         return result;
     }
@@ -2681,7 +2637,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load player sentinels for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load player sentinels for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
@@ -2720,7 +2676,7 @@ public class DatabaseManager {
                 conn.setAutoCommit(true);
             }
         } catch (SQLException | RuntimeException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to merge server shops: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to merge server shops: " + e.getMessage());
             return null;
         }
     }
@@ -2728,12 +2684,12 @@ public class DatabaseManager {
     public String loadServerShops() {
         String sql = "SELECT data_json FROM server_shops WHERE id = 1";
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 return rs.getString("data_json");
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load server shops: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load server shops: " + e.getMessage());
         }
         return null;
     }
@@ -2747,7 +2703,7 @@ public class DatabaseManager {
             ps.setDouble(4, pressure);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save market dynamic for " + shopKey + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save market dynamic for " + shopKey + ": " + e.getMessage());
         }
     }
 
@@ -2761,7 +2717,7 @@ public class DatabaseManager {
             ps.setString(2, shopKey);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to add market sell pressure for " + shopKey + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to add market sell pressure for " + shopKey + ": " + e.getMessage());
         }
     }
 
@@ -2769,7 +2725,7 @@ public class DatabaseManager {
         String sql = "SELECT shop_key, default_sell_price, current_price_modifier, sell_pressure FROM market_dynamics";
         List<Object[]> result = new ArrayList<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.add(new Object[]{
                         rs.getString("shop_key"),
@@ -2779,7 +2735,7 @@ public class DatabaseManager {
                 });
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load market dynamics: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load market dynamics: " + e.getMessage());
         }
         return result;
     }
@@ -2799,7 +2755,7 @@ public class DatabaseManager {
             ps.setDouble(7, data.getFirstPrice());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to upsert trade market data for " + data.getMarketKey() + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to upsert trade market data for " + data.getMarketKey() + ": " + e.getMessage());
         }
     }
 
@@ -2807,7 +2763,7 @@ public class DatabaseManager {
         String sql = "SELECT market_key, display_name, material, item_model_key, total_value, total_units, first_price FROM trade_market_prices";
         List<TradeMarketData> result = new ArrayList<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.add(new TradeMarketData(
                         rs.getString("market_key"),
@@ -2820,7 +2776,7 @@ public class DatabaseManager {
                 ));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load trade market data: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load trade market data: " + e.getMessage());
         }
         return result;
     }
@@ -2864,7 +2820,7 @@ public class DatabaseManager {
                 conn.setAutoCommit(true);
             }
         } catch (SQLException | RuntimeException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to merge player shops: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to merge player shops: " + e.getMessage());
             return null;
         }
     }
@@ -2873,12 +2829,12 @@ public class DatabaseManager {
         String sql = "SELECT uuid, data_json FROM player_shops";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all player shops: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player shops: " + e.getMessage());
         }
         return result;
     }
@@ -2890,7 +2846,7 @@ public class DatabaseManager {
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save player shop location for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save player shop location for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -2900,7 +2856,7 @@ public class DatabaseManager {
             ps.setString(1, uuid.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to delete player shop location for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to delete player shop location for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -2908,12 +2864,12 @@ public class DatabaseManager {
         String sql = "SELECT uuid, data_json FROM player_shop_locations";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all player shop locations: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player shop locations: " + e.getMessage());
         }
         return result;
     }
@@ -2928,7 +2884,7 @@ public class DatabaseManager {
             ps.setDouble(2, amount);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to add player shop earnings for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to add player shop earnings for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -2936,12 +2892,12 @@ public class DatabaseManager {
         String sql = "SELECT uuid, earnings FROM player_shop_earnings";
         Map<UUID, Double> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), rs.getDouble("earnings"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all player shop earnings: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player shop earnings: " + e.getMessage());
         }
         return result;
     }
@@ -2953,7 +2909,7 @@ public class DatabaseManager {
             ps.setString(2, dataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save player shop collaborators for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save player shop collaborators for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -2961,18 +2917,18 @@ public class DatabaseManager {
         String sql = "SELECT uuid, data_json FROM player_shop_collaborators";
         Map<UUID, String> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")), rs.getString("data_json"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all player shop collaborators: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player shop collaborators: " + e.getMessage());
         }
         return result;
     }
 
     public void saveLastLocation(UUID uuid, String server, String world,
-                                 double x, double y, double z, float yaw, float pitch) {
+            double x, double y, double z, float yaw, float pitch) {
         String sql = """
                 INSERT INTO player_last_location (uuid, server, world, x, y, z, yaw, pitch)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -2980,7 +2936,7 @@ public class DatabaseManager {
                 x=VALUES(x), y=VALUES(y), z=VALUES(z), yaw=VALUES(yaw), pitch=VALUES(pitch)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, server);
             ps.setString(3, world);
@@ -2991,7 +2947,7 @@ public class DatabaseManager {
             ps.setFloat(8, pitch);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save last location for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save last location for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -3010,7 +2966,7 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE last_seen = GREATEST(last_seen, VALUES(last_seen))
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             for (Map.Entry<UUID, Long> entry : lastSeenTimes.entrySet()) {
                 ps.setString(1, entry.getKey().toString());
                 ps.setLong(2, entry.getValue());
@@ -3018,7 +2974,7 @@ public class DatabaseManager {
             }
             ps.executeBatch();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save last seen times: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save last seen times: " + e.getMessage());
         }
     }
 
@@ -3031,7 +2987,7 @@ public class DatabaseManager {
     public long loadPlayerLastSeen(UUID uuid) {
         String sql = "SELECT last_seen FROM player_last_seen WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -3039,14 +2995,10 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load last seen time for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load last seen time for " + uuid + ": " + e.getMessage());
         }
         return 0;
     }
-
-    // -------------------------------------------------------------------------
-    // server_original_players
-    // -------------------------------------------------------------------------
 
     /**
      * Returns all UUIDs in the original players table.
@@ -3055,13 +3007,13 @@ public class DatabaseManager {
         String sql = "SELECT uuid FROM server_original_players";
         List<UUID> result = new ArrayList<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.add(UUID.fromString(rs.getString("uuid")));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load original players: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load original players: " + e.getMessage());
         }
         return result;
     }
@@ -3075,11 +3027,11 @@ public class DatabaseManager {
                 ? "INSERT IGNORE INTO server_original_players (uuid) VALUES (?)"
                 : "DELETE FROM server_original_players WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save original player " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save original player " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -3091,15 +3043,15 @@ public class DatabaseManager {
             return;
         }
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(
-                     "INSERT IGNORE INTO server_original_players (uuid) VALUES (?)")) {
+                PreparedStatement ps = conn.prepareStatement(
+                        "INSERT IGNORE INTO server_original_players (uuid) VALUES (?)")) {
             for (UUID uuid : uuids) {
                 ps.setString(1, uuid.toString());
                 ps.addBatch();
             }
             ps.executeBatch();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to merge original players: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to merge original players: " + e.getMessage());
         }
     }
 
@@ -3109,7 +3061,7 @@ public class DatabaseManager {
     public LastLocation loadLastLocation(UUID uuid) {
         String sql = "SELECT server, world, x, y, z, yaw, pitch FROM player_last_location WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -3125,14 +3077,10 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load last location for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load last location for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // Brew unlocks (shared across servers)
-    // -------------------------------------------------------------------------
 
     /**
      * Loads all brew unlocks for all players from MySQL.
@@ -3141,14 +3089,14 @@ public class DatabaseManager {
         String sql = "SELECT uuid, recipe_id FROM player_brew_unlocks";
         Map<UUID, Set<String>> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 UUID uuid = UUID.fromString(rs.getString("uuid"));
                 result.computeIfAbsent(uuid, k -> new HashSet<>()).add(rs.getString("recipe_id"));
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load brew unlocks: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load brew unlocks: " + e.getMessage());
         }
         return result;
     }
@@ -3159,17 +3107,17 @@ public class DatabaseManager {
     public void saveBrewUnlock(UUID uuid, String recipeId) {
         String sql = "INSERT IGNORE INTO player_brew_unlocks (uuid, recipe_id) VALUES (?, ?)";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, recipeId);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save brew unlock for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save brew unlock for " + uuid + ": " + e.getMessage());
         }
     }
 
     /**
-     * Batch-inserts a set of brew unlocks for one player. Used for one-time YAML→DB migration.
+     * Batch-inserts a set of brew unlocks for one player. Used for one-time YAML-DB migration.
      */
     public void saveBrewUnlocksBulk(UUID uuid, Set<String> recipeIds) {
         if (recipeIds.isEmpty()) {
@@ -3177,7 +3125,7 @@ public class DatabaseManager {
         }
         String sql = "INSERT IGNORE INTO player_brew_unlocks (uuid, recipe_id) VALUES (?, ?)";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             for (String recipeId : recipeIds) {
                 ps.setString(1, uuid.toString());
                 ps.setString(2, recipeId);
@@ -3185,13 +3133,231 @@ public class DatabaseManager {
             }
             ps.executeBatch();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to bulk-save brew unlocks for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to bulk-save brew unlocks for " + uuid + ": " + e.getMessage());
         }
     }
 
-    // -------------------------------------------------------------------------
-    // player_jobs
-    // -------------------------------------------------------------------------
+    /**
+     * Loads every relic instance, destroyed ones included.
+     *
+     * @return The relic instances.
+     */
+    public List<Relic> loadAllRelics() {
+        String sql = "SELECT * FROM relic_instances";
+        List<Relic> relics = new ArrayList<>();
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Relic relic = readRelic(rs);
+                if (Objects.nonNull(relic)) {
+                    relics.add(relic);
+                }
+            }
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load relics: " + e.getMessage());
+        }
+        return relics;
+    }
+
+    /**
+     * Loads a single relic instance. Errors are thrown rather than logged, so a failed query is never mistaken for a
+     * relic that does not exist.
+     *
+     * @param id The relic id.
+     * @return The relic, or null if it does not exist.
+     * @throws SQLException If the query failed.
+     */
+    public Relic loadRelic(UUID id) throws SQLException {
+        String sql = "SELECT * FROM relic_instances WHERE id = ?";
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, id.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return readRelic(rs);
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Inserts or updates a relic instance.
+     *
+     * @param relic The relic.
+     */
+    public void saveRelic(Relic relic) {
+        String sql = """
+                INSERT INTO relic_instances (id, type, owner_uuid, first_owner_uuid, obtained_at, lock_until, holder_uuid,
+                holder_server, status, destroyed_cause, destroyed_at, owned_since, custom_name, enchantments)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE owner_uuid=VALUES(owner_uuid), lock_until=VALUES(lock_until), owned_since=VALUES(owned_since),
+                holder_uuid=VALUES(holder_uuid),
+                holder_server=VALUES(holder_server), status=VALUES(status), destroyed_cause=VALUES(destroyed_cause),
+                destroyed_at=VALUES(destroyed_at), custom_name=VALUES(custom_name), enchantments=VALUES(enchantments)
+                """;
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, relic.getId().toString());
+            ps.setString(2, relic.getType().getId());
+            ps.setString(3, relic.getOwnerUuid().toString());
+            ps.setString(4, relic.getFirstOwnerUuid().toString());
+            ps.setLong(5, relic.getObtainedAt());
+            ps.setLong(6, relic.getLockUntil());
+            ps.setString(7, Objects.isNull(relic.getHolderUuid()) ? null : relic.getHolderUuid().toString());
+            ps.setString(8, relic.getHolderServer());
+            ps.setString(9, relic.getStatus().getId());
+            ps.setString(10, Objects.isNull(relic.getDestroyedCause()) ? null : relic.getDestroyedCause().getId());
+            ps.setLong(11, relic.getDestroyedAt());
+            ps.setLong(12, relic.getOwnedSince());
+            ps.setString(13, relic.getCustomName());
+            ps.setString(14, relic.getEnchantments());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save relic " + relic.getId() + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Reads the relic in the current row of the result set.
+     */
+    private Relic readRelic(ResultSet rs) throws SQLException {
+        RelicType type = RelicType.fromId(rs.getString("type"));
+        if (Objects.isNull(type)) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Skipped relic " + rs.getString("id") + " of unknown type " + rs.getString("type"));
+            return null;
+        }
+
+        Relic relic = new Relic(UUID.fromString(rs.getString("id")), type, UUID.fromString(rs.getString("owner_uuid")),
+                UUID.fromString(rs.getString("first_owner_uuid")), rs.getLong("obtained_at"));
+        relic.setLockUntil(rs.getLong("lock_until"));
+        // Relics saved before the column existed have 0, so they keep their claim time
+        long ownedSince = rs.getLong("owned_since");
+        if (ownedSince > 0) {
+            relic.setOwnedSince(ownedSince);
+        }
+        String holder = rs.getString("holder_uuid");
+        if (Objects.nonNull(holder)) {
+            relic.setHolderUuid(UUID.fromString(holder));
+        }
+        relic.setHolderServer(rs.getString("holder_server"));
+        relic.setStatus(RelicStatus.fromId(rs.getString("status")));
+        relic.setDestroyedCause(RelicDestroyCause.fromId(rs.getString("destroyed_cause")));
+        relic.setDestroyedAt(rs.getLong("destroyed_at"));
+        relic.setCustomName(rs.getString("custom_name"));
+        relic.setEnchantments(rs.getString("enchantments"));
+        return relic;
+    }
+
+    /**
+     * Loads every player's relic mission progress.
+     *
+     * @return The progress entries.
+     */
+    public List<RelicProgress> loadAllRelicProgress() {
+        String sql = "SELECT uuid, type, progress, unlocked_at, claimed_at FROM player_relic_progress";
+        List<RelicProgress> entries = new ArrayList<>();
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                RelicType type = RelicType.fromId(rs.getString("type"));
+                if (Objects.isNull(type)) {
+                    continue;
+                }
+                RelicProgress relicProgress = new RelicProgress(UUID.fromString(rs.getString("uuid")), type);
+                relicProgress.setProgress(rs.getDouble("progress"));
+                relicProgress.setUnlockedAt(rs.getLong("unlocked_at"));
+                relicProgress.setClaimedAt(rs.getLong("claimed_at"));
+                entries.add(relicProgress);
+            }
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load relic progress: " + e.getMessage());
+        }
+        return entries;
+    }
+
+    /**
+     * Inserts or updates the relic mission progress entries in one batch. Progress, unlocks and claims only ever move
+     * forward here, so a late write from the other server can never undo a claim; use {@link #overwriteRelicProgress}
+     * to lower them.
+     *
+     * @param entries The progress entries.
+     */
+    public void saveRelicProgress(Collection<RelicProgress> entries) {
+        if (entries.isEmpty()) {
+            return;
+        }
+
+        String sql = """
+                INSERT INTO player_relic_progress (uuid, type, progress, unlocked_at, claimed_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE progress=GREATEST(progress, VALUES(progress)),
+                    unlocked_at=IF(unlocked_at > 0, unlocked_at, VALUES(unlocked_at)),
+                    claimed_at=IF(claimed_at > 0, claimed_at, VALUES(claimed_at))
+                """;
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (RelicProgress entry : entries) {
+                ps.setString(1, entry.getUuid().toString());
+                ps.setString(2, entry.getType().getId());
+                ps.setDouble(3, entry.getProgress());
+                ps.setLong(4, entry.getUnlockedAt());
+                ps.setLong(5, entry.getClaimedAt());
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save relic progress: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Writes the relic mission progress exactly as given, even if it is lower than what is stored. Used by the admin
+     * commands that reset or set progress.
+     *
+     * @param relicProgress The progress.
+     */
+    public void overwriteRelicProgress(RelicProgress relicProgress) {
+        String sql = """
+                INSERT INTO player_relic_progress (uuid, type, progress, unlocked_at, claimed_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE progress=VALUES(progress), unlocked_at=VALUES(unlocked_at), claimed_at=VALUES(claimed_at)
+                """;
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, relicProgress.getUuid().toString());
+            ps.setString(2, relicProgress.getType().getId());
+            ps.setDouble(3, relicProgress.getProgress());
+            ps.setLong(4, relicProgress.getUnlockedAt());
+            ps.setLong(5, relicProgress.getClaimedAt());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to overwrite relic progress: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Marks an unlocked relic as claimed, only if it is unlocked and not claimed yet. Both servers share the row, so
+     * exactly one claim can ever succeed.
+     *
+     * @param uuid The player's UUID.
+     * @param type The relic type.
+     * @param claimedAt When it is claimed (epoch ms).
+     * @return True if this call claimed it.
+     * @throws SQLException If the database could not be reached.
+     */
+    public boolean claimRelicUnlock(UUID uuid, RelicType type, long claimedAt) throws SQLException {
+        String sql = "UPDATE player_relic_progress SET claimed_at = ? WHERE uuid = ? AND type = ? AND unlocked_at > 0 AND claimed_at = 0";
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, claimedAt);
+            ps.setString(2, uuid.toString());
+            ps.setString(3, type.getId());
+            return ps.executeUpdate() == 1;
+        }
+    }
 
     public void saveJobData(UUID uuid, String json) {
         String sql = """
@@ -3200,19 +3366,19 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE job_data_json=VALUES(job_data_json)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, json);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save job data for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save job data for " + uuid + ": " + e.getMessage());
         }
     }
 
     public String loadJobData(UUID uuid) {
         String sql = "SELECT job_data_json FROM player_jobs WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -3220,7 +3386,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load job data for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load job data for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
@@ -3229,6 +3395,7 @@ public class DatabaseManager {
      * Row returned by {@link #loadAllJobEntries()}.
      */
     public record JobTopEntry(UUID uuid, String username, String jobDataJson) {
+
     }
 
     /**
@@ -3240,22 +3407,22 @@ public class DatabaseManager {
                 "LEFT JOIN aranarth_players ap ON ap.uuid = pj.uuid";
         List<JobTopEntry> result = new ArrayList<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 String uuidStr = rs.getString("uuid");
                 String json = rs.getString("job_data_json");
-                if (uuidStr == null || json == null || json.isEmpty()) {
+                if (Objects.isNull(uuidStr) || Objects.isNull(json) || json.isEmpty()) {
                     continue;
                 }
                 String username = rs.getString("username");
                 try {
-                    result.add(new JobTopEntry(UUID.fromString(uuidStr), username != null ? username : "", json));
+                    result.add(new JobTopEntry(UUID.fromString(uuidStr), Objects.nonNull(username) ? username : "", json));
                 } catch (IllegalArgumentException ignored) {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load job entries: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load job entries: " + e.getMessage());
         }
         return result;
     }
@@ -3268,7 +3435,7 @@ public class DatabaseManager {
                 "JOIN aranarth_players ap ON ap.uuid = pj.uuid " +
                 "WHERE LOWER(ap.username) = LOWER(?)";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, username);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -3276,14 +3443,10 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load job data for username " + username + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load job data for username " + username + ": " + e.getMessage());
         }
         return null;
     }
-
-    // -------------------------------------------------------------------------
-    // player_blacklist_presets
-    // -------------------------------------------------------------------------
 
     public void saveBlacklistPresets(UUID uuid, int activePresetIndex, String presetDataJson) {
         String sql = """
@@ -3292,13 +3455,13 @@ public class DatabaseManager {
                 ON DUPLICATE KEY UPDATE active_preset_index=VALUES(active_preset_index), preset_data_json=VALUES(preset_data_json)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setInt(2, activePresetIndex);
             ps.setString(3, presetDataJson);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to save blacklist presets for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save blacklist presets for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -3308,7 +3471,7 @@ public class DatabaseManager {
     public Object[] loadBlacklistPresets(UUID uuid) {
         String sql = "SELECT active_preset_index, preset_data_json FROM player_blacklist_presets WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -3316,17 +3479,13 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load blacklist presets for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load blacklist presets for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
 
-    // -------------------------------------------------------------------------
-    // player_reaper
-    // -------------------------------------------------------------------------
-
     public void upsertReaperInventory(UUID uuid, String dropsB64, long deathTime, String deathWorld, double deathX, double deathY, double deathZ,
-                                      String deathServer) {
+            String deathServer) {
         String sql = """
                 INSERT INTO player_reaper (uuid, drops_b64, death_time, death_world, death_x, death_y, death_z, death_server)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -3335,7 +3494,7 @@ public class DatabaseManager {
                 death_server=VALUES(death_server)
                 """;
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setString(2, dropsB64);
             ps.setLong(3, deathTime);
@@ -3346,7 +3505,7 @@ public class DatabaseManager {
             ps.setString(8, deathServer);
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to upsert reaper inventory for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to upsert reaper inventory for " + uuid + ": " + e.getMessage());
         }
     }
 
@@ -3357,7 +3516,7 @@ public class DatabaseManager {
     public String[] loadReaperInventory(UUID uuid) {
         String sql = "SELECT drops_b64, death_time, death_world, death_x, death_y, death_z, death_server FROM player_reaper WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -3373,7 +3532,7 @@ public class DatabaseManager {
                 }
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load reaper inventory for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load reaper inventory for " + uuid + ": " + e.getMessage());
         }
         return null;
     }
@@ -3385,12 +3544,12 @@ public class DatabaseManager {
     public boolean claimReaperInventory(UUID uuid, long deathTime) {
         String sql = "DELETE FROM player_reaper WHERE uuid = ? AND death_time = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.setLong(2, deathTime);
             return ps.executeUpdate() == 1;
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to claim reaper inventory for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to claim reaper inventory for " + uuid + ": " + e.getMessage());
             return false;
         }
     }
@@ -3398,43 +3557,43 @@ public class DatabaseManager {
     public void deleteReaperInventory(UUID uuid) {
         String sql = "DELETE FROM player_reaper WHERE uuid = ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             ps.executeUpdate();
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to delete reaper inventory for " + uuid + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to delete reaper inventory for " + uuid + ": " + e.getMessage());
         }
     }
 
     public void deleteExpiredReaperInventories(long expiryMs) {
         String sql = "DELETE FROM player_reaper WHERE death_time < ?";
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+                PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, System.currentTimeMillis() - expiryMs);
             int deleted = ps.executeUpdate();
             if (deleted > 0) {
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "Purged " + deleted + " expired reaper inventories");
+                AranarthCore.getInstance().getLogger().info("Purged " + deleted + " expired reaper inventories");
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to purge expired reaper inventories: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to purge expired reaper inventories: " + e.getMessage());
         }
     }
 
     /**
-     * Returns uuid -> [activePresetIndex, presetDataJson] for all rows.
+     * Returns uuid - [activePresetIndex, presetDataJson] for all rows.
      */
     public Map<UUID, Object[]> loadAllBlacklistPresets() {
         String sql = "SELECT uuid, active_preset_index, preset_data_json FROM player_blacklist_presets";
         Map<UUID, Object[]> result = new HashMap<>();
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.put(UUID.fromString(rs.getString("uuid")),
                         new Object[]{rs.getInt("active_preset_index"), rs.getString("preset_data_json")});
             }
         } catch (SQLException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[DB] Failed to load all blacklist presets: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all blacklist presets: " + e.getMessage());
         }
         return result;
     }

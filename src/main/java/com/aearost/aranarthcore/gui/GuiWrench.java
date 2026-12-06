@@ -5,14 +5,31 @@ import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.*;
-import org.bukkit.block.data.type.*;
+import org.bukkit.block.data.Bisected;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Directional;
+import org.bukkit.block.data.MultipleFacing;
+import org.bukkit.block.data.Openable;
+import org.bukkit.block.data.Orientable;
+import org.bukkit.block.data.Rotatable;
+import org.bukkit.block.data.type.Door;
+import org.bukkit.block.data.type.Gate;
+import org.bukkit.block.data.type.Slab;
+import org.bukkit.block.data.type.Stairs;
+import org.bukkit.block.data.type.Switch;
+import org.bukkit.block.data.type.TrapDoor;
+import org.bukkit.block.data.type.Wall;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 public class GuiWrench {
 
@@ -26,7 +43,7 @@ public class GuiWrench {
             BlockFace.UP, BlockFace.DOWN
     );
 
-    // The 16 valid rotation BlockFaces in order (rotation 0–15)
+    // The 16 valid rotation BlockFaces in order (rotation 0-15)
     public static final List<BlockFace> ROTATIONS = List.of(
             BlockFace.SOUTH, BlockFace.SOUTH_SOUTH_WEST, BlockFace.SOUTH_WEST,
             BlockFace.WEST_SOUTH_WEST, BlockFace.WEST, BlockFace.WEST_NORTH_WEST,
@@ -59,7 +76,7 @@ public class GuiWrench {
      */
     public static void refresh(Player player) {
         Block block = openBlocks.get(player.getUniqueId());
-        if (block == null) {
+        if (Objects.isNull(block)) {
             return;
         }
         if (!GuiHolder.isGui(player.getOpenInventory())
@@ -72,7 +89,6 @@ public class GuiWrench {
             live.setItem(i, rebuilt.gui.getItem(i));
         }
     }
-
 
     private void populate() {
         ItemStack filler = makeFiller();
@@ -90,7 +106,7 @@ public class GuiWrench {
             return;
         }
 
-        // Centre property items in the middle row (slots 9–17)
+        // Centre property items in the middle row (slots 9-17)
         int start = 9 + (9 - props.size()) / 2;
         for (int i = 0; i < props.size(); i++) {
             gui.setItem(start + i, props.get(i));
@@ -191,7 +207,6 @@ public class GuiWrench {
 
         return items;
     }
-
 
     private static ItemStack buildFacingItem(Player player, Directional data, boolean needsFloatCheck) {
         String current = data.getFacing().name();
@@ -333,9 +348,9 @@ public class GuiWrench {
     private static ItemStack buildWallHeightItem(Player player, Wall data, BlockFace face) {
         String langKey = switch (face) {
             case SOUTH -> "gui.wrench.prop_south_height";
-            case EAST  -> "gui.wrench.prop_east_height";
-            case WEST  -> "gui.wrench.prop_west_height";
-            default    -> "gui.wrench.prop_north_height";
+            case EAST -> "gui.wrench.prop_east_height";
+            case WEST -> "gui.wrench.prop_west_height";
+            default -> "gui.wrench.prop_north_height";
         };
         String current = data.getHeight(face).name();
         List<String> lore = List.of(
@@ -361,11 +376,11 @@ public class GuiWrench {
     private static ItemStack buildFaceConnectionItem(Player player, MultipleFacing data, BlockFace face) {
         String langKey = switch (face) {
             case SOUTH -> "gui.wrench.prop_south_conn";
-            case EAST  -> "gui.wrench.prop_east_conn";
-            case WEST  -> "gui.wrench.prop_west_conn";
-            case UP    -> "gui.wrench.prop_up_conn";
-            case DOWN  -> "gui.wrench.prop_down_conn";
-            default    -> "gui.wrench.prop_north_conn";
+            case EAST -> "gui.wrench.prop_east_conn";
+            case WEST -> "gui.wrench.prop_west_conn";
+            case UP -> "gui.wrench.prop_up_conn";
+            case DOWN -> "gui.wrench.prop_down_conn";
+            default -> "gui.wrench.prop_north_conn";
         };
         String current = data.hasFace(face) ? "CONNECTED" : "DISCONNECTED";
         List<String> lore = List.of(

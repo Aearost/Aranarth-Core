@@ -25,5 +25,4 @@ public class CommandMotd implements CommandExecutor {
         }
         return false;
     }
-
 }

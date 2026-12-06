@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
 
@@ -109,7 +110,7 @@ public class Discharge extends LightningAbility implements AddonAbility {
     }
 
     private void advanceLocation() {
-        if (location == null) {
+        if (Objects.isNull(location)) {
             location = player.getEyeLocation().clone();
             branches.put(branches.size() + 1, location);
         }
@@ -124,7 +125,9 @@ public class Discharge extends LightningAbility implements AddonAbility {
 
         for (int i : branches.keySet()) {
             Location origin = branches.get(i);
-            if (origin == null) continue;
+            if (Objects.isNull(origin)) {
+                continue;
+            }
 
             Location l = origin.clone();
 
@@ -225,7 +228,7 @@ public class Discharge extends LightningAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return location != null ? location : player.getLocation();
+        return Objects.nonNull(location) ? location : player.getLocation();
     }
 
     @Override
@@ -249,11 +252,14 @@ public class Discharge extends LightningAbility implements AddonAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
     public void stop() {
-        if (player != null) cleanup();
+        if (Objects.nonNull(player)) {
+            cleanup();
+        }
     }
 
     @Override

@@ -9,6 +9,8 @@ import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.Objects;
+
 import static com.aearost.aranarthcore.objects.CustomKeys.HONEY_GLAZED_HAM;
 
 /**
@@ -19,7 +21,7 @@ public class CraftingOverridesHoneyGlazedHam {
     public void onCrafterCraft(CrafterCraftEvent e, ItemStack is) {
         ItemMeta meta = is.getItemMeta();
         if (is.getType() == Material.COOKED_PORKCHOP) {
-            if (meta != null && meta.getPersistentDataContainer().has(HONEY_GLAZED_HAM)) {
+            if (Objects.nonNull(meta) && meta.getPersistentDataContainer().has(HONEY_GLAZED_HAM)) {
                 e.setCancelled(true);
             }
         }
@@ -35,9 +37,8 @@ public class CraftingOverridesHoneyGlazedHam {
                     e.setCancelled(true);
                 }
             }
-        }
-        // Result has no meta, therefore not requiring Honey Glazed Ham
-        else {
+        } else {
+            // Result has no meta, therefore not requiring Honey Glazed Ham
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crafting.special_item_restricted", "item", "Honey Glazed Ham")));
             e.setCancelled(true);
         }

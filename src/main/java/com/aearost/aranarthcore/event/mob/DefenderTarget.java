@@ -6,6 +6,7 @@ import org.bukkit.entity.Monster;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityTargetEvent;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -20,7 +21,7 @@ public class DefenderTarget {
         }
 
         // No target
-        if (e.getTarget() == null) {
+        if (Objects.isNull(e.getTarget())) {
             return;
         }
 
@@ -36,7 +37,7 @@ public class DefenderTarget {
             UUID targetUUID = e.getTarget().getUniqueId();
             UUID myDominionId = DefenderUtils.getDefenderDominionId(entityUUID);
             if (DefenderUtils.isDefender(targetUUID)
-                    && myDominionId != null
+                    && Objects.nonNull(myDominionId)
                     && myDominionId.equals(DefenderUtils.getDefenderDominionId(targetUUID))) {
                 e.setCancelled(true);
             }
@@ -46,7 +47,7 @@ public class DefenderTarget {
         // Check PvP permissions
         if (e.getTarget() instanceof Player target) {
             UUID dominionId = DefenderUtils.getDefenderDominionId(entityUUID);
-            if (dominionId == null || !DefenderUtils.shouldDefenderTarget(dominionId, target)) {
+            if (Objects.isNull(dominionId) || !DefenderUtils.shouldDefenderTarget(dominionId, target)) {
                 e.setCancelled(true);
             }
             return;

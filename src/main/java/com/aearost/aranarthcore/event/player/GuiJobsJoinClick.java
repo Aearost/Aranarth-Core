@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.event.player;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.JobType;
 import com.aearost.aranarthcore.gui.GuiJobs;
 import com.aearost.aranarthcore.gui.GuiJobsJoin;
@@ -11,10 +12,11 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
-import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
+
+import java.util.Objects;
 
 public class GuiJobsJoinClick {
 
@@ -23,7 +25,7 @@ public class GuiJobsJoinClick {
         if (!(e.getWhoClicked() instanceof Player player)) {
             return;
         }
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
         if (!e.getClickedInventory().equals(e.getView().getTopInventory())) {
@@ -41,12 +43,12 @@ public class GuiJobsJoinClick {
 
         // Find which job was clicked
         JobType job = getJobForSlot(slot);
-        if (job == null) {
+        if (Objects.isNull(job)) {
             return;
         }
 
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        if (ap == null) {
+        if (Objects.isNull(ap)) {
             return;
         }
         JobData jobData = ap.getJobData();
@@ -72,7 +74,7 @@ public class GuiJobsJoinClick {
         jobData.addJob(job);
         ap.setJobDataLoaded(true);
         AranarthUtils.setPlayer(player.getUniqueId(), ap);
-        Bukkit.getLogger().info("[AC][Jobs] " + player.getName() + " joined job " + job.name()
+        AranarthCore.getInstance().getLogger().info("[Jobs] " + player.getName() + " joined job " + job.name()
                 + " - active=" + jobData.getActiveJobs());
         // Sync save ensures the DB row is committed before the player can switch servers.
         // An async save would race with Velocity's join-before-quit ordering: the destination

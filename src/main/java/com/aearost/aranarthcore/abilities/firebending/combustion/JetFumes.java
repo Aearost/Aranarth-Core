@@ -8,17 +8,32 @@ import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.ComboAbility;
 import com.projectkorra.projectkorra.ability.CombustionAbility;
 import com.projectkorra.projectkorra.ability.CoreAbility;
-import com.projectkorra.projectkorra.firebending.FireJet;
 import com.projectkorra.projectkorra.ability.util.ComboManager.AbilityInformation;
 import com.projectkorra.projectkorra.ability.util.ComboUtil;
 import com.projectkorra.projectkorra.attribute.Attribute;
-import org.bukkit.*;
-import org.bukkit.entity.*;
+import com.projectkorra.projectkorra.firebending.FireJet;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 public class JetFumes extends CombustionAbility implements AddonAbility, ComboAbility {
 
@@ -57,6 +72,7 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
     private long flightEndTime = 0L;
 
     private static class TrailPuff {
+
         final Location center;
         final long createdAt = System.currentTimeMillis();
         final long lifespan;
@@ -123,7 +139,7 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
 
         // Remove any active FireJet so it doesn't conflict with JetFumes' own flight.
         FireJet activeFireJet = CoreAbility.getAbility(player, FireJet.class);
-        if (activeFireJet != null) {
+        if (Objects.nonNull(activeFireJet)) {
             activeFireJet.remove();
         }
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.6f, 0.8f);
@@ -149,7 +165,7 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
         // Suppress any FireJet that activates during flight.
         // The PlayerCooldownChangeEvent listener blocks any cooldown PK applies via remove().
         FireJet activeFireJet = CoreAbility.getAbility(player, FireJet.class);
-        if (activeFireJet != null) {
+        if (Objects.nonNull(activeFireJet)) {
             activeFireJet.remove();
         }
 
@@ -344,7 +360,7 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
     public void remove() {
         super.remove(); // PK applies getCooldown() here, resetting JetFumes to 12s from now
         CoreAbility fireJetAbility = CoreAbility.getAbility("FireJet");
-        long fireJetCooldown = fireJetAbility != null ? fireJetAbility.getCooldown() : 7000L;
+        long fireJetCooldown = Objects.nonNull(fireJetAbility) ? fireJetAbility.getCooldown() : 7000L;
         // Remove from active instances BEFORE applying cooldowns so the PlayerCooldownChangeEvent
         // listener allows them through (it only blocks while the player is still in ACTIVE_INSTANCES).
         ACTIVE_INSTANCES.remove(player.getUniqueId());

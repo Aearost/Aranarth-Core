@@ -6,7 +6,12 @@ import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.gui.GuiReaper;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.ItemUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.PersistenceUtils;
+import com.aearost.aranarthcore.utils.ReaperManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -15,6 +20,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
 import java.text.NumberFormat;
+import java.util.Objects;
 
 /**
  * Handles clicks in the Reaper Inventory GUI.
@@ -22,7 +28,7 @@ import java.text.NumberFormat;
 public class GuiReaperClick {
 
     public void execute(InventoryClickEvent e) {
-        if (e.getClickedInventory() == null) {
+        if (Objects.isNull(e.getClickedInventory())) {
             return;
         }
 
@@ -33,7 +39,7 @@ public class GuiReaperClick {
             return;
         }
         GuiHolder holder = GuiHolder.of(e.getView().getTopInventory());
-        if (holder == null || !(holder.getData() instanceof GuiReaper.ReaperState(
+        if (Objects.isNull(holder) || !(holder.getData() instanceof GuiReaper.ReaperState(
                 ItemStack[] drops, double cost, Location deathLocation, boolean deathLocationKnown, long deathTime,
                 String[] record
         ))) {
@@ -50,8 +56,8 @@ public class GuiReaperClick {
         Player player = (Player) e.getWhoClicked();
 
         // Reaper inventory can only be claimed from a survival world
-        if (slot != 45 && (player.getWorld() == null || !AranarthUtils.isSurvivalWorld(player.getWorld().getName()))) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "reaper.survival_only")));
+        if (slot != 45 && (Objects.isNull(player.getWorld()) || !AranarthUtils.isSurvivalWorld(player.getWorld().getName()))) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.survival_only")));
             player.closeInventory();
             return;
         }
@@ -79,7 +85,7 @@ public class GuiReaperClick {
             claim(player, deathTime, record, () -> {
                 deathLocation.getWorld().getChunkAt(deathLocation).load(true);
                 for (ItemStack item : drops) {
-                    if (item != null) {
+                    if (Objects.nonNull(item)) {
                         deathLocation.getWorld().dropItemNaturally(deathLocation, item.clone());
                     }
                 }
@@ -114,7 +120,7 @@ public class GuiReaperClick {
             claim(player, deathTime, record, () -> {
                 // Give items back - drop at feet if no space
                 for (ItemStack item : drops) {
-                    if (item != null) {
+                    if (Objects.nonNull(item)) {
                         ItemStack copy = item.clone();
                         int remainder = ItemUtils.addToInventory(player, copy);
                         if (remainder == -1) {
@@ -136,7 +142,7 @@ public class GuiReaperClick {
 
     /**
      * Removes the Reaper Inventory from the database, and only runs onClaimed if this server is the one
-     * that removed it.
+     * that removed it and the player is still online in a Survival world.
      */
     private void claim(Player player, long deathTime, String[] record, Runnable onClaimed, Runnable onAlreadyClaimed) {
         ReaperManager.remove(player.getUniqueId());
@@ -147,13 +153,18 @@ public class GuiReaperClick {
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             boolean claimed = DatabaseManager.getInstance().claimReaperInventory(player.getUniqueId(), deathTime);
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
-                if (claimed && player.isOnline()) {
+                // The player can change worlds while the database answers, so the Survival check is repeated here
+                boolean inSurvivalWorld = player.isOnline() && AranarthUtils.isSurvivalWorld(player.getWorld().getName());
+                if (claimed && inSurvivalWorld) {
                     onClaimed.run();
                 } else {
                     onAlreadyClaimed.run();
                     if (claimed) {
-                        // The player left before the items could be handed over, so put the Reaper Inventory back
+                        // The items could not be handed over, so put the Reaper Inventory back
                         restore(player, record);
+                        if (player.isOnline()) {
+                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.survival_only")));
+                        }
                     } else if (player.isOnline()) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "reaper.no_inventory")));
                     }
@@ -168,7 +179,7 @@ public class GuiReaperClick {
      */
     private void restore(Player player, String[] record) {
         try {
-            String world = record.length >= 6 && record[2] != null ? record[2] : "world";
+            String world = record.length >= 6 && Objects.nonNull(record[2]) ? record[2] : "world";
             double x = record.length >= 6 ? Double.parseDouble(record[3]) : 0;
             double y = record.length >= 6 ? Double.parseDouble(record[4]) : 64;
             double z = record.length >= 6 ? Double.parseDouble(record[5]) : 0;
@@ -177,7 +188,7 @@ public class GuiReaperClick {
                     DatabaseManager.getInstance().upsertReaperInventory(player.getUniqueId(), record[0],
                             Long.parseLong(record[1]), world, x, y, z, server));
         } catch (Exception e) {
-            Bukkit.getLogger().severe(AranarthCore.LOG_PREFIX + "Could not restore the Reaper Inventory of "
+            AranarthCore.getInstance().getLogger().severe("Could not restore the Reaper Inventory of "
                     + player.getName() + ": " + e.getMessage());
         }
     }

@@ -107,7 +107,7 @@ public class GuiBrewShop {
     /**
      * Updates an already-open brew shop inventory in-place without closing it.
      */
-    public void populateInto(org.bukkit.inventory.Inventory inv) {
+    public void populateInto(Inventory inv) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         aranarthPlayer.setCurrentGuiPageNum(page);
         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);

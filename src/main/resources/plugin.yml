@@ -4,7 +4,7 @@ authors: [ Aearost ]
 main: com.aearost.aranarthcore.AranarthCore
 api-version: 26.3
 depend: [ mcMMO, ProjectKorra, DiscordSRV ]
-softdepend: [ VotifierPlus, BreweryX, squaremap, voicechat, WorldEdit, Chunky ]
+softdepend: [ VotifierPlus, BreweryX, squaremap, voicechat, WorldEdit, Chunky, ProjectAddons ]
 description: A core plugin to incorporate any features we desire into our Minecraft world
 loadbefore: [ mcMMO ]
 # BungeeCord plugin messaging channel used to transfer players between servers via Velocity.
@@ -54,6 +54,10 @@ commands:
   cartography:
     description: Opens a cartography table GUI
     permission: aranarth.tables
+  claim:
+    description: Claims everything waiting for you, such as crate keys that could not be delivered and Avatar relics you unlocked
+    aliases: [ keyclaim ]
+    permission: aranarth.claim
   compressor:
     description: Opens the compressor GUI to toggle compressible items
     aliases: [ comp, compress ]
@@ -122,9 +126,9 @@ commands:
   itemname:
     description: Updates the held item to the input name
     permission: aranarth.itemname
-  keyclaim:
-    description: Claims any pending vote crate keys that could not be delivered at the time of voting
-    permission: aranarth.keyclaim
+  itemupgrade:
+    description: Updates every custom item in your inventory to its latest version, keeping its enchantments, durability and essences
+    permission: aranarth.itemupgrade
   kills:
     description: Shows the number of kills the input player has
     permission: aranarth.kills
@@ -221,6 +225,10 @@ commands:
   recipe:
     description: Opens the custom recipes guide, optionally searching for the input item name (vanilla is /minecraft:recipe)
     usage: /recipe [item name]
+  relic:
+    description: Shows the Avatar relics, your relic missions and every relic on the network
+    usage: /relic [player]
+    permission: aranarth.relic
   reply:
     description: Replies to the last received message
     aliases: [ r ]

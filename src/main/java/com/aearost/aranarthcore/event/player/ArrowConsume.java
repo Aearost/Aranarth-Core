@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
 import static com.aearost.aranarthcore.objects.CustomKeys.QUIVER;
 
 /**
@@ -24,30 +25,47 @@ import static com.aearost.aranarthcore.objects.CustomKeys.QUIVER;
  */
 public class ArrowConsume {
 
+    /**
+     * Refills the shot arrow or firework rocket from the player's Quiver when the shot used it up.
+     *
+     * @param e The event.
+     */
     public void execute(EntityShootBowEvent e) {
         ItemStack bow = e.getBow();
-        if (Objects.nonNull(bow)) {
-            Map<Enchantment, Integer> enchantments = bow.getEnchantments();
-            boolean hasInfinity = false;
-            for (Enchantment enchantment : enchantments.keySet()) {
-                if (enchantment == Enchantment.INFINITY) {
-                    hasInfinity = true;
-                    break;
-                }
-            }
-
-            if (!hasInfinity) {
-                if (e.getProjectile() instanceof Arrow || e.getProjectile() instanceof SpectralArrow
-                        || e.getProjectile() instanceof Firework) {
-                    Player player = (Player) e.getEntity();
-                    replaceArrow(player, e.getConsumable());
-                }
-            }
+        ItemStack consumable = e.getConsumable();
+        if (Objects.isNull(bow) || Objects.isNull(consumable)) {
+            return;
         }
+        if (!(e.getProjectile() instanceof Arrow || e.getProjectile() instanceof SpectralArrow || e.getProjectile() instanceof Firework)) {
+            return;
+        }
+        if (!isConsumed(bow, consumable)) {
+            return;
+        }
+
+        replaceArrow((Player) e.getEntity(), consumable);
+    }
+
+    /**
+     * Determines whether shooting the item uses it up.
+     *
+     * @param bow The bow or crossbow that was fired.
+     * @param consumable The arrow or firework rocket that was fired.
+     * @return True if the shot item is used up.
+     */
+    private boolean isConsumed(ItemStack bow, ItemStack consumable) {
+        if (!bow.containsEnchantment(Enchantment.INFINITY)) {
+            return true;
+        }
+        if (consumable.getType() != Material.ARROW) {
+            return true;
+        }
+        return consumable.hasItemMeta() && consumable.getItemMeta().getPersistentDataContainer().has(ARROW);
     }
 
     /**
      * Refills the player's inventory with a matching arrow from their Quiver.
+     *
      * @param player The player.
      * @param launchedArrow The arrow that was launched.
      */
@@ -57,6 +75,7 @@ public class ArrowConsume {
 
     /**
      * Refills the player's inventory with a matching arrow or firework rocket from their Quiver.
+     *
      * @param player The player.
      * @param launchedArrow The arrow or firework rocket that was launched.
      * @param preferredSlot The inventory slot the refill should be placed in if possible, or -1 for any slot.
@@ -87,7 +106,7 @@ public class ArrowConsume {
             if (Objects.nonNull(arrows)) {
                 for (ItemStack quiverArrow : arrows) {
                     if (Objects.nonNull(quiverArrow)) {
-                        if (AranarthUtils.verifyIsSameArrow(launchedArrow, quiverArrow) != null) {
+                        if (Objects.nonNull(AranarthUtils.verifyIsSameArrow(launchedArrow, quiverArrow))) {
                             // Only a single item is refilled regardless of the launched stack size
                             ItemStack arrowToAdd = quiverArrow.clone();
                             arrowToAdd.setAmount(1);
@@ -110,7 +129,7 @@ public class ArrowConsume {
                 boolean isFirework = launchedArrow.getType() == Material.FIREWORK_ROCKET;
                 boolean hasArrowsInInventory = false;
                 for (ItemStack inventoryItem : player.getInventory().getStorageContents()) {
-                    if (inventoryItem != null) {
+                    if (Objects.nonNull(inventoryItem)) {
                         if (isSameCategory(inventoryItem, isFirework)) {
                             hasArrowsInInventory = true;
                             break;
@@ -146,6 +165,7 @@ public class ArrowConsume {
 
     /**
      * Adds the item to the preferred slot if possible, otherwise anywhere in the inventory.
+     *
      * @param player The player.
      * @param item The item being added.
      * @param preferredSlot The preferred inventory slot, or -1 for any slot.
@@ -169,6 +189,7 @@ public class ArrowConsume {
 
     /**
      * Determines whether the input item is a firework rocket when a firework was launched, otherwise an arrow.
+     *
      * @param item The item.
      * @param isFirework Whether the launched item was a firework rocket.
      * @return Whether the input item is in the same category as the launched item.
@@ -182,6 +203,7 @@ public class ArrowConsume {
 
     /**
      * Determines whether the input item is an arrow, spectral arrow, or tipped arrow.
+     *
      * @param item The item.
      * @return Whether the input item is an arrow, spectral arrow, or tipped arrow.
      */

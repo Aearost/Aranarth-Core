@@ -9,22 +9,21 @@ import org.bukkit.plugin.Plugin;
 
 public class RecipeMushroomBlockRedUncraft {
 
-	public RecipeMushroomBlockRedUncraft(Plugin plugin) {
-		createRecipe(plugin);
-	}
+    public RecipeMushroomBlockRedUncraft(Plugin plugin) {
+        createRecipe(plugin);
+    }
 
-	/**
-	 * Creates the recipe for getting Red Mushrooms.
-	 * @param plugin The plugin.
-	 */
-	private void createRecipe(Plugin plugin) {
-		NamespacedKey nk = new NamespacedKey(plugin, "AC_MUSHROOM_BLOCK_RED_UNCRAFT");
-		ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.RED_MUSHROOM, 4));
-		
-		recipe.addIngredient(1, Material.RED_MUSHROOM_BLOCK);
-		
-		Bukkit.addRecipe(recipe);
-	}
-		
-	
+    /**
+     * Creates the recipe for getting Red Mushrooms.
+     *
+     * @param plugin The plugin.
+     */
+    private void createRecipe(Plugin plugin) {
+        NamespacedKey nk = new NamespacedKey(plugin, "AC_MUSHROOM_BLOCK_RED_UNCRAFT");
+        ShapelessRecipe recipe = new ShapelessRecipe(nk, new ItemStack(Material.RED_MUSHROOM, 4));
+
+        recipe.addIngredient(1, Material.RED_MUSHROOM_BLOCK);
+
+        Bukkit.addRecipe(recipe);
+    }
 }

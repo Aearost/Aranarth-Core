@@ -19,12 +19,13 @@ import org.bukkit.util.Vector;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 public class ElectricStrike extends LightningAbility implements AddonAbility {
 
-    public enum Phase { CHARGING, TRAVELING, FIZZLING }
+    public enum Phase {CHARGING, TRAVELING, FIZZLING}
 
     private static final double STEP = 0.2;
     private static final long FIZZLE_DURATION_MS = 1200L;
@@ -152,7 +153,7 @@ public class ElectricStrike extends LightningAbility implements AddonAbility {
             }
 
             LivingEntity hit = checkEntityHit(shotLocation);
-            if (hit != null) {
+            if (Objects.nonNull(hit)) {
                 triggerImpactAoe(shotLocation, hit);
                 startFizzle(shotLocation);
                 return;
@@ -166,7 +167,9 @@ public class ElectricStrike extends LightningAbility implements AddonAbility {
      */
     private LivingEntity checkEntityHit(Location loc) {
         for (Entity entity : loc.getWorld().getNearbyEntities(loc, hitRadius, hitRadius, hitRadius)) {
-            if (!(entity instanceof LivingEntity living) || entity.equals(player)) continue;
+            if (!(entity instanceof LivingEntity living) || entity.equals(player)) {
+                continue;
+            }
 
             DamageHandler.damageEntity(living, damage, this);
 
@@ -205,8 +208,12 @@ public class ElectricStrike extends LightningAbility implements AddonAbility {
 
         // Damage all nearby entities (reduced damage for AOE)
         for (Entity entity : loc.getWorld().getNearbyEntities(loc, aoeRadius, aoeRadius, aoeRadius)) {
-            if (!(entity instanceof LivingEntity living) || entity.equals(player)) continue;
-            if (entity.equals(directHit)) continue;
+            if (!(entity instanceof LivingEntity living) || entity.equals(player)) {
+                continue;
+            }
+            if (entity.equals(directHit)) {
+                continue;
+            }
 
             DamageHandler.damageEntity(living, damage * aoeDamageMultiplier, this);
 
@@ -269,7 +276,7 @@ public class ElectricStrike extends LightningAbility implements AddonAbility {
      * Spawns a lightning particle at the given bolt position, alternating between
      * LIGHTNING_DUST_BRIGHT and LIGHTNING_DUST_BLUE to match the Discharge visual style.
      *
-     * @param pos       World position of the particle.
+     * @param pos World position of the particle.
      * @param stepIndex Current sub-step index, used to alternate dust colors.
      */
     private void spawnBoltParticle(Location pos, int stepIndex) {
@@ -341,7 +348,9 @@ public class ElectricStrike extends LightningAbility implements AddonAbility {
 
     @Override
     public void stop() {
-        if (player != null) ACTIVE_INSTANCES.remove(player.getUniqueId());
+        if (Objects.nonNull(player)) {
+            ACTIVE_INSTANCES.remove(player.getUniqueId());
+        }
     }
 
     @Override
@@ -351,7 +360,7 @@ public class ElectricStrike extends LightningAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        return shotLocation != null ? shotLocation : player.getLocation();
+        return Objects.nonNull(shotLocation) ? shotLocation : player.getLocation();
     }
 
     @Override
@@ -370,7 +379,8 @@ public class ElectricStrike extends LightningAbility implements AddonAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
     public String getAuthor() {

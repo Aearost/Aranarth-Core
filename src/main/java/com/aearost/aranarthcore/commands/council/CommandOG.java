@@ -8,6 +8,7 @@ import com.aearost.aranarthcore.utils.PersistenceUtils;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -30,7 +31,7 @@ public class CommandOG {
 
         String targetName = args[2];
         UUID targetUuid = AranarthUtils.getUUIDFromUsername(targetName);
-        if (targetUuid == null) {
+        if (Objects.isNull(targetUuid)) {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "player.not_found", "name", targetName)));
             return true;
         }

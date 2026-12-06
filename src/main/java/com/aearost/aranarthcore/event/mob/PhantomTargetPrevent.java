@@ -6,6 +6,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityTargetEvent;
 
 public class PhantomTargetPrevent {
+
     public void execute(EntityTargetEvent e) {
         if (e.getEntity() instanceof Phantom) {
             if (e.getTarget() instanceof Player player) {

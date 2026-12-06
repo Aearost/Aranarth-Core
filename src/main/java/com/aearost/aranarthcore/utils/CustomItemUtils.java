@@ -13,9 +13,32 @@ import org.bukkit.persistence.PersistentDataType;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
-import static com.aearost.aranarthcore.objects.CustomKeys.*;
+import static com.aearost.aranarthcore.objects.CustomKeys.ARANARTHIUM_INGOT;
+import static com.aearost.aranarthcore.objects.CustomKeys.ARMOR_TYPE;
+import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
+import static com.aearost.aranarthcore.objects.CustomKeys.ARROW_HEAD;
+import static com.aearost.aranarthcore.objects.CustomKeys.BREW_RECIPE;
+import static com.aearost.aranarthcore.objects.CustomKeys.CHORUS_DIAMOND;
+import static com.aearost.aranarthcore.objects.CustomKeys.CLUSTER;
+import static com.aearost.aranarthcore.objects.CustomKeys.COUPON_DISCOUNT;
+import static com.aearost.aranarthcore.objects.CustomKeys.CRATE_KEY;
+import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_IMBUED_XP;
+import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_TYPE;
+import static com.aearost.aranarthcore.objects.CustomKeys.FRUIT_SAPLING;
+import static com.aearost.aranarthcore.objects.CustomKeys.GOD_APPLE_FRAGMENT;
+import static com.aearost.aranarthcore.objects.CustomKeys.HEAD_TEXTURE;
+import static com.aearost.aranarthcore.objects.CustomKeys.HOMEPAD;
+import static com.aearost.aranarthcore.objects.CustomKeys.HONEY_GLAZED_HAM;
+import static com.aearost.aranarthcore.objects.CustomKeys.NETHERITE_ITEM;
+import static com.aearost.aranarthcore.objects.CustomKeys.PRODUCE;
+import static com.aearost.aranarthcore.objects.CustomKeys.QUIVER;
+import static com.aearost.aranarthcore.objects.CustomKeys.RELIC_TWIN;
+import static com.aearost.aranarthcore.objects.CustomKeys.RELIC_TYPE;
+import static com.aearost.aranarthcore.objects.CustomKeys.SUGARCANE_BLOCK;
+import static com.aearost.aranarthcore.objects.CustomKeys.WRENCH;
 
 /**
  * Central registry of every custom Aranarth item and where it is allowed to be used.
@@ -27,8 +50,14 @@ public class CustomItemUtils {
     }
 
     private static final Map<NamespacedKey, Set<Station>> USAGES = new LinkedHashMap<>();
+    /** Custom items that are never combined with a copy of themselves, in a crafting grid, anvil or grindstone. */
+    private static final Set<NamespacedKey> NEVER_COMBINED = Set.of(RELIC_TYPE, RELIC_TWIN);
 
     static {
+        // Relics are enchanted, renamed and repaired with their raw material like normal weapons, but are never an ingredient
+        USAGES.put(RELIC_TYPE, EnumSet.of(Station.ANVIL, Station.GRINDSTONE));
+        // The display-only off-hand twin of the Fans and Hook Swords is used nowhere
+        USAGES.put(RELIC_TWIN, EnumSet.noneOf(Station.class));
         // Aranarthium armour can be enchanted, renamed, repaired and disenchanted
         USAGES.put(ARMOR_TYPE, EnumSet.of(Station.ANVIL, Station.GRINDSTONE));
         // Netherite Elytra are forged into Aranarthium Elytra in an anvil
@@ -69,11 +98,12 @@ public class CustomItemUtils {
 
     /**
      * Provides the identity key of the custom item.
+     *
      * @param item The item.
      * @return The identity key, or null if the item is not a custom Aranarth item.
      */
     public static NamespacedKey getIdentityKey(ItemStack item) {
-        if (item == null || !item.hasItemMeta()) {
+        if (Objects.isNull(item) || !item.hasItemMeta()) {
             return null;
         }
         PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
@@ -92,12 +122,13 @@ public class CustomItemUtils {
 
     /**
      * Provides a value uniquely identifying the type of custom item, used to compare if two items are the same custom item.
+     *
      * @param item The item.
      * @return The identity, or null if the item is not a custom Aranarth item.
      */
     public static String getIdentity(ItemStack item) {
         NamespacedKey key = getIdentityKey(item);
-        if (key == null) {
+        if (Objects.isNull(key)) {
             return null;
         }
         PersistentDataContainer pdc = item.getItemMeta().getPersistentDataContainer();
@@ -107,15 +138,17 @@ public class CustomItemUtils {
 
     /**
      * Determines if the item is a custom Aranarth item.
+     *
      * @param item The item.
      * @return Confirmation of whether the item is a custom Aranarth item.
      */
     public static boolean isCustomItem(ItemStack item) {
-        return getIdentityKey(item) != null;
+        return Objects.nonNull(getIdentityKey(item));
     }
 
     /**
      * Determines if the item may be used in the station. Vanilla items are always allowed.
+     *
      * @param item The item.
      * @param station The station.
      * @return Confirmation of whether the item may be used in the station.
@@ -127,11 +160,12 @@ public class CustomItemUtils {
                 && (Produce.getType(item) == ProduceType.ACORN || Produce.getType(item) == ProduceType.SWEET_POTATO)) {
             return true;
         }
-        return key == null || USAGES.get(key).contains(station);
+        return Objects.isNull(key) || USAGES.get(key).contains(station);
     }
 
     /**
      * Determines if any of the items are custom Aranarth items that may not be used in the station.
+     *
      * @param items The items.
      * @param station The station.
      * @return Confirmation of whether any of the items are disallowed.
@@ -147,22 +181,36 @@ public class CustomItemUtils {
 
     /**
      * Determines if both items are the same type of custom Aranarth item.
+     *
      * @param first The first item.
      * @param second The second item.
      * @return Confirmation of whether both items are the same custom item.
      */
     public static boolean isSameCustomItem(ItemStack first, ItemStack second) {
         String identity = getIdentity(first);
-        return identity != null && identity.equals(getIdentity(second));
+        return Objects.nonNull(identity) && identity.equals(getIdentity(second));
+    }
+
+    /**
+     * Determines if both items are the same custom item and may be combined with each other, such as to repair them.
+     * Relics never are, as each one is a tracked instance that combining would delete.
+     *
+     * @param first The first item.
+     * @param second The second item.
+     * @return True if the items may be combined.
+     */
+    public static boolean isCombinable(ItemStack first, ItemStack second) {
+        return isSameCustomItem(first, second) && !NEVER_COMBINED.contains(getIdentityKey(first));
     }
 
     /**
      * Provides the max durability of the item, accounting for custom max durability.
+     *
      * @param item The item.
      * @return The max durability, or 0 if the item has no durability.
      */
     public static int getMaxDurability(ItemStack item) {
-        if (item == null) {
+        if (Objects.isNull(item)) {
             return 0;
         }
         if (item.hasItemMeta() && item.getItemMeta() instanceof Damageable damageable && damageable.hasMaxDamage()) {
@@ -175,12 +223,13 @@ public class CustomItemUtils {
      * Creates the result of repairing two of the same custom item together, following the vanilla repair formula.
      * The custom properties of the first item are kept, enchantments are only kept at the level both items share,
      * and curses from either item are kept.
+     *
      * @param first The first item.
      * @param second The second item.
      * @return The repaired item, or null if the items cannot be repaired together.
      */
     public static ItemStack createRepairResult(ItemStack first, ItemStack second) {
-        if (!isSameCustomItem(first, second)) {
+        if (!isCombinable(first, second)) {
             return null;
         }
         int maxDurability = getMaxDurability(first);

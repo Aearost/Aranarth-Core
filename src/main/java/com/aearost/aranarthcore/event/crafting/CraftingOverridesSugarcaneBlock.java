@@ -1,8 +1,8 @@
 package com.aearost.aranarthcore.event.crafting;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.event.block.CrafterCraftEvent;
@@ -10,6 +10,8 @@ import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+
+import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.SUGARCANE_BLOCK;
 
@@ -22,7 +24,7 @@ public class CraftingOverridesSugarcaneBlock {
         int nullCounter = 0;
         int sugarcaneBlockCounter = 0;
         for (ItemStack is : e.getInventory().getMatrix()) {
-            if (is == null) {
+            if (Objects.isNull(is)) {
                 nullCounter++;
                 continue;
             }
@@ -65,7 +67,7 @@ public class CraftingOverridesSugarcaneBlock {
                 // preCraft does not actually update it to sugarcane in the backend
                 if (result.getType() != Material.BAMBOO) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crafting.special_item_restricted", "item", "Block of Sugarcane")));
-                    Bukkit.getLogger().info("[AC] " + result.getType().name());
+                    AranarthCore.getInstance().getLogger().info(result.getType().name());
                     e.setCancelled(true);
                 }
             }

@@ -12,11 +12,39 @@ import com.aearost.aranarthcore.event.listener.misc.InvisibilityListener;
 import com.aearost.aranarthcore.event.listener.misc.PotionEffectListener;
 import com.aearost.aranarthcore.event.player.AfkCancelByInteract;
 import com.aearost.aranarthcore.items.SugarcaneBlock;
-import com.aearost.aranarthcore.items.arrow.*;
+import com.aearost.aranarthcore.items.arrow.ArrowAmethyst;
+import com.aearost.aranarthcore.items.arrow.ArrowDiamond;
+import com.aearost.aranarthcore.items.arrow.ArrowDragon;
+import com.aearost.aranarthcore.items.arrow.ArrowExplosive;
+import com.aearost.aranarthcore.items.arrow.ArrowGold;
+import com.aearost.aranarthcore.items.arrow.ArrowGrapple;
+import com.aearost.aranarthcore.items.arrow.ArrowGust;
+import com.aearost.aranarthcore.items.arrow.ArrowHoming;
+import com.aearost.aranarthcore.items.arrow.ArrowIron;
+import com.aearost.aranarthcore.items.arrow.ArrowLightning;
+import com.aearost.aranarthcore.items.arrow.ArrowObsidian;
+import com.aearost.aranarthcore.items.arrow.ArrowRooting;
+import com.aearost.aranarthcore.items.arrow.ArrowShifting;
+import com.aearost.aranarthcore.items.arrow.ArrowSmoke;
+import com.aearost.aranarthcore.items.arrow.ArrowTether;
+import com.aearost.aranarthcore.items.arrow.ArrowTide;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.NetworkPlayer;
 import com.aearost.aranarthcore.network.NetworkTabManager;
-import com.aearost.aranarthcore.objects.*;
+import com.aearost.aranarthcore.objects.AfkLocation;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.objects.AranarthVote;
+import com.aearost.aranarthcore.objects.Avatar;
+import com.aearost.aranarthcore.objects.Boost;
+import com.aearost.aranarthcore.objects.ChatPrefix;
+import com.aearost.aranarthcore.objects.CrateType;
+import com.aearost.aranarthcore.objects.CustomKeys;
+import com.aearost.aranarthcore.objects.Home;
+import com.aearost.aranarthcore.objects.LockedContainer;
+import com.aearost.aranarthcore.objects.Perk;
+import com.aearost.aranarthcore.objects.PlayerKillDeathScore;
+import com.aearost.aranarthcore.objects.Punishment;
+import com.aearost.aranarthcore.objects.Sentinel;
 import com.gmail.nossr50.datatypes.skills.PrimarySkillType;
 import com.gmail.nossr50.util.skills.SkillTools;
 import com.google.gson.JsonArray;
@@ -26,19 +54,39 @@ import com.projectkorra.projectkorra.BendingPlayer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import org.bukkit.*;
+import org.bukkit.BanEntry;
+import org.bukkit.BanList;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.GameMode;
+import org.bukkit.Input;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.MusicInstrument;
+import org.bukkit.NamespacedKey;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.Registry;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.Tag;
+import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.ban.ProfileBanList;
-import org.bukkit.block.*;
-import org.bukkit.block.data.Levelled;
+import org.bukkit.block.Biome;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.Chest;
+import org.bukkit.block.DoubleChest;
+import org.bukkit.block.ShulkerBox;
 import org.bukkit.command.CommandSender;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -63,15 +111,31 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Date;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
-import static com.aearost.aranarthcore.objects.CustomKeys.*;
-
+import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
+import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_LEVEL;
+import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_TYPE;
 
 /**
  * Provides a large variety of utility methods for everything related to AranarthCore.
@@ -126,8 +190,8 @@ public class AranarthUtils {
     private static final String[] SAINT_COLORS = {"&#FFE58A", "&#8AB8FF", "&#FF8A8A"};
     private static final String ROLE_BRACKET_COLOR = "&8";
     private static final HashMap<UUID, Set<UUID>> shopCollaborators = new HashMap<>();
-    private static final HashMap<UUID, UUID> collaboratorShop = new HashMap<>(); // collaborator UUID → owner UUID
-    private static final HashMap<UUID, UUID> pendingShopInvites = new HashMap<>(); // invitee UUID → owner UUID
+    private static final HashMap<UUID, UUID> collaboratorShop = new HashMap<>(); // collaborator UUID - owner UUID
+    private static final HashMap<UUID, UUID> pendingShopInvites = new HashMap<>(); // invitee UUID - owner UUID
     private static final HashMap<UUID, String> shopNames = new HashMap<>();
     private static final HashMap<UUID, BukkitTask> teleportingPlayers = new HashMap<>();
     // Where each player stood when their teleport countdown began, used to detect real movement
@@ -205,15 +269,16 @@ public class AranarthUtils {
 
     /**
      * Gets the AranarthPlayer corresponding to an input UUID.
+     *
      * @param uuid The UUID of the player to be found.
      * @return The AranarthPlayer tied to the UUID.
      */
     public static AranarthPlayer getPlayer(UUID uuid) {
         AranarthPlayer aranarthPlayer = players.get(uuid);
-        if (aranarthPlayer == null && uuid != null && shouldLoadMissingPlayer(uuid)) {
+        if (Objects.isNull(aranarthPlayer) && Objects.nonNull(uuid) && shouldLoadMissingPlayer(uuid)) {
             PersistenceUtils.loadMissingPlayerFromDatabase(uuid);
             aranarthPlayer = players.get(uuid);
-            if (aranarthPlayer == null) {
+            if (Objects.isNull(aranarthPlayer)) {
                 missingPlayerLookups.put(uuid, System.currentTimeMillis());
             }
         }
@@ -238,7 +303,7 @@ public class AranarthUtils {
             return false;
         }
         Long lastLookup = missingPlayerLookups.get(uuid);
-        return lastLookup == null || System.currentTimeMillis() - lastLookup >= MISSING_PLAYER_RETRY_MS;
+        return Objects.isNull(lastLookup) || System.currentTimeMillis() - lastLookup >= MISSING_PLAYER_RETRY_MS;
     }
 
     /**
@@ -251,7 +316,7 @@ public class AranarthUtils {
     /**
      * Adds or overrides a player to the players HashMap.
      *
-     * @param uuid           The UUID of the player to be updated.
+     * @param uuid The UUID of the player to be updated.
      * @param aranarthPlayer The new AranarthPlayer to be used.
      */
     public static void setPlayer(UUID uuid, AranarthPlayer aranarthPlayer) {
@@ -279,7 +344,7 @@ public class AranarthUtils {
     /**
      * Adds a player to the players HashMap.
      *
-     * @param uuid           The UUID of the player to be added.
+     * @param uuid The UUID of the player to be added.
      * @param aranarthPlayer The new AranarthPlayer to be added.
      */
     public static void addPlayer(UUID uuid, AranarthPlayer aranarthPlayer) {
@@ -365,21 +430,21 @@ public class AranarthUtils {
      */
     public static String getNickname(OfflinePlayer player) {
         AranarthPlayer ap = getPlayer(player.getUniqueId());
-        if (ap != null) {
+        if (Objects.nonNull(ap)) {
             String nickname = ap.getNickname();
-            return (nickname == null || nickname.isEmpty()) ? getUsername(player) : nickname;
+            return (Objects.isNull(nickname) || nickname.isEmpty()) ? getUsername(player) : nickname;
         }
         // Fall back to remote roster for players on another server
         if (NetworkManager.isActive()) {
             NetworkPlayer remote = NetworkManager.getInstance().getRemotePlayer(player.getUniqueId());
-            if (remote != null) {
+            if (Objects.nonNull(remote)) {
                 String nick = remote.getNickname();
-                return (nick == null || nick.isEmpty()) ? remote.getUsername() : ChatUtils.stripColorFormatting(nick);
+                return (Objects.isNull(nick) || nick.isEmpty()) ? remote.getUsername() : ChatUtils.stripColorFormatting(nick);
             }
         }
         // Fall back to Bukkit's cached name
         String name = player.getName();
-        return name != null ? name : "Unknown";
+        return Objects.nonNull(name) ? name : "Unknown";
     }
 
     /**
@@ -394,9 +459,9 @@ public class AranarthUtils {
     /**
      * Updates the name, location, and/or icon of an existing homepad.
      *
-     * @param homeName  The new name to be used for the home.
+     * @param homeName The new name to be used for the home.
      * @param direction The Location containing the direction of the homepad to be used.
-     * @param icon      The Material that will be displayed for the homepad.
+     * @param icon The Material that will be displayed for the homepad.
      */
     public static void updateHomepad(String homeName, Location direction, Material icon) {
         for (int i = 0; i < homes.size(); i++) {
@@ -489,7 +554,7 @@ public class AranarthUtils {
     private static int invSize(Player player) {
         int count = 0;
         for (ItemStack s : player.getInventory().getContents()) {
-            if (s != null) {
+            if (Objects.nonNull(s)) {
                 count++;
             }
         }
@@ -532,14 +597,14 @@ public class AranarthUtils {
     /**
      * Replaces the player's potion effects with the serialized effects.
      *
-     * @param player  The player.
+     * @param player The player.
      * @param effects The effects serialized by serializePotionEffects().
      */
     public static void applyPotionEffects(Player player, String effects) {
         for (PotionEffect effect : player.getActivePotionEffects()) {
             player.removePotionEffect(effect.getType());
         }
-        if (effects == null || effects.isEmpty()) {
+        if (Objects.isNull(effects) || effects.isEmpty()) {
             return;
         }
         for (String part : effects.split(";")) {
@@ -548,8 +613,8 @@ public class AranarthUtils {
                 continue;
             }
             NamespacedKey key = NamespacedKey.fromString(fields[0]);
-            PotionEffectType type = key == null ? null : Registry.EFFECT.get(key);
-            if (type == null) {
+            PotionEffectType type = Objects.isNull(key) ? null : Registry.EFFECT.get(key);
+            if (Objects.isNull(type)) {
                 continue;
             }
             try {
@@ -586,7 +651,8 @@ public class AranarthUtils {
         if (isSmpWorld(currentWorld) || currentWorld.startsWith("resource") || currentWorld.startsWith("spawn") || currentWorld.equals("shops")) {
             currentWorld = "world";
         }
-        if (isSmpWorld(destinationWorld) || destinationWorld.startsWith("resource") || destinationWorld.startsWith("spawn") || destinationWorld.equals("shops")) {
+        if (isSmpWorld(destinationWorld) || destinationWorld.startsWith("resource") || destinationWorld.startsWith("spawn") ||
+                destinationWorld.equals("shops")) {
             destinationWorld = "world";
         }
 
@@ -624,7 +690,8 @@ public class AranarthUtils {
         if (currentWorld.startsWith("world")) {
             aranarthPlayer.setSurvivalInventory(ItemUtils.toBase64(player.getInventory()));
             if (destinationWorld.startsWith("arena")) {
-                // Capture food/saturation before the immediate DB write
+                // Capture health/food/saturation before the immediate DB write
+                aranarthPlayer.setSurvivalHealth(player.getHealth());
                 aranarthPlayer.setSurvivalFoodLevel(player.getFoodLevel());
                 aranarthPlayer.setSurvivalSaturation(player.getSaturation());
             }
@@ -637,6 +704,7 @@ public class AranarthUtils {
                     player.getInventory().setContents(ItemUtils.itemStackArrayFromBase64(aranarthPlayer.getArenaInventory()));
                     player.setFoodLevel(20);
                     player.setSaturation(0f);
+                    fillArenaHealth(player);
                     player.setGameMode(GameMode.SURVIVAL);
                     PermissionUtils.toggleArenaBendingPermissions(player, true);
                     PermissionUtils.updateSubElements(player);
@@ -646,6 +714,7 @@ public class AranarthUtils {
                 player.getInventory().clear();
                 player.setFoodLevel(20);
                 player.setSaturation(0f);
+                fillArenaHealth(player);
                 player.setGameMode(GameMode.SURVIVAL);
                 PermissionUtils.toggleArenaBendingPermissions(player, true);
                 PermissionUtils.updateSubElements(player);
@@ -674,11 +743,12 @@ public class AranarthUtils {
                     // previously played in survival. Skipping clear to avoid wiping items that
                     // were not properly persisted (MySQL race condition on restart). Logging so
                     // admins can investigate and use /invswap to correct if needed.
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Inv] survivalInventory empty for "
+                    AranarthCore.getInstance().getLogger().warning("[Inv] survivalInventory empty for "
                             + player.getName() + " during arena->world switch - skipping clear to protect items");
                 }
                 player.setFoodLevel(aranarthPlayer.getSurvivalFoodLevel());
                 player.setSaturation(aranarthPlayer.getSurvivalSaturation());
+                restoreSurvivalHealth(player, aranarthPlayer.getSurvivalHealth());
                 applyPotionEffects(player, aranarthPlayer.getSurvivalEffects());
                 player.setGameMode(GameMode.SURVIVAL);
                 PermissionUtils.evaluatePlayerPermissions(player);
@@ -701,7 +771,7 @@ public class AranarthUtils {
             if (destinationWorld.startsWith("world")) {
                 aranarthPlayer.setCreativeInventory(ItemUtils.toBase64(player.getInventory()));
                 boolean hasSurvival = !aranarthPlayer.getSurvivalInventory().isEmpty();
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Inv] creative→world switch for "
+                AranarthCore.getInstance().getLogger().info("[Inv] creative→world switch for "
                         + player.getName() + ": survivalInventory "
                         + (hasSurvival ? "set (length=" + aranarthPlayer.getSurvivalInventory().length() + ")" : "EMPTY"));
                 if (hasSurvival) {
@@ -711,7 +781,7 @@ public class AranarthUtils {
                     // previously played in survival. Skipping clear to avoid wiping items that
                     // were not properly persisted (MySQL race condition on restart). Logging so
                     // admins can investigate and use /invswap to correct if needed.
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Inv] survivalInventory empty for "
+                    AranarthCore.getInstance().getLogger().warning("[Inv] survivalInventory empty for "
                             + player.getName() + " during creative→world switch - skipping clear to protect items");
                 }
                 applyPotionEffects(player, aranarthPlayer.getSurvivalEffects());
@@ -724,6 +794,7 @@ public class AranarthUtils {
                     player.getInventory().setContents(ItemUtils.itemStackArrayFromBase64(aranarthPlayer.getArenaInventory()));
                     player.setFoodLevel(20);
                     player.setSaturation(0f);
+                    fillArenaHealth(player);
                     player.setGameMode(GameMode.SURVIVAL);
                     PermissionUtils.toggleArenaBendingPermissions(player, true);
                     PermissionUtils.updateSubElements(player);
@@ -733,6 +804,7 @@ public class AranarthUtils {
                 player.getInventory().clear();
                 player.setFoodLevel(20);
                 player.setSaturation(0f);
+                fillArenaHealth(player);
                 player.setGameMode(GameMode.SURVIVAL);
                 PermissionUtils.toggleArenaBendingPermissions(player, true);
                 PermissionUtils.updateSubElements(player);
@@ -744,10 +816,53 @@ public class AranarthUtils {
             }
             player.getInventory().clear();
         } else {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Inv] switchInventory: unrecognised currentWorld \"" + currentWorld + "\" for " + player.getName() + " - no inventory action taken");
+            AranarthCore.getInstance().getLogger().warning(
+                    "[Inv] switchInventory: unrecognised currentWorld \"" + currentWorld + "\" for " + player.getName() + " - no inventory action taken");
             return;
         }
         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+    }
+
+    /**
+     * Fills the player's health on entering the arena, as the arena keeps its own health bar separate from Survival.
+     * It is filled again a tick later, once the maximum health from the arena armor has been applied.
+     *
+     * @param player The player.
+     */
+    private static void fillArenaHealth(Player player) {
+        player.setHealth(getMaxHealth(player));
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            if (player.isOnline() && !player.isDead() && getInventoryGroup(player.getWorld().getName()).equals("arena")) {
+                player.setHealth(getMaxHealth(player));
+            }
+        });
+    }
+
+    /**
+     * Gives the player back the health they had in Survival before entering the arena. It is applied again a tick
+     * later, once the maximum health from the Survival armor has been applied, but never heals damage taken since.
+     *
+     * @param player The player.
+     * @param survivalHealth The health the player had in Survival.
+     */
+    private static void restoreSurvivalHealth(Player player, double survivalHealth) {
+        if (survivalHealth <= 0) {
+            return;
+        }
+
+        player.setHealth(Math.min(survivalHealth, getMaxHealth(player)));
+        double appliedHealth = player.getHealth();
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            boolean isUntouched = player.getHealth() == appliedHealth;
+            if (player.isOnline() && !player.isDead() && isUntouched && getInventoryGroup(player.getWorld().getName()).equals("world")) {
+                player.setHealth(Math.min(survivalHealth, getMaxHealth(player)));
+            }
+        });
+    }
+
+    private static double getMaxHealth(Player player) {
+        AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
+        return Objects.isNull(maxHealth) ? 20.0 : maxHealth.getValue();
     }
 
     /**
@@ -759,7 +874,7 @@ public class AranarthUtils {
                 Player player = Bukkit.getPlayer(aranarthPlayer.getUsername());
                 if (Objects.nonNull(player)) {
                     ItemStack[] armor = player.getInventory().getArmorContents();
-                    if (armor[0] != null && armor[1] != null && armor[2] != null && armor[3] != null) {
+                    if (Objects.nonNull(armor[0]) && Objects.nonNull(armor[1]) && Objects.nonNull(armor[2]) && Objects.nonNull(armor[3])) {
                         verifyAndApplyAranarthiumArmourEffects(player);
                     }
                     applyAranarthiumScale(player);
@@ -776,7 +891,7 @@ public class AranarthUtils {
     private static void verifyAndApplyAranarthiumArmourEffects(Player player) {
         if (isWearingArmorType(player, "aquatic")) {
             BendingPlayer bPlayer = BendingPlayer.getBendingPlayer(player);
-            boolean waterArmsBound = bPlayer != null && bPlayer.getAbilities().containsValue("WaterArms");
+            boolean waterArmsBound = Objects.nonNull(bPlayer) && bPlayer.getAbilities().containsValue("WaterArms");
             if (waterArmsBound) {
                 player.removePotionEffect(PotionEffectType.DOLPHINS_GRACE);
             } else {
@@ -811,6 +926,8 @@ public class AranarthUtils {
             }
         } else if (isWearingArmorType(player, "soulbound")) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
+        } else if (isWearingArmorType(player, "echo")) {
+            player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
         } else if (isWearingArmorType(player, "fae")) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
             player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 320, 0));
@@ -822,7 +939,7 @@ public class AranarthUtils {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 320, 1));
                 if (isNight) {
                     PotionEffect existingRegen = player.getPotionEffect(PotionEffectType.REGENERATION);
-                    int regenAmp = (existingRegen != null) ? existingRegen.getAmplifier() + 1 : 0;
+                    int regenAmp = (Objects.nonNull(existingRegen)) ? existingRegen.getAmplifier() + 1 : 0;
                     regenAmp = PotionEffectListener.determineEffectAmplifierRestriction(regenAmp, PotionEffectType.REGENERATION, player);
                     player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 320, regenAmp), true);
                 }
@@ -831,7 +948,7 @@ public class AranarthUtils {
                 player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 320, 2));
                 if (isNight) {
                     PotionEffect existingRegen = player.getPotionEffect(PotionEffectType.REGENERATION);
-                    int regenAmp = (existingRegen != null) ? existingRegen.getAmplifier() + 1 : 0;
+                    int regenAmp = (Objects.nonNull(existingRegen)) ? existingRegen.getAmplifier() + 1 : 0;
                     regenAmp = PotionEffectListener.determineEffectAmplifierRestriction(regenAmp, PotionEffectType.REGENERATION, player);
                     player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 320, regenAmp), true);
                 }
@@ -871,6 +988,7 @@ public class AranarthUtils {
 
     /**
      * Returns true if the given biome is any ocean or river biome.
+     *
      * @param biome The biome to check.
      * @return Whether the biome is an ocean biome.
      */
@@ -895,7 +1013,7 @@ public class AranarthUtils {
         List<ItemStack> released = new ArrayList<>();
         for (int i = 0; i < armor.length; i++) {
             ItemStack piece = armor[i];
-            if (piece != null && piece.containsEnchantment(Enchantment.BINDING_CURSE)) {
+            if (Objects.nonNull(piece) && piece.containsEnchantment(Enchantment.BINDING_CURSE)) {
                 released.add(piece);
                 armor[i] = null;
             }
@@ -913,30 +1031,21 @@ public class AranarthUtils {
     }
 
     /**
-     * Verifies if the input armor type is fully equipped by the player.
+     * Verifies if the input armor type is fully equipped by the player. A worn Blue Spirit Mask counts as the helmet of
+     * every set while its powers apply.
      *
      * @param player The player being verified.
-     * @param type   The armor type to be verified.
+     * @param type The armor type to be verified.
      * @return Confirmation whether the specified type is fully equipped.
      */
     public static boolean isWearingArmorType(Player player, String type) {
-        ItemStack[] armor = player.getInventory().getArmorContents();
-        int counter = 0;
-        for (ItemStack is : player.getInventory().getArmorContents()) {
-            if (is == null) {
-                return false;
-            }
-
-            if (is.hasItemMeta()) {
-                if (is.getItemMeta().getPersistentDataContainer().has(ARMOR_TYPE, PersistentDataType.STRING)) {
-                    if (is.getItemMeta().getPersistentDataContainer().get(ARMOR_TYPE, PersistentDataType.STRING).equals(type)) {
-                        counter++;
-                    }
-                }
-            }
-        }
-        // Ensures that all 4 pieces of armour are Dwarven
-        return counter == 4;
+        PlayerInventory inventory = player.getInventory();
+        ItemStack helmet = inventory.getHelmet();
+        boolean isHelmetOfSet = type.equals(AranarthiumEffectsUtils.getPieceType(helmet))
+                || MaskRelicUtils.isWearer(player);
+        return isHelmetOfSet && type.equals(AranarthiumEffectsUtils.getPieceType(inventory.getChestplate()))
+                && type.equals(AranarthiumEffectsUtils.getPieceType(inventory.getLeggings()))
+                && type.equals(AranarthiumEffectsUtils.getPieceType(inventory.getBoots()));
     }
 
     /**
@@ -944,7 +1053,7 @@ public class AranarthUtils {
      */
     public static void applyAranarthiumScale(Player player) {
         AranarthPlayer ap = getPlayer(player.getUniqueId());
-        if (ap != null && ap.isSizeScaleEnabled() && ap.getCombatLogTime().isEmpty()) {
+        if (Objects.nonNull(ap) && ap.isSizeScaleEnabled() && ap.getCombatLogTime().isEmpty()) {
             if (isWearingArmorType(player, "dwarven")) {
                 setPlayerScale(player, 0.75, 0.6);
                 return;
@@ -964,12 +1073,12 @@ public class AranarthUtils {
     }
 
     private static void setPlayerScale(Player player, double scale, double stepHeight) {
-        var scaleAttr = player.getAttribute(Attribute.SCALE);
-        if (scaleAttr != null) {
+        AttributeInstance scaleAttr = player.getAttribute(Attribute.SCALE);
+        if (Objects.nonNull(scaleAttr)) {
             scaleAttr.setBaseValue(scale);
         }
-        var stepAttr = player.getAttribute(Attribute.STEP_HEIGHT);
-        if (stepAttr != null) {
+        AttributeInstance stepAttr = player.getAttribute(Attribute.STEP_HEIGHT);
+        if (Objects.nonNull(stepAttr)) {
             stepAttr.setBaseValue(stepHeight);
         }
     }
@@ -986,7 +1095,7 @@ public class AranarthUtils {
     /**
      * Handles updates to the fuel source of a dragon head at a particular location.
      *
-     * @param location            The Location of the dragon head.
+     * @param location The Location of the dragon head.
      * @param isPoweredByRedstone Whether the head is powered by redstone.
      * @return The amount of fuel that will be added to the dragon head.
      */
@@ -1026,7 +1135,6 @@ public class AranarthUtils {
         } else {
             return dragonHeads.get(location);
         }
-
     }
 
     /**
@@ -1097,7 +1205,6 @@ public class AranarthUtils {
             stormDuration = 0;
         }
         month = newMonth;
-
     }
 
     /**
@@ -1247,12 +1354,12 @@ public class AranarthUtils {
     /**
      * Updates the value of the player's banner.
      *
-     * @param uuid       The UUID of the player.
+     * @param uuid The UUID of the player.
      * @param bannerMeta The banner's meta.
      */
     public static void setPlayerBanner(UUID uuid, BannerMeta bannerMeta) {
         // If the player is done with editing the banner
-        if (bannerMeta == null) {
+        if (Objects.isNull(bannerMeta)) {
             playerBanners.remove(uuid);
             return;
         }
@@ -1345,81 +1452,6 @@ public class AranarthUtils {
     }
 
     /**
-     * Applies the waterfall effect at the base of flowing water.
-     */
-    public static void applyWaterfallEffect() {
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-            // Skips the particle
-            if (new Random().nextInt(100) >= aranarthPlayer.getParticleNum()) {
-                continue;
-            }
-
-            Location playerLoc = player.getLocation();
-            int radius = 40;
-
-            int px = playerLoc.getBlockX();
-            int py = playerLoc.getBlockY();
-            int pz = playerLoc.getBlockZ();
-
-            World world = player.getWorld();
-
-            for (int x = -radius; x <= radius; x++) {
-                for (int z = -radius; z <= radius; z++) {
-                    for (int y = py + 10; y >= py - 10; y--) {
-                        Block start = world.getBlockAt(px + x, y, pz + z);
-
-                        // Only check flowing water blocks (NOT source blocks)
-                        if (start.getType() != Material.WATER) {
-                            continue;
-                        }
-
-                        if (start.getBlockData() instanceof Levelled startLevel) {
-                            if (startLevel.getLevel() == 0) {
-                                continue; // Skip source blocks
-                            }
-                        } else {
-                            continue;
-                        }
-
-                        // Check how far this water can fall
-                        int fallHeight = 0;
-                        Block landing = null;
-
-                        for (int dy = 1; dy <= 10; dy++) {
-                            Block below = start.getRelative(0, -dy, 0);
-
-                            if (below.getType() == Material.WATER) {
-                                if (below.getBlockData() instanceof Levelled landingLevel) {
-                                    if (landingLevel.getLevel() == 0) {
-                                        // Found a source block as landing
-                                        fallHeight = dy;
-                                        landing = below;
-                                        break;
-                                    }
-                                }
-                            } else if (!below.getType().isAir()) {
-                                // Hit something solid or non-water - stop
-                                break;
-                            }
-                        }
-
-                        // Trigger particle effect if flow into source block from at least 2 blocks up
-                        if (fallHeight >= 2 && landing != null) {
-                            Location particleLoc = landing.getLocation().add(0.5, 1.2, 0.5);
-
-                            if (player.getLocation().distanceSquared(particleLoc) <= radius * radius) {
-                                Particle.DustOptions whiteDust = new Particle.DustOptions(Color.fromRGB(255, 255, 255), 1.0f);
-                                player.spawnParticle(Particle.DUST, particleLoc, 5, 0.6, 0.3, 0.6, whiteDust);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /**
      * Provides the current state of the weather.
      *
      * @return The current state of the weather.
@@ -1453,7 +1485,7 @@ public class AranarthUtils {
      * @return The list of locked containers.
      */
     public static List<LockedContainer> getLockedContainers() {
-        if (lockedContainers == null || lockedContainers.isEmpty()) {
+        if (Objects.isNull(lockedContainers) || lockedContainers.isEmpty()) {
             return null;
         }
         return lockedContainers;
@@ -1474,7 +1506,7 @@ public class AranarthUtils {
      * @param lockedContainer The locked container to be added to the list.
      */
     public static void addLockedContainer(LockedContainer lockedContainer) {
-        if (getLockedContainers() == null || getLockedContainers().isEmpty()) {
+        if (Objects.isNull(getLockedContainers()) || getLockedContainers().isEmpty()) {
             lockedContainers = new ArrayList<>();
         }
         lockedContainers.add(lockedContainer);
@@ -1487,7 +1519,7 @@ public class AranarthUtils {
      * @return 0 if the whole container was removed, 1 if one of the container locations was removed, -1 if unsuccessful
      */
     public static int removeLockedContainer(Location[] locations) {
-        if (lockedContainers == null || lockedContainers.isEmpty()) {
+        if (Objects.isNull(lockedContainers) || lockedContainers.isEmpty()) {
             return -1;
         }
 
@@ -1498,27 +1530,25 @@ public class AranarthUtils {
         while (i < lockedContainers.size()) {
             Location loc1 = lockedContainers.get(i).getLocations()[0];
             Location loc2 = lockedContainers.get(i).getLocations()[1];
-            isDoubleContainer = loc1 != null && loc2 != null;
+            isDoubleContainer = Objects.nonNull(loc1) && Objects.nonNull(loc2);
 
             if (isDoubleContainer) {
                 // If the whole container is being removed
-                if (locations[1] != null) {
+                if (Objects.nonNull(locations[1])) {
                     if (isSameLocation(loc1, locations[0]) && isSameLocation(loc2, locations[1])) {
                         isLockedContainer = true;
                         lockedContainers.remove(i);
                         return 0;
                     }
-                }
-                // Only one of the two locations is being removed
-                else {
+                } else {
+                    // Only one of the two locations is being removed
                     // Breaking left chest
                     if (isSameLocation(loc1, locations[0])) {
                         locations[0] = loc2;
                         isLockedContainer = true;
                         break;
-                    }
-                    // Breaking right chest
-                    else if (isSameLocation(loc2, locations[0])) {
+                    } else if (isSameLocation(loc2, locations[0])) {
+                        // Breaking right chest
                         locations[0] = loc1;
                         isLockedContainer = true;
                         break;
@@ -1552,7 +1582,7 @@ public class AranarthUtils {
      * @param chunk The chunk whose locks should be cleared.
      */
     public static void removeLocksInChunk(Chunk chunk) {
-        if (lockedContainers == null || lockedContainers.isEmpty()) {
+        if (Objects.isNull(lockedContainers) || lockedContainers.isEmpty()) {
             return;
         }
         Iterator<LockedContainer> iterator = lockedContainers.iterator();
@@ -1560,14 +1590,14 @@ public class AranarthUtils {
             LockedContainer container = iterator.next();
             Location loc1 = container.getLocations()[0];
             Location loc2 = container.getLocations()[1];
-            boolean inChunk = (loc1 != null && loc1.getWorld() != null && loc1.getChunk().equals(chunk))
-                    || (loc2 != null && loc2.getWorld() != null && loc2.getChunk().equals(chunk));
+            boolean inChunk = (Objects.nonNull(loc1) && Objects.nonNull(loc1.getWorld()) && loc1.getChunk().equals(chunk))
+                    || (Objects.nonNull(loc2) && Objects.nonNull(loc2.getWorld()) && loc2.getChunk().equals(chunk));
             if (!inChunk) {
                 continue;
             }
             // Skip chest shops
-            boolean isShop = (loc1 != null && loc1.getWorld() != null && ShopUtils.getShopForContainer(loc1.getBlock()) != null)
-                    || (loc2 != null && loc2.getWorld() != null && ShopUtils.getShopForContainer(loc2.getBlock()) != null);
+            boolean isShop = (Objects.nonNull(loc1) && Objects.nonNull(loc1.getWorld()) && Objects.nonNull(ShopUtils.getShopForContainer(loc1.getBlock())))
+                    || (Objects.nonNull(loc2) && Objects.nonNull(loc2.getWorld()) && Objects.nonNull(ShopUtils.getShopForContainer(loc2.getBlock())));
             if (!isShop) {
                 iterator.remove();
             }
@@ -1601,14 +1631,14 @@ public class AranarthUtils {
      * Adds a player to the list of trusted players to access the container.
      *
      * @param uuidToAdd The UUID of the player being added to the container.
-     * @param location  The location of the container.
+     * @param location The location of the container.
      */
     public static void addPlayerToContainer(UUID uuidToAdd, Location location) {
         List<UUID> trusted = null;
         for (LockedContainer container : getLockedContainers()) {
             Location loc1 = container.getLocations()[0];
             Location loc2 = container.getLocations()[1];
-            if (loc2 == null) {
+            if (Objects.isNull(loc2)) {
                 if (isSameLocation(loc1, location)) {
                     trusted = container.getTrusted();
                     // If the UUID is already there, do nothing
@@ -1632,14 +1662,14 @@ public class AranarthUtils {
      * Removes a player from the list of trusted players to access the container.
      *
      * @param uuidToRemove The UUID of the player being removed from the container.
-     * @param location     The location of the container.
+     * @param location The location of the container.
      */
     public static boolean removePlayerFromContainer(UUID uuidToRemove, Location location) {
         List<UUID> trusted = null;
         for (LockedContainer container : getLockedContainers()) {
             Location loc1 = container.getLocations()[0];
             Location loc2 = container.getLocations()[1];
-            if (loc2 == null) {
+            if (Objects.isNull(loc2)) {
                 if (isSameLocation(loc1, location)) {
                     trusted = container.getTrusted();
                     if (trusted.contains(uuidToRemove)) {
@@ -1667,7 +1697,7 @@ public class AranarthUtils {
      * @return Confirmation whether the input block is a container block.
      */
     public static boolean isContainerBlock(Block block) {
-        if (block == null) {
+        if (Objects.isNull(block)) {
             return false;
         }
 
@@ -1705,7 +1735,7 @@ public class AranarthUtils {
      * @return The LockedContainer object if found, or null if not.
      */
     public static LockedContainer getLockedContainerAtBlock(Block block) {
-        if (getLockedContainers() == null || getLockedContainers().isEmpty()) {
+        if (Objects.isNull(getLockedContainers()) || getLockedContainers().isEmpty()) {
             return null;
         }
 
@@ -1714,7 +1744,7 @@ public class AranarthUtils {
                 Location loc1 = container.getLocations()[0];
                 Location loc2 = container.getLocations()[1];
                 // If it is a single chest/container
-                if (loc2 == null) {
+                if (Objects.isNull(loc2)) {
                     if (isSameLocation(loc1, block.getLocation())) {
                         return container;
                     }
@@ -1732,19 +1762,19 @@ public class AranarthUtils {
      * Confirms whether the player is trusted to the container they are interacting with.
      *
      * @param player The player clicking the block.
-     * @param block  The block that was clicked.
+     * @param block The block that was clicked.
      * @return Confirmation whether the player is trusted to the container.
      */
     public static boolean canOpenContainer(Player player, Block block) {
         List<LockedContainer> lockedContainers = getLockedContainers();
 
-        if (lockedContainers == null || lockedContainers.isEmpty()) {
+        if (Objects.isNull(lockedContainers) || lockedContainers.isEmpty()) {
             return true;
         }
 
         if (isContainerBlock(block)) {
             LockedContainer lockedContainer = getLockedContainerAtBlock(block);
-            if (lockedContainer != null) {
+            if (Objects.nonNull(lockedContainer)) {
                 List<UUID> trusted = lockedContainer.getTrusted();
                 if (trusted.contains(player.getUniqueId())) {
                     return true;
@@ -1758,7 +1788,7 @@ public class AranarthUtils {
      * Verifies if the launched arrow and the arrow from the Quiver are the same.
      *
      * @param launchedArrow The launched arrow.
-     * @param quiverArrow   The arrow in the quiver.
+     * @param quiverArrow The arrow in the quiver.
      * @return The arrow if it matches.
      */
     public static ItemStack verifyIsSameArrow(ItemStack launchedArrow, ItemStack quiverArrow) {
@@ -1769,9 +1799,8 @@ public class AranarthUtils {
             } else {
                 return null;
             }
-        }
-        // Basic or special arrow
-        else if (launchedArrow.getType() == Material.ARROW) {
+        } else if (launchedArrow.getType() == Material.ARROW) {
+            // Basic or special arrow
             if (quiverArrow.getType() == Material.ARROW) {
                 if (launchedArrow.hasItemMeta()) {
                     if (quiverArrow.hasItemMeta()) {
@@ -1790,7 +1819,7 @@ public class AranarthUtils {
                             }
                         }
                         // One of them is not a Special arrow but has meta somehow
-                        Bukkit.getLogger().info("[AC] Something went wrong with identifying the arrows...");
+                        AranarthCore.getInstance().getLogger().info("Something went wrong with identifying the arrows...");
                         return null;
                     } else {
                         return null;
@@ -1806,15 +1835,13 @@ public class AranarthUtils {
             } else {
                 return null;
             }
-        }
-        // Spectral arrow
-        else if (launchedArrow.getType() == Material.SPECTRAL_ARROW) {
+        } else if (launchedArrow.getType() == Material.SPECTRAL_ARROW) {
+            // Spectral arrow
             if (quiverArrow.getType() == Material.SPECTRAL_ARROW) {
                 return launchedArrow;
             }
-        }
-        // Tipped arrow
-        else {
+        } else {
+            // Tipped arrow
             if (quiverArrow.hasItemMeta()) {
                 if (launchedArrow.getItemMeta() instanceof PotionMeta launchedMeta
                         && quiverArrow.getItemMeta() instanceof PotionMeta quiverMeta) {
@@ -1852,7 +1879,6 @@ public class AranarthUtils {
             case "rooting" -> new ArrowRooting().getItem();
             case "gust" -> new ArrowGust().getItem();
             case "dragon" -> new ArrowDragon().getItem();
-            case "sonar" -> new ArrowSonar().getItem();
             case "grapple" -> new ArrowGrapple().getItem();
             case "homing" -> new ArrowHoming().getItem();
             case "smoke" -> new ArrowSmoke().getItem();
@@ -1871,7 +1897,7 @@ public class AranarthUtils {
      */
     public static UUID getUUIDFromUsername(String username) {
         for (UUID uuid : players.keySet()) {
-            if (getPlayer(uuid).getUsername() == null) {
+            if (Objects.isNull(getPlayer(uuid).getUsername())) {
                 continue;
             }
 
@@ -1886,7 +1912,7 @@ public class AranarthUtils {
      * Provides whether the player is vanished from the viewer.
      *
      * @param viewer The sender looking up the player.
-     * @param uuid   The player being looked up.
+     * @param uuid The player being looked up.
      * @return Whether the player must be treated as offline for the viewer.
      */
     public static boolean isVanishedFrom(CommandSender viewer, UUID uuid) {
@@ -1897,13 +1923,13 @@ public class AranarthUtils {
         if (viewerPlayer.hasPermission("aranarth.vanish.see")) {
             return false;
         }
-        if (Bukkit.getPlayer(uuid) != null) {
+        if (Objects.nonNull(Bukkit.getPlayer(uuid))) {
             AranarthPlayer aranarthPlayer = getPlayer(uuid);
-            return aranarthPlayer != null && aranarthPlayer.isVanished();
+            return Objects.nonNull(aranarthPlayer) && aranarthPlayer.isVanished();
         }
         if (NetworkManager.isActive()) {
             NetworkPlayer remotePlayer = NetworkManager.getInstance().getRemotePlayer(uuid);
-            return remotePlayer != null && remotePlayer.isVanished();
+            return Objects.nonNull(remotePlayer) && remotePlayer.isVanished();
         }
         return false;
     }
@@ -1912,12 +1938,12 @@ public class AranarthUtils {
      * Provides whether the player is online anywhere on the network and not vanished from the viewer.
      *
      * @param viewer The sender looking up the player.
-     * @param uuid   The player being looked up.
+     * @param uuid The player being looked up.
      * @return Whether the player should be shown as online.
      */
     public static boolean isVisiblyOnline(CommandSender viewer, UUID uuid) {
-        boolean isOnline = Bukkit.getPlayer(uuid) != null
-                || (NetworkManager.isActive() && NetworkManager.getInstance().getRemotePlayer(uuid) != null);
+        boolean isOnline = Objects.nonNull(Bukkit.getPlayer(uuid))
+                || (NetworkManager.isActive() && Objects.nonNull(NetworkManager.getInstance().getRemotePlayer(uuid)));
         return isOnline && !isVanishedFrom(viewer, uuid);
     }
 
@@ -1925,11 +1951,11 @@ public class AranarthUtils {
      * Provides whether the name matches another player's username or nickname, ignoring colors and case.
      *
      * @param strippedName The name without color codes.
-     * @param ownUuid      The player choosing the name, whose own names are allowed.
+     * @param ownUuid The player choosing the name, whose own names are allowed.
      * @return Whether another player already uses the name.
      */
     public static boolean isNameTakenByOther(String strippedName, UUID ownUuid) {
-        if (strippedName == null || strippedName.isEmpty()) {
+        if (Objects.isNull(strippedName) || strippedName.isEmpty()) {
             return false;
         }
         for (Map.Entry<UUID, AranarthPlayer> entry : players.entrySet()) {
@@ -1941,7 +1967,7 @@ public class AranarthUtils {
                 return true;
             }
             String otherNickname = other.getNickname();
-            if (otherNickname != null && !otherNickname.isEmpty()
+            if (Objects.nonNull(otherNickname) && !otherNickname.isEmpty()
                     && strippedName.equalsIgnoreCase(ChatUtils.stripColorFormatting(otherNickname))) {
                 return true;
             }
@@ -1958,14 +1984,14 @@ public class AranarthUtils {
      */
     public static UUID getUUIDFromUsernameOrNickname(String input) {
         UUID uuid = getUUIDFromUsername(input);
-        if (uuid != null) {
+        if (Objects.nonNull(uuid)) {
             return uuid;
         }
 
         // Cycles through nicknames second
         for (Map.Entry<UUID, AranarthPlayer> entry : players.entrySet()) {
             AranarthPlayer aranarthPlayer = entry.getValue();
-            if (aranarthPlayer.getNickname() == null || aranarthPlayer.getNickname().isEmpty()) {
+            if (Objects.isNull(aranarthPlayer.getNickname()) || aranarthPlayer.getNickname().isEmpty()) {
                 continue;
             }
             if (ChatUtils.stripColorFormatting(aranarthPlayer.getNickname()).equalsIgnoreCase(input)) {
@@ -1992,7 +2018,7 @@ public class AranarthUtils {
         // Final fallback
         if (DatabaseManager.isActive()) {
             UUID dbUuid = DatabaseManager.getInstance().getUUIDByUsername(input);
-            if (dbUuid != null) {
+            if (Objects.nonNull(dbUuid)) {
                 return dbUuid;
             }
         }
@@ -2037,7 +2063,7 @@ public class AranarthUtils {
         }
 
         int perksHomeAmount = 0;
-        if (aranarthPlayer.getPerks() != null) {
+        if (Objects.nonNull(aranarthPlayer.getPerks())) {
             if (aranarthPlayer.getPerks().containsKey(Perk.HOMES)) {
                 perksHomeAmount = aranarthPlayer.getPerks().get(Perk.HOMES);
             }
@@ -2051,7 +2077,7 @@ public class AranarthUtils {
      * Assumes validation was done.
      *
      * @param player The player.
-     * @param home   The player's home.
+     * @param home The player's home.
      */
     public static void addPlayerHome(Player player, Home home) {
         AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
@@ -2059,10 +2085,44 @@ public class AranarthUtils {
         setPlayer(player.getUniqueId(), aranarthPlayer);
     }
 
+    public static final String BED_HOME_NAME = "Bed";
+
+    /**
+     * Determines whether the given home name is reserved and cannot be used for a regular home.
+     *
+     * @param homeName The home name, with or without color formatting.
+     * @return Whether the name is reserved.
+     */
+    public static boolean isReservedHomeName(String homeName) {
+        return ChatUtils.stripColorFormatting(homeName).trim().equalsIgnoreCase(BED_HOME_NAME);
+    }
+
+    /**
+     * Teleports the player to their bed spawn (or respawn anchor), notifying them of the result.
+     *
+     * @param player The player.
+     */
+    public static void teleportToBedSpawn(Player player) {
+        Location bedSpawn = player.getBedSpawnLocation();
+        if (Objects.isNull(bedSpawn)) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "home.no_bed")));
+            return;
+        }
+        AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
+        teleportPlayer(player, player.getLocation(), bedSpawn, aranarthPlayer.isInAdminMode(), "&eBed Spawn", Lang.getFor(player, "player.tp_bed_success"),
+                success -> {
+                    if (success) {
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.tp_bed_success")));
+                    } else {
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.tp_bed_fail")));
+                    }
+                });
+    }
+
     /**
      * Deletes one of the player's homes.
      *
-     * @param player   The player.
+     * @param player The player.
      * @param homeName The player's home name that they will be deleting.
      */
     public static void deletePlayerHome(Player player, String homeName) {
@@ -2085,7 +2145,7 @@ public class AranarthUtils {
      */
     public static Location getSafeTeleportLocation(Location loc) {
         World world = loc.getWorld();
-        if (world == null) {
+        if (Objects.isNull(world)) {
             return null;
         }
 
@@ -2111,7 +2171,7 @@ public class AranarthUtils {
         // Preserve the original X,Z so admin-set locations (warps, homes) land exactly
         // where they were placed rather than being snapped to block centres.
         Location surfaceLoc = null;
-        if (solidBlock != null) {
+        if (Objects.nonNull(solidBlock)) {
             surfaceLoc = new Location(world, loc.getX(), solidBlock.getY() + 1, loc.getZ(),
                     loc.getYaw(), loc.getPitch());
         } else {
@@ -2153,7 +2213,7 @@ public class AranarthUtils {
                         int minute = Integer.parseInt(trimZero(muteEndDate.substring(8, 10)));
                         definedMuteDate = LocalDateTime.of(year, month, day, hour, minute);
                     } catch (NumberFormatException e) {
-                        Bukkit.getLogger().info("[AC] Something went wrong with parsing the player's mute date...");
+                        AranarthCore.getInstance().getLogger().info("Something went wrong with parsing the player's mute date...");
                         return;
                     }
                 } else {
@@ -2198,7 +2258,7 @@ public class AranarthUtils {
             PlayerProfile profile = (PlayerProfile) entry.getBanTarget();
             UUID uuid = profile.getUniqueId();
             // If the player's ban is temporary
-            if (entry.getExpiration() != null) {
+            if (Objects.nonNull(entry.getExpiration())) {
                 // If they are no longer banned
                 if (entry.getExpiration().before(new Date())) {
                     // Both servers expire the ban, so only Survival posts it to Discord
@@ -2210,8 +2270,6 @@ public class AranarthUtils {
                     entry.remove();
                 }
             }
-
-
         }
     }
 
@@ -2262,9 +2320,9 @@ public class AranarthUtils {
     /**
      * Provides the String portion of a rank in the given prefix style.
      *
-     * @param rank     The rank, where 0 is Peasant and 8 is Emperor.
+     * @param rank The rank, where 0 is Peasant and 8 is Emperor.
      * @param pronouns The pronouns that determine the variant of the rank name.
-     * @param style    The prefix style to display the rank in.
+     * @param style The prefix style to display the rank in.
      * @return The String portion of the rank.
      */
     public static String getRankPrefix(int rank, Pronouns pronouns, PrefixStyle style) {
@@ -2298,7 +2356,7 @@ public class AranarthUtils {
     public static PrefixStyle[] getPrefixStyles(CommandSender viewer) {
         if (viewer instanceof Player player) {
             AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
-            if (aranarthPlayer != null) {
+            if (Objects.nonNull(aranarthPlayer)) {
                 return aranarthPlayer.getPrefixStyles();
             }
         }
@@ -2312,8 +2370,8 @@ public class AranarthUtils {
      * @return The prefix elements, without any trailing space.
      */
     public static String buildPrefixElements(int councilRank, PrefixStyle councilStyle, boolean isArchitect,
-                                             int saintRank, PrefixStyle saintStyle, boolean isAvatar,
-                                             int rank, Pronouns pronouns, PrefixStyle rankStyle) {
+            int saintRank, PrefixStyle saintStyle, boolean isAvatar,
+            int rank, Pronouns pronouns, PrefixStyle rankStyle) {
         // Indexed by PrefixStyle ordinal: FULL, SHORT, SYMBOL
         StringBuilder[] groups = {new StringBuilder(), new StringBuilder(), new StringBuilder()};
         groups[councilStyle.ordinal()].append(getCouncilPrefix(councilRank, councilStyle));
@@ -2367,7 +2425,7 @@ public class AranarthUtils {
      * Provides the String portion of a Saint rank in the given prefix style.
      *
      * @param saintRank The Saint rank, where 0 is no Saint rank.
-     * @param style     The prefix style to display the Saint rank in.
+     * @param style The prefix style to display the Saint rank in.
      * @return The String portion of the Saint rank.
      */
     public static String getSaintPrefix(int saintRank, PrefixStyle style) {
@@ -2386,7 +2444,7 @@ public class AranarthUtils {
      * Provides the String portion of a Council rank in the given prefix style.
      *
      * @param councilRank The Council rank, where 0 is no Council rank.
-     * @param style       The prefix style to display the Council rank in.
+     * @param style The prefix style to display the Council rank in.
      * @return The String portion of the Council rank.
      */
     public static String getCouncilPrefix(int councilRank, PrefixStyle style) {
@@ -2423,9 +2481,10 @@ public class AranarthUtils {
      * @return The String portion of the player's Architect rank.
      */
     public static String getAvatarRank(AranarthPlayer aranarthPlayer) {
-        if (AvatarUtils.getCurrentAvatar() != null) {
+        if (Objects.nonNull(AvatarUtils.getCurrentAvatar())) {
             UUID uuid = AvatarUtils.getCurrentAvatar().getUuid();
-            if (uuid != null && getUUIDFromUsername(aranarthPlayer.getUsername()) != null && uuid.equals(getUUIDFromUsername(aranarthPlayer.getUsername()))) {
+            if (Objects.nonNull(uuid) && Objects.nonNull(getUUIDFromUsername(aranarthPlayer.getUsername())) &&
+                    uuid.equals(getUUIDFromUsername(aranarthPlayer.getUsername()))) {
                 return AVATAR_SYMBOL;
             }
         }
@@ -2478,7 +2537,7 @@ public class AranarthUtils {
      * @return Confirmation if the input coordinate is within the arena spawn area.
      */
     public static boolean isArenaSpawnLocation(Location loc) {
-        if (loc.getWorld() == null || !loc.getWorld().getName().equals("arena")) {
+        if (Objects.isNull(loc.getWorld()) || !loc.getWorld().getName().equals("arena")) {
             return false;
         }
 
@@ -2500,7 +2559,7 @@ public class AranarthUtils {
     /**
      * Confirms if the input world cannot be entered by the player, as they are not in admin or architect mode.
      *
-     * @param player    The player.
+     * @param player The player.
      * @param worldName The name of the world.
      * @return Confirmation if the world is disabled for the player.
      */
@@ -2509,7 +2568,7 @@ public class AranarthUtils {
             return false;
         }
         AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
-        return aranarthPlayer == null || (!aranarthPlayer.isInAdminMode() && !aranarthPlayer.isInArchitectMode());
+        return Objects.isNull(aranarthPlayer) || (!aranarthPlayer.isInAdminMode() && !aranarthPlayer.isInArchitectMode());
     }
 
     /**
@@ -2526,7 +2585,7 @@ public class AranarthUtils {
     /**
      * Disables or re-enables the world, moving every player in it that cannot bypass it when disabling.
      *
-     * @param worldName  The name of the world.
+     * @param worldName The name of the world.
      * @param isDisabled Whether the world is being disabled.
      * @return Confirmation if the world's state was changed.
      */
@@ -2544,7 +2603,7 @@ public class AranarthUtils {
                     () -> DatabaseManager.getInstance().saveTempData(key, json.toString(), 365 * 24 * 60 * 60));
         }
         World world = Bukkit.getWorld(worldName);
-        if (isDisabled && world != null) {
+        if (isDisabled && Objects.nonNull(world)) {
             for (Player player : world.getPlayers()) {
                 if (isWorldDisabledFor(player, worldName)) {
                     evacuateDisabledWorld(player);
@@ -2562,12 +2621,12 @@ public class AranarthUtils {
             return;
         }
         String json = DatabaseManager.getInstance().loadTempData(KEY_DISABLED_WORLDS + NetworkManager.getInstance().getThisServer());
-        if (json == null) {
+        if (Objects.isNull(json)) {
             return;
         }
         JsonParser.parseString(json).getAsJsonArray().forEach(name -> disabledWorlds.add(name.getAsString()));
         if (!disabledWorlds.isEmpty()) {
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "Loaded disabled worlds: " + disabledWorlds);
+            AranarthCore.getInstance().getLogger().info("Loaded disabled worlds: " + disabledWorlds);
         }
     }
 
@@ -2580,7 +2639,7 @@ public class AranarthUtils {
         long now = System.currentTimeMillis();
         Long last = lastDisabledWorldMessage.get(player.getUniqueId());
         // Prevents spam while standing in a portal
-        if (last != null && now - last < 3000) {
+        if (Objects.nonNull(last) && now - last < 3000) {
             return;
         }
         lastDisabledWorldMessage.put(player.getUniqueId(), now);
@@ -2596,19 +2655,19 @@ public class AranarthUtils {
         World spawn = Bukkit.getWorld("spawn");
         World main = Bukkit.getWorlds().get(0);
         Location destination = null;
-        if (spawn != null && !isWorldDisabled(spawn.getName())) {
+        if (Objects.nonNull(spawn) && !isWorldDisabled(spawn.getName())) {
             destination = new Location(spawn, 0.5, 101, 0.5, 180, 0);
         } else if (!isWorldDisabled(main.getName())) {
             destination = main.getSpawnLocation();
         }
 
         Runnable kick = () -> {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Could not move " + player.getName() + " out of the disabled world "
+            AranarthCore.getInstance().getLogger().warning("Could not move " + player.getName() + " out of the disabled world "
                     + player.getWorld().getName() + " - kicked them instead");
             player.kick(LegacyComponentSerializer.legacySection().deserialize(
                     ChatUtils.translateToColor(Lang.getFor(player, "teleport.world_disabled_kick"))));
         };
-        if (destination == null || player.isDead()) {
+        if (Objects.isNull(destination) || player.isDead()) {
             kick.run();
             return;
         }
@@ -2629,15 +2688,16 @@ public class AranarthUtils {
     /**
      * Handles creating the teleport task timer and initializing the callback method.
      *
-     * @param player              The player that is being teleported.
-     * @param from                The location that the player is teleporting from.
-     * @param to                  The location that the player is teleporting to.
+     * @param player The player that is being teleported.
+     * @param from The location that the player is teleporting from.
+     * @param to The location that the player is teleporting to.
      * @param isImmediateTeleport Whether the teleportation should be immediate or not.
-     * @param teleportTitle       The main title text shown on success, e.g. the destination name.
-     * @param teleportSubtitle    The smaller subtitle text shown on success.
-     * @param resultCallback      Confirmation whether the teleportation was successful or not.
+     * @param teleportTitle The main title text shown on success, e.g. the destination name.
+     * @param teleportSubtitle The smaller subtitle text shown on success.
+     * @param resultCallback Confirmation whether the teleportation was successful or not.
      */
-    public static void teleportPlayer(Player player, Location from, Location to, boolean isImmediateTeleport, String teleportTitle, String teleportSubtitle, Consumer<Boolean> resultCallback) {
+    public static void teleportPlayer(Player player, Location from, Location to, boolean isImmediateTeleport, String teleportTitle, String teleportSubtitle,
+            Consumer<Boolean> resultCallback) {
         if (isImmediateTeleport || skipCountdown.contains(player.getUniqueId())) {
             boolean result = handleTeleportLogic(player, from, to);
             if (result) {
@@ -2646,7 +2706,7 @@ public class AranarthUtils {
             resultCallback.accept(result);
         } else {
             AranarthPlayer aranarthPlayerCheck = getPlayer(player.getUniqueId());
-            if (aranarthPlayerCheck != null && !aranarthPlayerCheck.getCombatLogTime().isEmpty()) {
+            if (Objects.nonNull(aranarthPlayerCheck) && !aranarthPlayerCheck.getCombatLogTime().isEmpty()) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.combat_tagged")));
                 resultCallback.accept(false);
                 return;
@@ -2677,13 +2737,13 @@ public class AranarthUtils {
     /**
      * Prepares the player to be teleported by creating the teleport task.
      *
-     * @param player    The player.
+     * @param player The player.
      * @param onSuccess The method to be called once the timer ends to handle the actual teleportation.
      */
     public static void initiateTeleport(Player player, Runnable onSuccess) {
         // Cancel and override the previous task if exists with the new one
         BukkitTask existingTask = teleportingPlayers.remove(player.getUniqueId());
-        if (existingTask != null) {
+        if (Objects.nonNull(existingTask)) {
             existingTask.cancel();
         }
 
@@ -2708,25 +2768,25 @@ public class AranarthUtils {
      * Handles the actual teleportation of the player.
      *
      * @param player The player that is being teleported.
-     * @param from   The location that the player is teleporting from.
-     * @param to     The location that the player is teleporting to.
+     * @param from The location that the player is teleporting from.
+     * @param to The location that the player is teleporting to.
      * @return Confirmation if the teleportation was successful.
      */
     private static boolean handleTeleportLogic(Player player, Location from, Location to) {
         // The world was disabled via /ac disable
-        if (to.getWorld() != null && to.getWorld() != player.getWorld()
+        if (Objects.nonNull(to.getWorld()) && to.getWorld() != player.getWorld()
                 && isWorldDisabledFor(player, to.getWorld().getName())) {
             sendWorldDisabledMessage(player);
             return false;
         }
         // The resource world is still being reset and pre-generated
-        if (to.getWorld() != null && ResourceWorldUtils.isLockedFor(player, to.getWorld().getName())) {
+        if (Objects.nonNull(to.getWorld()) && ResourceWorldUtils.isLockedFor(player, to.getWorld().getName())) {
             ResourceWorldUtils.sendLockedMessage(player);
             return false;
         }
         Location locToTeleportTo = getSafeTeleportLocation(to);
         // If i.e over the void
-        if (locToTeleportTo == null) {
+        if (Objects.isNull(locToTeleportTo)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.failed")));
             return false;
         }
@@ -2756,7 +2816,7 @@ public class AranarthUtils {
 
         // Capture the player's actual current world before teleporting; the `from` parameter
         // may be stale (captured at /tpaccept time) if the player changed worlds during the delay.
-        String actualFromWorld = player.getLocation().getWorld() != null
+        String actualFromWorld = Objects.nonNull(player.getLocation().getWorld())
                 ? player.getLocation().getWorld().getName()
                 : from.getWorld().getName();
 
@@ -2785,12 +2845,12 @@ public class AranarthUtils {
             try {
                 aranarthPlayer.setSurvivalInventory(CreativeSwapUtils.getSurvivalInventory(player));
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to serialize inventory for " + player.getName());
+                AranarthCore.getInstance().getLogger().warning("Failed to serialize inventory for " + player.getName());
             }
             try {
                 aranarthPlayer.setSurvivalEnderChest(ItemUtils.itemStackArrayToBase64(player.getEnderChest().getContents()));
             } catch (Exception e) {
-                Bukkit.getLogger().warning("[AC] Failed to serialize ender chest for " + player.getName());
+                AranarthCore.getInstance().getLogger().warning("Failed to serialize ender chest for " + player.getName());
             }
             aranarthPlayer.setSurvivalHealth(player.getHealth());
             aranarthPlayer.setSurvivalFoodLevel(player.getFoodLevel());
@@ -2860,8 +2920,8 @@ public class AranarthUtils {
     /**
      * Displays a teleport confirmation popup to the player.
      *
-     * @param player   The player.
-     * @param title    The main (large) title text, e.g. the destination name (supports color codes).
+     * @param player The player.
+     * @param title The main (large) title text, e.g. the destination name (supports color codes).
      * @param subtitle The smaller subtitle text, e.g. "You have teleported to your home" (supports color codes).
      */
     private static void sendTeleportTitle(Player player, String title, String subtitle) {
@@ -2871,7 +2931,7 @@ public class AranarthUtils {
     /**
      * Calculates the number of particles to be displayed based on the player's particle value.
      *
-     * @param particleNum       The particle amount from the calculated server functionality.
+     * @param particleNum The particle amount from the calculated server functionality.
      * @param playerParticleNum The amount of particles the player has set to be displayed.
      * @return The number of particles to display for the player.
      */
@@ -2896,14 +2956,14 @@ public class AranarthUtils {
     /**
      * Provides the player's timezone.
      *
-     * @param player   The player.
+     * @param player The player.
      * @param callback The player's timezone.
      */
     public static void getPlayerTimezone(Player player, Consumer<ZoneId> callback) {
         // Looked up once per player per server start, so the lookup service is never spammed
         UUID uuid = player.getUniqueId();
         ZoneId cachedZone = playerTimezones.get(uuid);
-        if (cachedZone != null) {
+        if (Objects.nonNull(cachedZone)) {
             callback.accept(cachedZone);
             return;
         }
@@ -2988,12 +3048,12 @@ public class AranarthUtils {
     /**
      * Adds a new punishment to the player's List.
      *
-     * @param uuid          The player's UUID.
-     * @param punishment    The new punishment.
+     * @param uuid The player's UUID.
+     * @param punishment The new punishment.
      * @param isFromStartup Whether the punishment is added from server startup or a true new punishment.
      */
     public static void addPunishment(UUID uuid, Punishment punishment, boolean isFromStartup) {
-        if (punishments.get(uuid) == null) {
+        if (Objects.isNull(punishments.get(uuid))) {
             punishments.put(uuid, new ArrayList<>());
         }
 
@@ -3008,7 +3068,7 @@ public class AranarthUtils {
     /**
      * Removes an existing punishment from the player.
      *
-     * @param uuid       The player's UUID.
+     * @param uuid The player's UUID.
      * @param punishment The punishment being removed.
      */
     public static void removePunishment(UUID uuid, Punishment punishment) {
@@ -3053,12 +3113,12 @@ public class AranarthUtils {
                 Component customName = potion.getItemMeta().customName();
                 potionName = PlainTextComponentSerializer.plainText().serialize(customName);
                 if (potionName.isBlank()) {
-                    Bukkit.getLogger().warning("Potion could not be serialized correctly - " + customName);
+                    AranarthCore.getInstance().getLogger().warning("Potion could not be serialized correctly - " + customName);
                     continue;
                 }
             } else {
                 PotionMeta meta = (PotionMeta) potion.getItemMeta();
-                if (meta != null) {
+                if (Objects.nonNull(meta)) {
                     potionName = addPotionConsumptionMethodToName(potion, ChatUtils.getFormattedItemName(meta.getBasePotionType().name()));
                 }
             }
@@ -3072,7 +3132,7 @@ public class AranarthUtils {
     /**
      * Provides the formatted name for a given potion.
      *
-     * @param potion     The potion item.
+     * @param potion The potion item.
      * @param potionName The base name for the potion.
      * @return The formatted name for a given potion.
      */
@@ -3171,7 +3231,7 @@ public class AranarthUtils {
      */
     public static int getPlayerStoredPotionNum(Player player) {
         AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
-        if (aranarthPlayer.getPotions() == null || aranarthPlayer.getPotions().isEmpty()) {
+        if (Objects.isNull(aranarthPlayer.getPotions()) || aranarthPlayer.getPotions().isEmpty()) {
             return 0;
         }
 
@@ -3260,7 +3320,7 @@ public class AranarthUtils {
      * Determines if the player is currently blacklisting the given item.
      *
      * @param aranarthPlayer The aranarth player.
-     * @param item           The item that is attempting to be picked up.
+     * @param item The item that is attempting to be picked up.
      * @return 0 if the item should be deleted, 1 if the item should be ignored, -1 if the item is not blacklisted.
      */
     public static int getBlacklistMethod(Player player, AranarthPlayer aranarthPlayer, ItemStack item) {
@@ -3269,12 +3329,13 @@ public class AranarthUtils {
         }
 
         List<ItemStack> blacklistedItems = aranarthPlayer.getActivePresetItems();
-        if (blacklistedItems == null || blacklistedItems.isEmpty()) {
+        if (Objects.isNull(blacklistedItems) || blacklistedItems.isEmpty()) {
             return -1;
         }
 
-        for (ItemStack is : blacklistedItems) {
-            if (is.isSimilar(item) || (CropUtils.isSameSeasonalItem(item, is))) {
+        for (ItemStack blacklistedItem : blacklistedItems) {
+            // Dropped berries are given a faster eat speed, so they no longer match a blacklisted stack that was not
+            if (blacklistedItem.isSimilar(item) || CropUtils.isSameSeasonalItem(item, blacklistedItem) || CropUtils.isSameBerry(item, blacklistedItem)) {
                 return aranarthPlayer.getBlacklistingMethod();
             }
         }
@@ -3335,9 +3396,9 @@ public class AranarthUtils {
     /**
      * Applies a new server boost or increases the duration of an existing server boost.
      *
-     * @param boost    The type of boost being applied. A null value signifies 24 hours.
+     * @param boost The type of boost being applied. A null value signifies 24 hours.
      * @param duration The duration of the boost being applied.
-     * @param uuid     The username of the player that is applying the boost.
+     * @param uuid The username of the player that is applying the boost.
      */
     public static void addServerBoost(Boost boost, LocalDateTime duration, UUID uuid, boolean fromVoteShop) {
         String name = "";
@@ -3354,7 +3415,7 @@ public class AranarthUtils {
         }
 
         // A new boost will automatically apply for 24 hours
-        if (duration == null) {
+        if (Objects.isNull(duration)) {
             // SMP forwards the add to Survival, which applies it and syncs the end time back
             if (AranarthCore.isSmpServer() && NetworkManager.isActive()) {
                 NetworkManager.getInstance().publishBoostAddRequest(boost.name(), uuid, fromVoteShop);
@@ -3362,13 +3423,12 @@ public class AranarthUtils {
             }
 
             // Increase by 24 hours if it already exists i.e the same boost was purchased twice
-            if (serverBoosts.get(boost) != null) {
+            if (Objects.nonNull(serverBoosts.get(boost))) {
                 LocalDateTime currentBoostEnd = serverBoosts.get(boost);
                 LocalDateTime newBoostEnd = currentBoostEnd.plusDays(1);
                 serverBoosts.put(boost, newBoostEnd);
-            }
-            // Create a new boost as it doesn't exist yet
-            else {
+            } else {
+                // Create a new boost as it doesn't exist yet
                 LocalDateTime now = LocalDateTime.now();
                 LocalDateTime newBoostEnd = now.plusDays(1);
                 serverBoosts.put(boost, newBoostEnd);
@@ -3385,9 +3445,9 @@ public class AranarthUtils {
             if (!AranarthCore.isSmpServer()) {
                 String appliedKey;
                 Object[] appliedArgs;
-                if (uuid == null) {
+                if (Objects.isNull(uuid)) {
                     appliedKey = "boost.applied";
-                    appliedArgs = new Object[] { "boost", name };
+                    appliedArgs = new Object[]{"boost", name};
                     if (AranarthCore.isPublicServer()) {
                         DiscordUtils.updateBoostInDiscord(null, boost, true, fromVoteShop);
                     }
@@ -3395,10 +3455,10 @@ public class AranarthUtils {
                     AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
                     if (fromVoteShop) {
                         appliedKey = "boost.player_purchased";
-                        appliedArgs = new Object[] { "player", aranarthPlayer.getNickname(), "boost", name };
+                        appliedArgs = new Object[]{"player", aranarthPlayer.getNickname(), "boost", name};
                     } else {
                         appliedKey = "boost.player_applied";
-                        appliedArgs = new Object[] { "player", aranarthPlayer.getNickname(), "boost", name };
+                        appliedArgs = new Object[]{"player", aranarthPlayer.getNickname(), "boost", name};
                     }
                     if (AranarthCore.isPublicServer()) {
                         DiscordUtils.updateBoostInDiscord(uuid, boost, true, fromVoteShop);
@@ -3409,16 +3469,15 @@ public class AranarthUtils {
                 if (NetworkManager.isActive()) {
                     NetworkManager.getInstance().publishLangBroadcast(appliedKey, appliedArgs);
                     LocalDateTime endTime = serverBoosts.get(boost);
-                    if (endTime != null) {
+                    if (Objects.nonNull(endTime)) {
                         NetworkManager.getInstance().publishBoostSync(boost.name(), endTime.toString(), false);
                     }
                 }
                 // Immediately persist to DB so the boost survives a crash within the 30-minute save window
                 PersistenceUtils.saveBoosts();
             }
-        }
-        // Should only be called during server startup
-        else {
+        } else {
+            // Should only be called during server startup
             serverBoosts.put(boost, duration);
         }
     }
@@ -3435,9 +3494,9 @@ public class AranarthUtils {
     /**
      * Removes the specified server boost.
      *
-     * @param boost       The boost being removed.
+     * @param boost The boost being removed.
      * @param fromNetwork True when called as a result of a network sync (prevents SMP from
-     *                    re-forwarding a removal that Survival already initiated).
+     * re-forwarding a removal that Survival already initiated).
      */
     public static void removeServerBoost(Boost boost, boolean fromNetwork) {
         if (AranarthUtils.getServerBoosts().containsKey(boost)) {
@@ -3620,7 +3679,8 @@ public class AranarthUtils {
             long minutesLeft = remaining.toMinutes();
 
             int[] thresholds = {60, 30, 10, 1};
-            String[] labels = {Lang.key("boost.time_hour"), Lang.key("boost.time_30_minutes"), Lang.key("boost.time_10_minutes"), Lang.key("boost.time_minute")};
+            String[] labels = {Lang.key("boost.time_hour"), Lang.key("boost.time_30_minutes"), Lang.key("boost.time_10_minutes"), Lang.key(
+                    "boost.time_minute")};
             String[] discordLabels = {"1 hour", null, null, null};
             for (int i = 0; i < thresholds.length; i++) {
                 String key = boost.name() + "_" + thresholds[i];
@@ -3628,7 +3688,7 @@ public class AranarthUtils {
                     sentBoostReminders.add(key);
                     if (!AranarthCore.isSmpServer()) {
                         Lang.broadcast("boost.expires_in", "boost", name, "time", labels[i]);
-                        if (discordLabels[i] != null && AranarthCore.isPublicServer()) {
+                        if (Objects.nonNull(discordLabels[i]) && AranarthCore.isPublicServer()) {
                             DiscordUtils.sendBoostReminderToDiscord(boost, discordLabels[i]);
                         }
                     }
@@ -3666,7 +3726,7 @@ public class AranarthUtils {
     /**
      * Adds the material to the player's list of compressible items.
      *
-     * @param uuid     The UUID of the player.
+     * @param uuid The UUID of the player.
      * @param material The Material that is being added to their list.
      */
     public static void addCompressibleItem(UUID uuid, Material material) {
@@ -3685,7 +3745,7 @@ public class AranarthUtils {
     /**
      * Removes the material from the player's list of compressible items.
      *
-     * @param uuid     The UUID of the player.
+     * @param uuid The UUID of the player.
      * @param material The Material that is being removed to their list.
      */
     public static void removeCompressibleItem(UUID uuid, Material material) {
@@ -3699,7 +3759,7 @@ public class AranarthUtils {
     /**
      * Determines if the Material is in the player's list of compressible items.
      *
-     * @param uuid     The UUID of the player.
+     * @param uuid The UUID of the player.
      * @param material The Material that is being verified.
      */
     public static boolean isItemBeingCompressed(UUID uuid, Material material) {
@@ -3714,7 +3774,7 @@ public class AranarthUtils {
     /**
      * Confirms if the input ItemStack is a compressible item.
      *
-     * @param item                The item that is being verified.
+     * @param item The item that is being verified.
      * @param shouldCheckItemMeta Whether the method should be checking itemMeta.
      * @return Confirmation if the input item is compressible.
      */
@@ -3791,6 +3851,33 @@ public class AranarthUtils {
     }
 
     /**
+     * Toggles the player's blacklist on or off and notifies them.
+     *
+     * @param player The player toggling their blacklist.
+     * @return The new blacklisting method.
+     */
+    public static int toggleBlacklist(Player player) {
+        AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
+        int method = aranarthPlayer.getBlacklistingMethod() != -1 ? -1 : aranarthPlayer.getLastActiveBlacklistingMethod();
+        setBlacklistMethod(player, method);
+        return method;
+    }
+
+    /**
+     * Sets the player's blacklisting method and notifies them.
+     *
+     * @param player The player updating their blacklist.
+     * @param method The new blacklisting method (0 = ignore, 1 = trash, -1 = off).
+     */
+    public static void setBlacklistMethod(Player player, int method) {
+        AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
+        aranarthPlayer.setBlacklistingMethod(method);
+        setPlayer(player.getUniqueId(), aranarthPlayer);
+        String key = method == 0 ? "toggle.blacklist_ignore" : method == 1 ? "toggle.blacklist_trash" : "toggle.blacklist_off";
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, key)));
+    }
+
+    /**
      * Disables the compressor for all Materials.
      *
      * @param uuid The player's UUID.
@@ -3857,9 +3944,9 @@ public class AranarthUtils {
     /**
      * Updates the name, location, and/or icon of an existing warp.
      *
-     * @param warpName  The new name to be used for the warp.
+     * @param warpName The new name to be used for the warp.
      * @param direction The Location containing the direction of the warp to be used.
-     * @param icon      The Material that will be displayed for the warp.
+     * @param icon The Material that will be displayed for the warp.
      */
     public static void updateWarp(String warpName, Location direction, Material icon) {
         for (int i = 0; i < warps.size(); i++) {
@@ -3879,10 +3966,10 @@ public class AranarthUtils {
     /**
      * Updates the name, location, and/or icon of an existing home.
      *
-     * @param player    The player updating the home.
-     * @param homeName  The new name to be used for the home.
+     * @param player The player updating the home.
+     * @param homeName The new name to be used for the home.
      * @param direction The Location containing the direction of the home to be used.
-     * @param icon      The Material that will be displayed for the home.
+     * @param icon The Material that will be displayed for the home.
      */
     public static void updateHome(Player player, String homeName, Location direction, Material icon) {
         AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
@@ -3891,7 +3978,6 @@ public class AranarthUtils {
             if (homes.get(i).getLocation().getBlockX() == direction.getBlockX()
                     && homes.get(i).getLocation().getBlockY() == direction.getBlockY()
                     && homes.get(i).getLocation().getBlockZ() == direction.getBlockZ()) {
-
                 // Prevents bug where incorrect home icon updates when they share the same location
                 if (!homes.get(i).getName().equals(homeName)) {
                     continue;
@@ -3912,7 +3998,7 @@ public class AranarthUtils {
     public static void removeInactiveLockedContainers() {
         List<Integer> toRemove = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now();
-        if (lockedContainers == null) {
+        if (Objects.isNull(lockedContainers)) {
             return;
         }
 
@@ -3947,7 +4033,7 @@ public class AranarthUtils {
     /**
      * Creates a new Shop Location that can be teleported to.
      *
-     * @param uuid     The shop owner's UUID.
+     * @param uuid The shop owner's UUID.
      * @param location The location of the shop's home.
      */
     public static void createShopLocation(UUID uuid, Location location) {
@@ -3964,7 +4050,7 @@ public class AranarthUtils {
     }
 
     /**
-     * Provides the HashMap of shop island centers (UUID → {centerX, centerZ}).
+     * Provides the HashMap of shop island centers (UUID - {centerX, centerZ}).
      *
      * @return The HashMap of shop island centers.
      */
@@ -3975,7 +4061,7 @@ public class AranarthUtils {
     /**
      * Registers the island center coordinates for the given player.
      *
-     * @param uuid    The shop owner's UUID.
+     * @param uuid The shop owner's UUID.
      * @param centerX The X coordinate of the island center in the shops world.
      * @param centerZ The Z coordinate of the island center in the shops world.
      */
@@ -4074,7 +4160,7 @@ public class AranarthUtils {
      */
     public static boolean removeShopCollaborator(UUID ownerUuid, UUID collaboratorUuid) {
         Set<UUID> collaborators = shopCollaborators.get(ownerUuid);
-        if (collaborators == null) {
+        if (Objects.isNull(collaborators)) {
             return false;
         }
         boolean removed = collaborators.remove(collaboratorUuid);
@@ -4092,7 +4178,7 @@ public class AranarthUtils {
      */
     public static boolean isShopCollaborator(UUID ownerUuid, UUID playerUuid) {
         Set<UUID> collaborators = shopCollaborators.get(ownerUuid);
-        return collaborators != null && collaborators.contains(playerUuid);
+        return Objects.nonNull(collaborators) && collaborators.contains(playerUuid);
     }
 
     /**
@@ -4114,7 +4200,7 @@ public class AranarthUtils {
      */
     public static void removeAllShopCollaborators(UUID ownerUuid) {
         Set<UUID> collaborators = shopCollaborators.remove(ownerUuid);
-        if (collaborators != null) {
+        if (Objects.nonNull(collaborators)) {
             for (UUID collab : collaborators) {
                 collaboratorShop.remove(collab);
             }
@@ -4235,7 +4321,8 @@ public class AranarthUtils {
 
         // Header / Footer
         for (Player player : onlinePlayers) {
-            String dateLine = Lang.getFor(player, "tab.date", "weekday", weekday, "day", DateUtils.getDayNumWithSuffix(player, day), "month", month, "year", year);
+            String dateLine = Lang.getFor(player, "tab.date", "weekday", weekday, "day", DateUtils.getDayNumWithSuffix(player, day), "month", month, "year",
+                    year);
             String infoLine = Lang.getFor(player, onlineNum == 1 ? "tab.info_one" : "tab.info_many", "count", onlineNum, "tps", tps);
             player.setPlayerListHeader(ChatUtils.translateToColor(Lang.getFor(player, "tab.header", "date", dateLine, "info", infoLine)));
             player.setPlayerListFooter(ChatUtils.translateToColor(buildBoostFooter(player)));
@@ -4243,7 +4330,6 @@ public class AranarthUtils {
 
         // Handle vanish visibility
         for (Player player : onlinePlayers) {
-
             for (Player hiddenPlayer : onlinePlayers) {
                 AranarthPlayer hiddenAranarthPlayer = AranarthUtils.getPlayer(hiddenPlayer.getUniqueId());
 
@@ -4274,24 +4360,25 @@ public class AranarthUtils {
         // a single rank-ordered sequence. Sort keys (all descending):
         //   1. roleGroup  - council(5) > architect(4) > saint(3) > avatar(2) > regular(1)
         //   2. roleTier   - councilRank/saintRank/architectRank within the same group
-        //   3. playerRank - game rank (8–0) as tiebreaker within the same role+tier
+        //   3. playerRank - game rank (8-0) as tiebreaker within the same role+tier
         //   4. name       - alphabetical (ascending), so players with the same ranks stay in a consistent order
         // Vanished local players are included so that players who can see them have them in the right group
         record SortEntry(int roleGroup, int roleTier, int playerRank, String name, Player localPlayer, NetworkPlayer remotePlayer, boolean vanished) {
+
         }
 
         List<SortEntry> combined = new ArrayList<>();
         for (Player p : onlinePlayers) {
             AranarthPlayer ap = getPlayer(p.getUniqueId());
-            if (ap != null) {
+            if (Objects.nonNull(ap)) {
                 int[] fields = computeSortFields(p.getUniqueId(), ap.getCouncilRank(), ap.getArchitectRank(), ap.getSaintRank(), ap.getRank());
-                String name = ap.getNickname() != null && !ap.getNickname().isEmpty() ? ap.getNickname() : p.getName();
+                String name = Objects.nonNull(ap.getNickname()) && !ap.getNickname().isEmpty() ? ap.getNickname() : p.getName();
                 combined.add(new SortEntry(fields[0], fields[1], fields[2], ChatUtils.stripColorFormatting(name), p, null, ap.isVanished()));
             }
         }
         for (NetworkPlayer np : remotePlayers) {
             int[] fields = computeSortFields(np.getUuid(), np.getCouncilRank(), np.getArchitectRank(), np.getSaintRank(), np.getRank());
-            String name = np.getNickname() != null && !np.getNickname().isEmpty() ? np.getNickname() : np.getUsername();
+            String name = Objects.nonNull(np.getNickname()) && !np.getNickname().isEmpty() ? np.getNickname() : np.getUsername();
             combined.add(new SortEntry(fields[0], fields[1], fields[2], ChatUtils.stripColorFormatting(name), null, np, false));
         }
 
@@ -4316,7 +4403,7 @@ public class AranarthUtils {
         // Vanished players are formatted too, as those who can see them would otherwise see a plain name.
         // Who sees a vanished player at all is decided by the vanish visibility above and the tab layout below
         for (SortEntry entry : combined) {
-            if (entry.localPlayer() != null) {
+            if (Objects.nonNull(entry.localPlayer())) {
                 Player player = entry.localPlayer();
                 UUID uuid = player.getUniqueId();
                 ChatPrefix prefix = ChatPrefix.of(player);
@@ -4372,7 +4459,7 @@ public class AranarthUtils {
         // The names each viewer sees are used to size the group dividers to the width of the columns.
         List<TabLayoutUtils.TabMember> members = new ArrayList<>();
         for (SortEntry entry : combined) {
-            if (entry.localPlayer() != null) {
+            if (Objects.nonNull(entry.localPlayer())) {
                 members.add(new TabLayoutUtils.TabMember(entry.localPlayer().getUniqueId(),
                         TabGroup.fromWorld(entry.localPlayer().getWorld().getName()), entry.vanished()));
             } else {
@@ -4399,7 +4486,7 @@ public class AranarthUtils {
             return new int[]{3, saintRank, rank};
         }
         Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-        if (currentAvatar != null && uuid.equals(currentAvatar.getUuid())) {
+        if (Objects.nonNull(currentAvatar) && uuid.equals(currentAvatar.getUuid())) {
             return new int[]{2, 0, rank};
         }
         return new int[]{1, 0, rank};
@@ -4432,7 +4519,9 @@ public class AranarthUtils {
      * @return The essence type (e.g. "essence_beheading"), or null if the item has no essence.
      */
     public static String getEssenceType(ItemStack item) {
-        if (item == null || !item.hasItemMeta()) return null;
+        if (Objects.isNull(item) || !item.hasItemMeta()) {
+            return null;
+        }
         if (item.getItemMeta().getPersistentDataContainer().has(LEGACY_INCANTATION_TYPE, PersistentDataType.STRING)) {
             migrateEssenceItem(item);
         }
@@ -4450,7 +4539,9 @@ public class AranarthUtils {
      * @return The level of the applied essence. -1 if the level is not determined.
      */
     public static int getEssenceLevel(ItemStack item) {
-        if (item == null || !item.hasItemMeta()) return -1;
+        if (Objects.isNull(item) || !item.hasItemMeta()) {
+            return -1;
+        }
         if (item.getItemMeta().getPersistentDataContainer().has(LEGACY_INCANTATION_TYPE, PersistentDataType.STRING)) {
             migrateEssenceItem(item);
         }
@@ -4460,23 +4551,28 @@ public class AranarthUtils {
         return -1;
     }
 
-    // Legacy PDC keys from before the Incantation -> Essence rename
+    // Legacy PDC keys from before the Incantation - Essence rename
     private static final NamespacedKey LEGACY_INCANTATION_TYPE = new NamespacedKey(AranarthCore.getInstance(), "incantation_type");
     private static final NamespacedKey LEGACY_INCANTATION_LEVEL = new NamespacedKey(AranarthCore.getInstance(), "incantation_level");
 
     /**
      * Migrates a single item from the old Incantation PDC keys/values to the new Essence ones.
+     *
      * @param item The item to migrate.
      * @return Whether the item was migrated.
      */
     public static boolean migrateEssenceItem(ItemStack item) {
-        if (item == null || item.getType() == Material.AIR || !item.hasItemMeta()) return false;
+        if (Objects.isNull(item) || item.getType() == Material.AIR || !item.hasItemMeta()) {
+            return false;
+        }
 
         NamespacedKey oldTypeKey = LEGACY_INCANTATION_TYPE;
         NamespacedKey oldLevelKey = LEGACY_INCANTATION_LEVEL;
 
         ItemMeta meta = item.getItemMeta();
-        if (!meta.getPersistentDataContainer().has(oldTypeKey, PersistentDataType.STRING)) return false;
+        if (!meta.getPersistentDataContainer().has(oldTypeKey, PersistentDataType.STRING)) {
+            return false;
+        }
 
         String oldTypeValue = meta.getPersistentDataContainer().get(oldTypeKey, PersistentDataType.STRING);
         int level = meta.getPersistentDataContainer().getOrDefault(oldLevelKey, PersistentDataType.INTEGER, 1);
@@ -4490,7 +4586,7 @@ public class AranarthUtils {
 
         // Unapplied essence items also need their item model and display name updated
         NamespacedKey model = meta.getItemModel();
-        if (model != null && model.getNamespace().equals("aranarthcore") && model.getKey().startsWith("incantation_")) {
+        if (Objects.nonNull(model) && model.getNamespace().equals("aranarthcore") && model.getKey().startsWith("incantation_")) {
             meta.setItemModel(new NamespacedKey("aranarthcore", model.getKey().replace("incantation_", "essence_")));
             if (meta.hasDisplayName()) {
                 meta.setDisplayName(meta.getDisplayName().replace("Incantation of", "Essence of"));
@@ -4519,7 +4615,7 @@ public class AranarthUtils {
      * Attempts to use the given horn based on the previous use of the horn.
      *
      * @param player The player.
-     * @param horn   The type of horn.
+     * @param horn The type of horn.
      */
     public static boolean canUseHornSuccessfully(Player player, MusicInstrument horn) {
         AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
@@ -4528,31 +4624,31 @@ public class AranarthUtils {
         long cooldown = getHornCooldown(horn);
 
         if (horn.equals(MusicInstrument.PONDER_GOAT_HORN)) {
-            lastHornUse = horns.get(MusicInstrument.PONDER_GOAT_HORN) != null ? horns.get(MusicInstrument.PONDER_GOAT_HORN) : -1;
+            lastHornUse = Objects.nonNull(horns.get(MusicInstrument.PONDER_GOAT_HORN)) ? horns.get(MusicInstrument.PONDER_GOAT_HORN) : -1;
         } else if (horn.equals(MusicInstrument.SING_GOAT_HORN)) {
-            lastHornUse = horns.get(MusicInstrument.SING_GOAT_HORN) != null ? horns.get(MusicInstrument.SING_GOAT_HORN) : -1;
+            lastHornUse = Objects.nonNull(horns.get(MusicInstrument.SING_GOAT_HORN)) ? horns.get(MusicInstrument.SING_GOAT_HORN) : -1;
         } else if (horn.equals(MusicInstrument.SEEK_GOAT_HORN)) {
-            lastHornUse = horns.get(MusicInstrument.SEEK_GOAT_HORN) != null ? horns.get(MusicInstrument.SEEK_GOAT_HORN) : -1;
+            lastHornUse = Objects.nonNull(horns.get(MusicInstrument.SEEK_GOAT_HORN)) ? horns.get(MusicInstrument.SEEK_GOAT_HORN) : -1;
         } else if (horn.equals(MusicInstrument.FEEL_GOAT_HORN)) {
-            lastHornUse = horns.get(MusicInstrument.FEEL_GOAT_HORN) != null ? horns.get(MusicInstrument.FEEL_GOAT_HORN) : -1;
+            lastHornUse = Objects.nonNull(horns.get(MusicInstrument.FEEL_GOAT_HORN)) ? horns.get(MusicInstrument.FEEL_GOAT_HORN) : -1;
         } else if (horn.equals(MusicInstrument.ADMIRE_GOAT_HORN)) {
-            lastHornUse = horns.get(MusicInstrument.ADMIRE_GOAT_HORN) != null ? horns.get(MusicInstrument.ADMIRE_GOAT_HORN) : -1;
+            lastHornUse = Objects.nonNull(horns.get(MusicInstrument.ADMIRE_GOAT_HORN)) ? horns.get(MusicInstrument.ADMIRE_GOAT_HORN) : -1;
         } else if (horn.equals(MusicInstrument.CALL_GOAT_HORN)) {
-            lastHornUse = horns.get(MusicInstrument.CALL_GOAT_HORN) != null ? horns.get(MusicInstrument.CALL_GOAT_HORN) : -1;
+            lastHornUse = Objects.nonNull(horns.get(MusicInstrument.CALL_GOAT_HORN)) ? horns.get(MusicInstrument.CALL_GOAT_HORN) : -1;
         } else if (horn.equals(MusicInstrument.YEARN_GOAT_HORN)) {
-            lastHornUse = horns.get(MusicInstrument.YEARN_GOAT_HORN) != null ? horns.get(MusicInstrument.YEARN_GOAT_HORN) : -1;
+            lastHornUse = Objects.nonNull(horns.get(MusicInstrument.YEARN_GOAT_HORN)) ? horns.get(MusicInstrument.YEARN_GOAT_HORN) : -1;
         } else if (horn.equals(MusicInstrument.DREAM_GOAT_HORN)) {
-            lastHornUse = horns.get(MusicInstrument.DREAM_GOAT_HORN) != null ? horns.get(MusicInstrument.DREAM_GOAT_HORN) : -1;
+            lastHornUse = Objects.nonNull(horns.get(MusicInstrument.DREAM_GOAT_HORN)) ? horns.get(MusicInstrument.DREAM_GOAT_HORN) : -1;
         }
 
         MusicInstrument hornWithLongestCooldown = null;
         // Ensures only one horn can be used at a time (limiting stacking)
         for (MusicInstrument hornOnCooldown : horns.keySet()) {
-            long lastUse = horns.get(hornOnCooldown) != null ? horns.get(hornOnCooldown) : -1;
+            long lastUse = Objects.nonNull(horns.get(hornOnCooldown)) ? horns.get(hornOnCooldown) : -1;
 
             // If the horn is actively on cooldown
             if (lastUse + getHornCooldown(hornOnCooldown) > System.currentTimeMillis()) {
-                if (hornWithLongestCooldown == null) {
+                if (Objects.isNull(hornWithLongestCooldown)) {
                     hornWithLongestCooldown = hornOnCooldown;
                 }
 
@@ -4563,7 +4659,7 @@ public class AranarthUtils {
         }
 
         // If there are no horns on cooldown
-        if (hornWithLongestCooldown == null) {
+        if (Objects.isNull(hornWithLongestCooldown)) {
             horns.put(horn, System.currentTimeMillis());
             aranarthPlayer.setHorns(horns);
             setPlayer(player.getUniqueId(), aranarthPlayer);
@@ -4579,16 +4675,16 @@ public class AranarthUtils {
 
                     if (player.getWorld().equals(onlinePlayer.getWorld())) {
                         if (player.getLocation().distance(onlinePlayer.getLocation()) <= 256) {
-                            onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "horn.player_used", "player", aranarthPlayer.getNickname(), "horn", hornName)));
+                            onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                                    Lang.getFor(onlinePlayer, "horn.player_used", "player", aranarthPlayer.getNickname(), "horn", hornName)));
                         }
                     }
                 }
             }
 
             return true;
-        }
-        // If there was a horn on cooldown
-        else {
+        } else {
+            // If there was a horn on cooldown
             // Goat horns are heard up to 256 blocks away, this is to prevent it from being heard again
             for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                 if (player.getWorld().getName().equals(onlinePlayer.getWorld().getName())) {
@@ -4677,24 +4773,23 @@ public class AranarthUtils {
                     // Skip sentinels that belong to a different server - they won't have entities here
                     String sentinelServer = sentinel.getServerName();
                     if (!sentinelServer.isEmpty()
-                            && com.aearost.aranarthcore.network.NetworkManager.isActive()
-                            && !sentinelServer.equals(com.aearost.aranarthcore.network.NetworkManager.getInstance().getThisServer())) {
+                            && NetworkManager.isActive()
+                            && !sentinelServer.equals(NetworkManager.getInstance().getThisServer())) {
                         continue;
                     }
 
                     // Must manually load the chunk to allow the entity to teleport
-                    if (sentinel.getLocation().getWorld() == null) {
+                    if (Objects.isNull(sentinel.getLocation().getWorld())) {
                         continue;
                     }
                     Chunk chunk = sentinel.getLocation().getChunk();
                     if (chunk.isLoaded()) {
                         Entity entity = Bukkit.getEntity(sentinel.getUuid());
                         // Cleans up any sentinels that have died
-                        if (entity == null) {
+                        if (Objects.isNull(entity)) {
                             sentinelsToRemove.add(i);
-                        }
-                        // Updates the location of the sentinel
-                        else {
+                        } else {
+                            // Updates the location of the sentinel
                             sentinel.setLocation(entity.getLocation());
                             sentinels.get(type).set(i, sentinel);
                         }
@@ -4731,14 +4826,14 @@ public class AranarthUtils {
     /**
      * Toggles the player's AFK status.
      *
-     * @param uuid          The UUID of the player.
+     * @param uuid The UUID of the player.
      * @param isEnablingAfk Whether the player is enabling their AFK status.
      */
     public static void toggleAfkStatus(UUID uuid, boolean isEnablingAfk) {
         Player player = Bukkit.getPlayer(uuid);
         AranarthPlayer aranarthPlayer = getPlayer(uuid);
         if (isEnablingAfk) {
-            if (aranarthPlayer.getAfkLocation() == null) {
+            if (Objects.isNull(aranarthPlayer.getAfkLocation())) {
                 AfkLocation afkLocation = new AfkLocation(player.getLocation(), getAfkSecondsAmount());
                 aranarthPlayer.setAfkLocation(afkLocation);
             }
@@ -4752,12 +4847,13 @@ public class AranarthUtils {
                     onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "afk.player_now_afk", "name", nickname)));
                 }
             }
-            Bukkit.getLogger().info("[AC] " + ChatUtils.translateToColor(ChatUtils.stripColorFormatting(aranarthPlayer.getNickname()) + " is now AFK"));
+            AranarthCore.getInstance().getLogger().info(
+                    ChatUtils.translateToColor(ChatUtils.stripColorFormatting(aranarthPlayer.getNickname()) + " is now AFK"));
             if (NetworkManager.isActive()) {
                 NetworkManager.getInstance().publishAfkStatus(uuid, aranarthPlayer.getNickname(), true);
             }
         } else {
-            if (aranarthPlayer.getAfkLocation() == null) {
+            if (Objects.isNull(aranarthPlayer.getAfkLocation())) {
                 return;
             }
             // They reached the timeout but were never announced as AFK, so only reset their timer
@@ -4776,7 +4872,8 @@ public class AranarthUtils {
                     onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "afk.player_no_longer_afk", "name", nickname)));
                 }
             }
-            Bukkit.getLogger().info("[AC] " + ChatUtils.translateToColor(ChatUtils.stripColorFormatting(aranarthPlayer.getNickname()) + " is no longer AFK"));
+            AranarthCore.getInstance().getLogger().info(
+                    ChatUtils.translateToColor(ChatUtils.stripColorFormatting(aranarthPlayer.getNickname()) + " is no longer AFK"));
             if (NetworkManager.isActive()) {
                 NetworkManager.getInstance().publishAfkStatus(uuid, aranarthPlayer.getNickname(), false);
             }
@@ -4796,19 +4893,17 @@ public class AranarthUtils {
             }
             AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
             AfkLocation afkLocation = aranarthPlayer.getAfkLocation();
-            if (afkLocation == null) {
+            if (Objects.isNull(afkLocation)) {
                 afkLocation = new AfkLocation(player.getLocation(), 0);
                 aranarthPlayer.setAfkLocation(afkLocation);
                 setPlayer(player.getUniqueId(), aranarthPlayer);
-            }
-            // Only real input resets the timer, so being pushed around by water, mobs or pistons still counts as AFK
-            else if (afkLocation.getSeconds() < getAfkSecondsAmount()) {
+            } else if (afkLocation.getSeconds() < getAfkSecondsAmount()) {
+                // Only real input resets the timer, so being pushed around by water, mobs or pistons still counts as AFK
                 afkLocation.setSeconds(afkLocation.getSeconds() + 5);
                 aranarthPlayer.setAfkLocation(afkLocation);
                 setPlayer(player.getUniqueId(), aranarthPlayer);
-            }
-            // Auto-afk after the timeout, even if the timeout is not a multiple of 5
-            else if (aranarthPlayer.getAfkStartTime() == 0) {
+            } else if (aranarthPlayer.getAfkStartTime() == 0) {
+                // Auto-afk after the timeout, even if the timeout is not a multiple of 5
                 toggleAfkStatus(player.getUniqueId(), true);
                 // Prevents further calls
                 afkLocation.setSeconds(AranarthUtils.getAfkSecondsAmount() + 5);
@@ -4845,9 +4940,8 @@ public class AranarthUtils {
             // 50% chance to increase the drop by 1
             if (rand <= 1) {
                 drop.setAmount(drop.getAmount() + 1);
-            }
-            // 25% chance to increase the drop by 2
-            else if (rand == 3) {
+            } else if (rand == 3) {
+                // 25% chance to increase the drop by 2
                 drop.setAmount(drop.getAmount() + 2);
             }
         }
@@ -4930,7 +5024,7 @@ public class AranarthUtils {
      * @return Whether the player is currently AFK.
      */
     public static boolean isAfk(AranarthPlayer aranarthPlayer) {
-        return aranarthPlayer != null && aranarthPlayer.getAfkStartTime() != 0;
+        return Objects.nonNull(aranarthPlayer) && aranarthPlayer.getAfkStartTime() != 0;
     }
 
     /**
@@ -4949,7 +5043,7 @@ public class AranarthUtils {
      */
     public static void addPlayerKillDeathScore(PlayerKillDeathScore pkds) {
         List<PlayerKillDeathScore> list = killDeathScores.get(pkds.getUuid());
-        if (list == null) {
+        if (Objects.isNull(list)) {
             list = new ArrayList<>();
         }
 
@@ -4979,13 +5073,14 @@ public class AranarthUtils {
 
     /**
      * Provides the number of kills/deaths the player has in the input world.
-     * @param uuid           The UUID of the player.
-     * @param world          The world to verify the number of kills/deaths in.
+     *
+     * @param uuid The UUID of the player.
+     * @param world The world to verify the number of kills/deaths in.
      * @param isGettingKills Whether the method is getting the player's kills/deaths. False if getting deaths.
      * @return The number of kills/deaths the player has in the input world.
      */
     public static int getKillsOrDeathsInWorld(UUID uuid, World world, boolean isGettingKills) {
-        if (killDeathScores.get(uuid) == null) {
+        if (Objects.isNull(killDeathScores.get(uuid))) {
             killDeathScores.put(uuid, new ArrayList<>());
             return 0;
         }
@@ -5024,13 +5119,13 @@ public class AranarthUtils {
         if (causingEntity instanceof Player killer) {
             return killer;
         }
-        if (causingEntity != null) {
+        if (Objects.nonNull(causingEntity)) {
             return null;
         }
 
         // Covers projectiles, which do not combat tag
         Player lastHitBy = e.getEntity().getKiller();
-        if (lastHitBy != null && !lastHitBy.equals(e.getEntity())) {
+        if (Objects.nonNull(lastHitBy) && !lastHitBy.equals(e.getEntity())) {
             return lastHitBy;
         }
 
@@ -5038,7 +5133,7 @@ public class AranarthUtils {
             return null;
         }
         AranarthPlayer aranarthPlayer = getPlayer(victim.getUniqueId());
-        if (aranarthPlayer == null) {
+        if (Objects.isNull(aranarthPlayer)) {
             return null;
         }
         UUID taggedBy = null;
@@ -5049,7 +5144,7 @@ public class AranarthUtils {
                 taggedBy = entry.getKey();
             }
         }
-        return taggedBy != null ? Bukkit.getPlayer(taggedBy) : null;
+        return Objects.nonNull(taggedBy) ? Bukkit.getPlayer(taggedBy) : null;
     }
 
     /**
@@ -5057,13 +5152,13 @@ public class AranarthUtils {
      *
      * @param killer The player who did the killing.
      * @param victim The player who died.
-     * @param world  The world that the player was killed in.
+     * @param world The world that the player was killed in.
      */
     public static void updateKillAndDeath(Player killer, Player victim, World world) {
         String deathWorld = victim.getWorld().getName().split("_")[0];
 
         boolean wasKillerScoreUpdated = false;
-        if (killer != null && killDeathScores.get(killer.getUniqueId()) == null) {
+        if (Objects.nonNull(killer) && Objects.isNull(killDeathScores.get(killer.getUniqueId()))) {
             PlayerKillDeathScore pkds = new PlayerKillDeathScore(killer.getUniqueId(), deathWorld, 1, 0);
             List<PlayerKillDeathScore> list = new ArrayList<>();
             list.add(pkds);
@@ -5072,7 +5167,7 @@ public class AranarthUtils {
         }
 
         boolean wasVictimScoreUpdated = false;
-        if (killDeathScores.get(victim.getUniqueId()) == null) {
+        if (Objects.isNull(killDeathScores.get(victim.getUniqueId()))) {
             PlayerKillDeathScore pkds = new PlayerKillDeathScore(victim.getUniqueId(), deathWorld, 0, 1);
             List<PlayerKillDeathScore> list = new ArrayList<>();
             list.add(pkds);
@@ -5081,7 +5176,7 @@ public class AranarthUtils {
         }
 
         // Increases the killer's kill count by 1 in the world
-        if (killer != null && !wasKillerScoreUpdated) {
+        if (Objects.nonNull(killer) && !wasKillerScoreUpdated) {
             List<PlayerKillDeathScore> list = killDeathScores.get(killer.getUniqueId());
             boolean foundKillerWorld = false;
             for (int i = 0; i < list.size(); i++) {
@@ -5116,7 +5211,6 @@ public class AranarthUtils {
             }
             killDeathScores.put(victim.getUniqueId(), list);
         }
-
     }
 
     /**
@@ -5288,7 +5382,7 @@ public class AranarthUtils {
     /**
      * Adds pending vote keys for a player.
      *
-     * @param uuid   The UUID of the player.
+     * @param uuid The UUID of the player.
      * @param amount The number of keys to add.
      */
     public static void addPendingVoteKeys(UUID uuid, int amount) {
@@ -5298,7 +5392,7 @@ public class AranarthUtils {
     /**
      * Sets the pending vote key count for a player.
      *
-     * @param uuid   The UUID of the player.
+     * @param uuid The UUID of the player.
      * @param amount The number of pending keys.
      */
     public static void setPendingVoteKeys(UUID uuid, int amount) {
@@ -5367,12 +5461,12 @@ public class AranarthUtils {
      * correct map based on the key's PDC type tag.
      */
     public static void addPendingKey(UUID uuid, ItemStack keyItem, int amount) {
-        if (keyItem == null || !keyItem.hasItemMeta()) {
+        if (Objects.isNull(keyItem) || !keyItem.hasItemMeta()) {
             return;
         }
         String keyType = keyItem.getItemMeta().getPersistentDataContainer()
                 .get(CustomKeys.CRATE_KEY, PersistentDataType.STRING);
-        if (keyType == null) {
+        if (Objects.isNull(keyType)) {
             return;
         }
         switch (keyType) {
@@ -5395,7 +5489,7 @@ public class AranarthUtils {
         List<World> worlds = new ArrayList<>();
         for (String name : names) {
             World w = Bukkit.getWorld(name);
-            if (w != null) {
+            if (Objects.nonNull(w)) {
                 worlds.add(w);
             }
         }
@@ -5455,7 +5549,7 @@ public class AranarthUtils {
      */
     public static boolean hasUnrestrictedGameMode(Player player) {
         AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
-        return player.isOp() || (aranarthPlayer != null && aranarthPlayer.getCouncilRank() >= 2);
+        return player.isOp() || (Objects.nonNull(aranarthPlayer) && aranarthPlayer.getCouncilRank() >= 2);
     }
 
     /**
@@ -5466,7 +5560,7 @@ public class AranarthUtils {
     public static void removeRevokedGameMode(Player player) {
         AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
         GameMode gameMode = player.getGameMode();
-        if (aranarthPlayer == null || (aranarthPlayer.getArchitectRank() >= 1 && aranarthPlayer.isInArchitectMode())
+        if (Objects.isNull(aranarthPlayer) || (aranarthPlayer.getArchitectRank() >= 1 && aranarthPlayer.isInArchitectMode())
                 || hasUnrestrictedGameMode(player)
                 || (gameMode != GameMode.CREATIVE && gameMode != GameMode.SPECTATOR)
                 || getInventoryGroup(player.getWorld().getName()).equals("creative")) {
@@ -5486,7 +5580,7 @@ public class AranarthUtils {
      * Returns true if the move is the player actively travelling, rather than a teleport.
      */
     public static boolean isActiveTravel(Player player, Location from, Location to) {
-        if (to == null || from.getWorld() != to.getWorld()) {
+        if (Objects.isNull(to) || from.getWorld() != to.getWorld()) {
             return false;
         }
         double dx = to.getX() - from.getX();
@@ -5495,7 +5589,7 @@ public class AranarthUtils {
             return false;
         }
         Long teleportedAt = recentTeleports.get(player.getUniqueId());
-        if (teleportedAt != null) {
+        if (Objects.nonNull(teleportedAt)) {
             if (System.currentTimeMillis() - teleportedAt < TELEPORT_TRAVEL_GRACE_MS) {
                 return false;
             }
@@ -5525,7 +5619,7 @@ public class AranarthUtils {
      * Compresses a player's inventory, including an optional extra item (e.g. a picked-up item).
      * Pass null for additionalItem when compressing from a command rather than a pickup event.
      *
-     * @param player         The player whose inventory is being compressed.
+     * @param player The player whose inventory is being compressed.
      * @param aranarthPlayer The AranarthPlayer data for the player.
      * @param additionalItem An extra item to include in compression, or null if none.
      */
@@ -5536,7 +5630,7 @@ public class AranarthUtils {
 
         for (int ii = 0; ii < allContents.length; ii++) {
             ItemStack inventoryItem = allContents[ii];
-            if (inventoryItem == null || inventoryItem.getType() == Material.AIR) {
+            if (Objects.isNull(inventoryItem) || inventoryItem.getType() == Material.AIR) {
                 continue;
             }
 
@@ -5553,7 +5647,7 @@ public class AranarthUtils {
                             ItemStack[] shulkerContents = shulker.getInventory().getContents();
                             for (int si = 0; si < shulkerContents.length; si++) {
                                 ItemStack shulkerItem = shulkerContents[si];
-                                if (shulkerItem == null || shulkerItem.getType() == Material.AIR) {
+                                if (Objects.isNull(shulkerItem) || shulkerItem.getType() == Material.AIR) {
                                     continue;
                                 }
 
@@ -5605,7 +5699,7 @@ public class AranarthUtils {
             }
         }
 
-        if (additionalItem != null && isCompressible(additionalItem, true)
+        if (Objects.nonNull(additionalItem) && isCompressible(additionalItem, true)
                 && isItemBeingCompressed(player.getUniqueId(), additionalItem.getType())) {
             Material type = additionalItem.getType();
             if (compressibleItems.containsKey(type)) {
@@ -5680,7 +5774,7 @@ public class AranarthUtils {
 
             if (player.hasPermission("aranarth.shulker")) {
                 for (ItemStack inventoryItem : player.getInventory().getContents()) {
-                    if (inventoryItem == null || inventoryItem.getType() == Material.AIR) {
+                    if (Objects.isNull(inventoryItem) || inventoryItem.getType() == Material.AIR) {
                         continue;
                     }
 
@@ -5688,7 +5782,7 @@ public class AranarthUtils {
                         if (inventoryItem.getItemMeta() instanceof BlockStateMeta im) {
                             if (im.getBlockState() instanceof ShulkerBox shulker) {
                                 for (ItemStack shulkerItem : shulker.getInventory().getContents()) {
-                                    if (shulkerItem == null || shulkerItem.getType() == Material.AIR) {
+                                    if (Objects.isNull(shulkerItem) || shulkerItem.getType() == Material.AIR) {
                                         continue;
                                     }
 
@@ -5725,8 +5819,8 @@ public class AranarthUtils {
     /**
      * Adds the results of the compressed and remaining items to the inventory.
      *
-     * @param player      The player.
-     * @param item        The compressed or remaining item being added to the inventory.
+     * @param player The player.
+     * @param item The compressed or remaining item being added to the inventory.
      * @param hotbarFirst When true, empty hotbar slots are filled before empty main-inventory slots.
      */
     public static void addCompressedResultsToInventory(Player player, ItemStack item, boolean hotbarFirst) {
@@ -5735,13 +5829,13 @@ public class AranarthUtils {
         if (player.hasPermission("aranarth.shulker")) {
             for (int i = 0; i < player.getInventory().getStorageContents().length; i++) {
                 ItemStack inventoryItem = player.getInventory().getStorageContents()[i];
-                if (inventoryItem != null && inventoryItem.getType() != Material.AIR) {
+                if (Objects.nonNull(inventoryItem) && inventoryItem.getType() != Material.AIR) {
                     if (inventoryItem.getType().name().contains("SHULKER_BOX")) {
                         ItemMeta meta = inventoryItem.getItemMeta();
                         if (meta instanceof BlockStateMeta im) {
                             if (im.getBlockState() instanceof ShulkerBox shulker) {
                                 for (ItemStack shulkerItem : shulker.getInventory().getContents()) {
-                                    if (shulkerItem != null && shulkerItem.getType() != Material.AIR) {
+                                    if (Objects.nonNull(shulkerItem) && shulkerItem.getType() != Material.AIR) {
                                         if (shulkerItem.isSimilar(item)) {
                                             while (remainingToAdd > 0) {
                                                 if (shulkerItem.getAmount() == shulkerItem.getMaxStackSize()) {
@@ -5773,7 +5867,7 @@ public class AranarthUtils {
 
         for (int i = 0; i < player.getInventory().getStorageContents().length; i++) {
             ItemStack inventoryItem = player.getInventory().getStorageContents()[i];
-            if (inventoryItem != null && inventoryItem.getType() != Material.AIR) {
+            if (Objects.nonNull(inventoryItem) && inventoryItem.getType() != Material.AIR) {
                 while (remainingToAdd > 0) {
                     if (inventoryItem.isSimilar(item)) {
                         if (inventoryItem.getAmount() == inventoryItem.getMaxStackSize()) {
@@ -5799,18 +5893,22 @@ public class AranarthUtils {
         int[] slotOrder;
         if (hotbarFirst) {
             slotOrder = new int[36];
-            for (int i = 0; i < 36; i++) slotOrder[i] = i;
+            for (int i = 0; i < 36; i++) {
+                slotOrder[i] = i;
+            }
         } else {
             slotOrder = new int[27];
-            for (int i = 0; i < 27; i++) slotOrder[i] = i + 9;
+            for (int i = 0; i < 27; i++) {
+                slotOrder[i] = i + 9;
+            }
         }
         for (int idx = 0; idx < slotOrder.length && remainingToAdd > 0; idx++) {
             int i = slotOrder[idx];
             ItemStack inventoryItem = player.getInventory().getStorageContents()[i];
-            if (inventoryItem == null || inventoryItem.getType() == Material.AIR) {
+            if (Objects.isNull(inventoryItem) || inventoryItem.getType() == Material.AIR) {
                 ItemStack filling = null;
                 while (remainingToAdd > 0) {
-                    if (filling == null || filling.getType() == Material.AIR) {
+                    if (Objects.isNull(filling) || filling.getType() == Material.AIR) {
                         if (item.hasItemMeta()) {
                             filling = item.clone();
                             filling.setAmount(1);
@@ -5830,7 +5928,7 @@ public class AranarthUtils {
                     }
                 }
 
-                if (filling != null) {
+                if (Objects.nonNull(filling)) {
                     player.getInventory().setItem(i, filling);
                 }
             }
@@ -5884,5 +5982,4 @@ public class AranarthUtils {
             default -> null;
         };
     }
-
 }

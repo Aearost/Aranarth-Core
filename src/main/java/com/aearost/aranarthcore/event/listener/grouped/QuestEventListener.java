@@ -5,20 +5,53 @@ import com.aearost.aranarthcore.enums.JobType;
 import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.Outpost;
-import com.aearost.aranarthcore.utils.*;
+import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.JobUtils;
+import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.OutpostUtils;
+import com.aearost.aranarthcore.utils.QuestConfig;
+import com.aearost.aranarthcore.utils.QuestUtils;
 import com.gmail.nossr50.datatypes.skills.SuperAbilityType;
 import com.gmail.nossr50.events.skills.abilities.McMMOPlayerAbilityActivateEvent;
 import com.gmail.nossr50.events.skills.repair.McMMOPlayerRepairCheckEvent;
 import com.gmail.nossr50.mcMMO;
 import com.projectkorra.projectkorra.event.EntityBendingDeathEvent;
 import io.papermc.paper.event.player.PlayerTradeEvent;
-import org.bukkit.*;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.Registry;
+import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.BrushableBlock;
 import org.bukkit.block.data.type.Beehive;
 import org.bukkit.enchantments.Enchantment;
-import org.bukkit.entity.*;
+import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.AbstractHorse;
+import org.bukkit.entity.Ageable;
+import org.bukkit.entity.Boat;
+import org.bukkit.entity.Cow;
+import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Goat;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.MushroomCow;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.ThrownPotion;
+import org.bukkit.entity.Trident;
+import org.bukkit.entity.WanderingTrader;
+import org.bukkit.entity.ZombieVillager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -26,21 +59,45 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.enchantment.EnchantItemEvent;
-import org.bukkit.event.entity.*;
-import org.bukkit.event.inventory.*;
-import org.bukkit.event.player.*;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityBreedEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityTameEvent;
+import org.bukkit.event.entity.EntityTransformEvent;
+import org.bukkit.event.inventory.CraftItemEvent;
+import org.bukkit.event.inventory.FurnaceExtractEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerFishEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerShearEntityEvent;
 import org.bukkit.event.world.LootGenerateEvent;
 import org.bukkit.event.world.StructureGrowEvent;
 import org.bukkit.generator.structure.GeneratedStructure;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.inventory.view.AnvilView;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.projectiles.ProjectileSource;
 import org.bukkit.util.BoundingBox;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Tracks the in-game actions that progress quests and hands them to QuestUtils.progress.
@@ -72,6 +129,7 @@ public class QuestEventListener implements Listener {
     private final Map<Location, BrushState> brushing = new HashMap<>();
 
     private record BrushState(UUID player, Material item, long startedAt) {
+
     }
 
     public QuestEventListener(AranarthCore plugin) {
@@ -101,7 +159,7 @@ public class QuestEventListener implements Listener {
         String locationKey = block.getWorld().getName() + ":" + block.getX() + ":" + block.getY() + ":" + block.getZ();
         long now = System.currentTimeMillis();
         Long last = recentPlacements.get(locationKey);
-        if (last != null && now - last < PLACE_REPEAT_MS) {
+        if (Objects.nonNull(last) && now - last < PLACE_REPEAT_MS) {
             return;
         }
         if (recentPlacements.size() > 50_000) {
@@ -126,13 +184,13 @@ public class QuestEventListener implements Listener {
             tags.add("solid");
         }
         Dominion playerDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (playerDominion != null) {
+        if (Objects.nonNull(playerDominion)) {
             Dominion chunkDominion = DominionUtils.getDominionOfChunk(block.getChunk());
-            if (chunkDominion != null && chunkDominion.getId().equals(playerDominion.getId())) {
+            if (Objects.nonNull(chunkDominion) && chunkDominion.getId().equals(playerDominion.getId())) {
                 tags.add("dominion");
             }
             Outpost outpost = OutpostUtils.getOutpostOfChunk(block.getChunk());
-            if (outpost != null && playerDominion.getId().equals(outpost.getDominionId())) {
+            if (Objects.nonNull(outpost) && playerDominion.getId().equals(outpost.getDominionId())) {
                 tags.add("outpost");
             }
         }
@@ -157,12 +215,12 @@ public class QuestEventListener implements Listener {
         PersistentDataContainer pdc = block.getChunk().getPersistentDataContainer();
         NamespacedKey key = saplingKey(block);
         String owner = pdc.get(key, PersistentDataType.STRING);
-        if (owner == null) {
+        if (Objects.isNull(owner)) {
             return;
         }
         pdc.remove(key);
         Player player = Bukkit.getPlayer(UUID.fromString(owner));
-        if (player != null) {
+        if (Objects.nonNull(player)) {
             QuestUtils.progress(player, QuestTrigger.TREE_GROW, e.getSpecies().name(), 1);
         }
     }
@@ -181,7 +239,7 @@ public class QuestEventListener implements Listener {
             return;
         }
         Player killer = getPlayerKiller(entity);
-        if (killer == null || !AranarthUtils.isSurvivalWorld(killer.getWorld().getName())) {
+        if (Objects.isNull(killer) || !AranarthUtils.isSurvivalWorld(killer.getWorld().getName())) {
             return;
         }
 
@@ -209,9 +267,9 @@ public class QuestEventListener implements Listener {
             tags.add("bred");
         }
         Dominion killerDominion = DominionUtils.getPlayerDominion(killer.getUniqueId());
-        if (killerDominion != null) {
+        if (Objects.nonNull(killerDominion)) {
             Dominion chunkDominion = DominionUtils.getDominionOfChunk(entity.getLocation().getChunk());
-            if (chunkDominion != null && chunkDominion.getId().equals(killerDominion.getId())) {
+            if (Objects.nonNull(chunkDominion) && chunkDominion.getId().equals(killerDominion.getId())) {
                 tags.add("home");
             }
         }
@@ -223,7 +281,7 @@ public class QuestEventListener implements Listener {
      */
     private Player getPlayerKiller(LivingEntity entity) {
         Player directKiller = entity.getKiller();
-        if (directKiller != null) {
+        if (Objects.nonNull(directKiller)) {
             return directKiller;
         }
         EntityDamageEvent lastDamage = entity.getLastDamageCause();
@@ -239,7 +297,7 @@ public class QuestEventListener implements Listener {
                 }
             }
         }
-        if (lastDamage != null && lastDamage.getDamageSource().getCausingEntity() instanceof Player p) {
+        if (Objects.nonNull(lastDamage) && lastDamage.getDamageSource().getCausingEntity() instanceof Player p) {
             return p;
         }
         return null;
@@ -295,13 +353,13 @@ public class QuestEventListener implements Listener {
             return;
         }
         ItemStack inHand = e.getPlayer().getInventory().getItem(e.getHand());
-        if (inHand == null || inHand.getType() != Material.BUCKET) {
+        if (Objects.isNull(inHand) || inHand.getType() != Material.BUCKET) {
             return;
         }
         // Each animal only counts once every few seconds, as with the Farmer job
         long now = System.currentTimeMillis();
         Long until = milkCooldowns.get(entity.getUniqueId());
-        if (until != null && until > now) {
+        if (Objects.nonNull(until) && until > now) {
             return;
         }
         if (milkCooldowns.size() > 5_000) {
@@ -331,7 +389,7 @@ public class QuestEventListener implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onInteract(PlayerInteractEvent e) {
-        if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null || e.getItem() == null) {
+        if (e.getAction() != Action.RIGHT_CLICK_BLOCK || Objects.isNull(e.getClickedBlock()) || Objects.isNull(e.getItem())) {
             return;
         }
         Block block = e.getClickedBlock();
@@ -371,7 +429,7 @@ public class QuestEventListener implements Listener {
                 }
                 // The item is only rolled once brushing starts, so keep reading it until the block finishes
                 BlockState blockState = block.getState();
-                if (blockState instanceof BrushableBlock brushable && brushable.getItem() != null
+                if (blockState instanceof BrushableBlock brushable && Objects.nonNull(brushable.getItem())
                         && brushable.getItem().getType() != Material.AIR) {
                     entry.setValue(new BrushState(state.player(), brushable.getItem().getType(), state.startedAt()));
                 }
@@ -379,7 +437,7 @@ public class QuestEventListener implements Listener {
             }
             it.remove();
             Player player = Bukkit.getPlayer(state.player());
-            if (player != null && (block.getType() == Material.SAND || block.getType() == Material.GRAVEL)) {
+            if (Objects.nonNull(player) && (block.getType() == Material.SAND || block.getType() == Material.GRAVEL)) {
                 QuestUtils.progress(player, QuestTrigger.BRUSH, state.item().name(), 1);
             }
         }
@@ -395,7 +453,7 @@ public class QuestEventListener implements Listener {
             return;
         }
         // The item actually in the result slot, since crafting overrides can replace the recipe's default result
-        ItemStack result = e.getCurrentItem() != null ? e.getCurrentItem() : e.getRecipe().getResult();
+        ItemStack result = Objects.nonNull(e.getCurrentItem()) ? e.getCurrentItem() : e.getRecipe().getResult();
         if (result.getType() == Material.AIR) {
             return;
         }
@@ -403,7 +461,7 @@ public class QuestEventListener implements Listener {
         if (e.isShiftClick()) {
             crafts = Integer.MAX_VALUE;
             for (ItemStack ingredient : e.getInventory().getMatrix()) {
-                if (ingredient != null && ingredient.getType() != Material.AIR) {
+                if (Objects.nonNull(ingredient) && ingredient.getType() != Material.AIR) {
                     crafts = Math.min(crafts, ingredient.getAmount());
                 }
             }
@@ -412,7 +470,7 @@ public class QuestEventListener implements Listener {
             }
             // Never more than the player's inventory can hold
             crafts = Math.min(crafts, getFreeSpace(player, result) / Math.max(1, result.getAmount()));
-        } else if (e.getCursor() != null && e.getCursor().getType() != Material.AIR && !e.getCursor().isSimilar(result)) {
+        } else if (Objects.nonNull(e.getCursor()) && e.getCursor().getType() != Material.AIR && !e.getCursor().isSimilar(result)) {
             return;
         }
         if (crafts > 0) {
@@ -426,7 +484,7 @@ public class QuestEventListener implements Listener {
     private int getFreeSpace(Player player, ItemStack item) {
         int space = 0;
         for (ItemStack slot : player.getInventory().getStorageContents()) {
-            if (slot == null || slot.getType() == Material.AIR) {
+            if (Objects.isNull(slot) || slot.getType() == Material.AIR) {
                 space += item.getMaxStackSize();
             } else if (slot.isSimilar(item)) {
                 space += item.getMaxStackSize() - slot.getAmount();
@@ -447,15 +505,15 @@ public class QuestEventListener implements Listener {
             return;
         }
         ItemStack result = e.getCurrentItem();
-        if (result == null || result.getType() == Material.AIR) {
+        if (Objects.isNull(result) || result.getType() == Material.AIR) {
             return;
         }
         int amount = result.getAmount();
         if (e.isShiftClick()) {
             ItemStack input = e.getView().getTopInventory().getItem(0);
-            amount = input == null ? 0 : input.getAmount() * result.getAmount();
+            amount = Objects.isNull(input) ? 0 : input.getAmount() * result.getAmount();
             amount = Math.min(amount, getFreeSpace(player, result));
-        } else if (e.getCursor() != null && e.getCursor().getType() != Material.AIR && !e.getCursor().isSimilar(result)) {
+        } else if (Objects.nonNull(e.getCursor()) && e.getCursor().getType() != Material.AIR && !e.getCursor().isSimilar(result)) {
             return;
         }
         // A stonecutter placed on wood is a Sawmill, identified by its title
@@ -472,25 +530,25 @@ public class QuestEventListener implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onAnvilOrGrindstone(InventoryClickEvent e) {
-        if (!(e.getWhoClicked() instanceof Player player) || e.getCurrentItem() == null
+        if (!(e.getWhoClicked() instanceof Player player) || Objects.isNull(e.getCurrentItem())
                 || e.getCurrentItem().getType() == Material.AIR) {
             return;
         }
         InventoryType type = e.getView().getType();
         // The result is only taken onto an empty cursor or by shift-clicking
-        boolean isCursorFree = e.getCursor() == null || e.getCursor().getType() == Material.AIR;
+        boolean isCursorFree = Objects.isNull(e.getCursor()) || e.getCursor().getType() == Material.AIR;
         if (!isCursorFree && !e.isShiftClick()) {
             return;
         }
         if (type == InventoryType.ANVIL && e.getRawSlot() == 2) {
             // Without enough levels the anvil keeps the result
-            if (e.getView() instanceof org.bukkit.inventory.view.AnvilView anvil && player.getGameMode() != GameMode.CREATIVE
+            if (e.getView() instanceof AnvilView anvil && player.getGameMode() != GameMode.CREATIVE
                     && player.getLevel() < anvil.getRepairCost()) {
                 return;
             }
             ItemStack first = e.getView().getTopInventory().getItem(0);
             ItemStack second = e.getView().getTopInventory().getItem(1);
-            if (first == null || second == null) {
+            if (Objects.isNull(first) || Objects.isNull(second)) {
                 return;
             }
             if (second.getType() == Material.ENCHANTED_BOOK) {
@@ -512,11 +570,11 @@ public class QuestEventListener implements Listener {
     }
 
     private boolean hasRemovableEnchants(ItemStack item) {
-        if (item == null || !item.hasItemMeta()) {
+        if (Objects.isNull(item) || !item.hasItemMeta()) {
             return false;
         }
         ItemMeta meta = item.getItemMeta();
-        Map<Enchantment, Integer> enchants = meta instanceof org.bukkit.inventory.meta.EnchantmentStorageMeta storage
+        Map<Enchantment, Integer> enchants = meta instanceof EnchantmentStorageMeta storage
                 ? storage.getStoredEnchants() : meta.getEnchants();
         for (Enchantment enchantment : enchants.keySet()) {
             if (!enchantment.isCursed()) {
@@ -551,11 +609,11 @@ public class QuestEventListener implements Listener {
             return;
         }
         for (ItemStack potion : results) {
-            if (potion == null || potion.getType() == Material.AIR || potion.getType() == Material.GLASS_BOTTLE) {
+            if (Objects.isNull(potion) || potion.getType() == Material.AIR || potion.getType() == Material.GLASS_BOTTLE) {
                 continue;
             }
             String name = getPotionKey(potion);
-            if (name != null) {
+            if (Objects.nonNull(name)) {
                 QuestUtils.progress(player, QuestTrigger.BREW, name, 1);
             }
         }
@@ -566,7 +624,7 @@ public class QuestEventListener implements Listener {
      */
     public static String getPotionKey(ItemStack potion) {
         if (potion.hasItemMeta() && potion.getItemMeta().hasCustomName()) {
-            String name = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+            String name = PlainTextComponentSerializer.plainText()
                     .serialize(Objects.requireNonNull(potion.getItemMeta().customName()));
             name = name.replaceAll("(?i)^(extended |splash |lingering )*", "")
                     .replaceAll("(?i)^potion of ", "")
@@ -574,7 +632,7 @@ public class QuestEventListener implements Listener {
                     .trim();
             return name.isEmpty() ? null : name.toUpperCase(Locale.ROOT).replace(' ', '_');
         }
-        if (!(potion.getItemMeta() instanceof PotionMeta meta) || meta.getBasePotionType() == null) {
+        if (!(potion.getItemMeta() instanceof PotionMeta meta) || Objects.isNull(meta.getBasePotionType())) {
             return null;
         }
         String type = meta.getBasePotionType().name().replaceFirst("^(LONG_|STRONG_)", "");
@@ -593,7 +651,7 @@ public class QuestEventListener implements Listener {
             return;
         }
         OfflinePlayer curer = zombieVillager.getConversionPlayer();
-        if (curer != null && curer.getPlayer() != null) {
+        if (Objects.nonNull(curer) && Objects.nonNull(curer.getPlayer())) {
             QuestUtils.progress(curer.getPlayer(), QuestTrigger.CURE, "ZOMBIE_VILLAGER", 1);
         }
     }
@@ -621,7 +679,7 @@ public class QuestEventListener implements Listener {
         }
 
         String mode = getTravelMode(player);
-        if (mode == null) {
+        if (Objects.isNull(mode)) {
             return;
         }
         double dx = to.getX() - from.getX();
@@ -642,7 +700,7 @@ public class QuestEventListener implements Listener {
         Location current = mount.getLocation();
         Location last = lastMountLocations.put(rider.getUniqueId(), current);
         String worldName = current.getWorld().getName();
-        if (!hasInput || last == null || last.getWorld() != current.getWorld()
+        if (!hasInput || Objects.isNull(last) || last.getWorld() != current.getWorld()
                 || !AranarthUtils.isSurvivalWorld(worldName) || worldName.equals("spawn") || worldName.equals("shops")) {
             return;
         }
@@ -693,7 +751,7 @@ public class QuestEventListener implements Listener {
         if (vehicle instanceof AbstractHorse horse) {
             return horse.isOnGround() && !horse.isInWater() ? "HORSE" : null;
         }
-        if (vehicle == null && player.isOnGround() && !player.isInWater()) {
+        if (Objects.isNull(vehicle) && player.isOnGround() && !player.isInWater()) {
             return "WALK";
         }
         return null;
@@ -701,11 +759,11 @@ public class QuestEventListener implements Listener {
 
     private void checkDominionVisit(Player player, Location to) {
         Dominion dominion = DominionUtils.getDominionOfChunk(to.getChunk());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
         Dominion own = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (own != null && own.getId().equals(dominion.getId())) {
+        if (Objects.nonNull(own) && own.getId().equals(dominion.getId())) {
             return;
         }
         QuestUtils.progress(player, QuestTrigger.DOMINION_VISIT, "DOMINION", 1, Set.of(), dominion.getId().toString());
@@ -713,7 +771,7 @@ public class QuestEventListener implements Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onLootGenerate(LootGenerateEvent e) {
-        if (!(e.getEntity() instanceof Player player) || e.getInventoryHolder() == null
+        if (!(e.getEntity() instanceof Player player) || Objects.isNull(e.getInventoryHolder())
                 || e.getInventoryHolder() instanceof Entity) {
             return;
         }
@@ -746,7 +804,7 @@ public class QuestEventListener implements Listener {
                     continue;
                 }
                 NamespacedKey key = Registry.STRUCTURE.getKey(structure.getStructure());
-                if (key == null) {
+                if (Objects.isNull(key)) {
                     continue;
                 }
                 String id = key + "@" + worldName + ":" + (int) box.getMinX() + ":" + (int) box.getMinY() + ":" + (int) box.getMinZ();

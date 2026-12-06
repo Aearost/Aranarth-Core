@@ -12,7 +12,12 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Head Exchange GUI.
@@ -59,7 +64,7 @@ public class GuiHeadExchange {
      */
     public static void updateExchangeSlots(Inventory inv, Player player) {
         ItemStack inputItem = inv.getItem(SLOT_INPUT);
-        boolean isEmpty = inputItem == null || inputItem.getType() == Material.AIR;
+        boolean isEmpty = Objects.isNull(inputItem) || inputItem.getType() == Material.AIR;
 
         if (isEmpty) {
             playerVariantIndex.remove(player.getUniqueId());

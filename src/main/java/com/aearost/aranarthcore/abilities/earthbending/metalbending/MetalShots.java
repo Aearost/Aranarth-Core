@@ -12,11 +12,20 @@ import com.projectkorra.projectkorra.util.DamageHandler;
 import com.projectkorra.projectkorra.util.TempBlock;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.*;
+import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.entity.*;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -28,7 +37,12 @@ import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 public class MetalShots extends MetalAbility implements AddonAbility {
 
@@ -67,6 +81,7 @@ public class MetalShots extends MetalAbility implements AddonAbility {
      * A metal block that has been lifted into the air as a floating projectile source.
      */
     private static final class SourceBlock {
+
         final BlockDisplay entity;
         final TempBlock tempBlock;
         final Location originalLocation;
@@ -74,9 +89,9 @@ public class MetalShots extends MetalAbility implements AddonAbility {
         final double orbitAngle;
         int shotsRemaining;
 
-        SourceBlock(final BlockDisplay entity, final TempBlock tempBlock,
-                    final Location originalLocation, final Material projectileMaterial,
-                    final double orbitAngle) {
+        SourceBlock(BlockDisplay entity, TempBlock tempBlock,
+                Location originalLocation, Material projectileMaterial,
+                double orbitAngle) {
             this.entity = entity;
             this.tempBlock = tempBlock;
             this.originalLocation = originalLocation.clone();
@@ -90,12 +105,13 @@ public class MetalShots extends MetalAbility implements AddonAbility {
      * An item entity fired as a projectile from a floating source block.
      */
     private static final class FlyingShot {
+
         final Item entity;
         final Location startLocation;
         final Vector direction;
         double distanceTraveled;
 
-        FlyingShot(final Item entity, final Location start, final Vector direction) {
+        FlyingShot(Item entity, Location start, Vector direction) {
             this.entity = entity;
             this.startLocation = start.clone();
             this.direction = direction.clone();
@@ -103,7 +119,7 @@ public class MetalShots extends MetalAbility implements AddonAbility {
         }
     }
 
-    public MetalShots(final Player player) {
+    public MetalShots(Player player) {
         super(player);
 
         if (!bPlayer.canBend(this)) {
@@ -140,8 +156,8 @@ public class MetalShots extends MetalAbility implements AddonAbility {
             return false;
         }
 
-        final Block targetBlock = player.getTargetBlock(null, (int) sourceRange);
-        if (targetBlock == null || targetBlock.getType() == Material.AIR) {
+        Block targetBlock = player.getTargetBlock(null, (int) sourceRange);
+        if (Objects.isNull(targetBlock) || targetBlock.getType() == Material.AIR) {
             return false;
         }
         if (!this.isMetalbendable(targetBlock)) {
@@ -152,21 +168,21 @@ public class MetalShots extends MetalAbility implements AddonAbility {
         }
 
         // Prevent the same block from being sourced more than once
-        final Location blockLoc = targetBlock.getLocation();
-        for (final SourceBlock existing : sources) {
+        Location blockLoc = targetBlock.getLocation();
+        for (SourceBlock existing : sources) {
             if (existing.originalLocation.equals(blockLoc)) {
                 return false;
             }
         }
 
         // Assign a fixed orbit angle so the position persists even when other sources are removed
-        final double orbitAngle = Math.toRadians(sources.size() * (360.0 / maxSources));
+        double orbitAngle = Math.toRadians(sources.size() * (360.0 / maxSources));
 
         // Block data must be captured before TempBlock replaces the block with AIR
-        final BlockData originalBlockData = targetBlock.getBlockData();
-        final TempBlock tempBlock = new TempBlock(targetBlock, Material.AIR);
-        final Location displayLoc = orbitTarget(orbitAngle).subtract(0.25, 0.25, 0.25);
-        final BlockDisplay display = player.getWorld().spawn(displayLoc, BlockDisplay.class, d -> {
+        BlockData originalBlockData = targetBlock.getBlockData();
+        TempBlock tempBlock = new TempBlock(targetBlock, Material.AIR);
+        Location displayLoc = orbitTarget(orbitAngle).subtract(0.25, 0.25, 0.25);
+        BlockDisplay display = player.getWorld().spawn(displayLoc, BlockDisplay.class, d -> {
             d.setBlock(originalBlockData);
             d.setPersistent(false);
             d.setTransformation(new Transformation(
@@ -198,14 +214,14 @@ public class MetalShots extends MetalAbility implements AddonAbility {
             return;
         }
 
-        final long now = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
         if (now - lastShotTime < shotCooldown) {
             return;
         }
 
         // Pick a random source block that still has shots remaining
-        final List<SourceBlock> available = new ArrayList<>();
-        for (final SourceBlock s : sources) {
+        List<SourceBlock> available = new ArrayList<>();
+        for (SourceBlock s : sources) {
             if (s.shotsRemaining > 0) {
                 available.add(s);
             }
@@ -213,44 +229,44 @@ public class MetalShots extends MetalAbility implements AddonAbility {
         if (available.isEmpty()) {
             return;
         }
-        final SourceBlock source = available.get((int) (Math.random() * available.size()));
+        SourceBlock source = available.get((int) (Math.random() * available.size()));
 
         lastShotTime = now;
         source.shotsRemaining--;
 
-        final Location fireFrom = source.entity.isValid()
+        Location fireFrom = source.entity.isValid()
                 ? source.entity.getLocation().clone().add(0.25, 0.25, 0.25)
                 : player.getEyeLocation();
 
         // Ray-trace from the player's eye to find the exact aim point in the world.
         // This corrects for the source block being offset from the player's eye, which would
         // cause shots fired with a raw eye-direction vector to miss close targets entirely.
-        final Location eyeLoc = player.getEyeLocation();
-        final RayTraceResult rayTrace = player.getWorld().rayTrace(
+        Location eyeLoc = player.getEyeLocation();
+        RayTraceResult rayTrace = player.getWorld().rayTrace(
                 eyeLoc, eyeLoc.getDirection(), this.range,
                 FluidCollisionMode.NEVER, true, 0.3,
                 e -> e instanceof LivingEntity && !e.equals(player));
-        final Location aimPoint;
-        if (rayTrace != null && rayTrace.getHitEntity() != null) {
-            final LivingEntity hit = (LivingEntity) rayTrace.getHitEntity();
+        Location aimPoint;
+        if (Objects.nonNull(rayTrace) && Objects.nonNull(rayTrace.getHitEntity())) {
+            LivingEntity hit = (LivingEntity) rayTrace.getHitEntity();
             aimPoint = hit.getLocation().add(0, hit.getEyeHeight() * 0.5, 0);
-        } else if (rayTrace != null) {
+        } else if (Objects.nonNull(rayTrace)) {
             aimPoint = rayTrace.getHitPosition().toLocation(player.getWorld());
         } else {
             aimPoint = eyeLoc.clone().add(eyeLoc.getDirection().clone().multiply(this.range));
         }
-        final Vector direction = aimPoint.toVector().subtract(fireFrom.toVector()).normalize();
+        Vector direction = aimPoint.toVector().subtract(fireFrom.toVector()).normalize();
 
-        final ItemStack shotStack = new ItemStack(source.projectileMaterial, 1);
-        final ItemMeta meta = shotStack.getItemMeta();
-        if (meta != null) {
+        ItemStack shotStack = new ItemStack(source.projectileMaterial, 1);
+        ItemMeta meta = shotStack.getItemMeta();
+        if (Objects.nonNull(meta)) {
             // Unique per-shot tag prevents items from merging with each other on the ground
             meta.getPersistentDataContainer().set(
                     getSourceKey(), PersistentDataType.STRING, UUID.randomUUID().toString());
             shotStack.setItemMeta(meta);
         }
 
-        final Item shotItem = player.getWorld().dropItem(fireFrom, shotStack);
+        Item shotItem = player.getWorld().dropItem(fireFrom, shotStack);
         shotItem.setPickupDelay(Integer.MAX_VALUE);
         shotItem.setCanMobPickup(false);
         shotItem.setCanPlayerPickup(false);
@@ -298,7 +314,7 @@ public class MetalShots extends MetalAbility implements AddonAbility {
 
     private void updateFloatingBlocks() {
         for (int i = sources.size() - 1; i >= 0; i--) {
-            final SourceBlock source = sources.get(i);
+            SourceBlock source = sources.get(i);
 
             if (source.entity.isDead() || !source.entity.isValid()) {
                 source.tempBlock.revertBlock();
@@ -308,7 +324,7 @@ public class MetalShots extends MetalAbility implements AddonAbility {
             }
 
             // Teleport the BlockDisplay directly to its orbit position each tick
-            final Location orbitPos = orbitTarget(source.orbitAngle).subtract(0.25, 0.25, 0.25);
+            Location orbitPos = orbitTarget(source.orbitAngle).subtract(0.25, 0.25, 0.25);
             source.entity.teleport(orbitPos);
 
             AranarthBendingUtils.spawnParticle(
@@ -322,7 +338,7 @@ public class MetalShots extends MetalAbility implements AddonAbility {
 
     private void progressShots() {
         for (int i = shots.size() - 1; i >= 0; i--) {
-            final FlyingShot shot = shots.get(i);
+            FlyingShot shot = shots.get(i);
 
             if (shot.entity.isDead() || !shot.entity.isValid()) {
                 shots.remove(i);
@@ -338,11 +354,11 @@ public class MetalShots extends MetalAbility implements AddonAbility {
             // Particles are spawned at every sub-step so the trail is always visible,
             // including ticks where the shot is removed on the same tick it was detected.
             while (remaining > 0 && !shouldRemove) {
-                final double step = Math.min(STEP, remaining);
+                double step = Math.min(STEP, remaining);
                 shot.distanceTraveled += step;
                 remaining -= step;
 
-                final Location checkPos = shot.startLocation.clone()
+                Location checkPos = shot.startLocation.clone()
                         .add(shot.direction.clone().multiply(shot.distanceTraveled));
 
                 AranarthBendingUtils.spawnParticle(
@@ -360,7 +376,7 @@ public class MetalShots extends MetalAbility implements AddonAbility {
                     break;
                 }
 
-                for (final Entity entity : checkPos.getWorld().getNearbyEntities(
+                for (Entity entity : checkPos.getWorld().getNearbyEntities(
                         checkPos, hitRadius, hitRadius, hitRadius)) {
                     if (!(entity instanceof LivingEntity)) {
                         continue;
@@ -381,7 +397,7 @@ public class MetalShots extends MetalAbility implements AddonAbility {
 
             if (shouldRemove) {
                 // Spawn an impact burst at the hit point so close-range hits have a clear visual
-                if (entityHit && hitLocation != null) {
+                if (entityHit && Objects.nonNull(hitLocation)) {
                     AranarthBendingUtils.spawnParticle(
                             hitLocation.getWorld(),
                             Particle.DUST, hitLocation, 8, 0.15, 0.15, 0.15, 0, SHOT_TRAIL_DUST);
@@ -399,8 +415,8 @@ public class MetalShots extends MetalAbility implements AddonAbility {
     /**
      * Returns the world-space position this source block should float toward.
      */
-    private Location orbitTarget(final double angle) {
-        final Location base = player.getLocation();
+    private Location orbitTarget(double angle) {
+        Location base = player.getLocation();
         return base.clone().add(
                 ORBIT_RADIUS * Math.cos(angle),
                 player.getEyeHeight() + ORBIT_HEIGHT,
@@ -409,7 +425,7 @@ public class MetalShots extends MetalAbility implements AddonAbility {
     }
 
     private void sendActionBarMessage() {
-        final int totalShots = sources.stream().mapToInt(s -> s.shotsRemaining).sum();
+        int totalShots = sources.stream().mapToInt(s -> s.shotsRemaining).sum();
         if (totalShots > 0) {
             player.sendActionBar(Component.text(totalShots + " shot" + (totalShots == 1 ? "" : "s") + " remaining")
                     .color(NamedTextColor.GRAY));
@@ -419,7 +435,7 @@ public class MetalShots extends MetalAbility implements AddonAbility {
     /**
      * Removes the entity and reverts the TempBlock to restore the original block.
      */
-    private void returnSourceBlock(final SourceBlock source) {
+    private void returnSourceBlock(SourceBlock source) {
         if (source.entity.isValid()) {
             source.entity.remove();
         }
@@ -442,7 +458,7 @@ public class MetalShots extends MetalAbility implements AddonAbility {
         ACTIVE_INSTANCES.remove(player.getUniqueId());
         player.removePotionEffect(PotionEffectType.SLOWNESS);
 
-        for (final SourceBlock source : sources) {
+        for (SourceBlock source : sources) {
             if (source.entity.isValid()) {
                 source.entity.remove();
             }
@@ -450,7 +466,7 @@ public class MetalShots extends MetalAbility implements AddonAbility {
         }
         sources.clear();
 
-        for (final FlyingShot shot : shots) {
+        for (FlyingShot shot : shots) {
             if (shot.entity.isValid()) {
                 shot.entity.remove();
             }
@@ -465,16 +481,16 @@ public class MetalShots extends MetalAbility implements AddonAbility {
         ACTIVE_INSTANCES.clear();
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static MetalShots getActiveInstance(final UUID uuid) {
+    public static MetalShots getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 
     public static NamespacedKey getSourceKey() {
-        if (sourceKey == null) {
+        if (Objects.isNull(sourceKey)) {
             sourceKey = new NamespacedKey(AranarthCore.getInstance(), "metalshots_source");
         }
         return sourceKey;
@@ -484,8 +500,8 @@ public class MetalShots extends MetalAbility implements AddonAbility {
      * Maps a source block's material to the closest matching projectile item.
      * Defaults to iron ingots for any unrecognized metal type.
      */
-    private static Material resolveProjectileMaterial(final Material blockMaterial) {
-        final String name = blockMaterial.name().toLowerCase();
+    private static Material resolveProjectileMaterial(Material blockMaterial) {
+        String name = blockMaterial.name().toLowerCase();
         if (name.contains("quartz")) {
             return Material.QUARTZ;
         }

@@ -14,28 +14,26 @@ import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.ARROW_HEAD;
 
-
 public class Arrowhead implements AranarthItem {
 
-	/**
-	 * @return The standard Arrowhead.
-	 */
-	public ItemStack getItem() {
-		ItemStack item = new ItemStack(Material.FLINT, 1);
-		ItemMeta meta = item.getItemMeta();
-		if (Objects.nonNull(meta)) {
-			NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrowhead");
-			meta.setItemModel(key);
-			meta.getPersistentDataContainer().set(ARROW_HEAD, PersistentDataType.STRING, "arrowhead");
-			meta.setDisplayName(ChatUtils.translateToColor(getName()));
-			meta.setLore(List.of(ChatUtils.translateToColor("&7&oUsed to craft standard arrows")));
-			item.setItemMeta(meta);
-		}
-	    return item;
-	}
+    /**
+     * @return The standard Arrowhead.
+     */
+    public ItemStack getItem() {
+        ItemStack item = new ItemStack(Material.FLINT, 1);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), "arrowhead");
+            meta.setItemModel(key);
+            meta.getPersistentDataContainer().set(ARROW_HEAD, PersistentDataType.STRING, "arrowhead");
+            meta.setDisplayName(ChatUtils.translateToColor(getName()));
+            meta.setLore(List.of(ChatUtils.translateToColor("&7&oUsed to craft standard arrows")));
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
 
-	public String getName() {
-		return "&fArrowhead";
-	}
-	
+    public String getName() {
+        return "&fArrowhead";
+    }
 }

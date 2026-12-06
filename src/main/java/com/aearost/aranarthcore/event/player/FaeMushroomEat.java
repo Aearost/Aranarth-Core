@@ -12,6 +12,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
+import java.util.Objects;
+
 /**
  * Allows Fae Aranarthium wearers to eat mushrooms for type-specific buffs.
  */
@@ -60,28 +62,25 @@ public class FaeMushroomEat {
         player.setSaturation(Math.min(player.getSaturation() + 1.5f, 20.0f));
 
         // Play eating sound
-        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_GENERIC_EAT, 0.8f, 1.0f + (float)(Math.random() * 0.2 - 0.1));
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_GENERIC_EAT, 0.8f, 1.0f + (float) (Math.random() * 0.2 - 0.1));
 
         // Apply mushroom-specific buffs
         switch (type) {
-            case BROWN_MUSHROOM ->
-                applyStacking(player, PotionEffectType.HASTE, 1200, 1);
-            case RED_MUSHROOM ->
-                {
-                    applyStacking(player, PotionEffectType.STRENGTH, 800, 0);
-                    applyStacking(player, PotionEffectType.REGENERATION, 400, 0);
-                }
-            case CRIMSON_FUNGUS ->
-                {
-                    applyStacking(player, PotionEffectType.FIRE_RESISTANCE, 1600, 0);
-                    applyStacking(player, PotionEffectType.ABSORPTION, 1200, 0);
-                }
-            case WARPED_FUNGUS ->
-                {
-                    applyStacking(player, PotionEffectType.NIGHT_VISION, 2400, 0);
-                    applyStacking(player, PotionEffectType.INVISIBILITY, 1200, 0);
-                }
-            default -> {}
+            case BROWN_MUSHROOM -> applyStacking(player, PotionEffectType.HASTE, 1200, 1);
+            case RED_MUSHROOM -> {
+                applyStacking(player, PotionEffectType.STRENGTH, 800, 0);
+                applyStacking(player, PotionEffectType.REGENERATION, 400, 0);
+            }
+            case CRIMSON_FUNGUS -> {
+                applyStacking(player, PotionEffectType.FIRE_RESISTANCE, 1600, 0);
+                applyStacking(player, PotionEffectType.ABSORPTION, 1200, 0);
+            }
+            case WARPED_FUNGUS -> {
+                applyStacking(player, PotionEffectType.NIGHT_VISION, 2400, 0);
+                applyStacking(player, PotionEffectType.INVISIBILITY, 1200, 0);
+            }
+            default -> {
+            }
         }
     }
 
@@ -90,7 +89,7 @@ public class FaeMushroomEat {
      */
     private void applyStacking(Player player, PotionEffectType type, int baseDuration, int baseAmplifier) {
         PotionEffect existing = player.getPotionEffect(type);
-        int newAmplifier = (existing != null) ? existing.getAmplifier() + 1 : baseAmplifier;
+        int newAmplifier = (Objects.nonNull(existing)) ? existing.getAmplifier() + 1 : baseAmplifier;
         newAmplifier = PotionEffectListener.determineEffectAmplifierRestriction(newAmplifier, type, player);
         player.addPotionEffect(new PotionEffect(type, baseDuration, newAmplifier), true);
     }

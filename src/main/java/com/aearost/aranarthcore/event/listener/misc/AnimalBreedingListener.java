@@ -12,27 +12,29 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityBreedEvent;
 
+import java.util.Objects;
 
 public class AnimalBreedingListener implements Listener {
 
-	public AnimalBreedingListener(AranarthCore plugin) {
-		Bukkit.getPluginManager().registerEvents(this, plugin);
-	}
+    public AnimalBreedingListener(AranarthCore plugin) {
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
 
-	/**
-	 * Provides XP for the Taming mcMMO skill when breeding.
-	 * @param e The event.
-	 */
-	@EventHandler
-	public void onAnimalTame(final EntityBreedEvent e) {
-		McMMOPlayer mcMMOPlayer = EventUtils.getMcMMOPlayer(e.getBreeder());
-		if (mcMMOPlayer != null) {
-			TamingManager tamingManager = mcMMOPlayer.getTamingManager();
-			if (e.getEntityType() == EntityType.HORSE || e.getEntityType() == EntityType.DONKEY) {
-				tamingManager.applyXpGain(150, XPGainReason.PVE, XPGainSource.CUSTOM);
-			} else {
-				tamingManager.applyXpGain(75, XPGainReason.PVE, XPGainSource.CUSTOM);
-			}
-		}
-	}
+    /**
+     * Provides XP for the Taming mcMMO skill when breeding.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onAnimalTame(EntityBreedEvent e) {
+        McMMOPlayer mcMMOPlayer = EventUtils.getMcMMOPlayer(e.getBreeder());
+        if (Objects.nonNull(mcMMOPlayer)) {
+            TamingManager tamingManager = mcMMOPlayer.getTamingManager();
+            if (e.getEntityType() == EntityType.HORSE || e.getEntityType() == EntityType.DONKEY) {
+                tamingManager.applyXpGain(150, XPGainReason.PVE, XPGainSource.CUSTOM);
+            } else {
+                tamingManager.applyXpGain(75, XPGainReason.PVE, XPGainSource.CUSTOM);
+            }
+        }
+    }
 }

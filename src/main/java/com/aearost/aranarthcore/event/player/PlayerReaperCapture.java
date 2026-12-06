@@ -15,6 +15,7 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * On player death, captures all drops into a Reaper Inventory persisted in the database.
@@ -25,7 +26,7 @@ public class PlayerReaperCapture {
         Player player = e.getEntity();
 
         // Only capture deaths in survival worlds - ignore arena and other non-survival worlds
-        if (player.getWorld() == null || !AranarthUtils.isSurvivalWorld(player.getWorld().getName())) {
+        if (Objects.isNull(player.getWorld()) || !AranarthUtils.isSurvivalWorld(player.getWorld().getName())) {
             return;
         }
 
@@ -35,7 +36,12 @@ public class PlayerReaperCapture {
         }
 
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (aranarthPlayer != null && aranarthPlayer.isReaperDisabled()) {
+        if (Objects.nonNull(aranarthPlayer) && aranarthPlayer.isReaperDisabled()) {
+            return;
+        }
+
+        // Dying while combat tagged drops the inventory at the death location with no Reaper option
+        if (Objects.nonNull(aranarthPlayer) && !aranarthPlayer.getCombatLogTime().isEmpty()) {
             return;
         }
 
@@ -52,13 +58,13 @@ public class PlayerReaperCapture {
         try {
             dropsB64 = ItemUtils.itemStackArrayToBase64(dropsArray);
         } catch (IllegalStateException ex) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "Failed to serialize reaper drops for " + player.getName() + ": " + ex.getMessage());
+            AranarthCore.getInstance().getLogger().warning("Failed to serialize reaper drops for " + player.getName() + ": " + ex.getMessage());
             return;
         }
 
         long deathTime = System.currentTimeMillis();
         Location deathLocation = player.getLocation();
-        String deathWorld = deathLocation.getWorld() != null ? deathLocation.getWorld().getName() : "world";
+        String deathWorld = Objects.nonNull(deathLocation.getWorld()) ? deathLocation.getWorld().getName() : "world";
         double deathX = deathLocation.getX();
         double deathY = deathLocation.getY();
         double deathZ = deathLocation.getZ();
@@ -67,7 +73,7 @@ public class PlayerReaperCapture {
 
         ReaperManager.put(player.getUniqueId(), dropsB64, deathTime, deathWorld, deathX, deathY, deathZ, deathServer);
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
-            if (DatabaseManager.getInstance() != null) {
+            if (Objects.nonNull(DatabaseManager.getInstance())) {
                 DatabaseManager.getInstance().upsertReaperInventory(player.getUniqueId(), dropsB64, deathTime, deathWorld, deathX, deathY, deathZ, deathServer);
             }
         });

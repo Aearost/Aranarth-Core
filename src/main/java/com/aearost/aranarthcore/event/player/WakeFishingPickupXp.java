@@ -10,6 +10,8 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 
+import java.util.Objects;
+
 /**
  * Awards mcMMO Fishing XP when a player picks up a fish spawned by WakeFishing.
  */
@@ -29,12 +31,12 @@ public class WakeFishingPickupXp {
         }
 
         CoreAbility prototype = CoreAbility.getAbility("WakeFishing");
-        if (prototype == null || !CoreAbility.hasAbility(player, prototype.getClass())) {
+        if (Objects.isNull(prototype) || !CoreAbility.hasAbility(player, prototype.getClass())) {
             return;
         }
 
         McMMOPlayer mcMMOPlayer = EventUtils.getMcMMOPlayer(player);
-        if (mcMMOPlayer == null) {
+        if (Objects.isNull(mcMMOPlayer)) {
             return;
         }
 

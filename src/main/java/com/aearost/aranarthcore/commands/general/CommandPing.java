@@ -16,59 +16,61 @@ import org.bukkit.entity.Player;
  */
 public class CommandPing implements CommandExecutor {
 
-	/**
-	 * @param sender The user that entered the command.
-	 * @param command The command itself.
-	 * @param alias The alias of the command.
-	 * @param args The arguments of the command.
-	 * @return Confirmation of whether the command was a success or not.
-	 */
-	@Override
-	public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
-		if (args.length == 0) {
-			if (sender instanceof Player player) {
-				int ping = player.getPing();
-				if (ping <= 150) {
-					player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "ping.self_good", "ping", String.valueOf(ping))));
-				} else if (ping <= 250) {
-					player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "ping.self_ok", "ping", String.valueOf(ping))));
-				} else {
-					player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "ping.self_bad", "ping", String.valueOf(ping))));
-				}
+    /**
+     * @param sender The user that entered the command.
+     * @param command The command itself.
+     * @param alias The alias of the command.
+     * @param args The arguments of the command.
+     * @return Confirmation of whether the command was a success or not.
+     */
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 0) {
+            if (sender instanceof Player player) {
+                int ping = player.getPing();
+                if (ping <= 150) {
+                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "ping.self_good", "ping", String.valueOf(ping))));
+                } else if (ping <= 250) {
+                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "ping.self_ok", "ping", String.valueOf(ping))));
+                } else {
+                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "ping.self_bad", "ping", String.valueOf(ping))));
+                }
 
-				return true;
-			} else {
-				sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.invalid_syntax", "usage", "ping <player>")));
-				return true;
-			}
-		} else {
+                return true;
+            } else {
+                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.invalid_syntax", "usage", "ping <player>")));
+                return true;
+            }
+        } else {
             for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-				// If the user is running the command on themselves
-				if (sender.getName().equalsIgnoreCase(args[0])) {
-					int ping = onlinePlayer.getPing();
-					if (ping <= 150) {
-						sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ping.self_good", "ping", String.valueOf(ping))));
-					} else if (ping <= 250) {
-						sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ping.self_ok", "ping", String.valueOf(ping))));
-					} else {
-						sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ping.self_bad", "ping", String.valueOf(ping))));
-					}
+                // If the user is running the command on themselves
+                if (sender.getName().equalsIgnoreCase(args[0])) {
+                    int ping = onlinePlayer.getPing();
+                    if (ping <= 150) {
+                        sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ping.self_good", "ping", String.valueOf(ping))));
+                    } else if (ping <= 250) {
+                        sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ping.self_ok", "ping", String.valueOf(ping))));
+                    } else {
+                        sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ping.self_bad", "ping", String.valueOf(ping))));
+                    }
                     return true;
-				}
-				// If the user is running the command on another player
-				else if (onlinePlayer.getName().equalsIgnoreCase(args[0])
-						&& !AranarthUtils.isVanishedFrom(sender, onlinePlayer.getUniqueId())) {
-					int ping = onlinePlayer.getPing();
-					if (ping <= 150) {
-						sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ping.other_good", "player", onlinePlayer.getName(), "ping", String.valueOf(ping))));
-					} else if (ping <= 250) {
-						sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ping.other_ok", "player", onlinePlayer.getName(), "ping", String.valueOf(ping))));
-					} else {
-						sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ping.other_bad", "player", onlinePlayer.getName(), "ping", String.valueOf(ping))));
-					}
-					return true;
-				}
-			}
+                } else if (onlinePlayer.getName().equalsIgnoreCase(args[0])
+                        && !AranarthUtils.isVanishedFrom(sender, onlinePlayer.getUniqueId())) {
+                    // If the user is running the command on another player
+                    int ping = onlinePlayer.getPing();
+                    if (ping <= 150) {
+                        sender.sendMessage(
+                                ChatUtils.chatMessage(Lang.getFor(sender, "ping.other_good", "player", onlinePlayer.getName(), "ping", String.valueOf(ping))));
+                    } else if (ping <= 250) {
+                        sender.sendMessage(
+                                ChatUtils.chatMessage(Lang.getFor(sender, "ping.other_ok", "player", onlinePlayer.getName(), "ping", String.valueOf(ping))));
+                    } else {
+                        sender.sendMessage(
+                                ChatUtils.chatMessage(Lang.getFor(sender, "ping.other_bad", "player", onlinePlayer.getName(), "ping", String.valueOf(ping))));
+                    }
+                    return true;
+                }
+            }
             // Check the remote roster for cross-server players
             if (NetworkManager.isActive()) {
                 for (NetworkPlayer np : NetworkManager.getInstance().getRemoteRoster().values()) {
@@ -82,19 +84,21 @@ public class CommandPing implements CommandExecutor {
                             return true;
                         }
                         if (ping <= 150) {
-                            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ping.other_good", "player", np.getUsername(), "ping", String.valueOf(ping))));
+                            sender.sendMessage(
+                                    ChatUtils.chatMessage(Lang.getFor(sender, "ping.other_good", "player", np.getUsername(), "ping", String.valueOf(ping))));
                         } else if (ping <= 250) {
-                            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ping.other_ok", "player", np.getUsername(), "ping", String.valueOf(ping))));
+                            sender.sendMessage(
+                                    ChatUtils.chatMessage(Lang.getFor(sender, "ping.other_ok", "player", np.getUsername(), "ping", String.valueOf(ping))));
                         } else {
-                            sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "ping.other_bad", "player", np.getUsername(), "ping", String.valueOf(ping))));
+                            sender.sendMessage(
+                                    ChatUtils.chatMessage(Lang.getFor(sender, "ping.other_bad", "player", np.getUsername(), "ping", String.valueOf(ping))));
                         }
                         return true;
                     }
                 }
             }
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "player.offline", "name", args[0])));
-			return true;
+            return true;
         }
-	}
-
+    }
 }

@@ -21,12 +21,14 @@ import org.bukkit.util.Vector;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 public class CableWhip extends MetalAbility implements AddonAbility {
 
-    public enum Phase { CHARGING, READY, WHIPPING }
+    public enum Phase {CHARGING, READY, WHIPPING}
+
     private long chargeDuration;
     private long readyDuration;
     private int maxWhips;
@@ -61,7 +63,7 @@ public class CableWhip extends MetalAbility implements AddonAbility {
     private boolean hasHit;
     private int ticksSinceHit;
 
-    public CableWhip(final Player player) {
+    public CableWhip(Player player) {
         super(player);
 
         if (!bPlayer.canBendIgnoreBindsCooldowns(this)) {
@@ -74,16 +76,16 @@ public class CableWhip extends MetalAbility implements AddonAbility {
             return;
         }
 
-        this.cooldown        = AbilityConfig.getLong("CableWhip.Cooldown");
-        this.damage          = AbilityConfig.getDouble("CableWhip.Damage");
-        this.range           = AbilityConfig.getDouble("CableWhip.Range");
+        this.cooldown = AbilityConfig.getLong("CableWhip.Cooldown");
+        this.damage = AbilityConfig.getDouble("CableWhip.Damage");
+        this.range = AbilityConfig.getDouble("CableWhip.Range");
         this.chargeDuration = AbilityConfig.getLong("CableWhip.ChargeDuration");
         this.readyDuration = AbilityConfig.getLong("CableWhip.ReadyDuration");
         this.maxWhips = AbilityConfig.getInt("CableWhip.Whips");
         this.hitRadius = AbilityConfig.getDouble("CableWhip.HitRadius");
-        this.phase           = Phase.CHARGING;
+        this.phase = Phase.CHARGING;
         this.chargeStartTime = System.currentTimeMillis();
-        this.whipsDone       = 0;
+        this.whipsDone = 0;
 
         ACTIVE_INSTANCES.put(player.getUniqueId(), this);
         this.start();
@@ -98,7 +100,7 @@ public class CableWhip extends MetalAbility implements AddonAbility {
 
         switch (phase) {
             case CHARGING -> progressCharging();
-            case READY    -> progressReady();
+            case READY -> progressReady();
             case WHIPPING -> progressWhipping();
         }
     }
@@ -146,11 +148,11 @@ public class CableWhip extends MetalAbility implements AddonAbility {
     private void progressWhipping() {
         whipTick++;
 
-        final Vector curDirection = player.getEyeLocation().getDirection().normalize();
+        Vector curDirection = player.getEyeLocation().getDirection().normalize();
 
         // Reversal and idle detection
-        final double yawDelta = prevWhipDirection.getX() * curDirection.getZ()
-                              - prevWhipDirection.getZ() * curDirection.getX();
+        double yawDelta = prevWhipDirection.getX() * curDirection.getZ()
+                - prevWhipDirection.getZ() * curDirection.getX();
         if (Math.abs(yawDelta) > 0.01) {
             // Intentional drag this tick
             if (prevYawDelta != 0.0 && Math.signum(yawDelta) != Math.signum(prevYawDelta)) {
@@ -178,12 +180,12 @@ public class CableWhip extends MetalAbility implements AddonAbility {
             }
         }
 
-        final Location hand = GeneralMethods.getMainHandLocation(player);
-        final double tipFraction = (double) whipTick / WHIP_TICKS;
+        Location hand = GeneralMethods.getMainHandLocation(player);
+        double tipFraction = (double) whipTick / WHIP_TICKS;
 
-        final int VISUAL_STEPS = 4;
+        int VISUAL_STEPS = 4;
         for (int s = 1; s <= VISUAL_STEPS; s++) {
-            final double t = (double) s / VISUAL_STEPS;
+            double t = (double) s / VISUAL_STEPS;
             whipDirection = prevWhipDirection.clone()
                     .add(curDirection.clone().subtract(prevWhipDirection).multiply(t))
                     .normalize();
@@ -191,9 +193,9 @@ public class CableWhip extends MetalAbility implements AddonAbility {
         }
 
         if (tipFraction >= HIT_DELAY_FRACTION) {
-            final int HIT_STEPS = 10;
+            int HIT_STEPS = 10;
             for (int s = 1; s <= HIT_STEPS; s++) {
-                final double t = (double) s / HIT_STEPS;
+                double t = (double) s / HIT_STEPS;
                 whipDirection = prevWhipDirection.clone()
                         .add(curDirection.clone().subtract(prevWhipDirection).multiply(t))
                         .normalize();
@@ -201,7 +203,7 @@ public class CableWhip extends MetalAbility implements AddonAbility {
             }
         }
 
-        whipDirection     = curDirection;
+        whipDirection = curDirection;
         prevWhipDirection = curDirection;
 
         if (whipTick >= WHIP_TICKS) {
@@ -218,25 +220,25 @@ public class CableWhip extends MetalAbility implements AddonAbility {
             finishWithCooldown();
         } else {
             whipHitEntities.clear();
-            hasHit        = false;
+            hasHit = false;
             ticksSinceHit = 0;
             phase = Phase.READY;
         }
     }
 
-    private void drawWhipLine(final Location hand) {
-        final int drawSteps = Math.max(2, (int) (range / 0.25));
+    private void drawWhipLine(Location hand) {
+        int drawSteps = Math.max(2, (int) (range / 0.25));
         for (int i = 0; i <= drawSteps; i++) {
-            final double s   = (double) i / drawSteps;
-            final Location loc = hand.clone().add(whipDirection.clone().multiply(s * range));
+            double s = (double) i / drawSteps;
+            Location loc = hand.clone().add(whipDirection.clone().multiply(s * range));
             AranarthBendingUtils.spawnParticle(loc.getWorld(), Particle.DUST, loc, 1, 0, 0, 0, 0, CABLE_DUST);
         }
     }
 
-    private void checkLineHits(final Location hand) {
-        final Location end = hand.clone().add(whipDirection.clone().multiply(range));
-        final double r = hitRadius;
-        final BoundingBox lineBounds = new BoundingBox(
+    private void checkLineHits(Location hand) {
+        Location end = hand.clone().add(whipDirection.clone().multiply(range));
+        double r = hitRadius;
+        BoundingBox lineBounds = new BoundingBox(
                 Math.min(hand.getX(), end.getX()) - r,
                 Math.min(hand.getY(), end.getY()) - r,
                 Math.min(hand.getZ(), end.getZ()) - r,
@@ -244,22 +246,30 @@ public class CableWhip extends MetalAbility implements AddonAbility {
                 Math.max(hand.getY(), end.getY()) + r,
                 Math.max(hand.getZ(), end.getZ()) + r);
 
-        final Vector origin = hand.toVector();
+        Vector origin = hand.toVector();
 
-        for (final Entity entity : hand.getWorld().getNearbyEntities(lineBounds)) {
-            if (entity.equals(player)) continue;
-            if (!(entity instanceof LivingEntity)) continue;
-            if (whipHitEntities.contains(entity.getUniqueId())) continue;
+        for (Entity entity : hand.getWorld().getNearbyEntities(lineBounds)) {
+            if (entity.equals(player)) {
+                continue;
+            }
+            if (!(entity instanceof LivingEntity)) {
+                continue;
+            }
+            if (whipHitEntities.contains(entity.getUniqueId())) {
+                continue;
+            }
 
             // Expand the entity's actual hitbox by the cable thickness and do a true ray test
-            if (entity.getBoundingBox().expand(r).rayTrace(origin, whipDirection, range) == null) continue;
+            if (Objects.isNull(entity.getBoundingBox().expand(r).rayTrace(origin, whipDirection, range))) {
+                continue;
+            }
 
             whipHitEntities.add(entity.getUniqueId());
             DamageHandler.damageEntity(entity, this.damage, this);
             hasHit = true;
 
             entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1.0f, 1.9f);
-            entity.getWorld().playSound(entity.getLocation(), Sound.BLOCK_METAL_HIT,          0.6f, 2.0f);
+            entity.getWorld().playSound(entity.getLocation(), Sound.BLOCK_METAL_HIT, 0.6f, 2.0f);
         }
     }
 
@@ -272,19 +282,19 @@ public class CableWhip extends MetalAbility implements AddonAbility {
         if (phase != Phase.READY) {
             return;
         }
-        whipDirection     = player.getEyeLocation().getDirection().normalize();
+        whipDirection = player.getEyeLocation().getDirection().normalize();
         prevWhipDirection = whipDirection.clone();
-        prevYawDelta      = 0.0;
-        idleTicks         = 0;
-        whipTick          = 0;
-        hasHit            = false;
-        ticksSinceHit     = 0;
+        prevYawDelta = 0.0;
+        idleTicks = 0;
+        whipTick = 0;
+        hasHit = false;
+        ticksSinceHit = 0;
         whipHitEntities.clear();
         phase = Phase.WHIPPING;
 
         // Cable-swish + metallic crack at the moment of release.
-        final Location loc = player.getLocation();
-        player.getWorld().playSound(loc, Sound.BLOCK_CHAIN_STEP,         0.7f,  1.6f);
+        Location loc = player.getLocation();
+        player.getWorld().playSound(loc, Sound.BLOCK_CHAIN_STEP, 0.7f, 1.6f);
         player.getWorld().playSound(loc, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.85f, 2.0f);
     }
 
@@ -292,24 +302,23 @@ public class CableWhip extends MetalAbility implements AddonAbility {
         remove();
     }
 
-
     public void endWithCooldown() {
         finishWithCooldown();
     }
 
     private void spawnHangingCables() {
         // Build a right-vector perpendicular to the player's facing direction on the XZ plane
-        final Vector forward = player.getLocation().getDirection().setY(0).normalize();
-        final Vector right   = forward.crossProduct(new Vector(0, 1, 0)).normalize()
-                                       .multiply(HAND_OFFSET);
+        Vector forward = player.getLocation().getDirection().setY(0).normalize();
+        Vector right = forward.crossProduct(new Vector(0, 1, 0)).normalize()
+                .multiply(HAND_OFFSET);
 
         // Approximate hand height at ~1.1 blocks above foot level
-        final Location center   = player.getLocation().add(0, 1.1, 0);
-        final Location mainHand = center.clone().add(right);
-        final Location offHand  = center.clone().subtract(right);
+        Location center = player.getLocation().add(0, 1.1, 0);
+        Location mainHand = center.clone().add(right);
+        Location offHand = center.clone().subtract(right);
 
         for (int i = 0; i < HANG_STEPS; i++) {
-            final double drop = i * HANG_STEP_SIZE;
+            double drop = i * HANG_STEP_SIZE;
             AranarthBendingUtils.spawnParticle(
                     mainHand.getWorld(),
                     Particle.DUST, mainHand.clone().add(0, -drop, 0),
@@ -332,11 +341,11 @@ public class CableWhip extends MetalAbility implements AddonAbility {
         super.remove();
     }
 
-    public static boolean hasActiveInstance(final UUID uuid) {
+    public static boolean hasActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.containsKey(uuid);
     }
 
-    public static CableWhip getActiveInstance(final UUID uuid) {
+    public static CableWhip getActiveInstance(UUID uuid) {
         return ACTIVE_INSTANCES.get(uuid);
     }
 
@@ -374,10 +383,12 @@ public class CableWhip extends MetalAbility implements AddonAbility {
     }
 
     @Override
-    public void load() {}
+    public void load() {
+    }
 
     @Override
-    public void stop() {}
+    public void stop() {
+    }
 
     @Override
     public String getAuthor() {

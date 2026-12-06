@@ -10,21 +10,21 @@ import org.bukkit.event.entity.EntityDismountEvent;
 
 public class VillagerCamelDismountListener implements Listener {
 
-	public VillagerCamelDismountListener(AranarthCore plugin) {
-		Bukkit.getPluginManager().registerEvents(this, plugin);
-	}
+    public VillagerCamelDismountListener(AranarthCore plugin) {
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
 
-	/**
-	 * Removes a villager that is riding a camel when the player dismounts.
-	 * @param e The event.
-	 */
-	@EventHandler
-	public void onDismount(EntityDismountEvent e) {
-		if (e.getDismounted() instanceof Camel camel) {
+    /**
+     * Removes a villager that is riding a camel when the player dismounts.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onDismount(EntityDismountEvent e) {
+        if (e.getDismounted() instanceof Camel camel) {
             for (Entity entity : camel.getPassengers()) {
-				camel.removePassenger(entity);
-			}
-		}
-	}
-	
+                camel.removePassenger(entity);
+            }
+        }
+    }
 }

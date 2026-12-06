@@ -16,6 +16,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Handles click events for the Defender Area Select GUI.
@@ -25,13 +26,13 @@ public class GuiDefenderAreaSelectClick {
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null || e.getClickedInventory().getType() != InventoryType.CHEST) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory().getType() != InventoryType.CHEST) {
             return;
         }
 
         Player player = (Player) e.getWhoClicked();
         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
-        if (dominion == null) {
+        if (Objects.isNull(dominion)) {
             return;
         }
 
@@ -40,7 +41,7 @@ public class GuiDefenderAreaSelectClick {
             return;
         }
 
-        if (e.getCurrentItem() == null || !e.getCurrentItem().hasItemMeta()) {
+        if (Objects.isNull(e.getCurrentItem()) || !e.getCurrentItem().hasItemMeta()) {
             return;
         }
 

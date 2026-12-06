@@ -117,10 +117,6 @@ public class SonicClap extends SoundAbility implements AddonAbility {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Sound
-    // -------------------------------------------------------------------------
-
     private static void playClapSound(Location loc) {
         // Thicker initial cracking sound
         loc.getWorld().playSound(loc, Sound.BLOCK_NOTE_BLOCK_SNARE, 2.0f, 0.60f);
@@ -210,6 +206,7 @@ public class SonicClap extends SoundAbility implements AddonAbility {
     }
 
     private static class ClapWave {
+
         Location location;
         Location prevLocation;
         final Vector direction;
@@ -272,5 +269,4 @@ public class SonicClap extends SoundAbility implements AddonAbility {
                 "striking all targets caught in their path.\n" +
                 ChatUtils.translateToColor("&fUsage: Left-Click");
     }
-
 }

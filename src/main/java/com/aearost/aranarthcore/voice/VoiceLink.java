@@ -1,14 +1,20 @@
 package com.aearost.aranarthcore.voice;
 
 import com.aearost.aranarthcore.AranarthCore;
-import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.FileConfiguration;
 
 import javax.crypto.Cipher;
 import javax.crypto.Mac;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
-import java.io.*;
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.EOFException;
+import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
@@ -17,14 +23,20 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.*;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * A direct, encrypted TCP link between Survival and SMP that carries live /vc audio and channel state.
-*/
+ */
 public class VoiceLink {
 
     private static final byte TYPE_STATE = 2;
@@ -63,6 +75,7 @@ public class VoiceLink {
      * An authenticated connection with its own keys and frame counters for each direction.
      */
     private static final class Session {
+
         private final Socket socket;
         private final DataInputStream in;
         private final DataOutputStream out;
@@ -98,7 +111,7 @@ public class VoiceLink {
         }
         String secret = config.getString("voice-chat.link.secret", "");
         if (secret.length() < 16) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Voice] The voice link secret must be at least 16 characters, so the link was not started");
+            AranarthCore.getInstance().getLogger().warning("[Voice] The voice link secret must be at least 16 characters, so the link was not started");
             return;
         }
         try {
@@ -108,7 +121,7 @@ public class VoiceLink {
                     config.getString("voice-chat.link.allowed-ip", ""), secret);
             instance.startThreads();
         } catch (Exception e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Voice] Failed to start the voice link: " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[Voice] Failed to start the voice link: " + e.getMessage());
             instance = null;
         }
     }
@@ -117,10 +130,10 @@ public class VoiceLink {
      * Stops the link and closes all sockets.
      */
     public static void shutdown() {
-        if (instance != null) {
+        if (Objects.nonNull(instance)) {
             instance.isRunning = false;
             instance.closeConnection();
-            if (instance.serverSocket != null) {
+            if (Objects.nonNull(instance.serverSocket)) {
                 try {
                     instance.serverSocket.close();
                 } catch (IOException ignored) {
@@ -139,7 +152,7 @@ public class VoiceLink {
      * Determines whether the link to the other server is currently connected.
      */
     public static boolean isConnected() {
-        return instance != null && instance.session != null;
+        return Objects.nonNull(instance) && Objects.nonNull(instance.session);
     }
 
     private void startThreads() {
@@ -159,9 +172,9 @@ public class VoiceLink {
     private void acceptLoop() {
         try {
             serverSocket = new ServerSocket(port);
-            Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Voice] Voice link listening on port " + port);
+            AranarthCore.getInstance().getLogger().info("[Voice] Voice link listening on port " + port);
         } catch (IOException e) {
-            Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Voice] Could not open voice link port " + port + ": " + e.getMessage());
+            AranarthCore.getInstance().getLogger().warning("[Voice] Could not open voice link port " + port + ": " + e.getMessage());
             return;
         }
         while (isRunning) {
@@ -176,7 +189,7 @@ public class VoiceLink {
                 handler.start();
             } catch (IOException e) {
                 if (isRunning) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Voice] Voice link accept failed: " + e.getMessage());
+                    AranarthCore.getInstance().getLogger().warning("[Voice] Voice link accept failed: " + e.getMessage());
                 }
             }
         }
@@ -186,7 +199,7 @@ public class VoiceLink {
      * Provides whether a connection may come from the address, using voice-chat.link.allowed-ip when it is set.
      */
     private boolean isAllowedAddress(InetAddress address) {
-        if (allowedIp == null || allowedIp.isBlank()) {
+        if (Objects.isNull(allowedIp) || allowedIp.isBlank()) {
             return true;
         }
         try {
@@ -296,11 +309,11 @@ public class VoiceLink {
                 hasLoggedFailure = false;
                 readLoop(newSession);
             } catch (Exception e) {
-                if (deadline != null) {
+                if (Objects.nonNull(deadline)) {
                     deadline.cancel(false);
                 }
                 if (!hasLoggedFailure && isRunning) {
-                    Bukkit.getLogger().warning(AranarthCore.LOG_PREFIX + "[Voice] Could not connect the voice link to "
+                    AranarthCore.getInstance().getLogger().warning("[Voice] Could not connect the voice link to "
                             + host + ":" + port + " (" + e.getMessage() + "), retrying every " + (RECONNECT_DELAY_MS / 1000) + " seconds");
                     hasLoggedFailure = true;
                 }
@@ -318,7 +331,7 @@ public class VoiceLink {
         closeConnection();
         outQueue.clear();
         session = newSession;
-        Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Voice] Voice link connected to " + newSession.socket.getRemoteSocketAddress());
+        AranarthCore.getInstance().getLogger().info("[Voice] Voice link connected to " + newSession.socket.getRemoteSocketAddress());
         VoiceChatManager.onLinkConnected();
     }
 
@@ -332,12 +345,12 @@ public class VoiceLink {
 
     private synchronized void closeConnection() {
         Session current = session;
-        if (current != null) {
+        if (Objects.nonNull(current)) {
             closeQuietly(current.socket);
             session = null;
             outQueue.clear();
             if (isRunning) {
-                Bukkit.getLogger().info(AranarthCore.LOG_PREFIX + "[Voice] Voice link disconnected");
+                AranarthCore.getInstance().getLogger().info("[Voice] Voice link disconnected");
             }
             VoiceChatManager.onLinkDisconnected();
         }
@@ -354,7 +367,7 @@ public class VoiceLink {
         try {
             while (isRunning && session == current) {
                 byte[] frame = readFrame(current);
-                if (frame == null) {
+                if (Objects.isNull(frame)) {
                     break;
                 }
                 handleFrame(frame);
@@ -370,7 +383,7 @@ public class VoiceLink {
             try {
                 byte[] plain = outQueue.take();
                 Session current = session;
-                if (current == null) {
+                if (Objects.isNull(current)) {
                     continue;
                 }
                 try {
@@ -452,6 +465,7 @@ public class VoiceLink {
     /**
      * Reads and decrypts a frame using the expected receive counter, so a replayed, reordered or
      * reflected frame fails to decrypt.
+     *
      * @return The decrypted frame, or null if the stream ended.
      */
     private static byte[] readFrame(Session current) throws Exception {
@@ -516,12 +530,12 @@ public class VoiceLink {
     /**
      * Sends a player's channel state to the other server.
      *
-     * @param uuid     The player's UUID.
-     * @param member   The player's snapshot, or null if they are no longer in a channel.
+     * @param uuid The player's UUID.
+     * @param member The player's snapshot, or null if they are no longer in a channel.
      * @param announce Whether the other server should send join/leave messages and jingles.
      */
     public void sendState(UUID uuid, VoiceMember member, boolean announce) {
-        if (session == null) {
+        if (Objects.isNull(session)) {
             return;
         }
         try {
@@ -530,13 +544,13 @@ public class VoiceLink {
             data.writeByte(TYPE_STATE);
             writeUuid(data, uuid);
             data.writeBoolean(announce);
-            if (member == null) {
+            if (Objects.isNull(member)) {
                 data.writeByte(-1);
             } else {
                 data.writeByte(member.channel().ordinal());
                 data.writeUTF(member.nickname());
-                data.writeBoolean(member.dominionId() != null);
-                if (member.dominionId() != null) {
+                data.writeBoolean(Objects.nonNull(member.dominionId()));
+                if (Objects.nonNull(member.dominionId())) {
                     writeUuid(data, member.dominionId());
                 }
                 data.writeInt(member.allowedDominions().size());
@@ -553,7 +567,7 @@ public class VoiceLink {
      * Sends an Opus-encoded audio frame spoken by a player to the other server.
      */
     public void sendAudio(UUID uuid, byte[] opus) {
-        if (session == null || opus.length == 0 || opus.length > 65535) {
+        if (Objects.isNull(session) || opus.length == 0 || opus.length > 65535) {
             return;
         }
         byte[] plain = new byte[1 + 16 + 2 + opus.length];
@@ -569,7 +583,7 @@ public class VoiceLink {
      * Tells the other server that a player is transferring to it, so they rejoin their channel without any announcements.
      */
     public void sendHandoff(UUID uuid, VoiceChannel channel) {
-        if (session == null) {
+        if (Objects.isNull(session)) {
             return;
         }
         byte[] plain = new byte[1 + 16 + 1];

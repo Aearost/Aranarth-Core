@@ -9,12 +9,14 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 
+import java.util.Objects;
+
 public class GuiPrefixClick {
 
     public void execute(InventoryClickEvent e) {
         e.setCancelled(true);
 
-        if (e.getClickedInventory() == null || e.getClickedInventory().getType() == InventoryType.PLAYER) {
+        if (Objects.isNull(e.getClickedInventory()) || e.getClickedInventory().getType() == InventoryType.PLAYER) {
             return;
         }
 
@@ -40,5 +42,4 @@ public class GuiPrefixClick {
             return;
         }
     }
-
 }
