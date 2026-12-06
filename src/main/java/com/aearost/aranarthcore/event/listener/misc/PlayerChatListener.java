@@ -455,8 +455,7 @@ public class PlayerChatListener implements Listener {
         }
         // Fall back to standard gradient or plain message building.
         if (ap.isGradientChatEnabled() && !ap.getGradientChatColors().isEmpty()) {
-            Component gradient = ChatUtils.buildGradientMessageWithUrls(
-                    ap.getGradientChatColors(), ChatUtils.stripColorFormatting(rawSegment), ap.isGradientChatBold());
+            Component gradient = ChatUtils.buildGradientMessageWithUrls(player, ap.getGradientChatColors(), rawSegment, ap.isGradientChatBold());
             if (Objects.nonNull(gradient)) {
                 return gradient;
             }
@@ -555,9 +554,7 @@ public class PlayerChatListener implements Listener {
         }
 
         if (ap.isGradientChatEnabled() && !ap.getGradientChatColors().isEmpty()) {
-            String stripped = ChatUtils.stripColorFormatting(rawSegment);
-            Component gradComp = ChatUtils.buildGradientMessageWithUrls(
-                    ap.getGradientChatColors(), stripped, ap.isGradientChatBold());
+            Component gradComp = ChatUtils.buildGradientMessageWithUrls(player, ap.getGradientChatColors(), rawSegment, ap.isGradientChatBold());
             if (Objects.nonNull(gradComp)) {
                 return gradComp;
             }
