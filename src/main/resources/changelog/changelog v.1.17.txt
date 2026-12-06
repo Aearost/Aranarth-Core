@@ -94,3 +94,4 @@ Cross-server & Technical
 
 Miscellaneous
 - World events are now announced in the renamed #roles-and-lore channel, and the World Events role is now the Roles and Lore role
+- Added /aranarth relics

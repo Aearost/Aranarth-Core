@@ -102,6 +102,11 @@ public class CommandAranarth implements CommandExecutor {
             "foraging", "autoplant", "croptrample"
     );
 
+    static final List<String> RELICS_SECTIONS = List.of(
+            "intro", "ownership", "fans", "knives", "glider",
+            "sword", "gauntlet", "hooks", "mask"
+    );
+
     /**
      * A row of the Tree Types chapter.
      *
@@ -168,7 +173,7 @@ public class CommandAranarth implements CommandExecutor {
             }
             case "rules" -> sendRules(player);
             case "aranarthium", "essences", "dominions", "bending", "ranks", "economy", "perks", "mechanics",
-                 "creative", "farmingtrees" -> {
+                 "creative", "farmingtrees", "relics" -> {
                 String topic = args[0].toLowerCase();
                 if (args.length == 1) {
                     sendSectionMenu(player, topic);
@@ -340,6 +345,7 @@ public class CommandAranarth implements CommandExecutor {
             case "mechanics" -> MECHANICS_SECTIONS;
             case "creative" -> CREATIVE_SECTIONS;
             case "farmingtrees" -> FARMING_SECTIONS;
+            case "relics" -> RELICS_SECTIONS;
             default -> List.of();
         };
     }
@@ -357,6 +363,7 @@ public class CommandAranarth implements CommandExecutor {
             case "economy" -> new int[]{2, 2, 2, 2};
             case "mechanics" -> new int[]{3, 3, 3, 3, 3, 3};
             case "farmingtrees" -> new int[]{3, 3, 3, 3};
+            case "relics" -> new int[]{2, 3, 2, 2};
             default -> new int[]{3, 3, 3};
         };
     }
@@ -425,7 +432,7 @@ public class CommandAranarth implements CommandExecutor {
             sendMultilineIndented(player, Lang.getFor(player, "farmingtrees.section_fruittrees_content"));
             player.sendMessage(Component.empty());
             sendFruitSaplings(player);
-        } else if (topic.equals("bending") || topic.equals("ranks")) {
+        } else if (topic.equals("bending") || topic.equals("ranks") || topic.equals("relics")) {
             sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content", getElementColors()));
         } else {
             sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content"));
@@ -618,7 +625,7 @@ public class CommandAranarth implements CommandExecutor {
     }
 
     /**
-     * Provides the placeholders that colour element and sub-element names in the Bending and Ranks guides,
+     * Provides the placeholders that colour element and sub-element names in the Bending, Ranks and Relics guides,
      * so they always match the colours that ProjectKorra uses.
      */
     private static Object[] getElementColors() {
