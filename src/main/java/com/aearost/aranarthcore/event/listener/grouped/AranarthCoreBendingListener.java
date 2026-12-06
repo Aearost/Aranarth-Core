@@ -78,9 +78,10 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
-import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
+import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
@@ -244,6 +245,16 @@ public class AranarthCoreBendingListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onGauntletStunnedAbilityStart(AbilityStartEvent e) {
         GauntletRelicUtils.handleAbilityStart(e);
+    }
+
+    /**
+     * Handles preventing a wearer of the Blue Spirit Mask from starting bending abilities, which would give away who they are.
+     *
+     * @param e The event.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onMaskAbilityStart(AbilityStartEvent e) {
+        MaskRelicUtils.handleAbilityStart(e);
     }
 
     /**

@@ -24,6 +24,7 @@ import com.aearost.aranarthcore.event.player.PlayerReaperCapture;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Animals;
@@ -56,6 +57,7 @@ public class EntityDeathEventListener implements Listener {
             new PhantomSpawnNotify().execute(e);
         } else if (e.getEntityType() == EntityType.PLAYER
                 && !PlayerRespawnEventListener.isDuplicateDeath(e.getEntity().getUniqueId())) {
+            MaskRelicUtils.handleDeath((PlayerDeathEvent) e);
             new PlayerHeadDrop().execute(e);
             new DominionDeath().execute(e);
             new PlayerKillDeathStats().execute(e);
@@ -63,6 +65,7 @@ public class EntityDeathEventListener implements Listener {
             new MountKillDeathMessage().execute((PlayerDeathEvent) e);
             new DefenderKillDeathMessage().execute((PlayerDeathEvent) e);
             new PlayerReaperCapture().execute((PlayerDeathEvent) e);
+            MaskRelicUtils.hideKillerInDeathMessage((PlayerDeathEvent) e);
             if (e.getEntity().getWorld().getName().equalsIgnoreCase("arena")) {
                 new ArenaPlayerKill().execute((PlayerDeathEvent) e);
             }

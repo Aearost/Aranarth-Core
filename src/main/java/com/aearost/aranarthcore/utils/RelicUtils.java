@@ -21,9 +21,20 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.Tag;
 import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.AbstractHorse;
+import org.bukkit.entity.AbstractVillager;
+import org.bukkit.entity.Allay;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Enemy;
+import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Steerable;
+import org.bukkit.entity.Tameable;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -256,6 +267,74 @@ public class RelicUtils {
         return SURVIVAL_RELIC_WORLDS.contains(worldName) || AranarthUtils.isSmpWorld(worldName);
     }
 
+    /**
+     * Determines if a right-click on the target swings a relic-wielder's main-hand sword at it: a player or any mob, the
+     * same as a left-click. Villagers, allays, pets, mounts and Dominion Defenders keep their usual right-click unless they
+     * are after the player.
+     *
+     * @param player The player swinging.
+     * @param target The entity they right-clicked.
+     * @return True if the right-click is a swing at the target.
+     */
+    public static boolean isStrikeable(Player player, LivingEntity target) {
+        if (target.equals(player) || target instanceof ArmorStand || target.isDead() || DefenderUtils.isDefender(target.getUniqueId())) {
+            return false;
+        }
+        if (target instanceof Player targetPlayer) {
+            return targetPlayer.getGameMode() != GameMode.CREATIVE && targetPlayer.getGameMode() != GameMode.SPECTATOR;
+        }
+        if (!(target instanceof Mob mob)) {
+            return false;
+        }
+        if (target instanceof Enemy || player.equals(mob.getTarget())) {
+            return true;
+        }
+        if (target instanceof AbstractVillager || target instanceof Allay || target instanceof AbstractHorse || target instanceof HappyGhast) {
+            return false;
+        }
+        if (target instanceof Tameable tameable && tameable.isTamed()) {
+            return false;
+        }
+        return !(target instanceof Steerable steerable && steerable.hasSaddle());
+    }
+
+    /**
+     * Provides the extra damage a weapon's Sharpness, Smite and Bane of Arthropods add to a hit on the target, the same as
+     * the game adds to a left-click swing, which a swing dealt by the plugin does not get on its own.
+     *
+     * @param weapon The weapon swung.
+     * @param target The entity hit.
+     * @return The extra damage.
+     */
+    public static double getMeleeEnchantmentDamage(ItemStack weapon, LivingEntity target) {
+        double bonus = 0;
+        int sharpness = weapon.getEnchantmentLevel(Enchantment.SHARPNESS);
+        if (sharpness > 0) {
+            bonus += 0.5 * sharpness + 0.5;
+        }
+        if (Tag.ENTITY_TYPES_SENSITIVE_TO_SMITE.isTagged(target.getType())) {
+            bonus += 2.5 * weapon.getEnchantmentLevel(Enchantment.SMITE);
+        }
+        if (Tag.ENTITY_TYPES_SENSITIVE_TO_BANE_OF_ARTHROPODS.isTagged(target.getType())) {
+            bonus += 2.5 * weapon.getEnchantmentLevel(Enchantment.BANE_OF_ARTHROPODS);
+        }
+        return bonus;
+    }
+
+    /**
+     * Clears the short immunity a hit leaves on its target, on the next tick, so a swing of the other sword of a pair soon
+     * after is not cut down to nothing. Each sword's own cooldown still limits how often it can swing.
+     *
+     * @param target The entity hit.
+     */
+    public static void clearHitImmunity(LivingEntity target) {
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            if (target.isValid()) {
+                target.setNoDamageTicks(0);
+            }
+        });
+    }
+
     public static Relic getRelic(UUID id) {
         return relics.get(id);
     }
@@ -359,6 +438,7 @@ public class RelicUtils {
             GauntletRelicUtils.refreshItems(player);
             HookSwordsRelicUtils.refreshItems(player);
         }
+        MaskRelicUtils.refreshMapHiding();
     }
 
     /**

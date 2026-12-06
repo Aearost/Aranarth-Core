@@ -29,24 +29,18 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
-import org.bukkit.enchantments.Enchantment;
-import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Boss;
 import org.bukkit.entity.ComplexEntityPart;
-import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.HappyGhast;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowman;
-import org.bukkit.entity.Steerable;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.WaterMob;
 import org.bukkit.event.block.Action;
@@ -381,20 +375,8 @@ public class HookSwordsRelicUtils {
             return;
         }
         if (e.getEntity() instanceof LivingEntity target && canUsePowers(player)) {
-            clearHitImmunity(target);
+            RelicUtils.clearHitImmunity(target);
         }
-    }
-
-    /**
-     * Clears the short immunity a hit leaves on its target, on the next tick, so a swing of the other sword soon after is
-     * not cut down to nothing. Each sword's own cooldown still limits how often it can swing.
-     */
-    private static void clearHitImmunity(LivingEntity target) {
-        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
-            if (target.isValid()) {
-                target.setNoDamageTicks(0);
-            }
-        });
     }
 
     /**
@@ -503,39 +485,12 @@ public class HookSwordsRelicUtils {
             pull(player, target);
             return true;
         }
-        if (!isStrikeable(player, target)) {
+        if (!RelicUtils.isStrikeable(player, target)) {
             return false;
         }
         e.setCancelled(true);
         strike(player, target);
         return true;
-    }
-
-    /**
-     * Determines if a right-click on the target swings the main-hand sword at it: a player or any mob, the same as a
-     * left-click. Villagers, allays, pets, mounts and Dominion Defenders keep their usual right-click unless they are
-     * after the player.
-     */
-    private static boolean isStrikeable(Player player, LivingEntity target) {
-        if (target.equals(player) || target instanceof ArmorStand || target.isDead() || DefenderUtils.isDefender(target.getUniqueId())) {
-            return false;
-        }
-        if (target instanceof Player targetPlayer) {
-            return targetPlayer.getGameMode() != GameMode.CREATIVE && targetPlayer.getGameMode() != GameMode.SPECTATOR;
-        }
-        if (!(target instanceof Mob mob)) {
-            return false;
-        }
-        if (target instanceof Enemy || player.equals(mob.getTarget())) {
-            return true;
-        }
-        if (target instanceof AbstractVillager || target instanceof Allay || target instanceof AbstractHorse || target instanceof HappyGhast) {
-            return false;
-        }
-        if (target instanceof Tameable tameable && tameable.isTamed()) {
-            return false;
-        }
-        return !(target instanceof Steerable steerable && steerable.hasSaddle());
     }
 
     /**
@@ -552,7 +507,7 @@ public class HookSwordsRelicUtils {
 
         AttributeInstance attackDamage = player.getAttribute(Attribute.ATTACK_DAMAGE);
         double damage = Objects.isNull(attackDamage) ? RelicConfig.getDouble("HookSwords.AttackDamage") : attackDamage.getValue();
-        damage += getEnchantmentDamage(relic, target);
+        damage += RelicUtils.getMeleeEnchantmentDamage(relic, target);
         double healthBefore = target.getHealth() + target.getAbsorptionAmount();
         player.setCooldown(relic, getSwingCooldownTicks());
         DamageSource source = DamageSource.builder(DamageType.PLAYER_ATTACK).withCausingEntity(player).withDirectEntity(player).build();
@@ -563,32 +518,13 @@ public class HookSwordsRelicUtils {
             isStriking = false;
         }
         if (target.isDead() || target.getHealth() + target.getAbsorptionAmount() < healthBefore) {
-            clearHitImmunity(target);
+            RelicUtils.clearHitImmunity(target);
             // A swing dealt by the plugin does not wear the weapon on its own, as a left-click hit does
             player.damageItemStack(EquipmentSlot.HAND, 1);
             player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_STRONG, 1.0F, 1.0F);
         } else {
             player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_NODAMAGE, 1.0F, 1.0F);
         }
-    }
-
-    /**
-     * Provides the extra damage the relic's Sharpness, Smite and Bane of Arthropods add to a hit on the target, the same
-     * as the game adds to a left-click swing, which a swing dealt by the plugin does not get on its own.
-     */
-    private static double getEnchantmentDamage(ItemStack relic, LivingEntity target) {
-        double bonus = 0;
-        int sharpness = relic.getEnchantmentLevel(Enchantment.SHARPNESS);
-        if (sharpness > 0) {
-            bonus += 0.5 * sharpness + 0.5;
-        }
-        if (Tag.ENTITY_TYPES_SENSITIVE_TO_SMITE.isTagged(target.getType())) {
-            bonus += 2.5 * relic.getEnchantmentLevel(Enchantment.SMITE);
-        }
-        if (Tag.ENTITY_TYPES_SENSITIVE_TO_BANE_OF_ARTHROPODS.isTagged(target.getType())) {
-            bonus += 2.5 * relic.getEnchantmentLevel(Enchantment.BANE_OF_ARTHROPODS);
-        }
-        return bonus;
     }
 
     /**

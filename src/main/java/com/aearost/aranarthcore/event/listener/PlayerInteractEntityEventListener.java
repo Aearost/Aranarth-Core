@@ -14,6 +14,7 @@ import com.aearost.aranarthcore.gui.GuiPetFood;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.PetInventoryUtils;
 import com.aearost.aranarthcore.utils.ProduceTradeUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
@@ -60,6 +61,10 @@ public class PlayerInteractEntityEventListener implements Listener {
         GauntletRelicUtils.handleInteractEntity(e);
         // Right-click with Jet's Hook Swords swings the main-hand sword at a foe, and sneak + right-click pulls the entity
         if (HookSwordsRelicUtils.handleInteractEntity(e)) {
+            return;
+        }
+        // Right-click by the Blue Spirit with a sword in each hand swings the main-hand sword at a foe
+        if (MaskRelicUtils.handleInteractEntity(e)) {
             return;
         }
         if (Objects.nonNull(e.getRightClicked())) {

@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.player.DurabilityDecreaseWarning;
 import com.aearost.aranarthcore.event.player.EssenceResilienceProtect;
 import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
@@ -25,6 +26,11 @@ public class PlayerItemDamageEventListener implements Listener {
 
     @EventHandler
     public void onItemDamage(PlayerItemDamageEvent e) {
+        // A left-click hit by the Blue Spirit with a sword in each hand wears the off-hand sword instead
+        MaskRelicUtils.handleItemDamage(e);
+        if (e.isCancelled()) {
+            return;
+        }
         new EssenceResilienceProtect().executeDurability(e);
         if (e.isCancelled()) {
             return;

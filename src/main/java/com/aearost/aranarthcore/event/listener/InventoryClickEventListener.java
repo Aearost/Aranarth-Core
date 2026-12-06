@@ -52,11 +52,11 @@ import com.aearost.aranarthcore.event.player.GuiQuestsClick;
 import com.aearost.aranarthcore.event.player.GuiQuiverClick;
 import com.aearost.aranarthcore.event.player.GuiRandomizerClick;
 import com.aearost.aranarthcore.event.player.GuiRanksClick;
-import com.aearost.aranarthcore.event.player.GuiRelicsClick;
 import com.aearost.aranarthcore.event.player.GuiRankupClick;
 import com.aearost.aranarthcore.event.player.GuiReaperClick;
 import com.aearost.aranarthcore.event.player.GuiRecipeViewClick;
 import com.aearost.aranarthcore.event.player.GuiRecipesClick;
+import com.aearost.aranarthcore.event.player.GuiRelicsClick;
 import com.aearost.aranarthcore.event.player.GuiShopLocationClick;
 import com.aearost.aranarthcore.event.player.GuiShulkerPreventDrop;
 import com.aearost.aranarthcore.event.player.GuiSitColorClick;
@@ -91,19 +91,20 @@ import com.aearost.aranarthcore.gui.GuiDominionResourcesPreview;
 import com.aearost.aranarthcore.gui.GuiHeadExchange;
 import com.aearost.aranarthcore.gui.GuiHeads;
 import com.aearost.aranarthcore.gui.GuiHolder;
-import com.aearost.aranarthcore.gui.GuiShulker;
 import com.aearost.aranarthcore.gui.GuiMarketValue;
 import com.aearost.aranarthcore.gui.GuiMcstats;
 import com.aearost.aranarthcore.gui.GuiRandomizer;
 import com.aearost.aranarthcore.gui.GuiRecipeView;
 import com.aearost.aranarthcore.gui.GuiRecipes;
 import com.aearost.aranarthcore.gui.GuiRelics;
+import com.aearost.aranarthcore.gui.GuiShulker;
 import com.aearost.aranarthcore.gui.GuiUser;
 import com.aearost.aranarthcore.gui.GuiVoteTop;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.ProduceTradeUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.TradeManager;
@@ -175,6 +176,10 @@ public class InventoryClickEventListener implements Listener {
      */
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent e) {
+        if (e.getWhoClicked() instanceof Player player) {
+            // The Blue Spirit's wielded sword never leaves the hand with the components of the pair
+            MaskRelicUtils.handleInventoryClick(player);
+        }
         RelicTwinUtils.handleInventoryDrag(e);
         if (e.isCancelled()) {
             return;
@@ -212,6 +217,8 @@ public class InventoryClickEventListener implements Listener {
         }
         // Done first so GUI clicks that return early still count as activity
         new AfkCancelByInteract().execute(player);
+        // The Blue Spirit's wielded sword never leaves the hand with the components of the pair
+        MaskRelicUtils.handleInventoryClick(player);
         // A relic twin can never be moved, so no other handler may see a click on one
         if (RelicTwinUtils.handleInventoryClick(e)) {
             return;

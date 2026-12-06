@@ -1,7 +1,6 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.abilities.airbending.soundbending.Amplification;
-import com.aearost.aranarthcore.integration.SquaremapIntegration;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameEvent;
@@ -42,11 +41,10 @@ public class EchoArmourUtils {
     private static final double OCCLUSION_STEP = 0.5;
 
     private static final Set<UUID> wearers = new HashSet<>();
-    private static final Set<UUID> hiddenFromMap = new HashSet<>();
     private static final Map<UUID, Long> lastRevealSound = new HashMap<>();
 
     /**
-     * Updates who is wearing Echo Aranarthium, hiding new wearers from the live map and showing players that took it off.
+     * Updates who is wearing Echo Aranarthium.
      */
     public static void refreshWearers() {
         Set<UUID> current = new HashSet<>();
@@ -60,23 +58,15 @@ public class EchoArmourUtils {
             if (!current.contains(uuid)) {
                 wearers.remove(uuid);
                 lastRevealSound.remove(uuid);
-                showOnMap(uuid);
             }
         }
-        for (UUID uuid : current) {
-            if (wearers.add(uuid)) {
-                hideFromMap(uuid);
-            }
-        }
+        wearers.addAll(current);
     }
 
     /**
-     * Shows every wearer on the live map again, used when the plugin is disabled.
+     * Forgets every wearer, used when the plugin is disabled.
      */
     public static void disable() {
-        for (UUID uuid : List.copyOf(hiddenFromMap)) {
-            showOnMap(uuid);
-        }
         wearers.clear();
     }
 
@@ -88,25 +78,6 @@ public class EchoArmourUtils {
      */
     public static boolean isWearer(Player player) {
         return wearers.contains(player.getUniqueId());
-    }
-
-    private static void hideFromMap(UUID uuid) {
-        if (!Bukkit.getPluginManager().isPluginEnabled("squaremap")) {
-            return;
-        }
-        // Players that are already hidden (i.e /squaremap hide) are left alone so they are never shown by mistake
-        if (SquaremapIntegration.isPlayerHidden(uuid)) {
-            return;
-        }
-        SquaremapIntegration.setPlayerHidden(uuid, true);
-        hiddenFromMap.add(uuid);
-    }
-
-    private static void showOnMap(UUID uuid) {
-        if (!hiddenFromMap.remove(uuid) || !Bukkit.getPluginManager().isPluginEnabled("squaremap")) {
-            return;
-        }
-        SquaremapIntegration.setPlayerHidden(uuid, false);
     }
 
     /**

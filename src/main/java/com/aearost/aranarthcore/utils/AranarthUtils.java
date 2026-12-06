@@ -133,7 +133,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
-import static com.aearost.aranarthcore.objects.CustomKeys.ARMOR_TYPE;
 import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
 import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_LEVEL;
 import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_TYPE;
@@ -1032,30 +1031,21 @@ public class AranarthUtils {
     }
 
     /**
-     * Verifies if the input armor type is fully equipped by the player.
+     * Verifies if the input armor type is fully equipped by the player. A worn Blue Spirit Mask counts as the helmet of
+     * every set while its powers apply.
      *
      * @param player The player being verified.
      * @param type The armor type to be verified.
      * @return Confirmation whether the specified type is fully equipped.
      */
     public static boolean isWearingArmorType(Player player, String type) {
-        ItemStack[] armor = player.getInventory().getArmorContents();
-        int counter = 0;
-        for (ItemStack is : player.getInventory().getArmorContents()) {
-            if (Objects.isNull(is)) {
-                return false;
-            }
-
-            if (is.hasItemMeta()) {
-                if (is.getItemMeta().getPersistentDataContainer().has(ARMOR_TYPE, PersistentDataType.STRING)) {
-                    if (is.getItemMeta().getPersistentDataContainer().get(ARMOR_TYPE, PersistentDataType.STRING).equals(type)) {
-                        counter++;
-                    }
-                }
-            }
-        }
-        // Ensures that all 4 pieces of armour are Dwarven
-        return counter == 4;
+        PlayerInventory inventory = player.getInventory();
+        ItemStack helmet = inventory.getHelmet();
+        boolean isHelmetOfSet = type.equals(AranarthiumEffectsUtils.getPieceType(helmet))
+                || MaskRelicUtils.isWearer(player);
+        return isHelmetOfSet && type.equals(AranarthiumEffectsUtils.getPieceType(inventory.getChestplate()))
+                && type.equals(AranarthiumEffectsUtils.getPieceType(inventory.getLeggings()))
+                && type.equals(AranarthiumEffectsUtils.getPieceType(inventory.getBoots()));
     }
 
     /**

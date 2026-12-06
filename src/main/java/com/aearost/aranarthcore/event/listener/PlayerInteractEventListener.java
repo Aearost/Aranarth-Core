@@ -41,6 +41,7 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -105,6 +106,8 @@ public class PlayerInteractEventListener implements Listener {
                 return;
             }
         }
+        // A right-click by the Blue Spirit with a sword in each hand swings the main-hand sword
+        MaskRelicUtils.handleInteract(e);
 
         if (Objects.nonNull(e.getItem())) {
             if (e.getItem().getType().name().equals("LEATHER")) {

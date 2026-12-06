@@ -175,6 +175,12 @@ Mask:
   Durability: 165
   Armor: 2.0
   ArmorToughness: 0.0
+  # A wearer holding a sword in each hand (no relics) fights with both: left-click swings the off-hand sword and
+  # right-click the main-hand one, each on its own cooldown from that sword's attack speed. Each hit deals this share of
+  # the sword's damage (its enchantments included), growing evenly from Peasant to Emperor, and never crits or sweeps
+  DualWield:
+    PeasantDamageMultiplier: 0.5
+    EmperorDamageMultiplier: 0.8
   Mission:
     # Blocks sneaked at night, on the ground and out of water
     NightSneakBlocks: 5000

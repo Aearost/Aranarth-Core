@@ -9,10 +9,11 @@ import com.aearost.aranarthcore.event.player.CombatLog;
 import com.aearost.aranarthcore.event.player.FaunivorExtraAttackDamage;
 import com.aearost.aranarthcore.event.player.InvisibilityBreakOnDamage;
 import com.aearost.aranarthcore.utils.AranarthUtils;
-import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
+import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Villager;
@@ -68,6 +69,11 @@ public class EntityDamageByEntityEventListener implements Listener {
         if (e.isCancelled()) {
             return;
         }
+        // A left-click by the Blue Spirit with a sword in each hand is a swing of the off-hand sword, for a share of its damage
+        MaskRelicUtils.handleAttack(e);
+        if (e.isCancelled()) {
+            return;
+        }
         // ProjectKorra chiblocks on the hit, so the target's chi must be read before it does
         RelicMissionUtils.watchMeleeChiblock(e);
     }
@@ -84,5 +90,6 @@ public class EntityDamageByEntityEventListener implements Listener {
         GliderRelicUtils.handleHit(e);
         GauntletRelicUtils.handleHit(e);
         HookSwordsRelicUtils.handleHitMonitor(e);
+        MaskRelicUtils.handleHitMonitor(e);
     }
 }

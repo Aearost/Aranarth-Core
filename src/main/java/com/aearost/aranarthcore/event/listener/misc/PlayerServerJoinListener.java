@@ -26,6 +26,7 @@ import com.aearost.aranarthcore.utils.ItemUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.LoginStreakUtils;
 import com.aearost.aranarthcore.utils.MailUtils;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PunishmentUtils;
@@ -307,6 +308,7 @@ public class PlayerServerJoinListener implements Listener {
         Player player = e.getPlayer();
 
         RelicMissionUtils.handleJoin(player);
+        MaskRelicUtils.handleJoin(player);
         // Migrate any pre-#420 Incantation items in the player's inventory to Essences.
         AranarthUtils.migrateInventoryEssences(player.getInventory());
         // Give old Aranarthium pieces (including worn ones) their set's new worn look.

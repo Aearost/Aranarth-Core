@@ -12,13 +12,14 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CreativeSwapUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
-import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
+import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.ItemUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.LoginStreakUtils;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
@@ -84,6 +85,7 @@ public class PlayerServerQuitListener implements Listener {
         // An open Glider is folded and linked Hook Swords come apart for the same reason
         GliderRelicUtils.handleQuit(player);
         HookSwordsRelicUtils.handleQuit(player);
+        MaskRelicUtils.handleQuit(player);
         GauntletRelicUtils.handleQuit(player);
         FansRelicUtils.handleQuit(player);
         KnivesRelicUtils.handleQuit(player);

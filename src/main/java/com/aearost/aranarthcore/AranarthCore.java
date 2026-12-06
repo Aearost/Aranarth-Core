@@ -403,6 +403,7 @@ import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.LangManager;
 import com.aearost.aranarthcore.utils.MarketUtils;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.MobHeadUtils;
 import com.aearost.aranarthcore.utils.MountUtils;
 import com.aearost.aranarthcore.utils.PermissionUtils;
@@ -1203,7 +1204,7 @@ public class AranarthCore extends JavaPlugin {
 
         // Increased XP orb pickup range for Soulbound Aranarthium
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AranarthUtils::applySoulboundXpMagnet, 0, 2);
-        // Tracks Echo Aranarthium wearers, hiding them from the live map while they wear it
+        // Tracks Echo Aranarthium wearers
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, EchoArmourUtils::refreshWearers, 0, 10);
         // Particle-based Aranarthium armour animations (texture animations and glow live in the resource pack shader)
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AranarthiumEffectsUtils::tick, 0, AranarthiumEffectsUtils.PERIOD_TICKS);
@@ -1525,6 +1526,7 @@ public class AranarthCore extends JavaPlugin {
         GliderRelicUtils.initialize(this);
         GauntletRelicUtils.initialize(this);
         HookSwordsRelicUtils.initialize(this);
+        MaskRelicUtils.initialize(this);
         MobHeadUtils.initialize(this);
         HeadsDatabaseManager.initialize(this);
         CouponUtils.initialize(getDataFolder());
@@ -2237,6 +2239,7 @@ public class AranarthCore extends JavaPlugin {
         GliderRelicUtils.disable();
         GauntletRelicUtils.disable();
         HookSwordsRelicUtils.disable();
+        MaskRelicUtils.disable();
         saveAll();
 
         EchoArmourUtils.disable();

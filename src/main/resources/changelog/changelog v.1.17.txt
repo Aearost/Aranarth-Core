@@ -44,6 +44,7 @@ Aranarthium, Items & Crafting
 [+] Implemented the relic of Sokka's Meteorite Sword
 [+] Implemented the relic of Jet's Hook Swords
 [+] Implemented the relic of the Equalist's Gauntlet
+[+] Implemented the relic of the Blue Spirit Mask
 [+] Added /toggle aranarthium to toggle custom particles from Aranarthium armor
 [+] Made all Aranarthium armour particles follow /particles
 [~] Fixed mcMMO Salvage downgrading over-leveled enchantments to their vanilla max level
@@ -56,6 +57,8 @@ Aranarthium, Items & Crafting
 [~] Spear lunges no longer bypass pet hurt protection
 [+] Gunpowder can now be crafted from Sulfur, Charcoal and 2 Bone Meal
 [~] Reaper Inventories can no longer be claimed if the player leaves the Survival worlds while the claim is being processed
+[+] Implemented the Blue Spirit Mask relic #121
+[-] Echo Aranarthium no longer hides its wearer from the web map
 
 Economy, Jobs & Quests
 [~] Login streak money rewards now grow exponentially, granting much more money at later dates
