@@ -22,7 +22,7 @@ public class GuiRecipeView {
     public static final int SLOT_BACK = 49;
 
     private static final int[] GRID_SLOTS = {10, 11, 12, 19, 20, 21, 28, 29, 30};
-    private static final int[] MULTI_RESULT_SLOTS = {14, 15, 16, 17, 23, 24, 25, 26, 32, 33, 34, 35};
+    private static final int[] MULTI_RESULT_SLOTS = {14, 15, 16, 17, 23, 24, 25, 26, 32, 33, 34, 35, 41, 42, 43, 44};
     private static final int SLOT_STATION = 23;
     private static final int SLOT_STATION_MULTI = 21;
     private static final int SLOT_RESULT = 25;

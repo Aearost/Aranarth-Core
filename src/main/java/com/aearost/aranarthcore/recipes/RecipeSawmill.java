@@ -8,9 +8,18 @@ import org.bukkit.inventory.StonecuttingRecipe;
 import org.bukkit.plugin.Plugin;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 public class RecipeSawmill {
+
+    /** Planks a single log, wood or bamboo block saws into. */
+    private static final int PLANKS_PER_LOG = 6;
+    /** Recipe key suffixes of the wood products, in the same order as {@link #PRODUCT_COUNTS_PER_PLANK}. */
+    private static final List<String> PRODUCT_KEY_SUFFIXES = List.of("stair", "slab", "door", "trapdoor", "plate", "button", "fence", "fence_gate", "stick",
+            "sign");
+    /** Amount of each wood product a single plank saws into. */
+    private static final List<Integer> PRODUCT_COUNTS_PER_PLANK = List.of(1, 2, 1, 1, 1, 2, 1, 1, 3, 1);
 
     private static final Set<Material> WOOD_BLOCKS = EnumSet.of(
             Material.OAK_LOG, Material.OAK_WOOD, Material.STRIPPED_OAK_LOG, Material.STRIPPED_OAK_WOOD,
@@ -70,38 +79,34 @@ public class RecipeSawmill {
             Material sign = (Material) wood[14];
 
             String prefix = log.name().toLowerCase();
+            List<Material> products = List.of(stair, slab, door, trapdoor, plate, button, fence, fenceGate, Material.STICK, sign);
 
             // Log as input - crafting planks, stripped log, wood block, shelf
-            add(plugin, prefix + "_planks", planks, 6, log);
+            add(plugin, prefix + "_planks", planks, PLANKS_PER_LOG, log);
             add(plugin, prefix + "_striplog", stripLog, 1, log);
             add(plugin, prefix + "_wood", woodMat, 1, log);
             add(plugin, prefix + "_shelf", shelf, 1, log);
+            addWoodProducts(plugin, log, PLANKS_PER_LOG, products);
 
             // Wood as input - crafting planks, stripped wood, shelf
-            add(plugin, woodMat.name().toLowerCase() + "_planks", planks, 6, woodMat);
+            add(plugin, woodMat.name().toLowerCase() + "_planks", planks, PLANKS_PER_LOG, woodMat);
             add(plugin, woodMat.name().toLowerCase() + "_stripwood", stripWood, 1, woodMat);
             add(plugin, woodMat.name().toLowerCase() + "_shelf", shelf, 1, woodMat);
+            addWoodProducts(plugin, woodMat, PLANKS_PER_LOG, products);
 
             // Stripped log as input - crafting planks, shelf
-            add(plugin, stripLog.name().toLowerCase() + "_planks", planks, 6, stripLog);
+            add(plugin, stripLog.name().toLowerCase() + "_planks", planks, PLANKS_PER_LOG, stripLog);
             add(plugin, stripLog.name().toLowerCase() + "_shelf", shelf, 1, stripLog);
+            addWoodProducts(plugin, stripLog, PLANKS_PER_LOG, products);
 
             // Stripped wood as input - crafting planks, shelf
-            add(plugin, stripWood.name().toLowerCase() + "_planks", planks, 6, stripWood);
+            add(plugin, stripWood.name().toLowerCase() + "_planks", planks, PLANKS_PER_LOG, stripWood);
             add(plugin, stripWood.name().toLowerCase() + "_shelf", shelf, 1, stripWood);
+            addWoodProducts(plugin, stripWood, PLANKS_PER_LOG, products);
 
             // Planks as input - crafting wood products
-            add(plugin, planks.name().toLowerCase() + "_stair", stair, 1, planks);
-            add(plugin, planks.name().toLowerCase() + "_slab", slab, 2, planks);
-            add(plugin, planks.name().toLowerCase() + "_door", door, 1, planks);
-            add(plugin, planks.name().toLowerCase() + "_trapdoor", trapdoor, 1, planks);
-            add(plugin, planks.name().toLowerCase() + "_plate", plate, 1, planks);
-            add(plugin, planks.name().toLowerCase() + "_button", button, 2, planks);
-            add(plugin, planks.name().toLowerCase() + "_fence", fence, 1, planks);
-            add(plugin, planks.name().toLowerCase() + "_fence_gate", fenceGate, 1, planks);
+            addWoodProducts(plugin, planks, 1, products);
             add(plugin, planks.name().toLowerCase() + "_shelf", shelf, 1, planks);
-            add(plugin, planks.name().toLowerCase() + "_stick", Material.STICK, 3, planks);
-            add(plugin, planks.name().toLowerCase() + "_sign", sign, 1, planks);
         }
 
         // Wood as input - turning wood back into logs, since custom trees grow from wood rather than logs
@@ -110,22 +115,34 @@ public class RecipeSawmill {
         }
 
         // Bamboo
-        add(plugin, "bamboo_block_planks", Material.BAMBOO_PLANKS, 6, Material.BAMBOO_BLOCK);
+        add(plugin, "bamboo_block_planks", Material.BAMBOO_PLANKS, PLANKS_PER_LOG, Material.BAMBOO_BLOCK);
         add(plugin, "bamboo_block_stripblock", Material.STRIPPED_BAMBOO_BLOCK, 1, Material.BAMBOO_BLOCK);
         add(plugin, "bamboo_block_shelf", Material.BAMBOO_SHELF, 1, Material.BAMBOO_BLOCK);
-        add(plugin, "stripped_bamboo_planks", Material.BAMBOO_PLANKS, 6, Material.STRIPPED_BAMBOO_BLOCK);
+        add(plugin, "stripped_bamboo_planks", Material.BAMBOO_PLANKS, PLANKS_PER_LOG, Material.STRIPPED_BAMBOO_BLOCK);
         add(plugin, "stripped_bamboo_shelf", Material.BAMBOO_SHELF, 1, Material.STRIPPED_BAMBOO_BLOCK);
-        add(plugin, "bamboo_planks_stair", Material.BAMBOO_STAIRS, 1, Material.BAMBOO_PLANKS);
-        add(plugin, "bamboo_planks_slab", Material.BAMBOO_SLAB, 2, Material.BAMBOO_PLANKS);
-        add(plugin, "bamboo_planks_door", Material.BAMBOO_DOOR, 1, Material.BAMBOO_PLANKS);
-        add(plugin, "bamboo_planks_trapdoor", Material.BAMBOO_TRAPDOOR, 1, Material.BAMBOO_PLANKS);
-        add(plugin, "bamboo_planks_plate", Material.BAMBOO_PRESSURE_PLATE, 1, Material.BAMBOO_PLANKS);
-        add(plugin, "bamboo_planks_button", Material.BAMBOO_BUTTON, 2, Material.BAMBOO_PLANKS);
-        add(plugin, "bamboo_planks_fence", Material.BAMBOO_FENCE, 1, Material.BAMBOO_PLANKS);
-        add(plugin, "bamboo_planks_fence_gate", Material.BAMBOO_FENCE_GATE, 1, Material.BAMBOO_PLANKS);
         add(plugin, "bamboo_planks_shelf", Material.BAMBOO_SHELF, 1, Material.BAMBOO_PLANKS);
-        add(plugin, "bamboo_planks_stick", Material.STICK, 3, Material.BAMBOO_PLANKS);
-        add(plugin, "bamboo_planks_sign", Material.BAMBOO_SIGN, 1, Material.BAMBOO_PLANKS);
+
+        List<Material> bambooProducts = List.of(Material.BAMBOO_STAIRS, Material.BAMBOO_SLAB, Material.BAMBOO_DOOR, Material.BAMBOO_TRAPDOOR,
+                Material.BAMBOO_PRESSURE_PLATE, Material.BAMBOO_BUTTON, Material.BAMBOO_FENCE, Material.BAMBOO_FENCE_GATE, Material.STICK, Material.BAMBOO_SIGN);
+        addWoodProducts(plugin, Material.BAMBOO_BLOCK, PLANKS_PER_LOG, bambooProducts);
+        addWoodProducts(plugin, Material.STRIPPED_BAMBOO_BLOCK, PLANKS_PER_LOG, bambooProducts);
+        addWoodProducts(plugin, Material.BAMBOO_PLANKS, 1, bambooProducts);
+    }
+
+    /**
+     * Registers a sawmill recipe from the input to each wood product, yielding as much as sawing the input into planks first
+     * and then sawing every plank would.
+     *
+     * @param plugin The plugin registering the recipes.
+     * @param input The log, wood, bamboo block or planks being sawed.
+     * @param planksPerInput The amount of planks a single input is worth.
+     * @param products The wood products, in the same order as {@link #PRODUCT_KEY_SUFFIXES}.
+     */
+    private void addWoodProducts(Plugin plugin, Material input, int planksPerInput, List<Material> products) {
+        String prefix = input.name().toLowerCase();
+        for (int i = 0; i < products.size(); i++) {
+            add(plugin, prefix + "_" + PRODUCT_KEY_SUFFIXES.get(i), products.get(i), PRODUCT_COUNTS_PER_PLANK.get(i) * planksPerInput, input);
+        }
     }
 
     private void add(Plugin plugin, String key, Material output, int count, Material input) {
