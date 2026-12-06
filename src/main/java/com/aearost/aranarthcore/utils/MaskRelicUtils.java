@@ -588,8 +588,11 @@ public class MaskRelicUtils {
 
     /**
      * Provides the share of a sword's damage each blade deals, which grows evenly from Peasant to Emperor.
+     *
+     * @param player The player dual wielding.
+     * @return The damage multiplier for the player's rank.
      */
-    private static double getDamageMultiplier(Player player) {
+    public static double getDamageMultiplier(Player player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         int rank = Objects.isNull(aranarthPlayer) ? 0 : Math.max(0, Math.min(EMPEROR_RANK, aranarthPlayer.getRank()));
         double peasantMultiplier = RelicConfig.getDouble("Mask.DualWield.PeasantDamageMultiplier");

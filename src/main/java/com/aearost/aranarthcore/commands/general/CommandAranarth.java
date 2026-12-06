@@ -15,6 +15,7 @@ import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.FireParticleRegistry;
 import com.aearost.aranarthcore.utils.FruitUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.projectkorra.projectkorra.Element;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
@@ -432,8 +433,10 @@ public class CommandAranarth implements CommandExecutor {
             sendMultilineIndented(player, Lang.getFor(player, "farmingtrees.section_fruittrees_content"));
             player.sendMessage(Component.empty());
             sendFruitSaplings(player);
-        } else if (topic.equals("bending") || topic.equals("ranks") || topic.equals("relics")) {
+        } else if (topic.equals("bending") || topic.equals("ranks")) {
             sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content", getElementColors()));
+        } else if (topic.equals("relics")) {
+            sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content", getRelicPlaceholders(player)));
         } else {
             sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content"));
         }
@@ -640,6 +643,18 @@ public class CommandAranarth implements CommandExecutor {
                 "bluefire", Element.BLUE_FIRE.getColor(), "whitefire", getColor(FireParticleRegistry.WHITE_FIRE_SUB),
                 "prismaticfire", getColor(FireParticleRegistry.PRISMATIC_FIRE_SUB)
         };
+    }
+
+    /**
+     * Provides the placeholders for the Relics guide: the element colours plus the share of sword damage the player's
+     * rank deals while dual wielding with the Blue Spirit Mask.
+     */
+    private static Object[] getRelicPlaceholders(Player player) {
+        Object[] elementColors = getElementColors();
+        Object[] placeholders = Arrays.copyOf(elementColors, elementColors.length + 2);
+        placeholders[elementColors.length] = "mask_damage";
+        placeholders[elementColors.length + 1] = (int) Math.round(MaskRelicUtils.getDamageMultiplier(player) * 100);
+        return placeholders;
     }
 
     /**
