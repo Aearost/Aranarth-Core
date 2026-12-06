@@ -38,7 +38,7 @@ Aranarthium, Items & Crafting
 [+] Added custom Aranarthium texture support with unique animations and particles
 [+] Added Echo Aranarthium armour, which provides buffs involving sound and sonar
 [+] Added the Avatar relic system
-[+] Implemented the relic of Kyoshi's Fans
+[+] Implemented the relic of Kyoshi's Fans, being individual twin weapons that boost your bending
 [+] Implemented the relic of Mai's Knives
 [+] Implemented the relic of Aang's Glider
 [+] Implemented the relic of Sokka's Meteorite Sword

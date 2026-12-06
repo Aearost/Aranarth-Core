@@ -129,9 +129,7 @@ public class RelicTwinUtils {
         meta.setDisplayName(ChatUtils.translateToColor(Lang.getDefault(type.getNameKey())));
         meta.setLore(List.of(ChatUtils.translateToColor(Lang.getDefault("relic.twin_lore"))));
         meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
-        if (type == RelicType.HOOKS) {
-            HookSwordsRelicUtils.applyTwinCooldownGroup(meta);
-        }
+        RelicPairSwingUtils.applyTwinCooldownGroup(meta, type);
         item.setItemMeta(meta);
         return item;
     }
@@ -149,6 +147,15 @@ public class RelicTwinUtils {
         return RelicType.fromId(twin.getPersistentDataContainer().get(RELIC_TWIN, PersistentDataType.STRING));
     }
 
+    /**
+     * Syncs the player's twin and the model states of their pair right away, rather than at the next timed sync.
+     *
+     * @param player The player.
+     */
+    public static void syncNow(Player player) {
+        sync(player, false);
+    }
+
     private static void syncAll() {
         syncCount++;
         boolean isFullScan = syncCount % FULL_SCAN_EVERY == 0;
@@ -162,7 +169,7 @@ public class RelicTwinUtils {
      */
     private static void sync(Player player, boolean isFullScan) {
         FansRelicUtils.syncFold(player);
-        HookSwordsRelicUtils.syncFastSwing(player);
+        RelicPairSwingUtils.syncFastSwing(player);
         PlayerInventory inventory = player.getInventory();
         ItemStack offHand = inventory.getItemInOffHand();
         boolean isOffHandTwin = isTwin(offHand);
@@ -186,11 +193,11 @@ public class RelicTwinUtils {
     }
 
     /**
-     * Provides the model state the twin of the held relic shows: the twin of closed Fans folds shut with them, and the twin
-     * of Hook Swords hides while its sword is hooked into a block.
+     * Provides the model state the twin of the held relic shows: the twin fan folds shut while its own swing cools down,
+     * and the twin of Hook Swords hides while its sword is hooked into a block.
      */
     private static String chooseTwinState(Player player, ItemStack mainHand) {
-        if (FansRelicUtils.isClosed(mainHand)) {
+        if (FansRelicUtils.isFans(mainHand) && RelicPairSwingUtils.isOffHandCoolingDown(player)) {
             return TWIN_CLOSED_STATE;
         }
         if (HookSwordsRelicUtils.isHookSwords(mainHand) && HookSwordsRelicUtils.isOffHandHooked(player)) {

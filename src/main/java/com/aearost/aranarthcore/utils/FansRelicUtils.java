@@ -19,16 +19,21 @@ import com.projectkorra.projectkorra.event.AbilityStartEvent;
 import com.projectkorra.projectkorra.event.PlayerCooldownChangeEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Sound;
+import org.bukkit.block.Block;
+import org.bukkit.entity.ComplexEntityPart;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
@@ -38,22 +43,21 @@ import java.util.WeakHashMap;
 
 /**
  * Handles the powers of Kyoshi's Fans: the ability bound to the fans' slot gets the buff of its element while the fans
- * and their off-hand twin are held in a relic world.
+ * and their off-hand twin are held in a relic world, and each fan swings on its own (see {@link RelicPairSwingUtils}),
+ * folding shut while it cools down.
  */
 public class FansRelicUtils {
 
     private static final String CHI_BLOCK_CHANCE = "ChiBlockChance";
     /** The model state of open Fans, their default. */
     public static final String OPEN_STATE = "open";
-    /** The model state of Fans folded shut while the ability on their slot cools down. */
+    /** The model state of Fans folded shut while their swing cools down. */
     public static final String CLOSED_STATE = "closed";
 
     /** Ability instances that started with the buff, decided once when they start. */
     private static final Set<Ability> buffedAbilities = Collections.newSetFromMap(new WeakHashMap<>());
     /** Ability instance - the targets whose burn it already doubled. */
     private static final Map<Ability, Set<UUID>> doubledBurns = new WeakHashMap<>();
-    /** Player UUID - the hotbar slot their Fans were held in at the last fold check. */
-    private static final Map<UUID, Integer> foldSlots = new HashMap<>();
     private static NamespacedKey modificationKey;
 
     /**
@@ -77,8 +81,8 @@ public class FansRelicUtils {
     }
 
     /**
-     * Folds the held Fans shut while the ability bound to their slot is on cooldown, and opens them again once it is
-     * ready, with a sound each way. Fans that were just selected change without a sound. Called every few ticks.
+     * Folds the held Fans shut while their swing cools down, and opens them again once they can swing. The twin in the
+     * off-hand folds with its own swing (see {@link RelicTwinUtils}). Called every few ticks and right after a swing.
      *
      * @param player The player.
      */
@@ -86,14 +90,10 @@ public class FansRelicUtils {
         PlayerInventory inventory = player.getInventory();
         ItemStack mainHand = inventory.getItemInMainHand();
         if (!isFans(mainHand) || !RelicUtils.isInventoryAvailable(player)) {
-            foldSlots.remove(player.getUniqueId());
             return;
         }
 
-        int slot = inventory.getHeldItemSlot();
-        Integer lastSlot = foldSlots.put(player.getUniqueId(), slot);
-        boolean isClosed = isBoundAbilityCoolingDown(player);
-        String wanted = isClosed ? CLOSED_STATE : OPEN_STATE;
+        String wanted = player.hasCooldown(mainHand) ? CLOSED_STATE : OPEN_STATE;
         if (wanted.equals(RelicItemFactory.getState(mainHand))) {
             return;
         }
@@ -101,26 +101,67 @@ public class FansRelicUtils {
         ItemStack updated = mainHand.clone();
         RelicItemFactory.setState(updated, wanted);
         inventory.setItemInMainHand(updated);
-        if (Objects.equals(lastSlot, slot)) {
-            if (isClosed) {
-                player.getWorld().playSound(player.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 0.8F, 1.4F);
-            } else {
-                player.getWorld().playSound(player.getLocation(), Sound.ITEM_ARMOR_EQUIP_ELYTRA, 0.6F, 1.5F);
-            }
-        }
     }
 
-    private static boolean isFans(ItemStack item) {
+    /**
+     * Determines if the item is Kyoshi's Fans.
+     *
+     * @param item The item.
+     * @return True if the item is the Fans.
+     */
+    public static boolean isFans(ItemStack item) {
         return RelicUtils.isRelic(item) && RelicUtils.getRelicType(item) == RelicType.FANS;
     }
 
-    private static boolean isBoundAbilityCoolingDown(Player player) {
-        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        if (Objects.isNull(bendingPlayer)) {
+    /**
+     * Swings the main-hand fan when a player holding the Fans right-clicks the air or a block, as a left-click swings the
+     * off-hand one. Right-clicking a block that can be used (a door, a chest) uses the block instead.
+     *
+     * @param e The event.
+     */
+    public static void handleInteract(PlayerInteractEvent e) {
+        if (e.getHand() != EquipmentSlot.HAND || (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK)) {
+            return;
+        }
+        Player player = e.getPlayer();
+        Block clicked = e.getClickedBlock();
+        if (Objects.nonNull(clicked) && clicked.getType().isInteractable() && !player.isSneaking()) {
+            return;
+        }
+        if (!isHolding(player)) {
+            ItemStack offHand = player.getInventory().getItemInOffHand();
+            if (!offHand.isEmpty() && !RelicTwinUtils.isTwin(offHand) && RelicUtils.isRelicWorld(player.getWorld().getName())) {
+                RelicTwinUtils.sendOffHandNeeded(player, RelicType.FANS);
+            }
+            return;
+        }
+        if (RelicPairSwingUtils.canSwing(player)) {
+            RelicPairSwingUtils.swingMainHand(player);
+        }
+    }
+
+    /**
+     * Swings the main-hand fan at the foe a player right-clicks with the Fans.
+     *
+     * @param e The event.
+     * @return True if the click was used for a swing.
+     */
+    public static boolean handleInteractEntity(PlayerInteractEntityEvent e) {
+        Player player = e.getPlayer();
+        if (e.getHand() != EquipmentSlot.HAND || !isFans(player.getInventory().getItemInMainHand()) || !RelicPairSwingUtils.canSwing(player)) {
             return false;
         }
-        String abilityName = bendingPlayer.getBoundAbilityName();
-        return Objects.nonNull(abilityName) && !abilityName.isEmpty() && bendingPlayer.isOnCooldown(abilityName);
+        Entity clicked = e.getRightClicked();
+        if (clicked instanceof ComplexEntityPart part) {
+            clicked = part.getParent();
+        }
+        if (!(clicked instanceof LivingEntity target) || !RelicUtils.isStrikeable(player, target)) {
+            return false;
+        }
+
+        e.setCancelled(true);
+        RelicPairSwingUtils.strike(player, target);
+        return true;
     }
 
     /**
@@ -131,6 +172,20 @@ public class FansRelicUtils {
      */
     public static boolean isClosed(ItemStack item) {
         return CLOSED_STATE.equals(RelicItemFactory.getState(item));
+    }
+
+    /**
+     * Opens Fans dropped while closed, so they never lie on the ground folded shut.
+     *
+     * @param item The item entity.
+     */
+    public static void handleItemSpawn(Item item) {
+        ItemStack stack = item.getItemStack();
+        if (isFans(stack) && isClosed(stack)) {
+            ItemStack opened = stack.clone();
+            RelicItemFactory.setState(opened, OPEN_STATE);
+            item.setItemStack(opened);
+        }
     }
 
     /**
@@ -146,15 +201,6 @@ public class FansRelicUtils {
             RelicItemFactory.setState(opened, OPEN_STATE);
             inventory.setItem(e.getPreviousSlot(), opened);
         }
-    }
-
-    /**
-     * Forgets a player who leaves.
-     *
-     * @param player The player.
-     */
-    public static void handleQuit(Player player) {
-        foldSlots.remove(player.getUniqueId());
     }
 
     /**

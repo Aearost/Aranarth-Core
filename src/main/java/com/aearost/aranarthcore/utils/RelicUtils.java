@@ -437,6 +437,7 @@ public class RelicUtils {
             SwordRelicUtils.refreshItems(player);
             GauntletRelicUtils.refreshItems(player);
             HookSwordsRelicUtils.refreshItems(player);
+            RelicPairSwingUtils.refreshItems(player);
         }
         MaskRelicUtils.refreshMapHiding();
     }

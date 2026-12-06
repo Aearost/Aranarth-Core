@@ -411,6 +411,7 @@ import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PetRallyUtils;
 import com.aearost.aranarthcore.utils.PlotUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
+import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.ResourceWorldUtils;
@@ -1525,6 +1526,7 @@ public class AranarthCore extends JavaPlugin {
         KnivesRelicUtils.initialize(this);
         GliderRelicUtils.initialize(this);
         GauntletRelicUtils.initialize(this);
+        RelicPairSwingUtils.initialize(this);
         HookSwordsRelicUtils.initialize(this);
         MaskRelicUtils.initialize(this);
         MobHeadUtils.initialize(this);
@@ -2239,6 +2241,7 @@ public class AranarthCore extends JavaPlugin {
         GliderRelicUtils.disable();
         GauntletRelicUtils.disable();
         HookSwordsRelicUtils.disable();
+        RelicPairSwingUtils.disable();
         MaskRelicUtils.disable();
         saveAll();
 

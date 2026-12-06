@@ -11,7 +11,6 @@ import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CreativeSwapUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
-import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
@@ -24,6 +23,7 @@ import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.utils.RandomizerUtils;
+import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.TabLayoutUtils;
@@ -87,7 +87,7 @@ public class PlayerServerQuitListener implements Listener {
         HookSwordsRelicUtils.handleQuit(player);
         MaskRelicUtils.handleQuit(player);
         GauntletRelicUtils.handleQuit(player);
-        FansRelicUtils.handleQuit(player);
+        RelicPairSwingUtils.handleQuit(player);
         KnivesRelicUtils.handleQuit(player);
         RandomizerUtils.clearAwaitingPresetName(player.getUniqueId());
         // Anyone still editing this player's ender chest would be changing a copy that was already saved

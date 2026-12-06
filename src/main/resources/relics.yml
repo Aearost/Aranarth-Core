@@ -18,9 +18,15 @@ Ownership:
 # AttackDamage and AttackSpeed are the totals shown on the item (a fist is 1 damage, a sword swings at 1.6)
 
 Fans:
+  # Each hit uses 1 durability, like a sword
   Durability: 250
   # Durability used each time the ability on the fans' slot starts with the buff
   DurabilityPerUse: 1
+  # Iron sword damage. Each fan swings on its own at AttackSpeed (1.25 = 0.8 seconds), its cooldown shown on its slot:
+  # left-click swings the off-hand fan and right-click the main-hand one, so alternating them swings twice as often.
+  # A fan folds shut while it cools down
+  AttackDamage: 6.0
+  AttackSpeed: 1.25
   # The ability bound to the fans' slot gets the buff of its element, only while the off-hand is free for the twin fan
   Buffs:
     # Airbending: Range is multiplied by this

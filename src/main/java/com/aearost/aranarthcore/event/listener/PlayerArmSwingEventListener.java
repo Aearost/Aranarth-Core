@@ -1,8 +1,8 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
+import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
 import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
@@ -29,8 +29,8 @@ public class PlayerArmSwingEventListener implements Listener {
      */
     @EventHandler
     public void onPlayerArmSwing(PlayerArmSwingEvent e) {
-        // A left-click with Jet's Hook Swords swings the off-hand sword, so the off-hand arm swings instead
-        HookSwordsRelicUtils.handleArmSwing(e);
+        // A left-click with Kyoshi's Fans or Jet's Hook Swords swings the off-hand twin, so the off-hand arm swings instead
+        RelicPairSwingUtils.handleArmSwing(e);
         // The same goes for the Blue Spirit with a sword in each hand
         MaskRelicUtils.handleArmSwing(e);
     }

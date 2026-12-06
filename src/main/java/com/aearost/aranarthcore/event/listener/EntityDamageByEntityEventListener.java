@@ -11,10 +11,10 @@ import com.aearost.aranarthcore.event.player.InvisibilityBreakOnDamage;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
-import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
+import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
@@ -64,8 +64,8 @@ public class EntityDamageByEntityEventListener implements Listener {
         if (e.isCancelled()) {
             return;
         }
-        // A left-click with Jet's Hook Swords is a swing of the off-hand sword, which has its own cooldown
-        HookSwordsRelicUtils.handleAttack(e);
+        // A left-click with Kyoshi's Fans or Jet's Hook Swords is a swing of the off-hand twin, which has its own cooldown
+        RelicPairSwingUtils.handleAttack(e);
         if (e.isCancelled()) {
             return;
         }
@@ -89,7 +89,7 @@ public class EntityDamageByEntityEventListener implements Listener {
         KnivesRelicUtils.handleDamageMonitor(e);
         GliderRelicUtils.handleHit(e);
         GauntletRelicUtils.handleHit(e);
-        HookSwordsRelicUtils.handleHitMonitor(e);
+        RelicPairSwingUtils.handleHitMonitor(e);
         MaskRelicUtils.handleHitMonitor(e);
     }
 }

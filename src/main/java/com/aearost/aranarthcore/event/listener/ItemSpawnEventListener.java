@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.block.EssenceMagnetismBlockBreak;
 import com.aearost.aranarthcore.event.block.TrialChamberLuck;
 import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
@@ -55,6 +56,7 @@ public class ItemSpawnEventListener implements Listener {
 
         new TrialChamberLuck().execute(e);
         GliderRelicUtils.handleItemSpawn(e.getEntity());
+        FansRelicUtils.handleItemSpawn(e.getEntity());
         HookSwordsRelicUtils.handleItemSpawn(e.getEntity());
         MaskRelicUtils.handleItemSpawn(e.getEntity());
         RelicUtils.handleItemSpawn(e.getEntity());

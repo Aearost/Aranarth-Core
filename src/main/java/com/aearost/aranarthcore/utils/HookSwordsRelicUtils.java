@@ -6,10 +6,6 @@ import com.aearost.aranarthcore.items.relic.RelicItemFactory;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
-import io.papermc.paper.datacomponent.DataComponentTypes;
-import io.papermc.paper.datacomponent.item.SwingAnimation;
-import io.papermc.paper.datacomponent.item.UseCooldown;
-import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
@@ -24,11 +20,8 @@ import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
-import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.damage.DamageSource;
-import org.bukkit.damage.DamageType;
 import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Allay;
 import org.bukkit.entity.Animals;
@@ -44,18 +37,15 @@ import org.bukkit.entity.Snowman;
 import org.bukkit.entity.Tameable;
 import org.bukkit.entity.WaterMob;
 import org.bukkit.event.block.Action;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MainHand;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.CustomModelDataComponent;
-import org.bukkit.inventory.meta.components.UseCooldownComponent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -77,9 +67,9 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Handles the powers of Jet's Hook Swords, held as a pair with the mirrored twin in the off-hand: left-click swings the
- * off-hand sword and right-click the main-hand one, each on its own cooldown; the same clicks hook a block with that hand's
- * sword to hang from and climb hand over hand, a hook pull yanks a target closer and the pair climbs up trees.
+ * Handles the powers of Jet's Hook Swords, held as a pair with the mirrored twin in the off-hand: the clicks that swing
+ * each sword (see {@link RelicPairSwingUtils}) also hook a block with that hand's sword to hang from and climb hand over
+ * hand, a hook pull yanks a target closer and the pair climbs up trees.
  */
 public class HookSwordsRelicUtils {
 
@@ -102,11 +92,6 @@ public class HookSwordsRelicUtils {
     /** Shrinks the box checked for room at a hanging spot, so touching a wall does not count as being inside it. */
     private static final double ROOM_MARGIN = 0.01;
     /**
-     * Added to a player's attack speed while they hold the pair, so the game's own swing recharge never applies: each
-     * sword has its own cooldown instead, shown on its slot.
-     */
-    private static final double PAIR_ATTACK_SPEED_BONUS = 100.0;
-    /**
      * Where the tip of the hook sits in the sword model, in blocks from its centre, as an item display shows it: turned
      * half round, so right of the blade, near the top.
      */
@@ -119,11 +104,6 @@ public class HookSwordsRelicUtils {
     private static final double HOOK_SPREAD = 0.3;
     /** The furthest a hooked sword's display is moved sideways from where it caught, so it stays on its block. */
     private static final double MAX_SPREAD_SHIFT = 0.4;
-    /**
-     * Ticks the relic's own (unseen) left-click swing lasts. Kept to one tick, as a swing cannot start while another is in
-     * its first half, which would hide the off-hand swing shown in its place.
-     */
-    private static final int HIDDEN_SWING_TICKS = 1;
     /** The hook pull never goes slower than this share of its full speed, however close the target. */
     private static final double MIN_SPEED_SHARE = 0.45;
     /** How far a climber's box reaches past its sides when looking for a trunk or leaves to climb. */
@@ -139,17 +119,8 @@ public class HookSwordsRelicUtils {
     private static final Map<UUID, Integer> hookReadyTicks = new HashMap<>();
     /** Player UUID - the server tick from which they may pull again. */
     private static final Map<UUID, Integer> pullReadyTicks = new HashMap<>();
-    /** Player UUID - the server tick of their last off-hand (left-click) swing that hit, whose sweep may still follow. */
-    private static final Map<UUID, Integer> offHandSwingTicks = new HashMap<>();
-    /** The cooldown group of the off-hand twin, so the off-hand sword's cooldown greys out the twin alone. */
-    private static NamespacedKey twinCooldownGroup;
-    /** The cooldown group of the relic itself, so the main-hand sword's cooldown greys out the relic alone. */
-    private static NamespacedKey relicCooldownGroup;
     /** Marks a player whose gravity the hooks turned off, so it is turned back on even after a crash. */
     private static NamespacedKey hangingKey;
-    private static NamespacedKey attackSpeedKey;
-    /** True while a main-hand swing deals its damage, so its hit is not taken for an off-hand swing. */
-    private static boolean isStriking;
     private static BukkitTask tickTask;
 
     /**
@@ -158,10 +129,7 @@ public class HookSwordsRelicUtils {
      * @param plugin The plugin.
      */
     public static void initialize(Plugin plugin) {
-        twinCooldownGroup = new NamespacedKey(plugin, "relic_hooks_twin");
-        relicCooldownGroup = new NamespacedKey(plugin, "relic_hooks");
         hangingKey = new NamespacedKey(plugin, "relic_hooks_hanging");
-        attackSpeedKey = new NamespacedKey(plugin, "relic_hooks_attack_speed");
         if (Objects.nonNull(tickTask)) {
             tickTask.cancel();
         }
@@ -169,7 +137,7 @@ public class HookSwordsRelicUtils {
     }
 
     /**
-     * Lets every hanging player go and takes the pair's attack speed away, before the inventories are saved.
+     * Lets every hanging player go, before the inventories are saved.
      */
     public static void disable() {
         if (Objects.nonNull(tickTask)) {
@@ -181,12 +149,10 @@ public class HookSwordsRelicUtils {
             if (Objects.nonNull(hang)) {
                 letGo(player, hang);
             }
-            removeFastSwing(player);
         }
         hangs.clear();
         hookReadyTicks.clear();
         pullReadyTicks.clear();
-        offHandSwingTicks.clear();
     }
 
     /**
@@ -224,179 +190,6 @@ public class HookSwordsRelicUtils {
         }
         return isHolding(player) && RelicUtils.isRelicWorld(player.getWorld().getName()) && RelicUtils.isInventoryAvailable(player)
                 && !GauntletRelicUtils.isStunned(player.getUniqueId());
-    }
-
-    /**
-     * Gives the relic item what its swings need: no swing of its own on a left-click, as that click swings the off-hand
-     * sword, and its own cooldown group, so the main-hand sword's cooldown greys out the relic and no other sword.
-     *
-     * @param item The Hook Swords relic item.
-     */
-    public static void applyRelicComponents(ItemStack item) {
-        if (Objects.isNull(relicCooldownGroup)) {
-            return;
-        }
-        item.setData(DataComponentTypes.ATTACK_ANIMATION, SwingAnimation.swingAnimation().type(SwingAnimation.Animation.NONE)
-                .duration(HIDDEN_SWING_TICKS).build());
-        item.setData(DataComponentTypes.USE_COOLDOWN, UseCooldown.useCooldown(getSwingCooldownTicks() / 20F).cooldownGroup(relicCooldownGroup)
-                .build());
-    }
-
-    private static boolean hasRelicComponents(ItemStack item) {
-        SwingAnimation attackAnimation = item.getData(DataComponentTypes.ATTACK_ANIMATION);
-        return Objects.nonNull(attackAnimation) && attackAnimation.duration() == HIDDEN_SWING_TICKS && item.hasData(DataComponentTypes.USE_COOLDOWN);
-    }
-
-    /**
-     * Gives the off-hand twin its own cooldown group, so the cooldown of an off-hand swing greys out the twin and never the
-     * relic in the main hand.
-     *
-     * @param meta The meta of the twin being created.
-     */
-    public static void applyTwinCooldownGroup(ItemMeta meta) {
-        if (Objects.isNull(twinCooldownGroup)) {
-            return;
-        }
-        UseCooldownComponent cooldown = meta.getUseCooldown();
-        cooldown.setCooldownSeconds(getSwingCooldownTicks() / 20F);
-        cooldown.setCooldownGroup(twinCooldownGroup);
-        meta.setUseCooldown(cooldown);
-    }
-
-    /**
-     * Provides the ticks between two swings of one sword, from the relic's attack speed.
-     */
-    private static int getSwingCooldownTicks() {
-        return Math.max(1, (int) Math.round(20 / RelicConfig.getDouble("HookSwords.AttackSpeed")));
-    }
-
-    /**
-     * Gives a player holding the pair an attack speed so high that the game's swing recharge never applies, as each sword
-     * keeps its own cooldown, and takes it away from everyone else. Called by the twin sync.
-     *
-     * @param player The player.
-     */
-    public static void syncFastSwing(Player player) {
-        AttributeInstance instance = player.getAttribute(Attribute.ATTACK_SPEED);
-        if (Objects.isNull(instance) || Objects.isNull(attackSpeedKey)) {
-            return;
-        }
-        boolean hasModifier = Objects.nonNull(instance.getModifier(attackSpeedKey));
-        boolean isWanted = canUsePowers(player);
-        if (isWanted && !hasModifier) {
-            // Transient, so it can never be saved onto a player if the server stops while they hold the pair
-            instance.addTransientModifier(new AttributeModifier(attackSpeedKey, PAIR_ATTACK_SPEED_BONUS, AttributeModifier.Operation.ADD_NUMBER,
-                    EquipmentSlotGroup.ANY));
-        } else if (!isWanted && hasModifier) {
-            instance.removeModifier(attackSpeedKey);
-        }
-    }
-
-    private static void removeFastSwing(Player player) {
-        AttributeInstance instance = player.getAttribute(Attribute.ATTACK_SPEED);
-        if (Objects.nonNull(instance) && Objects.nonNull(attackSpeedKey)) {
-            instance.removeModifier(attackSpeedKey);
-        }
-    }
-
-    /**
-     * Swings the off-hand arm instead of the main-hand one when a player holding the pair left-clicks, as a left-click
-     * swings the off-hand sword. The relic shows no swing of its own, so a relic held without its twin swings the main
-     * hand here instead. The game's own swing is cancelled, as it would block the one shown in its place. Every swing,
-     * hit or miss, puts the off-hand sword on its cooldown, shown on its slot, and a sword still cooling down does not
-     * swing.
-     *
-     * @param e The event.
-     */
-    public static void handleArmSwing(PlayerArmSwingEvent e) {
-        Player player = e.getPlayer();
-        if (e.getHand() != EquipmentSlot.HAND || !isHookSwords(player.getInventory().getItemInMainHand())) {
-            return;
-        }
-        e.setCancelled(true);
-        if (!canUsePowers(player)) {
-            player.swingMainHand();
-            return;
-        }
-
-        // A hit is handled before its swing, so a swing in the same tick as a landed hit is that hit's own
-        UUID uuid = player.getUniqueId();
-        int currentTick = Bukkit.getCurrentTick();
-        if (!Objects.equals(offHandSwingTicks.get(uuid), currentTick)) {
-            ItemStack twin = player.getInventory().getItemInOffHand();
-            if (player.hasCooldown(twin)) {
-                return;
-            }
-            player.setCooldown(twin, getSwingCooldownTicks());
-            offHandSwingTicks.put(uuid, currentTick);
-        }
-        player.swingOffHand();
-    }
-
-    /**
-     * Treats a left-click hit by a player holding the pair as a swing of the off-hand sword: it only lands while that
-     * sword is off cooldown, then puts it on cooldown. A sweep only follows a swing that landed in the same tick.
-     *
-     * @param e The event.
-     */
-    public static void handleAttack(EntityDamageByEntityEvent e) {
-        if (isStriking || !(e.getDamager() instanceof Player player)) {
-            return;
-        }
-        if (!canUsePowers(player)) {
-            cancelLeftoverFastSwing(e, player);
-            return;
-        }
-        UUID uuid = player.getUniqueId();
-        int currentTick = Bukkit.getCurrentTick();
-        if (e.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK) {
-            if (!Objects.equals(offHandSwingTicks.get(uuid), currentTick)) {
-                e.setCancelled(true);
-            }
-            return;
-        }
-        if (e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) {
-            return;
-        }
-
-        ItemStack twin = player.getInventory().getItemInOffHand();
-        if (player.hasCooldown(twin) && !Objects.equals(offHandSwingTicks.get(uuid), currentTick)) {
-            e.setCancelled(true);
-            return;
-        }
-        player.setCooldown(twin, getSwingCooldownTicks());
-        offHandSwingTicks.put(uuid, currentTick);
-    }
-
-    /**
-     * Cancels a melee hit dealt while the pair's attack speed is still on a player who no longer holds the pair, such as
-     * in the tick after a hotbar change, and takes it off. A hit in that window would land at full strength with any
-     * weapon, however fast it is swung.
-     */
-    private static void cancelLeftoverFastSwing(EntityDamageByEntityEvent e, Player player) {
-        AttributeInstance instance = player.getAttribute(Attribute.ATTACK_SPEED);
-        if (Objects.isNull(instance) || Objects.isNull(attackSpeedKey) || Objects.isNull(instance.getModifier(attackSpeedKey))) {
-            return;
-        }
-        instance.removeModifier(attackSpeedKey);
-        if (e.getDamageSource().getDamageType() == DamageType.PLAYER_ATTACK) {
-            e.setCancelled(true);
-        }
-    }
-
-    /**
-     * Lets the other sword's next swing land in full after an off-hand (left-click) hit, once the hit is certain to go
-     * through.
-     *
-     * @param e The event.
-     */
-    public static void handleHitMonitor(EntityDamageByEntityEvent e) {
-        if (e.isCancelled() || isStriking || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || !(e.getDamager() instanceof Player player)) {
-            return;
-        }
-        if (e.getEntity() instanceof LivingEntity target && canUsePowers(player)) {
-            RelicUtils.clearHitImmunity(target);
-        }
     }
 
     /**
@@ -449,11 +242,7 @@ public class HookSwordsRelicUtils {
             return;
         }
         // A right-click that catches nothing still swings the main-hand sword, as a left-click does the off-hand one
-        ItemStack relic = player.getInventory().getItemInMainHand();
-        if (!player.hasCooldown(relic)) {
-            player.setCooldown(relic, getSwingCooldownTicks());
-            player.swingMainHand();
-        }
+        RelicPairSwingUtils.swingMainHand(player);
     }
 
     /**
@@ -509,42 +298,8 @@ public class HookSwordsRelicUtils {
             return false;
         }
         e.setCancelled(true);
-        strike(player, target);
+        RelicPairSwingUtils.strike(player, target);
         return true;
-    }
-
-    /**
-     * Swings the main-hand sword at the target as hard as a full left-click swing (the relic's damage enchantments
-     * included), then greys out the relic until it can swing again. The hit is a real player attack, so every protection
-     * and every hit effect applies.
-     */
-    private static void strike(Player player, LivingEntity target) {
-        ItemStack relic = player.getInventory().getItemInMainHand();
-        if (player.hasCooldown(relic)) {
-            return;
-        }
-        player.swingMainHand();
-
-        AttributeInstance attackDamage = player.getAttribute(Attribute.ATTACK_DAMAGE);
-        double damage = Objects.isNull(attackDamage) ? RelicConfig.getDouble("HookSwords.AttackDamage") : attackDamage.getValue();
-        damage += RelicUtils.getMeleeEnchantmentDamage(relic, target);
-        double healthBefore = target.getHealth() + target.getAbsorptionAmount();
-        player.setCooldown(relic, getSwingCooldownTicks());
-        DamageSource source = DamageSource.builder(DamageType.PLAYER_ATTACK).withCausingEntity(player).withDirectEntity(player).build();
-        isStriking = true;
-        try {
-            target.damage(damage, source);
-        } finally {
-            isStriking = false;
-        }
-        if (target.isDead() || target.getHealth() + target.getAbsorptionAmount() < healthBefore) {
-            RelicUtils.clearHitImmunity(target);
-            // A swing dealt by the plugin does not wear the weapon on its own, as a left-click hit does
-            player.damageItemStack(EquipmentSlot.HAND, 1);
-            player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_STRONG, 1.0F, 1.0F);
-        } else {
-            player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_NODAMAGE, 1.0F, 1.0F);
-        }
     }
 
     /**
@@ -612,7 +367,7 @@ public class HookSwordsRelicUtils {
         player.setFallDistance(0F);
         if (hand == EquipmentSlot.HAND) {
             // A right-click hook is a swing of the main-hand sword, so it cools down like one, as a left-click hook does
-            player.setCooldown(player.getInventory().getItemInMainHand(), getSwingCooldownTicks());
+            RelicPairSwingUtils.startMainHandCooldown(player);
             player.swingMainHand();
         }
         setMainHandState(player, hang.hasHook(EquipmentSlot.HAND) ? HOOKED_STATE : NORMAL_STATE);
@@ -983,23 +738,12 @@ public class HookSwordsRelicUtils {
     }
 
     /**
-     * Gives every Hook Swords in the player's inventory the components their swings need, and resets those left showing a
-     * hooked state while the player is not hooked onto a block, such as a pair moved out of the hand mid-climb. Called
-     * once a second by the relic scan.
+     * Resets Hook Swords left showing a hooked state while the player is not hooked onto a block, such as a pair moved out
+     * of the hand mid-climb. Called once a second by the relic scan.
      *
      * @param player The player.
      */
     public static void refreshItems(Player player) {
-        PlayerInventory inventory = player.getInventory();
-        ItemStack[] contents = inventory.getContents();
-        for (int slot = 0; slot < contents.length; slot++) {
-            ItemStack item = contents[slot];
-            if (isHookSwords(item) && !hasRelicComponents(item)) {
-                ItemStack updated = item.clone();
-                applyRelicComponents(updated);
-                inventory.setItem(slot, updated);
-            }
-        }
         if (!hangs.containsKey(player.getUniqueId())) {
             resetStates(player);
         }
@@ -1030,10 +774,8 @@ public class HookSwordsRelicUtils {
         if (Objects.nonNull(hang)) {
             letGo(player, hang);
         }
-        removeFastSwing(player);
         hookReadyTicks.remove(uuid);
         pullReadyTicks.remove(uuid);
-        offHandSwingTicks.remove(uuid);
     }
 
     private static void tick() {
@@ -1067,7 +809,6 @@ public class HookSwordsRelicUtils {
         if (currentTick % 20 == 0) {
             hookReadyTicks.values().removeIf(readyTick -> readyTick < currentTick);
             pullReadyTicks.values().removeIf(readyTick -> readyTick < currentTick);
-            offHandSwingTicks.values().removeIf(swingTick -> swingTick < currentTick);
         }
         for (Player player : Bukkit.getOnlinePlayers()) {
             // Gravity left off by a crash mid-climb comes back on

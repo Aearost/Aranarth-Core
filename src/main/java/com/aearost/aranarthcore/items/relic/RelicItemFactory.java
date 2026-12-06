@@ -5,10 +5,10 @@ import com.aearost.aranarthcore.enums.RelicType;
 import com.aearost.aranarthcore.objects.Relic;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
-import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RelicConfig;
+import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.SwordRelicUtils;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -96,18 +96,41 @@ public class RelicItemFactory {
         item.unsetData(DataComponentTypes.DAMAGE_RESISTANT);
         item.setData(DataComponentTypes.REPAIRABLE, Repairable.repairable(
                 RegistrySet.keySetFromValues(RegistryKey.ITEM, List.of(type.getRepairMaterial().asItemType()))));
-        // A stick or leather is not a weapon, so the staff and the Gauntlet are given one point of wear per hit like a sword
-        if (type == RelicType.GLIDER || type == RelicType.GAUNTLET) {
+        // A stick, paper or leather is not a weapon, so the staff, the Fans and the Gauntlet are given one point of wear per hit
+        if (type == RelicType.GLIDER || type == RelicType.FANS || type == RelicType.GAUNTLET) {
             item.setData(DataComponentTypes.WEAPON, Weapon.weapon().itemDamagePerAttack(1).build());
         }
-        if (type == RelicType.HOOKS) {
-            HookSwordsRelicUtils.applyRelicComponents(item);
+        if (type.hasTwin()) {
+            RelicPairSwingUtils.applyRelicComponents(item, type);
         }
         return item;
     }
 
     /**
-     * Sets the relic's attack or armor attributes to the totals in relics.yml. The Fans and Knives keep a fist's stats.
+     * Gives Fans made before they became a melee weapon their attack stats and wear per hit. Other relics are left as
+     * they are.
+     *
+     * @param item The relic item, changed in place.
+     * @param type The relic type.
+     */
+    public static void refreshCombatStats(ItemStack item, RelicType type) {
+        if (type != RelicType.FANS) {
+            return;
+        }
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.isNull(meta)) {
+            return;
+        }
+
+        if (Objects.isNull(meta.getAttributeModifiers(Attribute.ATTACK_DAMAGE)) || meta.getAttributeModifiers(Attribute.ATTACK_DAMAGE).isEmpty()) {
+            applyAttributes(meta, type);
+            item.setItemMeta(meta);
+        }
+        item.setData(DataComponentTypes.WEAPON, Weapon.weapon().itemDamagePerAttack(1).build());
+    }
+
+    /**
+     * Sets the relic's attack or armor attributes to the totals in relics.yml. The Knives keep a fist's stats.
      */
     private static void applyAttributes(ItemMeta meta, RelicType type) {
         String section = type.getConfigSection();
@@ -119,7 +142,7 @@ public class RelicItemFactory {
                     type.getSlotGroup()));
             return;
         }
-        if (type == RelicType.FANS || type == RelicType.KNIVES) {
+        if (type == RelicType.KNIVES) {
             return;
         }
 
@@ -191,7 +214,7 @@ public class RelicItemFactory {
         List<String> lines = new ArrayList<>();
         if (type == RelicType.MASK) {
             lines.add(ChatUtils.translateToColor(Lang.getFor(viewer, "relic.gui_armor", "value", formatStat(RelicConfig.getDouble(section + ".Armor")))));
-        } else if (type == RelicType.FANS || type == RelicType.KNIVES) {
+        } else if (type == RelicType.KNIVES) {
             lines.add(ChatUtils.translateToColor(Lang.getFor(viewer, "relic.gui_bending_tool")));
         } else {
             lines.add(ChatUtils.translateToColor(Lang.getFor(viewer, "relic.gui_stats_weapon", "damage",

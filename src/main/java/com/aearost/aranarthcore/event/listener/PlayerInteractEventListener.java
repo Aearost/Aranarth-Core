@@ -38,6 +38,7 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
@@ -105,6 +106,10 @@ public class PlayerInteractEventListener implements Listener {
             if (e.useItemInHand() == Event.Result.DENY) {
                 return;
             }
+        }
+        // A right-click with Kyoshi's Fans swings the main-hand fan
+        if (FansRelicUtils.isFans(e.getItem())) {
+            FansRelicUtils.handleInteract(e);
         }
         // A right-click by the Blue Spirit with a sword in each hand swings the main-hand sword
         MaskRelicUtils.handleInteract(e);
