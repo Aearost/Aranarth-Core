@@ -75,6 +75,8 @@ public class RelicMissionUtils {
     private static final Map<UUID, Headshot> lastHeadshots = new HashMap<>();
     /** Players whose chi state is being watched this tick, so one punch is never counted twice. */
     private static final Set<UUID> watchedChiTargets = new HashSet<>();
+    /** Relic id, attacker UUID and victim UUID - when the victim last counted towards the attacker's mission (epoch ms). */
+    private static final Map<String, Long> lastPlayerCounts = new HashMap<>();
 
     /**
      * Provides how much progress unlocks the relic type.
@@ -101,6 +103,10 @@ public class RelicMissionUtils {
     public static void tick() {
         int currentTick = Bukkit.getCurrentTick();
         lastHeadshots.values().removeIf(headshot -> currentTick - headshot.tick() > HEADSHOT_TICKS);
+        long now = System.currentTimeMillis();
+        long longestCooldown = Math.max(RelicConfig.getLong("Knives.Mission.SamePlayerCooldownSeconds"),
+                RelicConfig.getLong("Glove.Mission.SamePlayerCooldownSeconds")) * 1000L;
+        lastPlayerCounts.values().removeIf(countedAt -> now - countedAt >= longestCooldown);
         if (AranarthUtils.getActiveWorldEvent() != WorldEvent.SEIKOS_COMET) {
             return;
         }
@@ -230,6 +236,10 @@ public class RelicMissionUtils {
             return;
         }
 
+        if (victim instanceof Player && !claimPlayerCount(shooter.getUniqueId(), victim.getUniqueId(), RelicType.KNIVES,
+                "Knives.Mission.SamePlayerCooldownSeconds")) {
+            return;
+        }
         double worth = victim instanceof Player ? RelicConfig.getDouble("Knives.Mission.PlayerWorth") : 1;
         addProgress(shooter, RelicType.KNIVES, worth);
     }
@@ -314,8 +324,26 @@ public class RelicMissionUtils {
             if (Objects.isNull(onlineAttacker) || !victim.isOnline() || !victimBender.isChiBlocked()) {
                 return;
             }
+            if (!claimPlayerCount(attackerUuid, victim.getUniqueId(), RelicType.GAUNTLET, "Glove.Mission.SamePlayerCooldownSeconds")) {
+                return;
+            }
             addProgress(onlineAttacker, RelicType.GAUNTLET, RelicConfig.getDouble("Glove.Mission.PlayerWorth"));
         });
+    }
+
+    /**
+     * Determines if a player victim may count towards the attacker's mission now, and if so starts the wait before the
+     * same victim counts for that attacker again, so a friend cannot be farmed for the extra worth of a player.
+     */
+    private static boolean claimPlayerCount(UUID attackerUuid, UUID victimUuid, RelicType type, String cooldownKey) {
+        long now = System.currentTimeMillis();
+        String key = type.getId() + ":" + attackerUuid + ":" + victimUuid;
+        Long countedAt = lastPlayerCounts.get(key);
+        if (Objects.nonNull(countedAt) && now - countedAt < RelicConfig.getLong(cooldownKey) * 1000L) {
+            return false;
+        }
+        lastPlayerCounts.put(key, now);
+        return true;
     }
 
     /**

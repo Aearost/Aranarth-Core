@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -117,6 +118,11 @@ public class ArmorStandInteractListener implements Listener {
         }
 
         Player player = e.getPlayer();
+        // A relic twin can never be given to an armor stand
+        if (RelicTwinUtils.isOffHandTwinUse(player, e.getHand())) {
+            e.setCancelled(true);
+            return;
+        }
         if (player.isSneaking()) {
             return;
         }

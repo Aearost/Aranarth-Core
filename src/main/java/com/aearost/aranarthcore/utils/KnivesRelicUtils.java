@@ -300,11 +300,15 @@ public class KnivesRelicUtils {
      * Determines if the player can use the powers of the Knives in their main hand right now.
      *
      * @param player The player.
-     * @return True if they hold the Knives in a relic world.
+     * @return True if they hold the Knives in a relic world, in Survival or Adventure mode.
      */
     public static boolean canUsePowers(Player player) {
-        return isKnives(player.getInventory().getItemInMainHand()) && player.getGameMode() != GameMode.SPECTATOR
-                && RelicUtils.isRelicWorld(player.getWorld().getName()) && RelicUtils.isInventoryAvailable(player);
+        GameMode gameMode = player.getGameMode();
+        if (gameMode != GameMode.SURVIVAL && gameMode != GameMode.ADVENTURE) {
+            return false;
+        }
+        return isKnives(player.getInventory().getItemInMainHand()) && RelicUtils.isRelicWorld(player.getWorld().getName())
+                && RelicUtils.isInventoryAvailable(player);
     }
 
     /**

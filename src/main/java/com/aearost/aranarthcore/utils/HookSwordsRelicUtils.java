@@ -340,7 +340,11 @@ public class HookSwordsRelicUtils {
      * @param e The event.
      */
     public static void handleAttack(EntityDamageByEntityEvent e) {
-        if (isStriking || !(e.getDamager() instanceof Player player) || !canUsePowers(player)) {
+        if (isStriking || !(e.getDamager() instanceof Player player)) {
+            return;
+        }
+        if (!canUsePowers(player)) {
+            cancelLeftoverFastSwing(e, player);
             return;
         }
         UUID uuid = player.getUniqueId();
@@ -362,6 +366,22 @@ public class HookSwordsRelicUtils {
         }
         player.setCooldown(twin, getSwingCooldownTicks());
         offHandSwingTicks.put(uuid, currentTick);
+    }
+
+    /**
+     * Cancels a melee hit dealt while the pair's attack speed is still on a player who no longer holds the pair, such as
+     * in the tick after a hotbar change, and takes it off. A hit in that window would land at full strength with any
+     * weapon, however fast it is swung.
+     */
+    private static void cancelLeftoverFastSwing(EntityDamageByEntityEvent e, Player player) {
+        AttributeInstance instance = player.getAttribute(Attribute.ATTACK_SPEED);
+        if (Objects.isNull(instance) || Objects.isNull(attackSpeedKey) || Objects.isNull(instance.getModifier(attackSpeedKey))) {
+            return;
+        }
+        instance.removeModifier(attackSpeedKey);
+        if (e.getDamageSource().getDamageType() == DamageType.PLAYER_ATTACK) {
+            e.setCancelled(true);
+        }
     }
 
     /**

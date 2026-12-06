@@ -613,7 +613,9 @@ public class RelicUtils {
     }
 
     /**
-     * Records the player as the relic's holder on this server.
+     * Records the player as the relic's holder on this server. A relic can only reach another server in its holder's own
+     * inventory, so one that turns up with someone else while it is still held on the other server was duplicated (a
+     * crash or a rollback), and the Council is told. Neither copy is removed, as this server cannot tell which is real.
      */
     private static void updateHolder(Relic relic, Player player) {
         String server = getThisServer();
@@ -621,6 +623,13 @@ public class RelicUtils {
             return;
         }
 
+        boolean isHeldElsewhere = relic.getStatus() == RelicStatus.HELD && Objects.nonNull(relic.getHolderServer())
+                && !server.equals(relic.getHolderServer());
+        if (isHeldElsewhere && Objects.nonNull(relic.getHolderUuid()) && !player.getUniqueId().equals(relic.getHolderUuid())) {
+            AranarthCore.getInstance().getLogger().warning("Relic " + relic.getId() + " (" + relic.getType().getId() + ") turned up with "
+                    + player.getName() + " while still held by " + relic.getHolderUuid() + " on " + relic.getHolderServer());
+            alertCouncil("relic.possible_duplicate", player.getName(), relic);
+        }
         relic.setHolderUuid(player.getUniqueId());
         relic.setHolderServer(server);
         relic.setStatus(RelicStatus.HELD);

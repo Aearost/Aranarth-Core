@@ -76,6 +76,8 @@ Knives:
     HeadshotKills: 250
     # A player killed this way counts as this many kills
     PlayerWorth: 5
+    # The same player only counts for the same thrower once in this many seconds, so a friend cannot be farmed
+    SamePlayerCooldownSeconds: 300
     # A hit on a player or upright mob counts as a headshot when it lands above their eye-line minus this many blocks (less
     # on small mobs). Mobs that carry their head at the front (pigs, cows, wolves) must be hit high on the front instead
     HeadshotMargin: 0.25
@@ -128,7 +130,7 @@ Glove:
   AttackSpeed: 1.6
   # The Equalist Gauntlet (its section keeps the old name). Hold right-click for ChargeTicks to charge it (13 = 0.66
   # seconds); letting go drains the charge at the same rate. A punch at full charge stuns a player at PlayerStunChance
-  # and a mob at MobStunChance, and always empties the charge, so the next charge can start at once
+  # and a mob at MobStunChance, and always empties the charge. Right-click must be let go before the next charge starts
   ChargeTicks: 13
   PlayerStunChance: 0.25
   MobStunChance: 0.75
@@ -140,6 +142,8 @@ Glove:
     Chiblocks: 250
     # A chiblocked player counts as this many chiblocks
     PlayerWorth: 10
+    # The same player only counts for the same chiblocker once in this many seconds, so a friend cannot be farmed
+    SamePlayerCooldownSeconds: 300
 
 HookSwords:
   Durability: 250
