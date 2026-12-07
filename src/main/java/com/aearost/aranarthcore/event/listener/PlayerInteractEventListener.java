@@ -26,6 +26,7 @@ import com.aearost.aranarthcore.event.player.CouponRedeem;
 import com.aearost.aranarthcore.event.player.EssenceTransfer;
 import com.aearost.aranarthcore.event.player.ExpStore;
 import com.aearost.aranarthcore.event.player.FaeMushroomEat;
+import com.aearost.aranarthcore.event.player.GluttonyEat;
 import com.aearost.aranarthcore.event.player.GoatHornUse;
 import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
 import com.aearost.aranarthcore.event.player.QuiverClick;
@@ -99,6 +100,7 @@ public class PlayerInteractEventListener implements Listener {
         // Holding right-click with Aang's Glider in the air keeps it open
         GliderRelicUtils.handleInteract(e);
         new FaeMushroomEat().execute(e);
+        new GluttonyEat().execute(e);
 
         // Must run before any block interaction so the Essence never opens or uses the clicked block
         if (EssenceTransfer.isTransferAttempt(e)) {

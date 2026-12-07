@@ -14,6 +14,7 @@ Chat, UI & Sounds
 
 Quality of Life
 [+] Logs, wood and bamboo blocks can now be cut directly into stairs, slabs, fences, doors and other wooden blocks in the Sawmill
+[+] Food can now be eaten with a full hunger bar, continuing to fill saturation up to the maximum
 [+] Color codes now interrupt gradient chat until &r, after which the gradient continues
 [+] Added a Boosts chapter to /aranarth mechanics explaining what each server boost does and how to get one
 
