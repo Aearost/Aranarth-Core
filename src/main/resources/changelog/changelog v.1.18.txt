@@ -10,6 +10,7 @@ Dominion
 Aranarthium, Items & Crafting
 
 Economy, Jobs & Quests
+[~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled
 
 Chat, UI & Sounds
 [+] Added 22 new color codes as light/dark letter pairs for players with gradient permissions, plus /colors to view and copy every code #541
