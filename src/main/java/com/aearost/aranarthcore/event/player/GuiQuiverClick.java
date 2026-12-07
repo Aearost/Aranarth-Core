@@ -12,6 +12,7 @@ import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -72,6 +73,13 @@ public class GuiQuiverClick {
             // Handles logic to switch slots if inventory contains that kind of arrow
             if (e.getClickedInventory().getType() == InventoryType.CHEST) {
                 if (e.getWhoClicked() instanceof Player player) {
+                    ItemStack clickedSelection = e.getCurrentItem();
+                    if (Objects.nonNull(clickedSelection) && clickedSelection.getType() == Material.FIREWORK_ROCKET && !hasCrossbowInHotbar(player)) {
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "quiver.needs_crossbow")));
+                        player.closeInventory();
+                        return;
+                    }
+
                     ItemStack[] playerInventory = player.getInventory().getContents();
                     for (int i = 0; i < playerInventory.length; i++) {
                         if (Objects.nonNull(playerInventory[i])) {
@@ -255,6 +263,23 @@ public class GuiQuiverClick {
                 || item.getType() == Material.TIPPED_ARROW
                 || item.getType() == Material.SPECTRAL_ARROW
                 || item.getType() == Material.FIREWORK_ROCKET);
+    }
+
+    /**
+     * Determines whether the player has a crossbow in their hotbar or off hand, as fireworks can only be fired from one.
+     *
+     * @param player The player.
+     * @return True if a crossbow is in the player's hotbar or off hand.
+     */
+    private boolean hasCrossbowInHotbar(Player player) {
+        PlayerInventory inventory = player.getInventory();
+        for (int slot = 0; slot < 9; slot++) {
+            ItemStack item = inventory.getItem(slot);
+            if (Objects.nonNull(item) && item.getType() == Material.CROSSBOW) {
+                return true;
+            }
+        }
+        return inventory.getItemInOffHand().getType() == Material.CROSSBOW;
     }
 
     /**
