@@ -7,15 +7,23 @@ import com.aearost.aranarthcore.objects.AfkLocation;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.Input;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Provides the AFK timer, the AFK status of players and the messages tied to it across the network.
  */
 public class AfkUtils {
+
+    /** The most characters an AFK reason may show, not counting its color codes. */
+    public static final int MAX_REASON_LENGTH = 32;
+
+    /** Matches a hex color code in either the {@code &#RRGGBB} or the bare {@code #RRGGBB} format. */
+    private static final Pattern HEX_CODE_PATTERN = Pattern.compile("&?#[a-fA-F0-9]{6}");
 
     /**
      * Provides the number of seconds without activity after which a player is automatically placed in the AFK status.
@@ -41,13 +49,102 @@ public class AfkUtils {
      * timer update does not announce them a second time.
      *
      * @param player The player.
+     * @param reason The reason shown to other players, already run through {@link #formatReason}, or null for none.
      */
-    public static void enterAfkManually(Player player) {
+    public static void enterAfkManually(Player player, String reason) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         // + 10 seconds to avoid double AFK messages
         aranarthPlayer.setAfkLocation(new AfkLocation(player.getLocation(), getAfkSecondsAmount() + 10));
+        aranarthPlayer.setAfkReason(reason);
         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
         toggleAfkStatus(player.getUniqueId(), true);
+    }
+
+    /**
+     * Cleans an AFK reason typed by the player, keeping only the color codes their chat permissions allow and
+     * removing anything that could break the messages it is placed in.
+     *
+     * @param player The player that typed the reason.
+     * @param reason The reason as typed.
+     * @return The reason with its color codes still in {@code &} form, or null if nothing visible is left.
+     */
+    public static String formatReason(Player player, String reason) {
+        // Control characters would let the reason pose as a nested lang key, and section signs bypass the permissions
+        String cleaned = reason.replaceAll("[\\p{Cntrl}\\u00A7]", "").trim();
+        if (player.hasPermission("aranarth.chat.hex")) {
+            if (player.hasPermission("aranarth.chat.gradient")) {
+                cleaned = ChatUtils.expandExtendedColorCodes(cleaned);
+            }
+        } else if (player.hasPermission("aranarth.chat.color")) {
+            cleaned = removeRepeatedly(cleaned, true);
+        } else {
+            cleaned = removeRepeatedly(cleaned, false);
+        }
+
+        cleaned = cleaned.trim();
+        if (getVisibleLength(cleaned) == 0) {
+            return null;
+        }
+        return cleaned;
+    }
+
+    /**
+     * Removes the hex codes, or every color code, until none are left, so that removing one cannot join the text
+     * around it into a new code (such as {@code &&cc}).
+     */
+    private static String removeRepeatedly(String text, boolean isOnlyHex) {
+        String previous;
+        do {
+            previous = text;
+            if (isOnlyHex) {
+                text = HEX_CODE_PATTERN.matcher(text).replaceAll("");
+            } else {
+                text = ChatUtils.stripColorFormatting(ChatUtils.translateToColor(text));
+            }
+        } while (!text.equals(previous));
+        return text;
+    }
+
+    /**
+     * Provides how many characters of the AFK reason are shown once its color codes are applied.
+     *
+     * @param reason The reason, or null for none.
+     * @return The number of visible characters.
+     */
+    public static int getVisibleLength(String reason) {
+        if (Objects.isNull(reason)) {
+            return 0;
+        }
+        return ChatUtils.stripColorFormatting(ChatUtils.translateToColor(reason)).trim().length();
+    }
+
+    /**
+     * Appends the AFK reason to a message in the recipient's language, leaving the message unchanged when there is
+     * no reason.
+     *
+     * @param recipient The player or console receiving the message.
+     * @param message The message the reason belongs to.
+     * @param reason The reason, or null for none.
+     * @return The message with the reason.
+     */
+    public static String withReason(CommandSender recipient, String message, String reason) {
+        if (Objects.isNull(reason) || reason.isEmpty()) {
+            return message;
+        }
+        return message + " " + Lang.getFor(recipient, "afk.reason", "reason", reason);
+    }
+
+    /**
+     * Provides the AFK tag shown after the player's name in the tab list, including their reason when they gave one.
+     *
+     * @param reason The reason, or null for none.
+     * @return The tag, starting with a space.
+     */
+    public static String getTabTag(String reason) {
+        if (Objects.isNull(reason) || reason.isEmpty()) {
+            return " &7[AFK]";
+        }
+        return " &7[AFK: " + reason + "&7]";
     }
 
     /**
@@ -67,17 +164,20 @@ public class AfkUtils {
             aranarthPlayer.setAfkStartTime(System.currentTimeMillis());
 
             String nickname = aranarthPlayer.getNickname();
+            String reason = aranarthPlayer.getAfkReason();
             for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                 if (onlinePlayer.getUniqueId().equals(player.getUniqueId())) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "afk.now_afk")));
+                    onlinePlayer.sendMessage(ChatUtils.chatMessage(withReason(onlinePlayer, Lang.getFor(onlinePlayer, "afk.now_afk"), reason)));
                 } else if (!AranarthUtils.isVanishedFrom(onlinePlayer, uuid)) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "afk.player_now_afk", "name", nickname)));
+                    String message = Lang.getFor(onlinePlayer, "afk.player_now_afk", "name", nickname);
+                    onlinePlayer.sendMessage(ChatUtils.chatMessage(withReason(onlinePlayer, message, reason)));
                 }
             }
+            String logReason = Objects.isNull(reason) ? "" : " (" + ChatUtils.stripColorFormatting(ChatUtils.translateToColor(reason)) + ")";
             AranarthCore.getInstance().getLogger().info(
-                    ChatUtils.translateToColor(ChatUtils.stripColorFormatting(aranarthPlayer.getNickname()) + " is now AFK"));
+                    ChatUtils.translateToColor(ChatUtils.stripColorFormatting(aranarthPlayer.getNickname()) + " is now AFK" + logReason));
             if (NetworkManager.isActive()) {
-                NetworkManager.getInstance().publishAfkStatus(uuid, aranarthPlayer.getNickname(), true);
+                NetworkManager.getInstance().publishAfkStatus(uuid, aranarthPlayer.getNickname(), true, reason);
             }
         } else {
             if (Objects.isNull(aranarthPlayer.getAfkLocation())) {
@@ -91,6 +191,7 @@ public class AfkUtils {
             }
             aranarthPlayer.setAfkLocation(null);
             aranarthPlayer.setAfkStartTime(0);
+            aranarthPlayer.setAfkReason(null);
             String nickname = aranarthPlayer.getNickname();
             for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                 if (onlinePlayer.getUniqueId().equals(player.getUniqueId())) {
@@ -102,7 +203,7 @@ public class AfkUtils {
             AranarthCore.getInstance().getLogger().info(
                     ChatUtils.translateToColor(ChatUtils.stripColorFormatting(aranarthPlayer.getNickname()) + " is no longer AFK"));
             if (NetworkManager.isActive()) {
-                NetworkManager.getInstance().publishAfkStatus(uuid, aranarthPlayer.getNickname(), false);
+                NetworkManager.getInstance().publishAfkStatus(uuid, aranarthPlayer.getNickname(), false, null);
             }
         }
         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
@@ -136,6 +237,7 @@ public class AfkUtils {
     public static void clearAfkState(AranarthPlayer aranarthPlayer) {
         aranarthPlayer.setAfkLocation(null);
         aranarthPlayer.setAfkStartTime(0);
+        aranarthPlayer.setAfkReason(null);
     }
 
     /**
@@ -191,7 +293,7 @@ public class AfkUtils {
                 return;
             }
 
-            sendAfkWarning(sender, targetAranarthPlayer.getNickname(), target.getName());
+            sendAfkWarning(sender, targetAranarthPlayer.getNickname(), target.getName(), targetAranarthPlayer.getAfkReason());
             return;
         }
 
@@ -203,11 +305,12 @@ public class AfkUtils {
             return;
         }
 
-        sendAfkWarning(sender, remoteTarget.getNickname(), remoteTarget.getUsername());
+        sendAfkWarning(sender, remoteTarget.getNickname(), remoteTarget.getUsername(), remoteTarget.getAfkReason());
     }
 
-    private static void sendAfkWarning(Player sender, String nickname, String username) {
+    private static void sendAfkWarning(Player sender, String nickname, String username, String reason) {
         String targetNickname = Objects.isNull(nickname) || nickname.isEmpty() ? username : ChatUtils.stripColorFormatting(nickname);
-        sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "afk.target_afk", "name", targetNickname)));
+        String message = Lang.getFor(sender, "afk.target_afk", "name", targetNickname);
+        sender.sendMessage(ChatUtils.chatMessage(withReason(sender, message, reason)));
     }
 }

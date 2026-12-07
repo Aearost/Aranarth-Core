@@ -101,6 +101,8 @@ public class AranarthPlayer {
     private int plentifulBlocksToDestroy = 0;
     private AfkLocation afkLocation = null;
     private long afkStartTime = 0;
+    /** The reason given through {@code /afk}, with its color codes in {@code &} form, or null for none. */
+    private String afkReason = null;
     private int votePointsSpent = 0;
     private UUID lastReceivedMessage = null;
     private boolean isUsingSpawnBoost = true;
@@ -1616,6 +1618,14 @@ public class AranarthPlayer {
 
     public void setAfkStartTime(long afkStartTime) {
         this.afkStartTime = afkStartTime;
+    }
+
+    public String getAfkReason() {
+        return afkReason;
+    }
+
+    public void setAfkReason(String afkReason) {
+        this.afkReason = afkReason;
     }
 
     /**

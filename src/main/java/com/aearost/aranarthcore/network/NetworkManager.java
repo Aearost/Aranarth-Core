@@ -1654,7 +1654,7 @@ public class NetworkManager {
         publish(CH_MARKET_UPDATE, json);
     }
 
-    public void publishAfkStatus(UUID uuid, String nickname, boolean isAfk) {
+    public void publishAfkStatus(UUID uuid, String nickname, boolean isAfk, String reason) {
         // Update DB so the Discord bot's !online list can show who is AFK
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
                 db.updateRosterAfk(uuid, isAfk)
@@ -1665,6 +1665,9 @@ public class NetworkManager {
         json.addProperty("nickname", nickname);
         json.addProperty("afk", isAfk);
         json.addProperty("afkStartTime", isAfk ? System.currentTimeMillis() : 0L);
+        if (Objects.nonNull(reason)) {
+            json.addProperty("afkReason", reason);
+        }
         publish(CH_AFK, json);
     }
 
@@ -2996,12 +2999,14 @@ public class NetworkManager {
         boolean isAfk = json.get("afk").getAsBoolean();
 
         long afkStartTime = json.has("afkStartTime") ? json.get("afkStartTime").getAsLong() : 0L;
+        String reason = isAfk && json.has("afkReason") ? json.get("afkReason").getAsString() : null;
 
         // Update the in-memory roster entry and refresh that player's tab display name
         NetworkPlayer np = remoteRoster.get(uuid);
         if (Objects.nonNull(np)) {
             np.setAfk(isAfk);
             np.setAfkStartTime(afkStartTime);
+            np.setAfkReason(reason);
             NetworkTabManager.addToTab(np);
         }
 
@@ -3011,7 +3016,7 @@ public class NetworkManager {
             if (AranarthUtils.isVanishedFrom(p, uuid)) {
                 continue;
             }
-            p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, langKey, "name", nickname)));
+            p.sendMessage(ChatUtils.chatMessage(AfkUtils.withReason(p, Lang.getFor(p, langKey, "name", nickname), reason)));
         }
     }
 

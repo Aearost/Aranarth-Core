@@ -4407,7 +4407,7 @@ public class AranarthUtils {
                 String suffix = "";
                 AranarthPlayer aranarthPlayer = getPlayer(uuid);
                 if (AfkUtils.isAfk(aranarthPlayer)) {
-                    suffix += " &7[AFK]";
+                    suffix += AfkUtils.getTabTag(aranarthPlayer.getAfkReason());
                 }
                 int ping = player.getPing();
                 if (ping <= 150) {
