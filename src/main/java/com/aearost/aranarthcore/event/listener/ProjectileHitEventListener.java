@@ -5,7 +5,6 @@ import com.aearost.aranarthcore.event.world.ArrowHit;
 import com.aearost.aranarthcore.utils.EchoArmourUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.AbstractArrow;
-import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Trident;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -20,14 +19,19 @@ public class ProjectileHitEventListener implements Listener {
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
+    /**
+     * Handles arrows of every kind, including spectral arrows, landing on a block or entity.
+     *
+     * @param e The event.
+     */
     @EventHandler
     public void onProjectileHit(ProjectileHitEvent e) {
+        if (!(e.getEntity() instanceof AbstractArrow arrow) || arrow instanceof Trident) {
+            return;
+        }
+
         // Every arrow shot while wearing Echo Aranarthium sends out a sonar pulse where it lands
-        if (e.getEntity() instanceof AbstractArrow arrow && !(arrow instanceof Trident)) {
-            EchoArmourUtils.onArrowLand(arrow);
-        }
-        if (e.getEntity() instanceof Arrow) {
-            new ArrowHit().execute(e);
-        }
+        EchoArmourUtils.onArrowLand(arrow);
+        new ArrowHit().execute(e);
     }
 }
