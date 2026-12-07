@@ -88,7 +88,7 @@ public class CommandMail implements CommandExecutor {
 
                 String processedMessage;
                 if (player.hasPermission("aranarth.chat.hex")) {
-                    processedMessage = ChatUtils.translateToColor(rawMessage);
+                    processedMessage = ChatUtils.translateHexPlayerColor(player, rawMessage, "aranarth.chat.gradient");
                 } else if (player.hasPermission("aranarth.chat.color")) {
                     String colored = ChatUtils.playerColorChat(rawMessage);
                     processedMessage = (Objects.nonNull(colored)) ? colored : rawMessage;

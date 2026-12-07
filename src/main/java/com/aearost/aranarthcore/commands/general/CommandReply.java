@@ -74,7 +74,7 @@ public class CommandReply implements CommandExecutor {
                             String assembledMsg = EmojiUtils.translateFor(player, msg.toString());
                             String formattedMsg;
                             if (player.hasPermission("aranarth.chat.hex")) {
-                                formattedMsg = ChatUtils.translateToColor(assembledMsg);
+                                formattedMsg = ChatUtils.translateHexPlayerColor(player, assembledMsg, "aranarth.chat.gradient");
                             } else if (player.hasPermission("aranarth.chat.color")) {
                                 formattedMsg = ChatUtils.playerColorChat(assembledMsg);
                             } else {

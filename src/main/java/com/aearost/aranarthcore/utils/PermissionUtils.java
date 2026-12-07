@@ -497,6 +497,7 @@ public class PermissionUtils {
         perms.setPermission("aranarth.essences", true);
         perms.setPermission("aranarth.info", true);
         perms.setPermission("aranarth.claim", true);
+        perms.setPermission("aranarth.colors", true);
         perms.setPermission("aranarth.kills", true);
         perms.setPermission("aranarth.lock", true);
         perms.setPermission("aranarth.mail", true);

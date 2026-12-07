@@ -11,6 +11,8 @@ Aranarthium, Items & Crafting
 Economy, Jobs & Quests
 
 Chat, UI & Sounds
+[+] Added 22 new color codes as light/dark letter pairs for players with gradient permissions, plus /colors to view and copy every code #541
+[+] Added /colors to list and copy (click) any of the color codes
 
 Quality of Life
 [+] Logs, wood and bamboo blocks can now be cut directly into stairs, slabs, fences, doors and other wooden blocks in the Sawmill

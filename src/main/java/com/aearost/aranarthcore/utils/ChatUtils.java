@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.ExtendedColor;
 import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.enums.SpecialDay;
 import com.aearost.aranarthcore.network.NetworkManager;
@@ -94,14 +95,15 @@ public class ChatUtils {
     }
 
     /**
-     * Returns true if the token is a valid gradient color - either "#RRGGBB" or "&X" (0-9, a-f).
+     * Returns true if the token is a valid gradient color - either "#RRGGBB", "&X" (0-9, a-f) or an extended color
+     * code such as "&g".
      */
     public static boolean isValidGradientColor(String color) {
         if (color.startsWith("#") && color.length() == 7) {
             return color.substring(1).matches("[0-9A-Fa-f]+");
         }
         if (color.startsWith("&") && color.length() == 2) {
-            return COLOR_CODE_TO_HEX.containsKey(Character.toLowerCase(color.charAt(1)));
+            return ExtendedColor.isCode(color.charAt(1)) || COLOR_CODE_TO_HEX.containsKey(Character.toLowerCase(color.charAt(1)));
         }
         return false;
     }
@@ -110,7 +112,72 @@ public class ChatUtils {
         if (color.startsWith("#")) {
             return color.toUpperCase();
         }
+        // Extended codes are case-sensitive, so they are checked before the vanilla codes are lowercased
+        ExtendedColor extendedColor = ExtendedColor.fromCode(color.charAt(1));
+        if (Objects.nonNull(extendedColor)) {
+            return extendedColor.getHex();
+        }
         return COLOR_CODE_TO_HEX.get(Character.toLowerCase(color.charAt(1)));
+    }
+
+    /**
+     * Replaces every extended color code (such as {@code &g}) with its {@code &#RRGGBB} hex code, so the text can be
+     * stored and displayed like any other hex text. Links are left as typed, since their parameters often look like
+     * codes (such as {@code &t=30s}). Only call this for players with the gradient permission of the feature.
+     *
+     * @param msg The text as typed by the player.
+     * @return The text with the extended color codes replaced.
+     */
+    public static String expandExtendedColorCodes(String msg) {
+        if (Objects.isNull(msg) || !msg.contains("&")) {
+            return msg;
+        }
+
+        StringBuilder result = new StringBuilder();
+        Matcher urlMatcher = URL_PATTERN.matcher(msg);
+        int lastEnd = 0;
+        while (urlMatcher.find()) {
+            result.append(replaceExtendedColorCodes(msg.substring(lastEnd, urlMatcher.start())));
+            result.append(urlMatcher.group());
+            lastEnd = urlMatcher.end();
+        }
+        result.append(replaceExtendedColorCodes(msg.substring(lastEnd)));
+        return result.toString();
+    }
+
+    private static String replaceExtendedColorCodes(String text) {
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char current = text.charAt(i);
+            if (current == '&' && i + 1 < text.length()) {
+                ExtendedColor extendedColor = ExtendedColor.fromCode(text.charAt(i + 1));
+                if (Objects.nonNull(extendedColor)) {
+                    result.append('&').append(extendedColor.getHex());
+                    i++;
+                    continue;
+                }
+            }
+            result.append(current);
+        }
+        return result.toString();
+    }
+
+    /**
+     * Provides whether the text contains an extended color code (such as {@code &g}).
+     *
+     * @param msg The text as typed by the player.
+     * @return True if the text contains an extended color code.
+     */
+    public static boolean containsExtendedColorCode(String msg) {
+        if (Objects.isNull(msg)) {
+            return false;
+        }
+        for (int i = 0; i < msg.length() - 1; i++) {
+            if (msg.charAt(i) == '&' && ExtendedColor.isCode(msg.charAt(i + 1))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -133,6 +200,22 @@ public class ChatUtils {
     public static String translateToColor(String msg) {
         msg = checkForHex(msg);
         return ChatColor.translateAlternateColorCodes('&', msg);
+    }
+
+    /**
+     * Translates text typed by a player with hex chat. The extended color codes are only translated if the player has
+     * the gradient permission of that feature, otherwise they stay as typed.
+     *
+     * @param player The player that typed the text.
+     * @param msg The text as typed by the player.
+     * @param gradientPermission The gradient permission of the feature, such as {@code aranarth.chat.gradient}.
+     * @return The formatted text.
+     */
+    public static String translateHexPlayerColor(Player player, String msg, String gradientPermission) {
+        if (player.hasPermission(gradientPermission)) {
+            msg = expandExtendedColorCodes(msg);
+        }
+        return translateToColor(msg);
     }
 
     /**
@@ -278,7 +361,7 @@ public class ChatUtils {
                 // and leaves the & as a literal character, while the surrounding §X sequences
                 // set the correct color.
                 char colorChar = color.charAt(1);
-                String escape = ChatColor.getByChar(colorChar) + "";
+                String escape = ChatColor.of(colorTokenToHex(color)) + "";
                 formatted.append(escape).append("&").append(escape).append(colorChar);
             } else {
                 // Hex code display: insert escape between "#" and the hex digits so that
@@ -309,6 +392,17 @@ public class ChatUtils {
             String pattern = "&[0-9a-fk-or]";
             colorStripped = colorStripped.replaceAll(pattern, "");
         }
+
+        // Extended color codes are case-sensitive, unlike the basic ones above
+        StringBuilder extendedStripped = new StringBuilder();
+        for (int i = 0; i < colorStripped.length(); i++) {
+            if (colorStripped.charAt(i) == '&' && i + 1 < colorStripped.length() && ExtendedColor.isCode(colorStripped.charAt(i + 1))) {
+                i++;
+                continue;
+            }
+            extendedStripped.append(colorStripped.charAt(i));
+        }
+        colorStripped = extendedStripped.toString();
 
         // Removes any manually added hex codes (both new &#RRGGBB and old bare #RRGGBB formats)
         colorStripped = colorStripped.replaceAll("&#[a-fA-F0-9]{6}", "");
@@ -604,7 +698,7 @@ public class ChatUtils {
             }
         }
         if (player.hasPermission("aranarth.chat.hex")) {
-            msg = ChatUtils.translateToColor(msg);
+            msg = translateHexPlayerColor(player, msg, "aranarth.chat.gradient");
         } else if (player.hasPermission("aranarth.chat.color")) {
             msg = ChatUtils.playerColorChat(msg);
         }
@@ -752,7 +846,7 @@ public class ChatUtils {
             // Formats to color if the player sending has the permissions (no gradient for private messages)
             String formattedMsg;
             if (player.hasPermission("aranarth.chat.hex")) {
-                formattedMsg = ChatUtils.translateToColor(assembledMsg);
+                formattedMsg = translateHexPlayerColor(player, assembledMsg, "aranarth.chat.gradient");
             } else if (player.hasPermission("aranarth.chat.color")) {
                 formattedMsg = ChatUtils.playerColorChat(assembledMsg);
             } else {
@@ -772,7 +866,7 @@ public class ChatUtils {
             // Formats to color if the player sending has the permissions (no gradient for private messages)
             String formattedMsg;
             if (player.hasPermission("aranarth.chat.hex")) {
-                formattedMsg = ChatUtils.translateToColor(assembledMsg);
+                formattedMsg = translateHexPlayerColor(player, assembledMsg, "aranarth.chat.gradient");
             } else if (player.hasPermission("aranarth.chat.color")) {
                 formattedMsg = ChatUtils.playerColorChat(assembledMsg);
             } else {
@@ -1005,10 +1099,12 @@ public class ChatUtils {
      */
     public static Component buildGradientMessageWithUrls(Player player, String gradientColors, String msg, boolean isBold) {
         String[] colors = gradientColors.split(",");
-        for (String color : colors) {
-            if (!color.startsWith("#") || color.length() != 7 || !color.substring(1).matches("[0-9A-Fa-f]+")) {
+        // Saved colors can also be codes such as "&4" or "&g", so they are all converted to hex
+        for (int i = 0; i < colors.length; i++) {
+            if (!isValidGradientColor(colors[i])) {
                 return null;
             }
+            colors[i] = colorTokenToHex(colors[i]);
         }
 
         List<GradientRun> runs = parseGradientRuns(player, msg);
@@ -1055,6 +1151,7 @@ public class ChatUtils {
     private static List<GradientRun> parseGradientRuns(Player player, String msg) {
         List<GradientRun> runs = new ArrayList<>();
         boolean canUseHex = player.hasPermission("aranarth.chat.hex");
+        boolean canUseExtendedColors = player.hasPermission("aranarth.chat.gradient");
         if (!canUseHex && !player.hasPermission("aranarth.chat.color")) {
             String stripped = stripColorFormatting(msg);
             if (!stripped.isEmpty()) {
@@ -1066,9 +1163,28 @@ public class ChatUtils {
         StringBuilder text = new StringBuilder();
         TextColor color = null;
         EnumSet<TextDecoration> decorations = EnumSet.noneOf(TextDecoration.class);
+        Matcher urlMatcher = URL_PATTERN.matcher(msg);
+        int nextUrlStart = urlMatcher.find() ? urlMatcher.start() : -1;
         int i = 0;
         while (i < msg.length()) {
+            // Links are kept as typed, since their parameters often look like codes (such as &t=30s)
+            if (i == nextUrlStart) {
+                text.append(urlMatcher.group());
+                i = urlMatcher.end();
+                nextUrlStart = urlMatcher.find() ? urlMatcher.start() : -1;
+                continue;
+            }
+
             char current = msg.charAt(i);
+            ExtendedColor extendedColor = current == '&' && i + 1 < msg.length() ? ExtendedColor.fromCode(msg.charAt(i + 1)) : null;
+            if (canUseExtendedColors && Objects.nonNull(extendedColor)) {
+                addGradientRun(runs, text, color, decorations);
+                color = TextColor.fromHexString(extendedColor.getHex());
+                decorations.clear();
+                i += 2;
+                continue;
+            }
+
             // Both the &#RRGGBB format and the older bare #RRGGBB format, as with translateToColor
             int hexStart = current == '&' ? i + 1 : i;
             if (canUseHex && hexStart + 7 <= msg.length() && msg.charAt(hexStart) == '#'

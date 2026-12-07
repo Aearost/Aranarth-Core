@@ -100,7 +100,7 @@ public class CommandMessage implements CommandExecutor {
                             // Format message text
                             String formattedMsg;
                             if (player.hasPermission("aranarth.chat.hex")) {
-                                formattedMsg = ChatUtils.translateToColor(assembledMsg);
+                                formattedMsg = ChatUtils.translateHexPlayerColor(player, assembledMsg, "aranarth.chat.gradient");
                             } else if (player.hasPermission("aranarth.chat.color")) {
                                 formattedMsg = ChatUtils.playerColorChat(assembledMsg);
                             } else {

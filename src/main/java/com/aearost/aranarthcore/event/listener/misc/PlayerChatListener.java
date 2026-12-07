@@ -567,7 +567,7 @@ public class PlayerChatListener implements Listener {
 
     private String applySegmentFormatting(Player player, String segment) {
         if (player.hasPermission("aranarth.chat.hex")) {
-            return ChatUtils.translateToColor(segment);
+            return ChatUtils.translateHexPlayerColor(player, segment, "aranarth.chat.gradient");
         } else if (player.hasPermission("aranarth.chat.color")) {
             String result = ChatUtils.playerColorChat(segment);
             return Objects.nonNull(result) ? result : segment;

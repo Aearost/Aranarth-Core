@@ -56,6 +56,10 @@ public class CommandNickname implements CommandExecutor {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
                     return true;
                 }
+                if (ChatUtils.containsExtendedColorCode(typedText) && !player.hasPermission("aranarth.nick.gradient")) {
+                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
+                    return true;
+                }
             }
             // Nobody can take another player's name
             if (AranarthUtils.isNameTakenByOther(ChatUtils.stripColorFormatting(typedText), player.getUniqueId())) {
@@ -73,8 +77,9 @@ public class CommandNickname implements CommandExecutor {
                     return true;
                 }
 
-                updateNickname(player, args[0]);
-                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "nickname.set", "name", args[0])));
+                String nickname = ChatUtils.expandExtendedColorCodes(args[0]);
+                updateNickname(player, nickname);
+                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "nickname.set", "name", nickname)));
                 return true;
             } else {
                 AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
@@ -132,6 +137,7 @@ public class CommandNickname implements CommandExecutor {
                     return true;
                 }
 
+                nickname = ChatUtils.expandExtendedColorCodes(nickname);
                 updateNickname(player, nickname);
                 sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "nickname.set", "name", nickname)));
                 return true;

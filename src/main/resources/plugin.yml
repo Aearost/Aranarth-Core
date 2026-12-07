@@ -58,6 +58,10 @@ commands:
     description: Claims everything waiting for you, such as crate keys that could not be delivered and Avatar relics you unlocked
     aliases: [ keyclaim ]
     permission: aranarth.claim
+  colors:
+    description: Shows every color code in its own color
+    aliases: [ color ]
+    permission: aranarth.colors
   compressor:
     description: Opens the compressor GUI to toggle compressible items
     aliases: [ comp, compress ]

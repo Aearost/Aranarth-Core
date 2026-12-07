@@ -60,7 +60,7 @@ public class CommandSethome implements CommandExecutor {
                 String homeName = homeNameBuilder.toString();
 
                 if (player.hasPermission("aranarth.chat.hex")) {
-                    homeName = ChatUtils.translateToColor(homeName);
+                    homeName = ChatUtils.translateHexPlayerColor(player, homeName, "aranarth.chat.gradient");
                 } else if (player.hasPermission("aranarth.chat.color")) {
                     homeName = ChatUtils.playerColorChat(homeName);
                     if (Objects.isNull(homeName)) {

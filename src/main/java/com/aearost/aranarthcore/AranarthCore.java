@@ -29,6 +29,7 @@ import com.aearost.aranarthcore.commands.general.CommandBrewBook;
 import com.aearost.aranarthcore.commands.general.CommandBrewBookCompleter;
 import com.aearost.aranarthcore.commands.general.CommandCartography;
 import com.aearost.aranarthcore.commands.general.CommandClaim;
+import com.aearost.aranarthcore.commands.general.CommandColors;
 import com.aearost.aranarthcore.commands.general.CommandCompressor;
 import com.aearost.aranarthcore.commands.general.CommandCondense;
 import com.aearost.aranarthcore.commands.general.CommandCountdown;
@@ -1834,6 +1835,7 @@ public class AranarthCore extends JavaPlugin {
         getCommand("boosts").setExecutor(new CommandBoosts());
         getCommand("boosts").setTabCompleter(new CommandBoostsCompleter());
         getCommand("cartography").setExecutor(new CommandCartography());
+        getCommand("colors").setExecutor(new CommandColors());
         getCommand("compressor").setExecutor(new CommandCompressor());
         getCommand("condense").setExecutor(new CommandCondense());
         getCommand("craft").setExecutor(new CommandCraft());

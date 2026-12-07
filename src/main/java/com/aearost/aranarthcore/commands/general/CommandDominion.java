@@ -1955,8 +1955,10 @@ public class CommandDominion implements CommandExecutor {
         }
         String cleaned = ChatUtils.removeSpecialCharacters(rawName).trim();
         // Color codes are a perk, so they are removed for everyone else
-        if (!player.hasPermission("aranarth.chat.color") && !player.hasPermission("aranarth.chat.hex")) {
+        if (!player.hasPermission("aranarth.chat.hex") && !player.hasPermission("aranarth.chat.color")) {
             cleaned = ChatUtils.stripColorFormatting(cleaned).trim();
+        } else if (player.hasPermission("aranarth.chat.gradient")) {
+            cleaned = ChatUtils.expandExtendedColorCodes(cleaned);
         }
         if (cleaned.isEmpty()) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_name_invalid")));
@@ -2415,7 +2417,7 @@ public class CommandDominion implements CommandExecutor {
             }
             dominionName = gradientName;
         } else if (player.hasPermission("aranarth.chat.hex")) {
-            dominionName = ChatUtils.translateToColor(dominionName);
+            dominionName = ChatUtils.translateHexPlayerColor(player, dominionName, "aranarth.chat.gradient");
         } else if (player.hasPermission("aranarth.chat.color")) {
             dominionName = ChatUtils.playerColorChat(dominionName);
             if (Objects.isNull(dominionName)) {
