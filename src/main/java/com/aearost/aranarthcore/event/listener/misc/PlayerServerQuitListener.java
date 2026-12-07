@@ -91,7 +91,7 @@ public class PlayerServerQuitListener implements Listener {
         GauntletRelicUtils.handleQuit(player);
         RelicPairSwingUtils.handleQuit(player);
         KnivesRelicUtils.handleQuit(player);
-        RandomizerUtils.clearAwaitingPresetName(player.getUniqueId());
+        RandomizerUtils.handleQuit(player.getUniqueId());
         // Anyone still editing this player's ender chest would be changing a copy that was already saved
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             if (!viewer.equals(player) && viewer.getOpenInventory().getTopInventory().equals(player.getEnderChest())) {

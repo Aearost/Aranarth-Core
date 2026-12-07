@@ -9,13 +9,22 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.Tag;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -31,8 +40,14 @@ public class RandomizerUtils {
     // The visible length of a preset name, and the length including its color codes
     private static final int MAX_NAME_LENGTH = 30;
     private static final int MAX_RAW_NAME_LENGTH = 150;
+    private static final int HOTBAR_SIZE = 9;
+    /** The blocks a shovel tills into a dirt path, in the order a dirt path pattern uses them up. */
+    private static final List<Material> DIRT_PATH_SOURCES = List.of(Material.DIRT, Material.GRASS_BLOCK, Material.PODZOL, Material.MYCELIUM,
+            Material.COARSE_DIRT, Material.ROOTED_DIRT);
 
     private static final Set<UUID> awaitingPresetName = new HashSet<>();
+    /** Player UUID - inventory slot holding the block the randomizer picked to be tilled into a dirt path. */
+    private static final Map<UUID, Integer> pendingDirtPathSlots = new HashMap<>();
 
     /**
      * The result of parsing a pattern: either the items, or the lang key of the error.
@@ -219,6 +234,7 @@ public class RandomizerUtils {
     public static void applyPattern(Player player, List<RandomItem> randomItems) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         aranarthPlayer.setRandomItems(randomItems);
+        pendingDirtPathSlots.remove(player.getUniqueId());
         aranarthPlayer.isMissingItemMessageSent(false);
         // Setting a pattern also turns the randomizer on, but never toggles it off if it was already on
         boolean turnedOn = !aranarthPlayer.isRandomizing();
@@ -248,7 +264,118 @@ public class RandomizerUtils {
         }
         aranarthPlayer.isRandomizing(!aranarthPlayer.isRandomizing());
         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+        pendingDirtPathSlots.remove(player.getUniqueId());
         saveAsync(player.getUniqueId());
+    }
+
+    /**
+     * Determines whether a placed block stands in for a dirt path of the player's pattern, clearing the slot the
+     * randomizer picked for a dirt path. A tillable block stands in for one when the randomizer picked it for a dirt
+     * path, or when it is not an item of the pattern itself, as long as the pattern has a dirt path and a shovel is in
+     * the player's hotbar.
+     *
+     * @param player The player that placed the block.
+     * @param randomItems The items of the pattern.
+     * @param placedItem The item the block was placed from.
+     * @param placedSlot The inventory slot the block was placed from.
+     * @return True if the placed block should be tilled into a dirt path.
+     */
+    public static boolean consumeDirtPathStandIn(Player player, List<RandomItem> randomItems, ItemStack placedItem, int placedSlot) {
+        Integer pendingSlot = pendingDirtPathSlots.remove(player.getUniqueId());
+        Material placedType = placedItem.getType();
+        if (!DIRT_PATH_SOURCES.contains(placedType) || !placedItem.isSimilar(new ItemStack(placedType, 1))) {
+            return false;
+        }
+        if (getHotbarShovelSlot(player.getInventory()) == -1) {
+            return false;
+        }
+
+        boolean hasDirtPath = false;
+        boolean isOwnPatternItem = false;
+        for (RandomItem randomItem : randomItems) {
+            Material type = randomItem.getItem().getType();
+            if (type == Material.DIRT_PATH) {
+                hasDirtPath = true;
+            } else if (type == placedType) {
+                isOwnPatternItem = true;
+            }
+        }
+        if (!hasDirtPath) {
+            return false;
+        }
+        return !isOwnPatternItem || (Objects.nonNull(pendingSlot) && pendingSlot == placedSlot);
+    }
+
+    /**
+     * Tills a placed block into a dirt path on the next tick, using durability from the shovel in the player's hotbar.
+     * Nothing happens if the placement was cancelled or a block sits on top, as a shovel could not till it either.
+     *
+     * @param player The player that placed the block.
+     * @param block The placed block.
+     */
+    public static void tillIntoDirtPath(Player player, Block block) {
+        Material placedType = block.getType();
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            if (!player.isOnline() || block.getType() != placedType || !block.getRelative(BlockFace.UP).getType().isAir()) {
+                return;
+            }
+            PlayerInventory inventory = player.getInventory();
+            int shovelSlot = getHotbarShovelSlot(inventory);
+            if (shovelSlot == -1) {
+                return;
+            }
+
+            block.setType(Material.DIRT_PATH);
+            block.getWorld().playSound(block.getLocation(), Sound.ITEM_SHOVEL_FLATTEN, SoundCategory.BLOCKS, 1F, 1F);
+            if (player.getGameMode() != GameMode.CREATIVE) {
+                inventory.setItem(shovelSlot, player.damageItemStack(inventory.getItem(shovelSlot), 1));
+            }
+        });
+    }
+
+    /**
+     * Finds the first shovel in the player's hotbar.
+     *
+     * @param inventory The player's inventory.
+     * @return The slot of the shovel, or -1 if there is none in the hotbar.
+     */
+    public static int getHotbarShovelSlot(PlayerInventory inventory) {
+        for (int slot = 0; slot < HOTBAR_SIZE; slot++) {
+            ItemStack item = inventory.getItem(slot);
+            if (Objects.nonNull(item) && Tag.ITEMS_SHOVELS.isTagged(item.getType())) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Finds the block a dirt path pattern should use next, preferring dirt, then grass, and ending with the blocks
+     * that would otherwise need a hoe first.
+     *
+     * @param contents The contents of the player's inventory.
+     * @return The slot of the block, or -1 if the player has none.
+     */
+    public static int findDirtPathSourceSlot(ItemStack[] contents) {
+        for (Material source : DIRT_PATH_SOURCES) {
+            ItemStack plainSource = new ItemStack(source, 1);
+            for (int slot = 0; slot < contents.length; slot++) {
+                if (Objects.nonNull(contents[slot]) && contents[slot].isSimilar(plainSource)) {
+                    return slot;
+                }
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Remembers the slot holding the block the randomizer picked to be tilled into a dirt path.
+     *
+     * @param uuid The UUID of the player.
+     * @param slot The inventory slot.
+     */
+    public static void setPendingDirtPathSlot(UUID uuid, int slot) {
+        pendingDirtPathSlots.put(uuid, slot);
     }
 
     /**
@@ -428,8 +555,14 @@ public class RandomizerUtils {
         return awaitingPresetName.contains(uuid);
     }
 
-    public static void clearAwaitingPresetName(UUID uuid) {
+    /**
+     * Clears what the randomizer remembers about the player while they are online.
+     *
+     * @param uuid The UUID of the player.
+     */
+    public static void handleQuit(UUID uuid) {
         awaitingPresetName.remove(uuid);
+        pendingDirtPathSlots.remove(uuid);
     }
 
     /**
