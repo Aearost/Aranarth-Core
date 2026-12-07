@@ -33,6 +33,7 @@ import com.aearost.aranarthcore.objects.RelicProgress;
 import com.aearost.aranarthcore.objects.Sentinel;
 import com.aearost.aranarthcore.objects.Shop;
 import com.aearost.aranarthcore.utils.AbilityConfig;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.BrewRecipeUtils;
@@ -1045,7 +1046,7 @@ public class NetworkManager {
      * Returns the number of remote players that should count toward the sleep threshold.
      */
     public int getRemoteSleepEligibleCount() {
-        long deepAfkThresholdMs = AranarthUtils.getAfkSecondsAmount() * 1000L;
+        long deepAfkThresholdMs = AfkUtils.getAfkSecondsAmount() * 1000L;
         long now = System.currentTimeMillis();
         int count = 0;
         String smpServerName = AranarthCore.getInstance().getConfig().getString("network.servers.smp", "smp");

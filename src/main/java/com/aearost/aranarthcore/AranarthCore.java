@@ -377,6 +377,7 @@ import com.aearost.aranarthcore.recipes.produce.RecipeProduce;
 import com.aearost.aranarthcore.recipes.produce.RecipeRoastedAcorn;
 import com.aearost.aranarthcore.trees.WildGrowth;
 import com.aearost.aranarthcore.utils.AbilityConfig;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AranarthiumEffectsUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
@@ -1086,7 +1087,7 @@ public class AranarthCore extends JavaPlugin {
                 AranarthUtils.refreshBans();
                 AranarthUtils.refreshServerBoosts();
                 AranarthUtils.refreshSentinels();
-                AranarthUtils.updateAfkLocations();
+                AfkUtils.updateAfkLocations();
                 AranarthUtils.updateTab();
                 QuestUtils.checkAndPerformResets();
                 if (NetworkManager.isActive()) {

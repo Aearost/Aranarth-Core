@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.event.mob;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.WanderingTraderType;
 import com.aearost.aranarthcore.objects.CustomKeys;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.WanderingTraderUtils;
@@ -56,7 +57,7 @@ public class WanderingTraderSpawn {
                         || worldName.equalsIgnoreCase("resource")) {
                     if (player.getWorld().getName().equals(wanderingTrader.getLocation().getWorld().getName())) {
                         if (player.getLocation().distance(wanderingTrader.getLocation()) <= 100) {
-                            if (!AranarthUtils.isAfk(AranarthUtils.getPlayer(player.getUniqueId()))) {
+                            if (!AfkUtils.isAfk(AranarthUtils.getPlayer(player.getUniqueId()))) {
                                 nearbyPlayer = player;
                                 break;
                             }

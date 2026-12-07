@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.database.DatabaseManager;
 import com.aearost.aranarthcore.enums.SpecialDay;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
@@ -183,8 +184,7 @@ public class PlayerServerQuitListener implements Listener {
         PersistenceUtils.saveLoginStreaks();
         PermissionUtils.clearPlayerAttachments(player.getUniqueId());
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        aranarthPlayer.setAfkLocation(null);
-        aranarthPlayer.setAfkStartTime(0);
+        AfkUtils.clearAfkState(aranarthPlayer);
         // The inventory was already handed to the other server, so dying here would drop a second copy of it
         if (!isCrossServerTransfer && !isNonAuthoritative && !aranarthPlayer.getCombatLogTime().isEmpty()) {
             player.setHealth(0);

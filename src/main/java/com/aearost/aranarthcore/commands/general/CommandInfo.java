@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.NetworkPlayer;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
@@ -282,7 +283,7 @@ public class CommandInfo implements CommandExecutor {
                 boolean isVanished = AranarthUtils.isVanishedFrom(sender, uuid);
                 if (offlinePlayer.isOnline() && !isVanished) {
                     Player onlinePlayer = offlinePlayer.getPlayer();
-                    boolean isAfk = AranarthUtils.isAfk(AranarthUtils.getPlayer(onlinePlayer.getUniqueId()));
+                    boolean isAfk = AfkUtils.isAfk(AranarthUtils.getPlayer(onlinePlayer.getUniqueId()));
                     if (isAfk) {
                         sender.sendMessage(ChatUtils.translateToColor(
                                 Lang.getFor(sender, "info.last_online_afk", "location", getWorldName(sender, onlinePlayer.getWorld().getName()))));
@@ -307,7 +308,7 @@ public class CommandInfo implements CommandExecutor {
         } else {
             if (offlinePlayer.isOnline()) {
                 Player onlinePlayer = offlinePlayer.getPlayer();
-                boolean isAfk = AranarthUtils.isAfk(AranarthUtils.getPlayer(onlinePlayer.getUniqueId()));
+                boolean isAfk = AfkUtils.isAfk(AranarthUtils.getPlayer(onlinePlayer.getUniqueId()));
                 if (isAfk) {
                     sender.sendMessage(ChatUtils.translateToColor(
                             Lang.getFor(sender, "info.last_online_afk", "location", getWorldName(sender, onlinePlayer.getWorld().getName()))));

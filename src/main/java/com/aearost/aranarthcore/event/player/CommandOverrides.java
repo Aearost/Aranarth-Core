@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.NetworkPlayer;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Mount;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -35,18 +36,11 @@ public class CommandOverrides {
         String[] parts = e.getMessage().split(" ");
 
         if (!parts[0].equals("/afk")) {
-            if (Objects.nonNull(aranarthPlayer.getAfkLocation())) {
-                if (AranarthUtils.isAfk(aranarthPlayer)) {
-                    Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), new Runnable() {
-                        @Override
-                        public void run() {
-                            AranarthUtils.toggleAfkStatus(player.getUniqueId(), false);
-                        }
-                    }, 1);
-                } else {
-                    aranarthPlayer.setAfkLocation(null);
-                    AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                }
+            if (AfkUtils.isAfk(aranarthPlayer)) {
+                // Delayed a tick so the command runs while the player is still AFK
+                Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> AfkUtils.registerActivity(player), 1);
+            } else {
+                AfkUtils.registerActivity(player);
             }
         }
 

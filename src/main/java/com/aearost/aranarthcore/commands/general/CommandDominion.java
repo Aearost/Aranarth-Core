@@ -15,6 +15,7 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.DominionRank;
 import com.aearost.aranarthcore.objects.Outpost;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DiscordUtils;
@@ -522,6 +523,7 @@ public class CommandDominion implements CommandExecutor {
                             invitedPlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(invitedPlayer, "dominion.invite_hint")));
                         }
                     }
+                    AfkUtils.warnIfTargetAfk(player, inputUuid);
                 } else {
                     if (inputDominion.isSameDominion(dominion)) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.already_member", "player", aranarthPlayer.getNickname())));

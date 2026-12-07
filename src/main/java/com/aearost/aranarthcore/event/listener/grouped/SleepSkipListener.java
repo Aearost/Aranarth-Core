@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.enums.Weather;
 import com.aearost.aranarthcore.enums.WorldEvent;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -109,7 +110,7 @@ public class SleepSkipListener implements Listener {
      * to the remote server to prevent a count feedback loop.
      */
     private void updateSleepMessage(boolean isRemoteUpdate) {
-        long deepAfkThresholdMs = AranarthUtils.getAfkSecondsAmount() * 1000L;
+        long deepAfkThresholdMs = AfkUtils.getAfkSecondsAmount() * 1000L;
         long now = System.currentTimeMillis();
         int onlinePlayersInSurvivalWorlds = 0;
         for (Player player : Bukkit.getOnlinePlayers()) {

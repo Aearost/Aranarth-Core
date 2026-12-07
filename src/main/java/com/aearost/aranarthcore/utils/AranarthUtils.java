@@ -10,7 +10,6 @@ import com.aearost.aranarthcore.enums.Weather;
 import com.aearost.aranarthcore.enums.WorldEvent;
 import com.aearost.aranarthcore.event.listener.misc.InvisibilityListener;
 import com.aearost.aranarthcore.event.listener.misc.PotionEffectListener;
-import com.aearost.aranarthcore.event.player.AfkCancelByInteract;
 import com.aearost.aranarthcore.items.SugarcaneBlock;
 import com.aearost.aranarthcore.items.arrow.ArrowAmethyst;
 import com.aearost.aranarthcore.items.arrow.ArrowDiamond;
@@ -31,7 +30,6 @@ import com.aearost.aranarthcore.items.arrow.ArrowTide;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.NetworkPlayer;
 import com.aearost.aranarthcore.network.NetworkTabManager;
-import com.aearost.aranarthcore.objects.AfkLocation;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.AranarthVote;
 import com.aearost.aranarthcore.objects.Avatar;
@@ -59,7 +57,6 @@ import org.bukkit.BanList;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
-import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.MusicInstrument;
@@ -4409,7 +4406,7 @@ public class AranarthUtils {
                 ChatPrefix prefix = ChatPrefix.of(player);
                 String suffix = "";
                 AranarthPlayer aranarthPlayer = getPlayer(uuid);
-                if (isAfk(aranarthPlayer)) {
+                if (AfkUtils.isAfk(aranarthPlayer)) {
                     suffix += " &7[AFK]";
                 }
                 int ping = player.getPing();
@@ -4824,96 +4821,6 @@ public class AranarthUtils {
     }
 
     /**
-     * Toggles the player's AFK status.
-     *
-     * @param uuid The UUID of the player.
-     * @param isEnablingAfk Whether the player is enabling their AFK status.
-     */
-    public static void toggleAfkStatus(UUID uuid, boolean isEnablingAfk) {
-        Player player = Bukkit.getPlayer(uuid);
-        AranarthPlayer aranarthPlayer = getPlayer(uuid);
-        if (isEnablingAfk) {
-            if (Objects.isNull(aranarthPlayer.getAfkLocation())) {
-                AfkLocation afkLocation = new AfkLocation(player.getLocation(), getAfkSecondsAmount());
-                aranarthPlayer.setAfkLocation(afkLocation);
-            }
-            aranarthPlayer.setAfkStartTime(System.currentTimeMillis());
-
-            String nickname = aranarthPlayer.getNickname();
-            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-                if (onlinePlayer.getUniqueId().equals(player.getUniqueId())) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "afk.now_afk")));
-                } else if (!isVanishedFrom(onlinePlayer, uuid)) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "afk.player_now_afk", "name", nickname)));
-                }
-            }
-            AranarthCore.getInstance().getLogger().info(
-                    ChatUtils.translateToColor(ChatUtils.stripColorFormatting(aranarthPlayer.getNickname()) + " is now AFK"));
-            if (NetworkManager.isActive()) {
-                NetworkManager.getInstance().publishAfkStatus(uuid, aranarthPlayer.getNickname(), true);
-            }
-        } else {
-            if (Objects.isNull(aranarthPlayer.getAfkLocation())) {
-                return;
-            }
-            // They reached the timeout but were never announced as AFK, so only reset their timer
-            if (!isAfk(aranarthPlayer)) {
-                aranarthPlayer.setAfkLocation(null);
-                setPlayer(uuid, aranarthPlayer);
-                return;
-            }
-            aranarthPlayer.setAfkLocation(null);
-            aranarthPlayer.setAfkStartTime(0);
-            String nickname = aranarthPlayer.getNickname();
-            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-                if (onlinePlayer.getUniqueId().equals(player.getUniqueId())) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "afk.no_longer_afk")));
-                } else if (!isVanishedFrom(onlinePlayer, uuid)) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "afk.player_no_longer_afk", "name", nickname)));
-                }
-            }
-            AranarthCore.getInstance().getLogger().info(
-                    ChatUtils.translateToColor(ChatUtils.stripColorFormatting(aranarthPlayer.getNickname()) + " is no longer AFK"));
-            if (NetworkManager.isActive()) {
-                NetworkManager.getInstance().publishAfkStatus(uuid, aranarthPlayer.getNickname(), false);
-            }
-        }
-        AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-    }
-
-    /**
-     * Updates all players' current AFK Locations.
-     */
-    public static void updateAfkLocations() {
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            // A key held through a long ride or walk only fires an input event when it is first pressed
-            Input input = player.getCurrentInput();
-            if (input.isForward() || input.isBackward() || input.isLeft() || input.isRight()) {
-                new AfkCancelByInteract().execute(player);
-            }
-            AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
-            AfkLocation afkLocation = aranarthPlayer.getAfkLocation();
-            if (Objects.isNull(afkLocation)) {
-                afkLocation = new AfkLocation(player.getLocation(), 0);
-                aranarthPlayer.setAfkLocation(afkLocation);
-                setPlayer(player.getUniqueId(), aranarthPlayer);
-            } else if (afkLocation.getSeconds() < getAfkSecondsAmount()) {
-                // Only real input resets the timer, so being pushed around by water, mobs or pistons still counts as AFK
-                afkLocation.setSeconds(afkLocation.getSeconds() + 5);
-                aranarthPlayer.setAfkLocation(afkLocation);
-                setPlayer(player.getUniqueId(), aranarthPlayer);
-            } else if (aranarthPlayer.getAfkStartTime() == 0) {
-                // Auto-afk after the timeout, even if the timeout is not a multiple of 5
-                toggleAfkStatus(player.getUniqueId(), true);
-                // Prevents further calls
-                afkLocation.setSeconds(AranarthUtils.getAfkSecondsAmount() + 5);
-                aranarthPlayer.setAfkLocation(afkLocation);
-                setPlayer(player.getUniqueId(), aranarthPlayer);
-            }
-        }
-    }
-
-    /**
      * Increases the amount of drops from a mob in an EntityDeathEvent.
      *
      * @param e The event.
@@ -5006,25 +4913,6 @@ public class AranarthUtils {
     public static int getAvailableVotePoints(UUID uuid) {
         int totalPoints = getVotePoints(uuid);
         return totalPoints - AranarthUtils.getPlayer(uuid).getVotePointsSpent();
-    }
-
-    /**
-     * Provides the number of seconds that a player is AFK to automatically be placed in the AFK status.
-     *
-     * @return The number of seconds that a player is AFK to automatically be placed in the AFK status.
-     */
-    public static int getAfkSecondsAmount() {
-        return AranarthCore.getInstance().getConfig().getInt("players.afk-timeout-seconds", 300);
-    }
-
-    /**
-     * Determines whether the player has actually been placed in the AFK status, rather than just reaching the timeout.
-     *
-     * @param aranarthPlayer The player.
-     * @return Whether the player is currently AFK.
-     */
-    public static boolean isAfk(AranarthPlayer aranarthPlayer) {
-        return Objects.nonNull(aranarthPlayer) && aranarthPlayer.getAfkStartTime() != 0;
     }
 
     /**

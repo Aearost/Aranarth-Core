@@ -1,7 +1,7 @@
 package com.aearost.aranarthcore.commands.general;
 
-import com.aearost.aranarthcore.objects.AfkLocation;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -27,14 +27,11 @@ public class CommandAfk implements CommandExecutor {
         if (sender instanceof Player player) {
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
             // Entering AFK
-            if (!AranarthUtils.isAfk(aranarthPlayer)) {
-                // + 10 seconds to avoid double AFK messages
-                aranarthPlayer.setAfkLocation(new AfkLocation(player.getLocation(), AranarthUtils.getAfkSecondsAmount() + 10));
-                AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                AranarthUtils.toggleAfkStatus(player.getUniqueId(), true);
+            if (!AfkUtils.isAfk(aranarthPlayer)) {
+                AfkUtils.enterAfkManually(player);
             } else {
                 // Exiting AFK
-                AranarthUtils.toggleAfkStatus(player.getUniqueId(), false);
+                AfkUtils.toggleAfkStatus(player.getUniqueId(), false);
             }
 
             return true;

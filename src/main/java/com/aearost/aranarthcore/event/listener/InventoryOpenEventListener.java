@@ -2,7 +2,7 @@ package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.mob.VillagerDominionDiscount;
-import com.aearost.aranarthcore.event.player.AfkCancelByInteract;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AranarthiumAppearanceUtils;
 import org.bukkit.Bukkit;
@@ -25,7 +25,7 @@ public class InventoryOpenEventListener implements Listener {
     @EventHandler
     public void onInventoryOpen(InventoryOpenEvent e) {
         if (e.getPlayer() instanceof Player player) {
-            new AfkCancelByInteract().execute(player);
+            AfkUtils.registerActivity(player);
         }
         // Migrate any old Incantation items found in block containers
         if (e.getInventory().getHolder() instanceof BlockInventoryHolder) {

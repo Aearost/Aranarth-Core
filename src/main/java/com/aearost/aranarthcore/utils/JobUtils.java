@@ -150,7 +150,7 @@ public class JobUtils {
         if (Objects.isNull(ap)) {
             return;
         }
-        awardJob(player, ap, job, basePay, AranarthUtils.isAfk(ap));
+        awardJob(player, ap, job, basePay, AfkUtils.isAfk(ap));
     }
 
     /**
@@ -224,7 +224,7 @@ public class JobUtils {
     public static void queueBuilderPay(Player player, Block block, Material expectedMaterial, double basePay) {
         // Whether they were AFK is decided when the block is placed, not when the delayed pay is given
         AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-        boolean isAfk = AranarthUtils.isAfk(ap);
+        boolean isAfk = AfkUtils.isAfk(ap);
         pendingBuilds.addLast(new PendingBuild(player.getUniqueId(), block.getWorld().getUID(), block.getX(), block.getY(),
                 block.getZ(), expectedMaterial, basePay, System.currentTimeMillis(), isAfk));
     }

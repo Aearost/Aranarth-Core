@@ -116,7 +116,7 @@ public class RelicMissionUtils {
                 continue;
             }
             AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-            if (Objects.isNull(aranarthPlayer) || AranarthUtils.isAfk(aranarthPlayer)) {
+            if (Objects.isNull(aranarthPlayer) || AfkUtils.isAfk(aranarthPlayer)) {
                 continue;
             }
             addProgress(player, RelicType.SWORD, 1 / SECONDS_PER_MINUTE);

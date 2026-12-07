@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.commands.general;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.NetworkPlayer;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.EmojiUtils;
@@ -98,6 +99,7 @@ public class CommandReply implements CommandExecutor {
                             aranarthPlayer.setLastReceivedMessage(lastMessaged);
                             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                             NetworkManager.getInstance().publishDirectMessage(player.getUniqueId(), senderNickname, lastMessaged, formattedMsg);
+                            AfkUtils.warnIfTargetAfk(player, lastMessaged);
                             return true;
                         }
                     }
@@ -112,6 +114,7 @@ public class CommandReply implements CommandExecutor {
                 }
 
                 ChatUtils.sendPrivateMessage(player, offlinePlayer.getPlayer(), args, true);
+                AfkUtils.warnIfTargetAfk(player, lastMessaged);
                 return true;
             }
         } else {

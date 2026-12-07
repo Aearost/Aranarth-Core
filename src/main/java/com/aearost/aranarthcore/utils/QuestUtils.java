@@ -783,7 +783,7 @@ public class QuestUtils {
         UUID uuid = player.getUniqueId();
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
         // Quests pause while the player is AFK
-        if (Objects.isNull(aranarthPlayer) || AranarthUtils.isAfk(aranarthPlayer)) {
+        if (Objects.isNull(aranarthPlayer) || AfkUtils.isAfk(aranarthPlayer)) {
             return;
         }
         // Quests only ever progress in the survival worlds, and never in creative or spectator mode

@@ -15,6 +15,7 @@ Economy, Jobs & Quests
 Chat, UI & Sounds
 [+] Added 22 new color codes as light/dark letter pairs for players with gradient permissions, plus /colors to view and copy every code #541
 [+] Added /colors to list and copy (click) any of the color codes
+[+] Sending a message, teleport request, trade invite or Dominion invite to an AFK player now lets you know they are AFK
 
 Quality of Life
 [+] Logs, wood and bamboo blocks can now be cut directly into stairs, slabs, fences, doors and other wooden blocks in the Sawmill
@@ -26,5 +27,6 @@ Quality of Life
 
 Cross-server & Technical
 [+] Non-OG players can now visit the SMP, with limited ability to interact with the world
+[~] Centralized all AFK functionality into AfkUtils
 
 Miscellaneous

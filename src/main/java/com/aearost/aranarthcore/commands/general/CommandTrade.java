@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.NetworkPlayer;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Trade;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CreativeSwapUtils;
@@ -181,6 +182,7 @@ public class CommandTrade implements CommandExecutor {
                     .append(hereLink);
             target.sendMessage(message);
             AranarthUtils.playPingSound(target);
+            AfkUtils.warnIfTargetAfk(player, targetUuid);
         } else {
             // Cross-server invite
             TradeManager.addInvite(targetUuid, uuid); // Store locally in case target joins this server
@@ -189,6 +191,7 @@ public class CommandTrade implements CommandExecutor {
             if (NetworkManager.isActive()) {
                 NetworkManager.getInstance().publishTradeInvite(uuid, senderAp.getNickname(), player.getName(), targetUuid);
             }
+            AfkUtils.warnIfTargetAfk(player, targetUuid);
         }
         return true;
     }

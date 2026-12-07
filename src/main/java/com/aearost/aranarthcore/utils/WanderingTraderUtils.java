@@ -210,7 +210,7 @@ public class WanderingTraderUtils {
             if (player.getLocation().distance(location) > MAX_SPAWN_RADIUS + 16) {
                 continue;
             }
-            if (!AranarthUtils.isAfk(AranarthUtils.getPlayer(player.getUniqueId()))) {
+            if (!AfkUtils.isAfk(AranarthUtils.getPlayer(player.getUniqueId()))) {
                 return false;
             }
             isNearAfkPlayer = true;
@@ -270,7 +270,7 @@ public class WanderingTraderUtils {
      */
     private static boolean isEligibleForTrader(Player player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (Objects.isNull(aranarthPlayer) || AranarthUtils.isAfk(aranarthPlayer) || aranarthPlayer.isVanished()) {
+        if (Objects.isNull(aranarthPlayer) || AfkUtils.isAfk(aranarthPlayer) || aranarthPlayer.isVanished()) {
             return false;
         }
         if (player.isDead() || player.getGameMode() == GameMode.SPECTATOR) {

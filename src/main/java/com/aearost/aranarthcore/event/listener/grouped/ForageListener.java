@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.objects.Boost;
 import com.aearost.aranarthcore.trees.WildGrowth;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
 import com.aearost.aranarthcore.utils.FruitUtils;
@@ -110,7 +111,7 @@ public class ForageListener implements Listener {
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (player.isDead() || player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR
                     || !isAcornWorld(player.getWorld().getName())
-                    || AranarthUtils.isAfk(AranarthUtils.getPlayer(player.getUniqueId()))) {
+                    || AfkUtils.isAfk(AranarthUtils.getPlayer(player.getUniqueId()))) {
                 continue;
             }
             for (int i = 0; i < FALL_SAMPLES; i++) {
