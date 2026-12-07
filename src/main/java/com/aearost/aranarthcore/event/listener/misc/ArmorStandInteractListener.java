@@ -8,6 +8,7 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -113,6 +114,11 @@ public class ArmorStandInteractListener implements Listener {
      */
     @EventHandler
     public void onArmorStandClick(PlayerInteractAtEntityEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isVisitor(e.getPlayer())) {
+            return;
+        }
+
         if (!(e.getRightClicked() instanceof ArmorStand armorStand)) {
             return;
         }

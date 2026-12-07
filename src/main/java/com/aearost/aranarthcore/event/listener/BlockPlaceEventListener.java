@@ -14,6 +14,7 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.event.EventHandler;
@@ -34,6 +35,11 @@ public class BlockPlaceEventListener implements Listener {
 
     @EventHandler
     public void onBlockPlace(BlockPlaceEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isVisitor(e.getPlayer())) {
+            return;
+        }
+
         ItemStack is = e.getItemInHand();
 
         if (is.getType() == Material.HOPPER) {

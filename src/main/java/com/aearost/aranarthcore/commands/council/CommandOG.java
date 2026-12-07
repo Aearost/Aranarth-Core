@@ -4,7 +4,9 @@ import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
+import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -64,6 +66,11 @@ public class CommandOG {
             default -> sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.invalid_syntax", "usage", "ac og <add|remove> <player>")));
         }
 
+        // Becoming or no longer being an OG player changes what they may do, such as visiting the SMP
+        Player target = Bukkit.getPlayer(targetUuid);
+        if (Objects.nonNull(target)) {
+            PermissionUtils.evaluatePlayerPermissions(target);
+        }
         return true;
     }
 }

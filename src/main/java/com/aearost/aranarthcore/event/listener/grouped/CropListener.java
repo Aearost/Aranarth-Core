@@ -14,6 +14,7 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PlotUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.destroystokyo.paper.event.block.BlockDestroyEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -98,6 +99,10 @@ public class CropListener implements Listener {
         if (e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK) {
             CropUtils.applyBerryEatSpeed(e.getPlayer().getInventory().getItemInMainHand());
             CropUtils.applyBerryEatSpeed(e.getPlayer().getInventory().getItemInOffHand());
+        }
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isBlockedInteraction(e)) {
+            return;
         }
         Block clicked = e.getClickedBlock();
         if (Objects.isNull(clicked)) {

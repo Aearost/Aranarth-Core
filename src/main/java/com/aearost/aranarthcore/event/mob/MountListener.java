@@ -14,6 +14,7 @@ import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MountUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Input;
@@ -579,6 +580,11 @@ public class MountListener implements Listener {
         UUID mountId = mount.getUniqueId();
         SpecialAction action = activeSpecialActions.get(mountId);
         if (Objects.nonNull(action)) {
+            // Visitors on the SMP can ride their mount, but not tunnel, ram, bite or bellow with it
+            if (input.isJump() && SmpVisitorUtils.isVisitor(player)) {
+                SmpVisitorUtils.deny(player, "visitor.mount_ability_disabled");
+                return;
+            }
             if (input.isJump()) {
                 action.start(mount, player, activeMounts.get(mountId));
             } else {
@@ -939,7 +945,8 @@ public class MountListener implements Listener {
 
         if (Objects.nonNull(config.specialAction())) {
             activeSpecialActions.put(mount.getUniqueId(), config.specialAction());
-            if (config.specialAction().isPassive()) {
+            // The Ravager's ram is always on while ridden, which a visitor on the SMP cannot use
+            if (config.specialAction().isPassive() && !SmpVisitorUtils.isVisitor(player)) {
                 config.specialAction().start(mount, player, aMount);
             }
         }

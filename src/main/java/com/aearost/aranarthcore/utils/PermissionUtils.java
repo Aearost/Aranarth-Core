@@ -124,6 +124,7 @@ public class PermissionUtils {
         }
 
         setCreativeWorldEditPermissions(player, perms, aranarthPlayer);
+        SmpVisitorUtils.applyVisitorState(player, perms);
 
         // Limited to their own game mode and the worlds allowed by CommandOverrides
         if (aranarthPlayer.getArchitectRank() >= 1 && aranarthPlayer.isInArchitectMode()) {

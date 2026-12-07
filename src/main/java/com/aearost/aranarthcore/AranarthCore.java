@@ -245,6 +245,7 @@ import com.aearost.aranarthcore.event.listener.grouped.RootingArrowMovePrevent;
 import com.aearost.aranarthcore.event.listener.grouped.ShopProtectionListener;
 import com.aearost.aranarthcore.event.listener.grouped.SitListener;
 import com.aearost.aranarthcore.event.listener.grouped.SleepSkipListener;
+import com.aearost.aranarthcore.event.listener.grouped.SmpVisitorListener;
 import com.aearost.aranarthcore.event.listener.grouped.SoilTrampleListener;
 import com.aearost.aranarthcore.event.listener.grouped.SparListener;
 import com.aearost.aranarthcore.event.listener.grouped.SpawnProtectionListener;
@@ -417,6 +418,7 @@ import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.ResourceWorldUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.aearost.aranarthcore.utils.SparUtils;
 import com.aearost.aranarthcore.utils.WaterfallUtils;
 import com.aearost.aranarthcore.utils.WorldBendingUtils;
@@ -1681,6 +1683,7 @@ public class AranarthCore extends JavaPlugin {
         new TamedPetStealPreventListener(this);
         new RootingArrowMovePrevent(this);
         new GateListener(this);
+        new SmpVisitorListener(this);
         // Single-purpose and single-event event listeners
         new PlayerCommandSendEventListener(this);
         new PlayerServerJoinListener(this);
@@ -2442,7 +2445,8 @@ public class AranarthCore extends JavaPlugin {
             @Override
             public void run() {
                 for (Player player : Bukkit.getOnlinePlayers()) {
-                    if (!AranarthUtils.isWearingArmorType(player, "fae")) {
+                    // Visitors on the SMP cannot change the world, even for a moment
+                    if (!AranarthUtils.isWearingArmorType(player, "fae") || SmpVisitorUtils.isVisitor(player)) {
                         continue;
                     }
                     Location loc = player.getLocation();

@@ -2526,7 +2526,7 @@ public class DateUtils {
             if (loc.getWorld().getEnvironment() != World.Environment.NORMAL) {
                 continue;
             }
-            if (AranarthUtils.isWearingArmorType(player, "fae")) {
+            if (AranarthUtils.isWearingArmorType(player, "fae") || SmpVisitorUtils.isVisitor(player)) {
                 continue;
             }
 

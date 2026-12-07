@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.event.listener.grouped;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -62,6 +63,11 @@ public class PotionConsumeListener implements Listener {
      */
     @EventHandler
     public void onPotionUse(ProjectileLaunchEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (e.getEntity().getShooter() instanceof Player visitor && SmpVisitorUtils.isVisitor(visitor)) {
+            return;
+        }
+
         if (e.getEntity() instanceof ThrownPotion potion) {
             if (potion.getShooter() instanceof Player player) {
                 int heldSlot = player.getInventory().getHeldItemSlot();

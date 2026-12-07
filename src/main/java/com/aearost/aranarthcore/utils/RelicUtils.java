@@ -901,6 +901,10 @@ public class RelicUtils {
         if (worldName.equalsIgnoreCase("arena") || worldName.startsWith("creative")) {
             return false;
         }
+        // A visitor on the SMP could not pick their relics back up
+        if (SmpVisitorUtils.isVisitor(player)) {
+            return false;
+        }
         return Objects.isNull(SparUtils.getPartner(uuid)) && !DuelUtils.isInDuel(uuid);
     }
 

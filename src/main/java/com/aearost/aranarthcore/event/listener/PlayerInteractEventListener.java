@@ -45,6 +45,7 @@ import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -75,6 +76,11 @@ public class PlayerInteractEventListener implements Listener {
      */
     @EventHandler
     public void onPlayerInteract(PlayerInteractEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isBlockedInteraction(e)) {
+            return;
+        }
+
         // A relic twin can never be put into a block, such as a decorated pot or a shelf
         if (RelicTwinUtils.isOffHandTwinUse(e.getPlayer(), e.getHand())) {
             e.setCancelled(true);

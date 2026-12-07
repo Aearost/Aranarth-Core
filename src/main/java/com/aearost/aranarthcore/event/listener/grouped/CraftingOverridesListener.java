@@ -18,6 +18,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CustomItemUtils;
 import com.aearost.aranarthcore.utils.CustomItemUtils.Station;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.destroystokyo.paper.event.inventory.PrepareResultEvent;
 import io.papermc.paper.event.player.CartographyItemEvent;
 import org.bukkit.Bukkit;
@@ -306,6 +307,11 @@ public class CraftingOverridesListener implements Listener {
      */
     @EventHandler
     public void onMapActivate(PlayerInteractEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isBlockedInteraction(e)) {
+            return;
+        }
+
         if (e.getHand() != EquipmentSlot.HAND) {
             return;
         }

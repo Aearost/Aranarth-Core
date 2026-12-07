@@ -50,6 +50,9 @@ public class DominionUtils {
     public static final long REBEL_COOLDOWN_MS = 3L * 24 * 60 * 60 * 1000; // 3 days
     public static final long REBEL_INACTIVITY_MS = 3L * 24 * 60 * 60 * 1000; // 3 days
     public static final long CONQUEST_INACTIVITY_MS = 3L * 24 * 60 * 60 * 1000; // 3 days
+    /** What a region guest, someone added to a region without being in the Dominion, may do in that region. */
+    public static final Set<DominionPermission> REGION_GUEST_PERMISSIONS = Set.of(DominionPermission.DOOR, DominionPermission.TRAPDOOR,
+            DominionPermission.FENCE_GATE, DominionPermission.BUTTON, DominionPermission.LEVER, DominionPermission.PRESSURE_PLATE);
     private static final List<Dominion> dominions = new ArrayList<>();
     private static final Map<UUID, Dominion> dominionById = new HashMap<>();
     private static final Map<String, Dominion> chunkKeyToDominion = new HashMap<>();

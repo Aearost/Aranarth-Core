@@ -21,6 +21,7 @@ import com.aearost.aranarthcore.utils.PetInventoryUtils;
 import com.aearost.aranarthcore.utils.ProduceTradeUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.Camel;
@@ -54,6 +55,11 @@ public class PlayerInteractEntityEventListener implements Listener {
      */
     @EventHandler
     public void onPlayerInteract(PlayerInteractEntityEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isVisitor(e.getPlayer())) {
+            return;
+        }
+
         // A relic twin can never be given to an entity, such as an item frame or an allay
         if (RelicTwinUtils.isOffHandTwinUse(e.getPlayer(), e.getHand())) {
             e.setCancelled(true);

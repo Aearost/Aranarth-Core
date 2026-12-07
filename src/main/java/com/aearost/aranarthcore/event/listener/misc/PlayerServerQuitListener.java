@@ -26,6 +26,7 @@ import com.aearost.aranarthcore.utils.RandomizerUtils;
 import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.aearost.aranarthcore.utils.TabLayoutUtils;
 import com.aearost.aranarthcore.utils.TradeManager;
 import com.aearost.aranarthcore.voice.VoiceChatManager;
@@ -75,6 +76,7 @@ public class PlayerServerQuitListener implements Listener {
         Player player = e.getPlayer();
         AranarthCore.getInstance().getFireParticleListener().clearPlayer(player.getUniqueId());
         DateUtils.clearOutdoorExposure(player.getUniqueId());
+        SmpVisitorUtils.clearPlayer(player.getUniqueId());
 
         // Cancel any active trade when a player disconnects
         TradeManager.handleQuit(player);

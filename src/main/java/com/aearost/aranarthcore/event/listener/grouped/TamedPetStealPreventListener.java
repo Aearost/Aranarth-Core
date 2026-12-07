@@ -29,7 +29,7 @@ public class TamedPetStealPreventListener implements Listener {
      *
      * @param e The event.
      */
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onMobLeash(PlayerLeashEntityEvent e) {
         Player player = e.getPlayer();
         if (e.getEntity() instanceof Tameable tameable) {
@@ -43,7 +43,7 @@ public class TamedPetStealPreventListener implements Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onHorseMount(VehicleEnterEvent e) {
         if (e.getEntered() instanceof Player player) {
             if (e.getVehicle() instanceof LivingEntity mob) {

@@ -8,6 +8,7 @@ import com.aearost.aranarthcore.event.player.QuiverArrowPickup;
 import com.aearost.aranarthcore.event.player.ShulkerItemPickup;
 import com.aearost.aranarthcore.event.player.WakeFishingPickupXp;
 import com.aearost.aranarthcore.items.produce.Produce;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
@@ -29,6 +30,11 @@ public class EntityPickupItemEventListener implements Listener {
 
     @EventHandler
     public void onItemPickup(EntityPickupItemEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (e.getEntity() instanceof Player visitor && SmpVisitorUtils.isVisitor(visitor)) {
+            return;
+        }
+
         if (e.getEntity() instanceof Player player) {
             new BlacklistItemPickupPrevent().execute(e);
             new CompressorItemPickup().execute(e);

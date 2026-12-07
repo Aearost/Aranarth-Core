@@ -1048,10 +1048,15 @@ public class NetworkManager {
         long deepAfkThresholdMs = AranarthUtils.getAfkSecondsAmount() * 1000L;
         long now = System.currentTimeMillis();
         int count = 0;
+        String smpServerName = AranarthCore.getInstance().getConfig().getString("network.servers.smp", "smp");
         for (NetworkPlayer np : remoteRoster.values()) {
             long startTime = np.getAfkStartTime();
             if (startTime > 0 && (now - startTime) >= deepAfkThresholdMs) {
                 continue; // Deeply AFK - skip
+            }
+            // Visitors on the SMP cannot sleep, so they must not raise the number of players needed
+            if (np.getServer().equals(smpServerName) && !AranarthUtils.isOriginalPlayer(np.getUuid())) {
+                continue;
             }
             count++;
         }
@@ -3329,6 +3334,11 @@ public class NetworkManager {
                 AranarthUtils.addOriginalPlayer(uuid);
             } else {
                 AranarthUtils.removeOriginalPlayer(uuid);
+            }
+            // Becoming or no longer being an OG player changes what they may do, such as visiting the SMP
+            Player player = Bukkit.getPlayer(uuid);
+            if (Objects.nonNull(player)) {
+                PermissionUtils.evaluatePlayerPermissions(player);
             }
         });
     }

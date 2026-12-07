@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.PermissionUtils;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -33,6 +34,8 @@ public class CommandAdmin {
                 aranarthPlayer.setInAdminMode(true);
             }
             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+            // Admin mode lifts the SMP visitor restrictions
+            PermissionUtils.evaluatePlayerPermissions(player);
             return true;
         } else {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));

@@ -16,8 +16,11 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -181,7 +184,7 @@ public class CommandDominionCompleter implements TabCompleter {
                         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
                         if (Objects.nonNull(dominion)) {
                             yield switch (regionSub) {
-                                case "add", "remove" -> dominion.getMembers().stream()
+                                case "add", "remove" -> getRegionPlayerUuids(player, dominion).stream()
                                         .map(uuid -> Bukkit.getOfflinePlayer(uuid).getName())
                                         .filter(name -> Objects.nonNull(name) && (args[2].isEmpty() || name.toLowerCase().startsWith(args[2].toLowerCase())))
                                         .collect(Collectors.toList());
@@ -342,6 +345,23 @@ public class CommandDominionCompleter implements TabCompleter {
                 .filter(name -> name.toLowerCase().startsWith(query))
                 .sorted(String.CASE_INSENSITIVE_ORDER)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Provides the players that can be added to or removed from a region: the Dominion's members and its current region
+     * guests, plus every online player while in the SMP, where anyone can be added as a guest.
+     *
+     * @param player The player completing the command.
+     * @param dominion The player's Dominion.
+     * @return The UUIDs of the players.
+     */
+    private static Set<UUID> getRegionPlayerUuids(Player player, Dominion dominion) {
+        Set<UUID> uuids = new LinkedHashSet<>(dominion.getMembers());
+        dominion.getRegionMembers().values().forEach(uuids::addAll);
+        if (AranarthUtils.isSmpWorld(player.getWorld().getName())) {
+            Bukkit.getOnlinePlayers().forEach(online -> uuids.add(online.getUniqueId()));
+        }
+        return uuids;
     }
 
     private static List<String> filterPlayers(String input) {

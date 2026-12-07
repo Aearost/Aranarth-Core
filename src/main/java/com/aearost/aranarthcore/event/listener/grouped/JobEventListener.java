@@ -12,6 +12,7 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.QuestUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.dre.brewery.Brew;
 import com.dre.brewery.api.events.brew.BrewModifyEvent;
 import com.gmail.nossr50.mcMMO;
@@ -926,6 +927,11 @@ public class JobEventListener implements Listener {
 
     @EventHandler
     public void onInventoryOpen(InventoryOpenEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (e.isCancelled() && e.getPlayer() instanceof Player visitor && SmpVisitorUtils.isVisitor(visitor)) {
+            return;
+        }
+
         if (!(e.getPlayer() instanceof Player player)) {
             return;
         }
@@ -1188,6 +1194,11 @@ public class JobEventListener implements Listener {
 
     @EventHandler
     public void onInventoryOpenExplorer(InventoryOpenEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (e.isCancelled() && e.getPlayer() instanceof Player visitor && SmpVisitorUtils.isVisitor(visitor)) {
+            return;
+        }
+
         if (!(e.getPlayer() instanceof Player player)) {
             return;
         }

@@ -85,6 +85,7 @@ import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.aearost.aranarthcore.utils.WorldBendingUtils;
 import com.gmail.nossr50.api.ExperienceAPI;
 import com.gmail.nossr50.api.exceptions.McMMOPlayerNotFoundException;
@@ -2277,6 +2278,11 @@ public class AranarthCoreBendingListener implements Listener {
      */
     @EventHandler
     public void onInteract(PlayerInteractEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isBlockedInteraction(e)) {
+            return;
+        }
+
         Player player = e.getPlayer();
 
         if (AstralProjection.isProjecting(player.getUniqueId())) {
@@ -2756,6 +2762,11 @@ public class AranarthCoreBendingListener implements Listener {
      */
     @EventHandler
     public void onFangInteract(PlayerInteractEntityEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isVisitor(e.getPlayer())) {
+            return;
+        }
+
         // Resolve the clicked entity to the main EnderDragon - the player often
         // clicks a body part (head, wing, tail) which is a ComplexEntityPart, not the dragon itself.
         EnderDragon dragon;

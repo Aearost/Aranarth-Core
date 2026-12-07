@@ -900,7 +900,8 @@ public class CommandDominion implements CommandExecutor {
         }
 
         AranarthPlayer targetAranarthPlayer = AranarthUtils.getPlayer(inputUuid);
-        if (!dominion.getMembers().contains(inputUuid)) {
+        // In the SMP anyone can be added as a guest of the region, which only lets them use its doors, buttons and the like
+        if (!dominion.getMembers().contains(inputUuid) && !AranarthUtils.isSmpWorld(currentChunk.getWorld().getName())) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.player_not_member", "player", targetAranarthPlayer.getNickname())));
             return;
         }
