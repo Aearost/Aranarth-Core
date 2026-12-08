@@ -85,10 +85,6 @@ public class Lightning extends LightningAbility implements AddonAbility {
     private double conductivityRange;
     @Attribute("ChainArcChance")
     private double chainArcChance;
-    @Attribute("StunChance")
-    private double stunChance;
-    @Attribute("Stun" + Attribute.DURATION)
-    private double stunDuration;
     @Attribute("MaxArcAngle")
     private double maxArcAngle;
     private double particleRotation;
@@ -132,8 +128,6 @@ public class Lightning extends LightningAbility implements AddonAbility {
         this.range = AbilityConfig.getDouble("Lightning.Range");
         this.chargeTime = AbilityConfig.getDouble("Lightning.ChargeDuration");
         this.cooldown = AbilityConfig.getLong("Lightning.Cooldown");
-        this.stunChance = AbilityConfig.getDouble("Lightning.StunChance");
-        this.stunDuration = AbilityConfig.getDouble("Lightning.StunDuration");
         this.maxArcAngle = AbilityConfig.getDouble("Lightning.MaxArcAngle");
         this.subArcChance = AbilityConfig.getDouble("Lightning.SubArcChance");
         this.chainRange = AbilityConfig.getDouble("Lightning.ChainRange");
@@ -156,7 +150,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
     }
 
     /**
-     * Damages an entity and delegates stun/electrocution to AranarthBendingUtils.
+     * Damages an entity, which may electrocute it through the shared lightning stun in AranarthBendingUtils.
      *
      * @param lent The LivingEntity that is being damaged
      */
@@ -166,7 +160,6 @@ public class Lightning extends LightningAbility implements AddonAbility {
         playLightningbendingHitSound(lent.getLocation());
         playLightningbendingHitSound(this.player.getLocation());
         DamageHandler.damageEntity(lent, this.damage, this);
-        AranarthBendingUtils.applyElectrocution(lent, (long) this.stunDuration, this.stunChance);
     }
 
     /**
@@ -1055,22 +1048,6 @@ public class Lightning extends LightningAbility implements AddonAbility {
 
     public void setChainArcChance(double chainArcChance) {
         this.chainArcChance = chainArcChance;
-    }
-
-    public double getStunChance() {
-        return this.stunChance;
-    }
-
-    public void setStunChance(double stunChance) {
-        this.stunChance = stunChance;
-    }
-
-    public double getStunDuration() {
-        return this.stunDuration;
-    }
-
-    public void setStunDuration(double stunDuration) {
-        this.stunDuration = stunDuration;
     }
 
     public double getMaxArcAngle() {

@@ -43,10 +43,6 @@ public class Discharge extends LightningAbility implements AddonAbility {
     private long duration;
     @Attribute("EntityCollisionRadius")
     private double entityCollisionRadius;
-    @Attribute("StunChance")
-    private double stunChance;
-    @Attribute("StunDuration")
-    private long stunDuration;
     private double knockbackStrength;
 
     private Location location;
@@ -73,8 +69,6 @@ public class Discharge extends LightningAbility implements AddonAbility {
         avatarCooldown = AbilityConfig.getLong("Discharge.AvatarCooldown");
         duration = AbilityConfig.getLong("Discharge.Duration");
         entityCollisionRadius = AbilityConfig.getDouble("Discharge.EntityCollisionRadius");
-        stunChance = AbilityConfig.getDouble("Discharge.StunChance");
-        stunDuration = AbilityConfig.getLong("Discharge.StunDuration");
         knockbackStrength = AbilityConfig.getDouble("Discharge.Knockback");
         branchSpace = 0.2;
 
@@ -179,8 +173,6 @@ public class Discharge extends LightningAbility implements AddonAbility {
             Vector knockback = entity.getLocation().toVector().subtract(vec).normalize().multiply(knockbackStrength);
             GeneralMethods.setVelocity(this, entity, knockback);
             DamageHandler.damageEntity(living, damage, this);
-
-            AranarthBendingUtils.applyElectrocution(living, stunDuration, stunChance);
 
             for (int k = 0; k < 5; k++) {
                 Particle.DustOptions dust = (k % 2 == 0) ? AranarthBendingUtils.LIGHTNING_DUST_BRIGHT : AranarthBendingUtils.LIGHTNING_DUST_BLUE;

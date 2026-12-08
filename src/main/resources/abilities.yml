@@ -24,6 +24,12 @@ Illumination:
 
 # ==================== Fire - Lightning ====================
 
+# Every lightningbending hit, including other plugins' lightning abilities, may electrocute (stun) the target.
+# An ability's own StunChance/StunDuration override these defaults. Durations are in milliseconds.
+LightningStun:
+  DefaultChance: 0.2
+  DefaultDuration: 1000
+
 Discharge:
   Damage: 5.0
   Cooldown: 5000

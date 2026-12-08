@@ -5,6 +5,7 @@ World & Events
 
 Bending & Abilities
 [+] Sandbending abilities now all have a configurable chance to blind targets on hit
+[+] Lightning abilities now all have a configurable chance to stun targets on hit
 
 Dominion
 

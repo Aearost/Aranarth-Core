@@ -310,6 +310,16 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
+     * Handles the chance of a lightningbending ability electrocuting what it hits.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onLightningAbilityStun(AbilityDamageEntityEvent e) {
+        AranarthBendingUtils.applyLightningStun(e);
+    }
+
+    /**
      * Handles applying the per-world cooldown overrides to cooldowns that abilities add before they start.
      *
      * @param e The event.

@@ -48,8 +48,6 @@ public class JetBolt extends LightningAbility implements AddonAbility, ComboAbil
     private long duration;
     private long strikeInterval;
     private int maxStrikesPerTarget;
-    private double stunChance;
-    private long stunDuration;
     private double flightSpeed;
     private long fireJetCooldown;
 
@@ -96,8 +94,6 @@ public class JetBolt extends LightningAbility implements AddonAbility, ComboAbil
         duration = AbilityConfig.getLong("JetBolt.Duration");
         strikeInterval = AbilityConfig.getLong("JetBolt.StrikeInterval");
         maxStrikesPerTarget = AbilityConfig.getInt("JetBolt.MaxStrikesPerTarget");
-        stunChance = AbilityConfig.getDouble("JetBolt.StunChance");
-        stunDuration = AbilityConfig.getLong("JetBolt.StunDuration");
         flightSpeed = AbilityConfig.getDouble("JetBolt.FlightSpeed");
         fireJetCooldown = AbilityConfig.getLong("JetBolt.FireJetCooldown");
 
@@ -358,7 +354,6 @@ public class JetBolt extends LightningAbility implements AddonAbility, ComboAbil
             }
             entityStrikeCount.merge(id, 1, Integer::sum);
             DamageHandler.damageEntity(living, damage, this);
-            AranarthBendingUtils.applyElectrocution(living, stunDuration, stunChance);
 
             for (int k = 0; k < 8; k++) {
                 Particle.DustOptions dust = switch (k % 3) {

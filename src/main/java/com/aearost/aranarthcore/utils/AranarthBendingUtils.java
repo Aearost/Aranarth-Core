@@ -10,6 +10,7 @@ import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.Ability;
 import com.projectkorra.projectkorra.ability.AirAbility;
 import com.projectkorra.projectkorra.ability.CoreAbility;
+import com.projectkorra.projectkorra.ability.LightningAbility;
 import com.projectkorra.projectkorra.ability.SandAbility;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
 import com.projectkorra.projectkorra.util.DamageHandler;
@@ -267,13 +268,44 @@ public class AranarthBendingUtils {
     }
 
     /**
+     * Gives the entity hit by any lightningbending ability, including those of other plugins, a chance to be
+     * electrocuted. The chance and duration come from the ability's own {@code StunChance} and {@code StunDuration} in
+     * abilities.yml, falling back to the shared {@code LightningStun} defaults when the ability has none.
+     *
+     * @param e The event.
+     */
+    public static void applyLightningStun(AbilityDamageEntityEvent e) {
+        Ability ability = e.getAbility();
+        if (!(ability instanceof LightningAbility)) {
+            return;
+        }
+        if (!(e.getEntity() instanceof LivingEntity target) || target.isDead()) {
+            return;
+        }
+        // Some abilities call the damage handler with 0 damage just to tag a target, which is not a real hit
+        if (e.getDamage() <= 0) {
+            return;
+        }
+
+        double chance = getAbilityValueOrDefault(ability, "StunChance", "LightningStun.DefaultChance");
+        long durationMs = (long) getAbilityValueOrDefault(ability, "StunDuration", "LightningStun.DefaultDuration");
+
+        // The damage is only dealt once this event finishes, so wait a tick to skip targets the hit killed
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            if (target.isValid()) {
+                applyElectrocution(target, durationMs, chance);
+            }
+        });
+    }
+
+    /**
      * Applies electrocution effects to a living entity.
      *
      * @param target The entity to electrocute.
      * @param durationMs How long the stun lasts in milliseconds, if it triggers.
      * @param chance Probability [0.0-1.0] that the stun is applied.
      */
-    public static void applyElectrocution(LivingEntity target, long durationMs, double chance) {
+    private static void applyElectrocution(LivingEntity target, long durationMs, double chance) {
         if (!target.isDead()) {
             if (target instanceof Pig pig) {
                 pig.getWorld().spawn(pig.getLocation(), PigZombie.class);
@@ -360,16 +392,28 @@ public class AranarthBendingUtils {
             return;
         }
 
-        String chancePath = ability.getName() + ".BlindChance";
-        String durationPath = ability.getName() + ".BlindDuration";
-        double chance = AbilityConfig.contains(chancePath) ? AbilityConfig.getDouble(chancePath) : AbilityConfig.getDouble("SandBlindness.DefaultChance");
-        long durationMs = AbilityConfig.contains(durationPath) ? AbilityConfig.getLong(durationPath) : AbilityConfig.getLong("SandBlindness.DefaultDuration");
+        double chance = getAbilityValueOrDefault(ability, "BlindChance", "SandBlindness.DefaultChance");
+        long durationMs = (long) getAbilityValueOrDefault(ability, "BlindDuration", "SandBlindness.DefaultDuration");
         if (Math.random() >= chance) {
             return;
         }
 
         int blindTicks = (int) (durationMs / 50L);
         target.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, blindTicks, 0, false, true));
+    }
+
+    /**
+     * Reads an ability's own value from abilities.yml, or the shared default when the ability does not set one, which is
+     * always the case for abilities from other plugins.
+     *
+     * @param ability The ability.
+     * @param key The key under the ability's section.
+     * @param defaultPath The full path of the shared default.
+     * @return The ability's value, or the shared default.
+     */
+    private static double getAbilityValueOrDefault(Ability ability, String key, String defaultPath) {
+        String path = ability.getName() + "." + key;
+        return AbilityConfig.contains(path) ? AbilityConfig.getDouble(path) : AbilityConfig.getDouble(defaultPath);
     }
 
     /**
