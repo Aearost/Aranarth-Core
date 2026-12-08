@@ -4,6 +4,7 @@ World & Events
 [+] Spectral Arrows now break ice and glass like regular arrows
 
 Bending & Abilities
+[+] Sandbending abilities now all have a configurable chance to blind targets on hit
 
 Dominion
 

@@ -10,6 +10,8 @@ import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.Ability;
 import com.projectkorra.projectkorra.ability.AirAbility;
 import com.projectkorra.projectkorra.ability.CoreAbility;
+import com.projectkorra.projectkorra.ability.SandAbility;
+import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
 import com.projectkorra.projectkorra.util.DamageHandler;
 import com.projectkorra.projectkorra.util.TempBlock;
 import com.projectkorra.projectkorra.waterbending.util.WaterReturn;
@@ -336,6 +338,38 @@ public class AranarthBendingUtils {
             return false;
         }
         return true;
+    }
+
+    /**
+     * Gives the entity hit by any sandbending ability, including those of other plugins, a chance to be blinded with
+     * Blindness I. The chance and duration come from the ability's own {@code BlindChance} and {@code BlindDuration} in
+     * abilities.yml, falling back to the shared {@code SandBlindness} defaults when the ability has none.
+     *
+     * @param e The event.
+     */
+    public static void applySandBlindness(AbilityDamageEntityEvent e) {
+        Ability ability = e.getAbility();
+        if (!(ability instanceof SandAbility)) {
+            return;
+        }
+        if (!(e.getEntity() instanceof LivingEntity target) || target.isDead()) {
+            return;
+        }
+        // Some abilities call the damage handler with 0 damage just to tag a target, which is not a real hit
+        if (e.getDamage() <= 0) {
+            return;
+        }
+
+        String chancePath = ability.getName() + ".BlindChance";
+        String durationPath = ability.getName() + ".BlindDuration";
+        double chance = AbilityConfig.contains(chancePath) ? AbilityConfig.getDouble(chancePath) : AbilityConfig.getDouble("SandBlindness.DefaultChance");
+        long durationMs = AbilityConfig.contains(durationPath) ? AbilityConfig.getLong(durationPath) : AbilityConfig.getLong("SandBlindness.DefaultDuration");
+        if (Math.random() >= chance) {
+            return;
+        }
+
+        int blindTicks = (int) (durationMs / 50L);
+        target.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, blindTicks, 0, false, true));
     }
 
     /**

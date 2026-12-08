@@ -300,6 +300,16 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
+     * Handles the chance of a sandbending ability blinding what it hits.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSandAbilityBlind(AbilityDamageEntityEvent e) {
+        AranarthBendingUtils.applySandBlindness(e);
+    }
+
+    /**
      * Handles applying the per-world cooldown overrides to cooldowns that abilities add before they start.
      *
      * @param e The event.

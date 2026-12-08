@@ -410,7 +410,7 @@ public class Sandstorm extends SandAbility implements AddonAbility {
 
     @Override
     public String getDescription() {
-        return "Create an expanding dome of swirling sand that deals ticking damage to all targets caught in the storm. " +
+        return "Create an expanding dome of swirling sand that deals ticking damage to all targets caught in the storm and may blind them. " +
                 "The longer the target remains in the sandstorm, the stronger the effects of the storm.\n" +
                 ChatUtils.translateToColor("&fUsage: Left-Click a sandbendable source > Sneak (Hold)");
     }

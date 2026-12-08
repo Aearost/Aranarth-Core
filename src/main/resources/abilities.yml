@@ -809,6 +809,12 @@ MagmaWave:
 
 # ==================== Earth - Sand ====================
 
+# Every sandbending hit, including other plugins' sand abilities, may blind the target with Blindness I.
+# An ability's own BlindChance/BlindDuration override these defaults. Durations are in milliseconds.
+SandBlindness:
+  DefaultChance: 0.2
+  DefaultDuration: 1500
+
 Burial:
   # Damage dealt every DamageInterval while buried
   Damage: 2.0
@@ -818,6 +824,9 @@ Burial:
   Duration: 3000
   # Blocks travelled per second
   Speed: 16.0
+  # Chance per damage tick to blind the target
+  BlindChance: 0.2
+  BlindDuration: 1000
 
 Sandstorm:
   # Damage starts at BaseDamage and increases by DamageIncrement each DamageInterval, up to MaxDamagePerInterval
@@ -831,6 +840,9 @@ Sandstorm:
   MaxCastingDuration: 10000
   SelectSourceRange: 5.0
   SlownessUpgradeInterval: 1500
+  # Chance per damage tick to blind each entity in the storm
+  BlindChance: 0.1
+  BlindDuration: 1000
 
 SandWave:
   Damage: 6.0
@@ -840,6 +852,8 @@ SandWave:
   Knockback: 1.5
   # Time for the wave to travel its full range
   Duration: 1500
+  BlindChance: 0.8
+  BlindDuration: 2500
 
 # ==================== Earth - Combos ====================
 

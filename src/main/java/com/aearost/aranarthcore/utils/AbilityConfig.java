@@ -71,6 +71,16 @@ public class AbilityConfig {
         warnedPaths.clear();
     }
 
+    /**
+     * Checks whether a value exists at the path, in either the server's abilities.yml or the bundled copy.
+     *
+     * @param path The path to check.
+     * @return True if a value exists at the path.
+     */
+    public static boolean contains(String path) {
+        return config.contains(path);
+    }
+
     public static double getDouble(String path) {
         checkPath(path);
         return config.getDouble(path);

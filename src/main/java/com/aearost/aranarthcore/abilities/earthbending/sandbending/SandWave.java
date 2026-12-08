@@ -17,8 +17,6 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
@@ -335,7 +333,6 @@ public class SandWave extends SandAbility implements AddonAbility {
             hitEntities.add(entity.getUniqueId());
 
             DamageHandler.damageEntity(living, damage, this);
-            living.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 40, 0, false, true));
 
             Vector knockback = direction.clone().normalize().multiply(knockbackForce);
             knockback.setY(0.4);
