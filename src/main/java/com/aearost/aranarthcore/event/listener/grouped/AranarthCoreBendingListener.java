@@ -77,6 +77,7 @@ import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.ComboAliasUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
@@ -758,6 +759,26 @@ public class AranarthCoreBendingListener implements Listener {
     @EventHandler
     public void onPlayerQuitClearSneak(PlayerQuitEvent e) {
         AranarthUtils.setPhysicallySneaking(e.getPlayer().getUniqueId(), false);
+    }
+
+    /**
+     * Applies combo aliases to the click PK just recorded, so FrostBreath can stand in for IceBreath in combos.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onInteractComboAlias(PlayerInteractEvent e) {
+        ComboAliasUtils.applyAliases(e.getPlayer());
+    }
+
+    /**
+     * Applies combo aliases to the sneak PK just recorded, so FrostBreath can stand in for IceBreath in combos.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onSneakComboAlias(PlayerToggleSneakEvent e) {
+        ComboAliasUtils.applyAliases(e.getPlayer());
     }
 
     /**

@@ -8,6 +8,7 @@ Bending & Abilities
 Dominion
 
 Aranarthium, Items & Crafting
+[+] Added support for aliases for combos
 
 Economy, Jobs & Quests
 [~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled
