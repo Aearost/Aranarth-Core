@@ -142,7 +142,7 @@ public class ArmorStandInteractListener implements Listener {
                 return;
             }
             Dominion dominion = DominionUtils.getDominionOfChunk(armorStand.getLocation().getChunk());
-            if (Objects.nonNull(dominion) && !DominionUtils.hasPermission(player, dominion, DominionPermission.ARMOR_STAND)) {
+            if (Objects.nonNull(dominion) && !DominionUtils.hasPermissionOrAdmin(player, dominion, DominionPermission.ARMOR_STAND)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_in", "name", dominion.getName())));
                 e.setCancelled(true);
                 return;

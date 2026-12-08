@@ -75,7 +75,7 @@ public class ShulkerDump {
         // Dominion CONTAINER permission - check explicitly since DominionProtectionListener
         // targets RIGHT_CLICK_BLOCK for container access and would not cover this left-click.
         Dominion chunkDominion = DominionUtils.getDominionOfChunk(block.getChunk());
-        if (Objects.nonNull(chunkDominion) && !DominionUtils.hasPermission(player, chunkDominion, DominionPermission.CONTAINER)) {
+        if (Objects.nonNull(chunkDominion) && !DominionUtils.hasPermissionOrAdmin(player, chunkDominion, DominionPermission.CONTAINER)) {
             e.setCancelled(true);
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.access_containers")));
             return;

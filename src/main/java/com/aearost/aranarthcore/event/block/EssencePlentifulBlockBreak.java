@@ -71,7 +71,7 @@ public class EssencePlentifulBlockBreak {
             Dominion chunkDominion = DominionUtils.getDominionOfChunk(block.getChunk());
             if (Objects.nonNull(chunkDominion)) {
                 boolean ownsDominion = Objects.nonNull(dominion) && dominion.isSameDominion(chunkDominion);
-                boolean hasBuildPermission = DominionUtils.hasPermission(player, chunkDominion, DominionPermission.BUILD);
+                boolean hasBuildPermission = DominionUtils.hasPermissionOrAdmin(player, chunkDominion, DominionPermission.BUILD);
                 if (!ownsDominion && !hasBuildPermission) {
                     // If it is not harvestable, the counter must be manually reduced regardless
                     aranarthPlayer.setPlentifulBlocksToDestroy(aranarthPlayer.getPlentifulBlocksToDestroy() - 1);

@@ -38,7 +38,8 @@ public class ArmorStandSwitchListener implements Listener {
 
         if (e.getRightClicked() instanceof ArmorStand armorStand) {
             Player player = e.getPlayer();
-            if (player.getWorld().getName().equals("spawn") || AranarthUtils.isArenaSpawnLocation(e.getRightClicked().getLocation())) {
+            boolean isInAdminMode = AranarthUtils.getPlayer(player.getUniqueId()).isInAdminMode();
+            if (!isInAdminMode && (player.getWorld().getName().equals("spawn") || AranarthUtils.isArenaSpawnLocation(e.getRightClicked().getLocation()))) {
                 e.setCancelled(true);
                 return;
             }
@@ -46,7 +47,7 @@ public class ArmorStandSwitchListener implements Listener {
             Dominion dominion = DominionUtils.getDominionOfChunk(e.getRightClicked().getLocation().getChunk());
             // Do not proceed if the player lacks ARMOR_STAND permission in this dominion
             if (Objects.nonNull(dominion)) {
-                if (!DominionUtils.hasPermission(player, dominion, DominionPermission.ARMOR_STAND)) {
+                if (!DominionUtils.hasPermissionOrAdmin(player, dominion, DominionPermission.ARMOR_STAND)) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_in", "name", dominion.getName())));
                     e.setCancelled(true);
                     return;

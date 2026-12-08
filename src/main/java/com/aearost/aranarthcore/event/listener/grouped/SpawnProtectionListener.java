@@ -308,7 +308,7 @@ public class SpawnProtectionListener implements Listener {
                     || e.getEntityType() == EntityType.DRAGON_FIREBALL || e.getEntityType() == EntityType.WITHER_SKULL
                     || e.getEntityType() == EntityType.SPLASH_POTION || e.getEntityType() == EntityType.LINGERING_POTION
                     || e.getEntityType() == EntityType.FISHING_BOBBER || e.getEntityType() == EntityType.WIND_CHARGE) {
-                if (Objects.nonNull(e.getEntity().getShooter()) && e.getEntity().getShooter() instanceof Player player) {
+                if (e.getEntity().getShooter() instanceof Player player && !AranarthUtils.getPlayer(player.getUniqueId()).isInAdminMode()) {
                     e.setCancelled(true);
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "spawn.no_item_use")));
                 }
@@ -322,7 +322,7 @@ public class SpawnProtectionListener implements Listener {
     @EventHandler
     private void onChorusFruitEat(PlayerItemConsumeEvent e) {
         if (AranarthUtils.isProtectedSpawnLocation(e.getPlayer().getLocation())) {
-            if (e.getItem().getType() == Material.CHORUS_FRUIT) {
+            if (e.getItem().getType() == Material.CHORUS_FRUIT && !AranarthUtils.getPlayer(e.getPlayer().getUniqueId()).isInAdminMode()) {
                 e.setCancelled(true);
                 e.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(e.getPlayer(), "spawn.no_item_use")));
             }

@@ -35,3 +35,4 @@ Cross-server & Technical
 [~] Centralized all AFK functionality into AfkUtils
 
 Miscellaneous
+[+] /ac admin now bypasses armor stand switching and locking, fruit picking, custom crops, shulker dumping, container locking, area tilling/breaking, EarthTunnel/Collapse near Dominions, and spawn item restrictions

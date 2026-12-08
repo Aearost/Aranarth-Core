@@ -81,7 +81,7 @@ public class FruitListener implements Listener {
         Player player = e.getPlayer();
         e.setCancelled(true);
         Dominion dominion = DominionUtils.getDominionOfChunk(block.getChunk());
-        if (Objects.nonNull(dominion) && !DominionUtils.hasPermission(player, dominion, DominionPermission.MISC_INTERACT)) {
+        if (Objects.nonNull(dominion) && !DominionUtils.hasPermissionOrAdmin(player, dominion, DominionPermission.MISC_INTERACT)) {
             return;
         }
         if (FruitUtils.harvest(block, player, 0, false)) {

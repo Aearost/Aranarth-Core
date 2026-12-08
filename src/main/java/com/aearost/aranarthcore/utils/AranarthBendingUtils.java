@@ -515,7 +515,7 @@ public class AranarthBendingUtils {
                 if (Objects.isNull(dominion)) {
                     continue;
                 }
-                if (!DominionUtils.hasPermission(player, dominion, DominionPermission.BUILD)) {
+                if (!DominionUtils.hasPermissionOrAdmin(player, dominion, DominionPermission.BUILD)) {
                     return true;
                 }
             }

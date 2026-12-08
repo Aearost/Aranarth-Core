@@ -283,6 +283,9 @@ public class CropListener implements Listener {
     }
 
     private static boolean canBuild(Player player, Block block) {
+        if (AranarthUtils.getPlayer(player.getUniqueId()).isInAdminMode()) {
+            return true;
+        }
         if (!isUnprotected(player, block)) {
             return false;
         }
@@ -291,6 +294,9 @@ public class CropListener implements Listener {
     }
 
     private static boolean canUse(Player player, Block block) {
+        if (AranarthUtils.getPlayer(player.getUniqueId()).isInAdminMode()) {
+            return true;
+        }
         if (!isUnprotected(player, block)) {
             return false;
         }

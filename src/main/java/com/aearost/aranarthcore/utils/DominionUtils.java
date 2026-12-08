@@ -266,6 +266,23 @@ public class DominionUtils {
     }
 
     /**
+     * Checks whether the player may perform a protected world action in the dominion. A player in admin mode always may,
+     * so use this for block and entity protections, never for managing the dominion itself.
+     *
+     * @param player The player performing the action.
+     * @param dominion The dominion the action takes place in.
+     * @param permission The permission the action requires.
+     * @return True if the player is in admin mode or has the permission.
+     */
+    public static boolean hasPermissionOrAdmin(Player player, Dominion dominion, DominionPermission permission) {
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        if (Objects.nonNull(aranarthPlayer) && aranarthPlayer.isInAdminMode()) {
+            return true;
+        }
+        return hasPermission(player, dominion, permission);
+    }
+
+    /**
      * Returns true if the attacker is permitted to apply harmful PvP effects to the target. Uses the
      * same rules as normal PvP damage, so abilities that bypass EntityDamageEvent (potion effects,
      * stuns, direct health changes, etc.) cannot harm anyone a regular attack could not. Players at
