@@ -356,7 +356,7 @@ public class QuestEventListener implements Listener {
         if (Objects.isNull(inHand) || inHand.getType() != Material.BUCKET) {
             return;
         }
-        // Each animal only counts once every few seconds, as with the Farmer job
+        // Each animal only counts once per cooldown so holding right-click cannot spam progress
         long now = System.currentTimeMillis();
         Long until = milkCooldowns.get(entity.getUniqueId());
         if (Objects.nonNull(until) && until > now) {

@@ -26,7 +26,7 @@ settings:
   daily-bonus-epic-chance: [0.05, 0.08, 0.11, 0.14, 0.17, 0.20, 0.23, 0.26, 0.30]
   legendary-recipe-chance: 0.33
   pvp-victim-cooldown-minutes: 60
-  milk-cooldown-seconds: 10
+  milk-cooldown-seconds: 1
 
 quests:
   mi_stone:
