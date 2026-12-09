@@ -137,9 +137,17 @@ public class CommandAranarth implements CommandExecutor {
             new TreeRow("red_mushroom", Material.RED_MUSHROOM)
     );
 
-    static final List<String> CREATIVE_SECTIONS = List.of(
-            "overview", "claiming", "merging",
+    /** The chapters of the Worlds topic that cover Creative, which keep their own {@code creative.*} lang keys. */
+    private static final List<String> CREATIVE_SECTIONS = List.of(
+            "creative", "claiming", "merging",
             "members", "finding", "worldedit", "items"
+    );
+
+    static final List<String> WORLDS_SECTIONS = List.of(
+            "survival", "resource", "smp",
+            "arena", "creative", "claiming",
+            "merging", "members", "finding",
+            "worldedit", "items"
     );
 
     private static final Set<String> CALENDAR_EVENT_SET = Set.copyOf(CALENDAR_EVENTS);
@@ -175,12 +183,21 @@ public class CommandAranarth implements CommandExecutor {
             }
             case "rules" -> sendRules(player);
             case "aranarthium", "essences", "dominions", "bending", "ranks", "economy", "perks", "mechanics",
-                 "creative", "farmingtrees", "relics" -> {
+                 "worlds", "farmingtrees", "relics" -> {
                 String topic = args[0].toLowerCase();
                 if (args.length == 1) {
                     sendSectionMenu(player, topic);
                 } else {
                     sendSectionChapter(player, topic, args[1].toLowerCase());
+                }
+            }
+            // The Creative guide became part of the Worlds guide, so its old chapters still open
+            case "creative" -> {
+                if (args.length == 1) {
+                    sendSectionMenu(player, "worlds");
+                } else {
+                    String section = args[1].toLowerCase();
+                    sendSectionChapter(player, "worlds", section.equals("overview") ? "creative" : section);
                 }
             }
             // An optional item name filters the guide, the same as searching with the spyglass
@@ -345,7 +362,7 @@ public class CommandAranarth implements CommandExecutor {
             case "economy" -> ECONOMY_SECTIONS;
             case "perks" -> PERKS_SECTIONS;
             case "mechanics" -> MECHANICS_SECTIONS;
-            case "creative" -> CREATIVE_SECTIONS;
+            case "worlds" -> WORLDS_SECTIONS;
             case "farmingtrees" -> FARMING_SECTIONS;
             case "relics" -> RELICS_SECTIONS;
             default -> List.of();
@@ -361,7 +378,7 @@ public class CommandAranarth implements CommandExecutor {
             case "dominions" -> new int[]{3, 3, 3, 2, 2};
             case "bending" -> new int[]{3, 3, 1};
             case "ranks" -> new int[]{3, 3};
-            case "creative" -> new int[]{2, 3, 2};
+            case "worlds" -> new int[]{3, 3, 3, 2};
             case "economy" -> new int[]{2, 2, 2, 2};
             case "mechanics" -> new int[]{3, 3, 3, 3, 3, 2, 2};
             case "farmingtrees" -> new int[]{3, 3, 3, 3};
@@ -391,7 +408,7 @@ public class CommandAranarth implements CommandExecutor {
             for (int i = 0; i < rowSize; i++) {
                 String section = sections.get(index++);
                 rowData[i] = new String[]{
-                        Lang.getFor(player, topic + ".section_" + section + "_label"),
+                        Lang.getFor(player, getSectionKey(topic, section) + "_label"),
                         Lang.getFor(player, "guide.click_to_view"),
                         "/aranarth " + topic + " " + section
                 };
@@ -439,17 +456,31 @@ public class CommandAranarth implements CommandExecutor {
         } else if (topic.equals("relics")) {
             sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content", getRelicPlaceholders(player)));
         } else {
-            sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content"));
+            sendMultilineIndented(player, Lang.getFor(player, getSectionKey(topic, section) + "_content"));
         }
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "guide.divider")));
         player.sendMessage(Component.text("  ")
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, topic + ".section_" + prevSection + "_label"),
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, getSectionKey(topic, prevSection) + "_label"),
                         "/aranarth " + topic + " " + prevSection))
                 .append(Component.text("   "))
                 .append(buildNavBtn(player, Lang.getFor(player, topic + ".guide_back"), "/aranarth " + topic))
                 .append(Component.text("   "))
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, topic + ".section_" + nextSection + "_label"),
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, getSectionKey(topic, nextSection) + "_label"),
                         "/aranarth " + topic + " " + nextSection)));
+    }
+
+    /**
+     * Provides the lang key that a chapter's label and content keys start with.
+     *
+     * @param topic The guide topic.
+     * @param section The chapter of the topic.
+     * @return The key, which for the Creative chapters of the Worlds topic is under {@code creative.}.
+     */
+    private static String getSectionKey(String topic, String section) {
+        if (topic.equals("worlds") && CREATIVE_SECTIONS.contains(section)) {
+            return "creative.section_" + (section.equals("creative") ? "overview" : section);
+        }
+        return topic + ".section_" + section;
     }
 
     /**

@@ -31,7 +31,7 @@ public class GuiAranarth {
     public static final int SLOT_ESSENCES = 25;
     public static final int SLOT_PERKS = 28;
     public static final int SLOT_MECHANICS = 30;
-    public static final int SLOT_CREATIVE = 32;
+    public static final int SLOT_WORLDS = 32;
     public static final int SLOT_RECIPES = 34;
     public static final int SLOT_FARMING = 39;
     public static final int SLOT_RELICS = 41;
@@ -146,12 +146,12 @@ public class GuiAranarth {
                         Lang.getFor(player, "gui.aranarth.mechanics_lore2")
                 )
         ));
-        inv.setItem(SLOT_CREATIVE, buildItem(
-                Material.BRICKS,
-                Lang.getFor(player, "gui.aranarth.creative_name"),
+        inv.setItem(SLOT_WORLDS, buildItem(
+                Material.GRASS_BLOCK,
+                Lang.getFor(player, "gui.aranarth.worlds_name"),
                 List.of(
-                        Lang.getFor(player, "gui.aranarth.creative_lore1"),
-                        Lang.getFor(player, "gui.aranarth.creative_lore2")
+                        Lang.getFor(player, "gui.aranarth.worlds_lore1"),
+                        Lang.getFor(player, "gui.aranarth.worlds_lore2")
                 )
         ));
         inv.setItem(SLOT_RECIPES, buildItem(

@@ -65,9 +65,9 @@ public class GuiAranarthClick {
                 player.closeInventory();
                 player.performCommand("aranarth mechanics");
             }
-            case GuiAranarth.SLOT_CREATIVE -> {
+            case GuiAranarth.SLOT_WORLDS -> {
                 player.closeInventory();
-                player.performCommand("aranarth creative");
+                player.performCommand("aranarth worlds");
             }
             case GuiAranarth.SLOT_RECIPES -> {
                 player.closeInventory();

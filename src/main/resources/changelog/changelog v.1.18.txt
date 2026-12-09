@@ -29,6 +29,7 @@ Quality of Life
 [+] Added a Boosts chapter to /aranarth mechanics explaining what each server boost does and how to get one
 [+] Randomizer patterns can now include dirt_path, requiring a dirt block and a shovel in your inventory/hotbar
 [-] Fireworks can no longer be selected from a Quiver without a Crossbow in your hotbar
+[~] Replaced the Creative section of /aranarth with a Worlds section covering Survival, the Resource World, the Arena, Creative and the SMP
 
 Cross-server & Technical
 [+] Non-OG players can now visit the SMP, with limited ability to interact with the world
