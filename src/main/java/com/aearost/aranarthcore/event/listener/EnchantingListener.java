@@ -438,13 +438,14 @@ public class EnchantingListener implements Listener {
 
         Block block = e.getClickedBlock();
         if (block.getType() == Material.ENCHANTING_TABLE) {
-            if (e.getAction() == Action.RIGHT_CLICK_BLOCK && player.isSneaking()) {
+            if (e.getAction() == Action.RIGHT_CLICK_BLOCK && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
                 readyInfiniteLibrary(e, player);
             } else if (e.getAction() == Action.LEFT_CLICK_BLOCK && EnchantingUtils.consumeReady(player)) {
                 e.setCancelled(true);
                 activateInfiniteLibrary(player, block);
             }
-        } else if (block.getType() == Material.GRINDSTONE && e.getAction() == Action.RIGHT_CLICK_BLOCK && player.isSneaking()) {
+        } else if (block.getType() == Material.GRINDSTONE && e.getAction() == Action.RIGHT_CLICK_BLOCK
+                && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             purify(e, player, block);
         }
     }

@@ -326,7 +326,7 @@ public class KnivesRelicUtils {
         }
         Player player = e.getPlayer();
         Block clicked = e.getClickedBlock();
-        if (Objects.nonNull(clicked) && clicked.getType().isInteractable() && !player.isSneaking()) {
+        if (Objects.nonNull(clicked) && clicked.getType().isInteractable() && !AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             return;
         }
         if (!canUsePowers(player)) {
@@ -334,7 +334,7 @@ public class KnivesRelicUtils {
         }
 
         e.setCancelled(true);
-        throwKnives(player, player.isSneaking());
+        throwKnives(player, AranarthUtils.isPhysicallySneaking(player.getUniqueId()));
     }
 
     private static void throwKnives(Player player, boolean isFan) {

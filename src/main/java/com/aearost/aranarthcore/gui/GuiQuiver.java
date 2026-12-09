@@ -54,7 +54,7 @@ public class GuiQuiver {
         }
 
         List<ItemStack> initializedArrows = new ArrayList<>();
-        if (player.isSneaking()) {
+        if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             int guiSize = 0;
 
             if (arrows.isEmpty()) {

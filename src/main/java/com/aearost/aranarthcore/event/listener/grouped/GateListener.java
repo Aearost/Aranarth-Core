@@ -133,7 +133,7 @@ public class GateListener implements Listener {
 
         // Extend the gate, do not cancel
         Player player = e.getPlayer();
-        if (player.isSneaking()) {
+        if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             Material held = player.getInventory().getItemInMainHand().getType();
             if (GateUtils.isGateMaterial(held)) {
                 return;

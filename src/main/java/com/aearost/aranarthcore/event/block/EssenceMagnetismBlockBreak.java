@@ -95,7 +95,7 @@ public class EssenceMagnetismBlockBreak {
      */
     public static void tickMagnetismPull() {
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (!player.isSneaking()) {
+            if (!AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
                 continue;
             }
 

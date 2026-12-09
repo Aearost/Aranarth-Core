@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.event.mob;
 
+import com.aearost.aranarthcore.utils.AranarthUtils;
 import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.CreatureSpawnEvent;
@@ -15,7 +16,7 @@ public class ParrotJumpCancelDismount {
             Parrot parrot = (Parrot) e.getEntity();
             if (parrot.getOwner() instanceof Player player) {
                 // Only prevent removal if the player is sneaking
-                if (!player.isSneaking()) {
+                if (!AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
                     e.setCancelled(true);
                 }
             }

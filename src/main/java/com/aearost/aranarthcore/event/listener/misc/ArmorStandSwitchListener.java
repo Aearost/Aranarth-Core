@@ -54,7 +54,7 @@ public class ArmorStandSwitchListener implements Listener {
                 }
             }
 
-            if (e.getPlayer().isSneaking()) {
+            if (AranarthUtils.isPhysicallySneaking(e.getPlayer().getUniqueId())) {
                 if (Objects.nonNull(armorStand.getEquipment())) {
                     // Block swap if player is wearing any armor with Curse of Binding
                     for (ItemStack piece : player.getInventory().getArmorContents()) {

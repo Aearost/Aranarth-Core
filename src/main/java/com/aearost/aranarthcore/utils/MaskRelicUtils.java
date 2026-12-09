@@ -532,7 +532,7 @@ public class MaskRelicUtils {
             return;
         }
         Block clicked = e.getClickedBlock();
-        if (Objects.nonNull(clicked) && clicked.getType().isInteractable() && !player.isSneaking()) {
+        if (Objects.nonNull(clicked) && clicked.getType().isInteractable() && !AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             return;
         }
 

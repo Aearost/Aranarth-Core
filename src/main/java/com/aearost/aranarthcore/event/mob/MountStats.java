@@ -27,7 +27,7 @@ public class MountStats {
     public void execute(PlayerInteractEntityEvent e) {
         Player player = e.getPlayer();
 
-        if (!player.isSneaking()) {
+        if (!AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             return;
         }
         if (e.getHand() != EquipmentSlot.HAND) {

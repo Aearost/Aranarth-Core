@@ -218,7 +218,7 @@ public class ChestSort {
         if (!AranarthUtils.isContainerBlock(e.getClickedBlock())) {
             return;
         }
-        if (e.getPlayer().getGameMode() != GameMode.SURVIVAL || !e.getPlayer().isSneaking()) {
+        if (e.getPlayer().getGameMode() != GameMode.SURVIVAL || !AranarthUtils.isPhysicallySneaking(e.getPlayer().getUniqueId())) {
             return;
         }
         // Handled by ShulkerDump instead

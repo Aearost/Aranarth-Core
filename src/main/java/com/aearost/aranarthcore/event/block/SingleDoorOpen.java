@@ -20,7 +20,7 @@ import java.util.Objects;
 public class SingleDoorOpen {
 
     public void execute(PlayerInteractEvent e) {
-        if (!e.getPlayer().isSneaking()) {
+        if (!AranarthUtils.isPhysicallySneaking(e.getPlayer().getUniqueId())) {
             return;
         }
 

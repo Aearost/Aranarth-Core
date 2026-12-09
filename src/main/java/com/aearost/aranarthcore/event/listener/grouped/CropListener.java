@@ -490,7 +490,7 @@ public class CropListener implements Listener {
         if (Objects.isNull(block) || block.getType() != Material.SWEET_BERRY_BUSH) {
             return;
         }
-        if (e.getEntity() instanceof Player player && player.isSneaking()) {
+        if (e.getEntity() instanceof Player player && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             e.setCancelled(true);
             return;
         }

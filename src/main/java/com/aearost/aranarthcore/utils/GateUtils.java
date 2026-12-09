@@ -224,7 +224,7 @@ public class GateUtils {
                 exitGatePlacementMode(playerId);
             }
 
-            if (player.isSneaking()) {
+            if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
                 String axisError = getAxisError(loc, adjacentGate);
                 if (Objects.nonNull(axisError)) {
                     return axisError;

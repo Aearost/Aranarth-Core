@@ -6,6 +6,7 @@ World & Events
 Bending & Abilities
 [+] Sandbending abilities now all have a configurable chance to blind targets on hit
 [+] Lightning abilities now all have a configurable chance to stun targets on hit
+[~] Fixed sneak actions not working in Dominions with bending disabled
 
 Dominion
 

@@ -726,7 +726,9 @@ public class Crops {
         int amount = shown <= 0 ? 0 : FruitUtils.scaleYield(shown, player, type.getSeason());
         int seeds = type.getMode() == CropType.HarvestMode.REPLANT && Objects.nonNull(type.getSeeds()) ? 1 + ThreadLocalRandom.current().nextInt(2) : 0;
         // Sneaking while harvesting plants it again straight away, paid for with one of what it was planted from
-        boolean replant = type.getMode() == CropType.HarvestMode.REPLANT && Objects.nonNull(player) && player.isSneaking();
+        // Physical sneak state, as a bending-disabled Dominion cancels the sneak press
+        boolean replant = type.getMode() == CropType.HarvestMode.REPLANT && Objects.nonNull(player)
+                && AranarthUtils.isPhysicallySneaking(player.getUniqueId());
         if (replant && !creative) {
             if (seeds > 0 && type.getSeeds() == type.getPlant()) {
                 seeds--;

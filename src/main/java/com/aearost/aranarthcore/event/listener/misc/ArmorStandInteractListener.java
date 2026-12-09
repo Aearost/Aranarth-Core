@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.event.listener.misc;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
+import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
@@ -129,7 +130,7 @@ public class ArmorStandInteractListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        if (player.isSneaking()) {
+        if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             return;
         }
 

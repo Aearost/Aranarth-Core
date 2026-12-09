@@ -11,6 +11,7 @@ import com.aearost.aranarthcore.event.mob.VillagerTradeOverrides;
 import com.aearost.aranarthcore.event.player.DefenderInteract;
 import com.aearost.aranarthcore.event.player.QuestNpcInteract;
 import com.aearost.aranarthcore.gui.GuiPetFood;
+import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
@@ -89,7 +90,7 @@ public class PlayerInteractEntityEventListener implements Listener {
 
             // Sneak + right-click on an owned pet opens its food inventory
             if (e.getHand() == EquipmentSlot.HAND
-                    && e.getPlayer().isSneaking()
+                    && AranarthUtils.isPhysicallySneaking(e.getPlayer().getUniqueId())
                     && PetInventoryUtils.isPetType(e.getRightClicked())
                     && PetInventoryUtils.isOwnedBy(e.getRightClicked(), e.getPlayer().getUniqueId())) {
                 new GuiPetFood(e.getPlayer(), e.getRightClicked()).openGui();

@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.event.player;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.utils.AranarthUtils;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.FoodProperties;
 import org.bukkit.Bukkit;
@@ -44,7 +45,7 @@ public class GluttonyEat {
         // The click opens or uses the block instead of eating, unless sneaking skips the block
         Block clickedBlock = e.getClickedBlock();
         if (e.getAction() == Action.RIGHT_CLICK_BLOCK && Objects.nonNull(clickedBlock) && clickedBlock.getType().isInteractable()
-                && !player.isSneaking()) {
+                && !AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             return;
         }
 

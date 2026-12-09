@@ -45,7 +45,7 @@ public class EssenceTransfer {
      */
     public static boolean isTransferAttempt(PlayerInteractEvent e) {
         return (e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK)
-                && e.getPlayer().isSneaking()
+                && AranarthUtils.isPhysicallySneaking(e.getPlayer().getUniqueId())
                 && EssenceImbueUtils.isBlankEssence(e.getPlayer().getInventory().getItemInMainHand());
     }
 

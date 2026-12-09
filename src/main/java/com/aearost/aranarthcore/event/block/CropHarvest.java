@@ -63,8 +63,11 @@ public class CropHarvest {
             return;
         }
 
+        // A bending-disabled Dominion cancels the sneak press, so player.isSneaking() would stay false there
+        boolean isSneaking = AranarthUtils.isPhysicallySneaking(player.getUniqueId());
+
         // Prevent block destruction if sneaking (protects immature Ageable crops)
-        if (player.isSneaking()) {
+        if (isSneaking) {
             e.setCancelled(true);
         }
 
@@ -109,7 +112,7 @@ public class CropHarvest {
         }
 
         // Auto-replant functionality
-        if (player.isSneaking()) {
+        if (isSneaking) {
             // Consume one seed from the drops for replanting
             Material seedMaterial = CropUtils.getSeedMaterial(block.getType());
             for (ItemStack drop : drops) {
@@ -133,9 +136,10 @@ public class CropHarvest {
                 HashSet<Block> brokenBlocks = new HashSet<>();
                 brokenBlocks.add(e.getBlock());
                 herbalismManager.awardXPForPlantBlocks(brokenBlocks);
-                block.setBlockData(crop);
-                return;
             }
+
+            // The event is cancelled, so the crop must be reset even without an mcMMO profile or it would stay ripe
+            block.setBlockData(crop);
         } else {
             // Non-sneaking crop destruction
             e.setCancelled(true);
@@ -150,10 +154,8 @@ public class CropHarvest {
                 HashSet<Block> brokenBlocks = new HashSet<>();
                 brokenBlocks.add(e.getBlock());
                 herbalismManager.awardXPForPlantBlocks(brokenBlocks);
-                block.setBlockData(crop);
-                block.setType(Material.AIR);
-                return;
             }
+            block.setType(Material.AIR);
         }
     }
 
