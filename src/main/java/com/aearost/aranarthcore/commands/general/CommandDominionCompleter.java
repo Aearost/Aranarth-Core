@@ -58,9 +58,28 @@ public class CommandDominionCompleter implements TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
+            if (isDominionAdmin(sender)) {
+                List<String> adminOptions = new ArrayList<>(DOMINION_OPTIONS);
+                adminOptions.add("add");
+                adminOptions.sort(String::compareTo);
+                return filter(adminOptions, args[0]);
+            }
             return filter(DOMINION_OPTIONS, args[0]);
         }
         return switch (args[0].toLowerCase()) {
+            case "add" -> {
+                if (!isDominionAdmin(sender)) {
+                    yield List.of();
+                }
+                if (args.length == 2) {
+                    yield filterPlayers(args[1]);
+                }
+                String query = String.join(" ", Arrays.copyOfRange(args, 2, args.length)).toLowerCase();
+                yield DominionUtils.getDominions().stream()
+                        .map(d -> ChatUtils.stripColorFormatting(d.getName()))
+                        .filter(name -> name.toLowerCase().startsWith(query))
+                        .collect(Collectors.toList());
+            }
             case "invite", "who" -> filterPlayers(args[1]);
             case "home" -> {
                 if (sender instanceof Player player) {
@@ -318,6 +337,21 @@ public class CommandDominionCompleter implements TabCompleter {
             }
             default -> List.of();
         };
+    }
+
+    /**
+     * Checks whether the sender may use admin-only Dominion sub-commands right now.
+     *
+     * @param sender The sender of the command.
+     * @return True if the sender is a player in admin mode with {@code aranarth.dominion.admin}.
+     */
+    private static boolean isDominionAdmin(CommandSender sender) {
+        if (!(sender instanceof Player player) || !player.hasPermission("aranarth.dominion.admin")) {
+            return false;
+        }
+
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        return Objects.nonNull(aranarthPlayer) && aranarthPlayer.isInAdminMode();
     }
 
     private static List<String> filter(List<String> options, String input) {

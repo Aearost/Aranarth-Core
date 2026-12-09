@@ -588,6 +588,80 @@ public class CommandDominion implements CommandExecutor {
     }
 
     /**
+     * Adds a player straight into a Dominion as a Newcomer without an invitation. Requires admin mode and
+     * {@code aranarth.dominion.admin}, and skips the conquest join cooldown.
+     *
+     * @param args The arguments of the command, as {@code add <player> <dominion>}.
+     * @param player The admin executing the command.
+     */
+    private static void adminAddPlayer(String[] args, Player player) {
+        AranarthPlayer adminAranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        if (!player.hasPermission("aranarth.dominion.admin")) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
+            return;
+        }
+        if (!adminAranarthPlayer.isInAdminMode()) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "admin.must_be_admin")));
+            return;
+        }
+        if (args.length < 3) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "dominion add <player> <dominion>")));
+            return;
+        }
+
+        UUID targetUuid = AranarthUtils.getUUIDFromUsernameOrNickname(args[1]);
+        if (Objects.isNull(targetUuid)) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.not_found", "name", args[1])));
+            return;
+        }
+
+        String dominionName = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
+        Dominion target = DominionUtils.getDominions().stream()
+                .filter(d -> ChatUtils.stripColorFormatting(d.getName()).equalsIgnoreCase(dominionName))
+                .findFirst().orElse(null);
+        if (Objects.isNull(target)) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.named_not_found", "name", dominionName)));
+            return;
+        }
+
+        AranarthPlayer targetAranarthPlayer = AranarthUtils.getPlayer(targetUuid);
+        Dominion currentDominion = DominionUtils.getPlayerDominion(targetUuid);
+        if (Objects.nonNull(currentDominion)) {
+            if (currentDominion.isSameDominion(target)) {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.already_member", "player", targetAranarthPlayer.getNickname())));
+            } else {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.already_in_other", "player", targetAranarthPlayer.getNickname(),
+                        "name", currentDominion.getName())));
+            }
+            return;
+        }
+
+        // A leftover invitation would otherwise let them accept into a second Dominion later
+        targetAranarthPlayer.setPendingDominion(null);
+        AranarthUtils.setPlayer(targetUuid, targetAranarthPlayer);
+
+        target.getMembers().add(targetUuid);
+        target.setMemberRank(targetUuid, DominionRank.NEWCOMER);
+        DominionUtils.updateDominion(target);
+        DominionLevelUtils.reevaluateDominion(target);
+
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.admin_added", "player", targetAranarthPlayer.getNickname(),
+                "name", target.getName())));
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (target.getMembers().contains(onlinePlayer.getUniqueId())) {
+                onlinePlayer.sendMessage(
+                        ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.member_joined", "player", targetAranarthPlayer.getNickname())));
+                onlinePlayer.playSound(onlinePlayer, Sound.ENTITY_PLAYER_LEVELUP, 1F, 1.2F);
+            }
+        }
+
+        Player addedPlayer = Bukkit.getPlayer(targetUuid);
+        if (Objects.nonNull(addedPlayer)) {
+            RelicMissionUtils.handleDominionJoin(addedPlayer);
+        }
+    }
+
+    /**
      * Forces a farmland recount for a dominion. Op-only.
      * Usage: /d rescan [dominion name]
      */
@@ -3450,6 +3524,8 @@ public class CommandDominion implements CommandExecutor {
                     createDominion(args, player);
                 } else if (args[0].equalsIgnoreCase("invite")) {
                     invitePlayerToDominion(args, dominion, player);
+                } else if (args[0].equalsIgnoreCase("add")) {
+                    adminAddPlayer(args, player);
                 } else if (args[0].equalsIgnoreCase("accept")) {
                     acceptDominionInvite(player);
                 } else if (args[0].equalsIgnoreCase("leave")) {

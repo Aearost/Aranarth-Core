@@ -9,6 +9,7 @@ Bending & Abilities
 [~] Fixed sneak actions not working in Dominions with bending disabled
 
 Dominion
+[+] Added /d add <player> <dominion> for admins in admin mode to add a player directly to a Dominion
 
 Aranarthium, Items & Crafting
 [+] Added support for aliases for combos
