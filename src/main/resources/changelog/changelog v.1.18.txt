@@ -22,6 +22,7 @@ Chat, UI & Sounds
 [+] Added /colors to list and copy (click) any of the color codes
 [+] Sending a message, teleport request, trade invite or Dominion invite to an AFK player now lets you know they are AFK
 [+] Added AFK reasons with /afk <reason>, shown in the AFK broadcast, the tab list, /info and the "target is AFK" warning
+[~] Fixed some multi-word unscramble words showing without spaces, and allowed adding multi-word entries with /ac unscramble add
 
 Quality of Life
 [+] Logs, wood and bamboo blocks can now be cut directly into stairs, slabs, fences, doors and other wooden blocks in the Sawmill

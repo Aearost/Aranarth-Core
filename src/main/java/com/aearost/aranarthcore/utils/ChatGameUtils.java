@@ -24,9 +24,11 @@ import java.nio.file.Files;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
@@ -114,7 +116,10 @@ public class ChatGameUtils {
     }
 
     /**
-     * Appends words that were newly added to the bundled words.txt into the data folder copy.
+     * Appends words that were newly added to the bundled words.txt into the data folder copy, after upgrading any
+     * entry the bundled file now spells with spaces.
+     *
+     * @param wordsFile The data folder copy of words.txt.
      */
     private static void syncBundledWords(File wordsFile) {
         File snapshotFile = new File(plugin.getDataFolder(), "words_snapshot.txt");
@@ -132,6 +137,8 @@ public class ChatGameUtils {
                     }
                 }
             }
+
+            upgradeSpacing(wordsFile, bundled);
 
             // Without a snapshot, compare against the live file instead
             Set<String> known = new HashSet<>();
@@ -168,6 +175,61 @@ public class ChatGameUtils {
         }
     }
 
+    /**
+     * Rewrites entries of the data folder copy that the bundled file spells with spaces (e.g. {@code magmacube} to
+     * {@code magma cube}) and drops entries that duplicate another one apart from spacing.
+     *
+     * @param wordsFile The data folder copy of words.txt.
+     * @param bundled The words of the bundled words.txt.
+     * @throws IOException If the file cannot be read or written.
+     */
+    private static void upgradeSpacing(File wordsFile, List<String> bundled) throws IOException {
+        Map<String, String> spacedByJoined = new HashMap<>();
+        for (String word : bundled) {
+            if (word.contains(" ")) {
+                spacedByJoined.put(joinWord(word), word);
+            }
+        }
+
+        List<String> lines = Files.readAllLines(wordsFile.toPath());
+        List<String> upgraded = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        int changed = 0;
+        for (String line : lines) {
+            String word = line.trim().toLowerCase();
+            if (word.isEmpty() || word.startsWith("#")) {
+                upgraded.add(line);
+                continue;
+            }
+
+            String joined = joinWord(word);
+            if (!seen.add(joined)) {
+                changed++;
+                continue;
+            }
+            String spaced = spacedByJoined.getOrDefault(joined, word);
+            if (!spaced.equals(line)) {
+                changed++;
+            }
+            upgraded.add(spaced);
+        }
+
+        if (changed > 0) {
+            Files.write(wordsFile.toPath(), upgraded);
+            AranarthCore.getInstance().getLogger().info("Fixed spacing or duplicates of " + changed + " unscramble words in words.txt");
+        }
+    }
+
+    /**
+     * Strips all whitespace from a word, so entries that only differ in spacing compare equal.
+     *
+     * @param word The word.
+     * @return The word without whitespace.
+     */
+    private static String joinWord(String word) {
+        return word.replaceAll("\\s+", "");
+    }
+
     private static void loadWords(File wordsFile) {
         wordPool.clear();
         try (BufferedReader reader = new BufferedReader(new FileReader(wordsFile))) {
@@ -198,9 +260,12 @@ public class ChatGameUtils {
      * @return false if the word already exists
      */
     public static boolean addWord(String word) {
-        word = word.toLowerCase();
-        if (wordPool.contains(word)) {
-            return false;
+        word = word.trim().replaceAll("\\s+", " ").toLowerCase();
+        String joined = joinWord(word);
+        for (String existing : wordPool) {
+            if (joinWord(existing).equals(joined)) {
+                return false;
+            }
         }
         wordPool.add(word);
         remainingWords.add(word);
@@ -226,17 +291,16 @@ public class ChatGameUtils {
      * @return false if the word was not found
      */
     public static boolean removeWord(String word) {
-        word = word.toLowerCase();
-        if (!wordPool.remove(word)) {
+        String joined = joinWord(word.toLowerCase());
+        if (!wordPool.removeIf(existing -> joinWord(existing).equals(joined))) {
             return false;
         }
-        remainingWords.remove(word);
+        remainingWords.removeIf(existing -> joinWord(existing).equals(joined));
         File wordsFile = new File(plugin.getDataFolder(), "words.txt");
         try {
             List<String> lines = Files.readAllLines(wordsFile.toPath());
-            String finalWord = word;
             List<String> filtered = lines.stream()
-                    .filter(line -> !line.trim().equalsIgnoreCase(finalWord))
+                    .filter(line -> !joinWord(line.trim().toLowerCase()).equals(joined))
                     .collect(Collectors.toList());
             Files.write(wordsFile.toPath(), filtered);
         } catch (IOException e) {
