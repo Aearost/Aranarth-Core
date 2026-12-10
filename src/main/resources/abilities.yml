@@ -784,6 +784,30 @@ MetalStrips:
   RecallSpeed: 1.2
   PickupRadius: 1.5
 
+# Ardent Aranarthium boosts to every Metal ability, and its Shrapnel technique
+ArdentArmor:
+  # Sneak time before Shrapnel can be fired with a left-click, in milliseconds
+  ShrapnelChargeTime: 1000
+  ShrapnelCooldown: 1000
+  # Nuggets an ingot bursts into, at most 9 so a shot never drops more metal than it used
+  ShrapnelNuggets: 9
+  # Damage of each iron nugget, copper deals 0.5x and gold 1.5x like MetalStrips (1 damage = half a heart)
+  ShrapnelNuggetDamage: 0.5
+  # Angle of the burst cone from the ingot's path, in degrees
+  ShrapnelSpread: 12.0
+  # Distance the ingot flies before it bursts, unless it hits something first
+  ShrapnelSplitDistance: 6.0
+  # Distance each nugget flies after the burst
+  ShrapnelRange: 10.0
+  # Speeds in blocks per tick
+  ShrapnelIngotSpeed: 1.5
+  ShrapnelNuggetSpeed: 1.2
+  # Share of max health the wearer must be below for Spiked strikes
+  SpikedStrikesHealthThreshold: 0.5
+  SpikedStrikesMultiplier: 1.25
+  # Time taken off the wearer's other Metal cooldowns on the first hit of each Metal ability, in milliseconds
+  MomentumReduction: 500
+
 # ==================== Earth - Lava ====================
 
 Eruption:

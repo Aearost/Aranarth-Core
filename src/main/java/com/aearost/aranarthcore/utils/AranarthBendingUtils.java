@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.Outpost;
 import com.projectkorra.projectkorra.BendingPlayer;
+import com.projectkorra.projectkorra.Element;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.Ability;
 import com.projectkorra.projectkorra.ability.AirAbility;
@@ -13,6 +14,7 @@ import com.projectkorra.projectkorra.ability.CoreAbility;
 import com.projectkorra.projectkorra.ability.LightningAbility;
 import com.projectkorra.projectkorra.ability.SandAbility;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
+import com.projectkorra.projectkorra.util.Cooldown;
 import com.projectkorra.projectkorra.util.DamageHandler;
 import com.projectkorra.projectkorra.util.TempBlock;
 import com.projectkorra.projectkorra.waterbending.util.WaterReturn;
@@ -971,5 +973,50 @@ public class AranarthBendingUtils {
             return 1.0;
         }
         return RANK_DAMAGE_MULTIPLIERS[Math.min(aranarthPlayer.getRank(), RANK_DAMAGE_MULTIPLIERS.length - 1)];
+    }
+
+    /**
+     * Takes time off the player's current cooldowns of every ability of an element, removing each one that runs out.
+     * An element also matches its sub-elements, so Earth covers Metal, Lava and Sand.
+     *
+     * @param player The player whose cooldowns are shortened.
+     * @param element The element or sub-element whose cooldowns are shortened.
+     * @param amount How much to take off each cooldown, in milliseconds.
+     * @param skippedAbility The name of an ability whose cooldown is left alone, or null to shorten all of them.
+     */
+    public static void shortenCooldowns(Player player, Element element, long amount, String skippedAbility) {
+        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
+        if (Objects.isNull(bendingPlayer) || amount <= 0) {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        for (Map.Entry<String, Cooldown> entry : List.copyOf(bendingPlayer.getCooldowns().entrySet())) {
+            String abilityName = entry.getKey();
+            if (abilityName.equalsIgnoreCase(skippedAbility) || !isOfElement(CoreAbility.getAbility(abilityName), element)) {
+                continue;
+            }
+
+            long end = entry.getValue().getCooldown() - amount;
+            if (end <= now) {
+                bendingPlayer.removeCooldown(abilityName);
+            } else {
+                // Written to the map directly, as addCooldown would fire PlayerCooldownChangeEvent and let the per-world
+                // and relic cooldown changes apply a second time. The board and move preview read the end time live
+                bendingPlayer.getCooldowns().put(abilityName, new Cooldown(end, entry.getValue().isDatabase()));
+            }
+        }
+    }
+
+    /**
+     * Provides whether an ability belongs to the element, or to one of its sub-elements.
+     */
+    private static boolean isOfElement(CoreAbility ability, Element element) {
+        if (Objects.isNull(ability)) {
+            return false;
+        }
+        Element abilityElement = ability.getElement();
+        return abilityElement.equals(element)
+                || (abilityElement instanceof Element.SubElement subElement && subElement.getParentElement().equals(element));
     }
 }

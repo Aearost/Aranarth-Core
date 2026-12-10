@@ -75,6 +75,7 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.ComboAliasUtils;
@@ -297,6 +298,26 @@ public class AranarthCoreBendingListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onFansAbilityBurn(AbilityDamageEntityEvent e) {
         FansRelicUtils.applyBurnBuff(e);
+    }
+
+    /**
+     * Handles raising the damage of an Ardent wearer's Metal ability with Spiked strikes while they are at low health.
+     *
+     * @param e The event.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onArdentSpikedStrikes(AbilityDamageEntityEvent e) {
+        ArdentArmorUtils.applySpikedStrikes(e);
+    }
+
+    /**
+     * Handles shortening an Ardent wearer's other Metal cooldowns with Momentum when a Metal ability lands a hit.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onArdentMomentum(AbilityDamageEntityEvent e) {
+        ArdentArmorUtils.applyMomentum(e);
     }
 
     /**
@@ -792,6 +813,16 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
+     * Handles starting or dropping an Ardent wearer's Shrapnel charge when they toggle sneak.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onArdentShrapnelSneak(PlayerToggleSneakEvent e) {
+        ArdentArmorUtils.handleShrapnelSneak(e.getPlayer(), e.isSneaking());
+    }
+
+    /**
      * Applies combo aliases to the sneak PK just recorded, so FrostBreath can stand in for IceBreath in combos.
      *
      * @param e The event.
@@ -1197,6 +1228,11 @@ public class AranarthCoreBendingListener implements Listener {
         Player player = e.getPlayer();
 
         if (BloodGrip.isControlled(player.getUniqueId())) {
+            return;
+        }
+
+        // Ardent Shrapnel only fires from a slot with no ability bound, so it never competes with a bound ability
+        if (ArdentArmorUtils.handleShrapnelClick(player)) {
             return;
         }
 
@@ -2542,6 +2578,7 @@ public class AranarthCoreBendingListener implements Listener {
         ElectricStrike.clearPendingCharge(player.getUniqueId());
         DaggerVolley.resetStage(player.getUniqueId());
         EnergyBurst.clearFallTracking(player.getUniqueId());
+        ArdentArmorUtils.clearShrapnel(player);
     }
 
     /**

@@ -180,6 +180,26 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         }
     }
 
+    /**
+     * Provides the damage multiplier of a fired metal, with iron dealing the configured damage.
+     *
+     * @param metal The fired metal.
+     * @return The multiplier, or 1 for a metal MetalStrips cannot fire.
+     */
+    public static double getMetalDamageMultiplier(Material metal) {
+        return METAL_DAMAGE_MULTIPLIERS.getOrDefault(metal, 1.0);
+    }
+
+    /**
+     * Provides the trail dust of a fired metal.
+     *
+     * @param metal The fired metal.
+     * @return The metal's dust, or iron's for a metal MetalStrips cannot fire.
+     */
+    public static Particle.DustOptions getMetalDust(Material metal) {
+        return METAL_PARTICLES.getOrDefault(metal, METAL_PARTICLES.get(Material.IRON_INGOT));
+    }
+
     private static void endBurst(Player player, UUID uuid) {
         BurstData burst = activeBursts.remove(uuid);
         if (Objects.nonNull(burst) && Objects.nonNull(burst.lastInstance)) {

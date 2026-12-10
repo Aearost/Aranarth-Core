@@ -379,6 +379,7 @@ import com.aearost.aranarthcore.trees.WildGrowth;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AquaticArmorUtils;
+import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AranarthiumEffectsUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
@@ -1215,6 +1216,8 @@ public class AranarthCore extends JavaPlugin {
         // Tracks Aquatic Aranarthium wearers and shows their Bleeding tide marks
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AquaticArmorUtils::refreshWearers, 0, 10);
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AquaticArmorUtils::tickMarks, 0, 4);
+        // Tracks Ardent Aranarthium wearers, whose Shrapnel ticks on its own task while in use
+        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, ArdentArmorUtils::refreshWearers, 0, 10);
         // Particle-based Aranarthium armour animations (texture animations and glow live in the resource pack shader)
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AranarthiumEffectsUtils::tick, 0, AranarthiumEffectsUtils.PERIOD_TICKS);
 
@@ -2257,6 +2260,7 @@ public class AranarthCore extends JavaPlugin {
 
         EchoArmourUtils.disable();
         AquaticArmorUtils.disable();
+        ArdentArmorUtils.disable();
         AranarthiumEffectsUtils.disable();
         RelicUtils.disable();
         if (Objects.nonNull(squaremapIntegration)) {
