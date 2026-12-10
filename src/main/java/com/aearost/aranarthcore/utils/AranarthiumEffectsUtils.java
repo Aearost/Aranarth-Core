@@ -14,6 +14,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.Waterlogged;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -252,6 +253,74 @@ public class AranarthiumEffectsUtils {
         int arrivalTicks = 4 + (int) (origin.distance(wearer.getEyeLocation()) * 2);
         Vibration vibration = new Vibration(new Vibration.Destination.EntityDestination(wearer), arrivalTicks);
         spawn(wearer, Particle.VIBRATION, origin, 1, 0, 0, 0, 0, vibration);
+    }
+
+    /**
+     * Shows the Aquatic Bleeding tide mark as two drops of blood circling the marked target, to every nearby player.
+     *
+     * @param wearer The Aquatic wearer who marked the target.
+     * @param target The marked target.
+     */
+    public static void playBleedingTideMark(Player wearer, LivingEntity target) {
+        double angle = (Bukkit.getCurrentTick() % 40) * (Math.PI * 2 / 40);
+        Location center = target.getLocation().add(0, target.getHeight() * 0.6, 0);
+        double radius = Math.max(0.4, target.getWidth() * 0.7);
+        for (int drop = 0; drop < 2; drop++) {
+            double dropAngle = angle + drop * Math.PI;
+            Location at = center.clone().add(Math.cos(dropAngle) * radius, 0, Math.sin(dropAngle) * radius);
+            spawnOnTarget(wearer, target, Particle.DUST, at, 1, 0, AranarthBendingUtils.BLOOD_DUST);
+        }
+        if (roll(2)) {
+            spawnOnTarget(wearer, target, Particle.DRIPPING_WATER, center, 1, 0.2, null);
+        }
+    }
+
+    /**
+     * Shows a burst of blood and water on the target when a wearer's Bleeding tide mark is consumed, to every nearby
+     * player.
+     *
+     * @param wearer The Aquatic wearer whose mark was consumed.
+     * @param target The target that was marked.
+     */
+    public static void playBleedingTideConsume(Player wearer, LivingEntity target) {
+        Location center = target.getLocation().add(0, target.getHeight() * 0.6, 0);
+        int points = 12;
+        for (int i = 0; i < points; i++) {
+            double angle = (Math.PI * 2 / points) * i;
+            Location at = center.clone().add(Math.cos(angle) * 0.6, 0, Math.sin(angle) * 0.6);
+            spawnOnTarget(wearer, target, Particle.DUST, at, 1, 0, AranarthBendingUtils.BLOOD_DUST_BRIGHT);
+        }
+        spawnOnTarget(wearer, target, Particle.SPLASH, center, 12, 0.3, null);
+    }
+
+    /**
+     * Sends a particle on a marked target to each nearby player separately, following each viewer's particle
+     * settings. A hidden target (vanished, invisible or spectating) is only given away to the wearer who marked it.
+     */
+    private static <T> void spawnOnTarget(Player wearer, LivingEntity target, Particle particle, Location at, int count,
+            double spread, T data) {
+        boolean wearerOnly = target.isInvisible() || target.hasPotionEffect(PotionEffectType.INVISIBILITY)
+                || (target instanceof Player targetPlayer && (targetPlayer.getGameMode() == GameMode.SPECTATOR
+                || isVanished(targetPlayer)));
+        for (Player viewer : at.getWorld().getPlayers()) {
+            if (wearerOnly ? !viewer.equals(wearer) : (!viewer.equals(target) && !viewer.canSee(target))) {
+                continue;
+            }
+            if (hasEffectsDisabled(viewer) || viewer.getLocation().distanceSquared(at) > VIEW_RANGE * VIEW_RANGE) {
+                continue;
+            }
+            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(viewer.getUniqueId());
+            int percent = Objects.isNull(aranarthPlayer) ? 100 : aranarthPlayer.getParticleNum();
+            int amount = scaleCount(count, percent);
+            if (amount > 0) {
+                viewer.spawnParticle(particle, at, amount, spread, spread, spread, 0, data);
+            }
+        }
+    }
+
+    private static boolean isVanished(Player player) {
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        return Objects.nonNull(aranarthPlayer) && aranarthPlayer.isVanished();
     }
 
     /**

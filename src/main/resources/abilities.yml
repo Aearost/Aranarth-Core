@@ -648,6 +648,16 @@ LifeRip:
   CasterMaxHealthGain: 2.0
   CasterMaxGainCap: 20.0
 
+# Aquatic Aranarthium boosts to every Blood ability
+AquaticArmor:
+  # How long a trident hit marks the target, so the wearer's next Blood ability on them skips its charge-up
+  BleedingTideMarkDuration: 8000
+  # Share of the cooldown refunded when the target breaks free or dies before the ability ends
+  EbbRefund: 0.5
+  # Slowness left on a target once a Blood ability releases them
+  SlowToRecoverTicks: 60
+  SlowToRecoverAmplifier: 0
+
 # ==================== Water - Combos ====================
 
 IceDiscs:

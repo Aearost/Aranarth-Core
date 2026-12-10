@@ -4,8 +4,10 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionRank;
 import com.aearost.aranarthcore.utils.AbilityConfig;
+import com.aearost.aranarthcore.utils.AquaticArmorUtils;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BloodbendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -67,7 +69,7 @@ public class LifeRip extends BloodAbility implements AddonAbility {
     public LifeRip(Player player) {
         super(player);
 
-        if (!bPlayer.canBend(this)) {
+        if (!bPlayer.canBend(this) || !BloodbendingUtils.canBloodbendNow(bPlayer)) {
             return;
         }
 
@@ -111,6 +113,11 @@ public class LifeRip extends BloodAbility implements AddonAbility {
 
         ACTIVE_INSTANCES.put(player.getUniqueId(), this);
         start();
+
+        // A Bleeding tide mark from this caster's Aquatic trident halves the time it takes to rip
+        if (isStarted() && AquaticArmorUtils.consumeMark(player, target)) {
+            castDuration /= 2;
+        }
     }
 
     @Override
@@ -121,6 +128,12 @@ public class LifeRip extends BloodAbility implements AddonAbility {
         }
 
         if (!bPlayer.canBend(this)) {
+            remove();
+            return;
+        }
+
+        // Mirrors ProjectKorra's Bloodbending, which ends without a cooldown once night is over
+        if (!BloodbendingUtils.canBloodbendNow(bPlayer)) {
             remove();
             return;
         }
@@ -409,6 +422,9 @@ public class LifeRip extends BloodAbility implements AddonAbility {
 
     @Override
     public void remove() {
+        if (!isRemoved() && Objects.nonNull(target)) {
+            AquaticArmorUtils.slowToRecover(player, target);
+        }
         releaseTarget();
         ACTIVE_INSTANCES.remove(player.getUniqueId());
         super.remove();

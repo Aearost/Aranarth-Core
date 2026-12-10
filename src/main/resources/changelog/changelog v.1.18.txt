@@ -4,6 +4,7 @@ World & Events
 [+] Spectral Arrows now break ice and glass like regular arrows
 
 Bending & Abilities
+[+] Added support for aliases for combos
 [+] Sandbending abilities now all have a configurable chance to blind targets on hit
 [+] Lightning abilities now all have a configurable chance to stun targets on hit
 [~] Fixed sneak actions not working in Dominions with bending disabled
@@ -12,7 +13,7 @@ Dominion
 [+] Added /d add <player> <dominion> for admins in admin mode to add a player directly to a Dominion
 
 Aranarthium, Items & Crafting
-[+] Added support for aliases for combos
+[+] Aquatic Aranarthium now buffs Bloodbending, empowering abilities used on targets hit by a Trident
 
 Economy, Jobs & Quests
 [~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled

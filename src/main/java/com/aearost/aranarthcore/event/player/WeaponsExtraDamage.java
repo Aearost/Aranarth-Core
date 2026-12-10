@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.event.player;
 
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.utils.AquaticArmorUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import org.bukkit.Material;
@@ -67,11 +68,13 @@ public class WeaponsExtraDamage {
                             // 2 to 6 hearts of additional damage
                             e.setDamage(e.getDamage() + random.nextInt(6) + 4);
                             playAquaticTridentSound(attacker);
+                            AquaticArmorUtils.markTarget(attacker, entity);
                         } else if (e.getDamageSource().getDamageType() == DamageType.PLAYER_ATTACK) {
                             // Melee trident attack
                             if (weaponType == Material.TRIDENT) {
                                 e.setDamage(e.getDamage() + random.nextInt(6) + 4);
                                 playAquaticTridentSound(attacker);
+                                AquaticArmorUtils.markTarget(attacker, entity);
                             }
                         }
                     } else if (AranarthUtils.isWearingArmorType(attacker, "ardent")) {
