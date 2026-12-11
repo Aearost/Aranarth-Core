@@ -1,7 +1,9 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.abilities.airbending.soundbending.Amplification;
+import com.aearost.aranarthcore.abilities.airbending.soundbending.SoundAbility;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.projectkorra.projectkorra.BendingPlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameEvent;
 import org.bukkit.GameMode;
@@ -31,7 +33,8 @@ import java.util.UUID;
 import static com.aearost.aranarthcore.objects.CustomKeys.ECHO_PULSED;
 
 /**
- * Handles the effects of Echo Aranarthium armour.
+ * Handles the effects of Echo Aranarthium armour, which is paired with soundbending: silence, hearing vibrations to charge
+ * Amplification, Resonance, Echoing cooldowns and sonar arrows.
  */
 public class EchoArmourUtils {
 
@@ -42,6 +45,8 @@ public class EchoArmourUtils {
 
     private static final Set<UUID> wearers = new HashSet<>();
     private static final Map<UUID, Long> lastRevealSound = new HashMap<>();
+    /** Wearer UUID - when Echoing cooldowns last took time off their Sound cooldowns. */
+    private static final Map<UUID, Long> lastEchoingCooldowns = new HashMap<>();
 
     /**
      * Updates who is wearing Echo Aranarthium.
@@ -58,6 +63,7 @@ public class EchoArmourUtils {
             if (!current.contains(uuid)) {
                 wearers.remove(uuid);
                 lastRevealSound.remove(uuid);
+                lastEchoingCooldowns.remove(uuid);
             }
         }
         wearers.addAll(current);
@@ -68,6 +74,8 @@ public class EchoArmourUtils {
      */
     public static void disable() {
         wearers.clear();
+        lastRevealSound.clear();
+        lastEchoingCooldowns.clear();
     }
 
     /**
@@ -195,13 +203,18 @@ public class EchoArmourUtils {
     }
 
     /**
-     * Handles a wearer hearing a vibration, which fully charges Amplification and reveals whatever made it.
+     * Handles a wearer hearing a vibration, which fully charges Amplification (or holds it with Resonance), takes time
+     * off their Sound cooldowns and reveals whatever made it.
      *
-     * @param canCharge Whether the vibration can fully charge Amplification, which is false if a wearer caused it.
+     * @param canCharge Whether the vibration can charge Amplification and shorten cooldowns, which is false if a wearer
+     * caused it.
      */
     private static void hear(Player wearer, Entity source, boolean canCharge) {
         if (canCharge) {
-            Amplification.echoCharge(wearer);
+            if (!applyResonance(wearer)) {
+                Amplification.echoCharge(wearer);
+            }
+            applyEchoingCooldowns(wearer);
         }
 
         if (!SpecialArrowUtils.canReveal(wearer, source)) {
@@ -210,6 +223,51 @@ public class EchoArmourUtils {
         if (SpecialArrowUtils.revealTo(wearer, source, REVEAL_DURATION_TICKS)) {
             playRevealSound(wearer);
         }
+    }
+
+    /**
+     * Holds a soundbending wearer's charged, unused Amplification at its full multiplier for a while with Resonance,
+     * when they hear a vibration they did not cause.
+     *
+     * @param wearer The wearer.
+     * @return True if an Amplification was held, in which case it must not also be Echo charged.
+     */
+    public static boolean applyResonance(Player wearer) {
+        if (!canSoundbend(wearer)) {
+            return false;
+        }
+        return Amplification.resonate(wearer, AbilityConfig.getLong("EchoArmor.ResonanceDuration"));
+    }
+
+    /**
+     * Takes time off a soundbending wearer's Sound cooldowns with Echoing cooldowns when they hear a vibration they
+     * did not cause, at most once per interval. Amplification is skipped, as its cooldown is what limits how often a
+     * noisy area can Echo charge it.
+     *
+     * @param wearer The wearer.
+     */
+    public static void applyEchoingCooldowns(Player wearer) {
+        long now = System.currentTimeMillis();
+        Long last = lastEchoingCooldowns.get(wearer.getUniqueId());
+        if (Objects.nonNull(last) && now - last < AbilityConfig.getLong("EchoArmor.EchoingCooldownsInterval")) {
+            return;
+        }
+        if (!canSoundbend(wearer)) {
+            return;
+        }
+
+        long reduction = AbilityConfig.getLong("EchoArmor.EchoingCooldownsReduction");
+        if (AranarthBendingUtils.shortenCooldowns(wearer, SoundAbility.SOUND, reduction, "Amplification")) {
+            lastEchoingCooldowns.put(wearer.getUniqueId(), now);
+        }
+    }
+
+    /**
+     * Provides whether the player has the Sound sub-element.
+     */
+    private static boolean canSoundbend(Player player) {
+        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
+        return Objects.nonNull(bendingPlayer) && bendingPlayer.hasSubElement(SoundAbility.SOUND);
     }
 
     /**

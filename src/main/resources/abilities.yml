@@ -258,6 +258,14 @@ SoundDebuff:
   SlownessDurationTicks: 60
   DarknessDurationTicks: 40
 
+EchoArmor:
+  # How long Amplification is held at its full multiplier after each sound heard while it is charged, in milliseconds
+  ResonanceDuration: 5000
+  # Time taken off the wearer's Sound cooldowns (except Amplification) for each sound heard, in milliseconds
+  EchoingCooldownsReduction: 500
+  # Shortest time between two Echoing cooldowns reductions, in milliseconds
+  EchoingCooldownsInterval: 500
+
 # ==================== Air - Spiritual ====================
 
 AngeredSpirits:

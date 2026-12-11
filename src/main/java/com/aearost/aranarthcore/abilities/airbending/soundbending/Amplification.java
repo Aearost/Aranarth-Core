@@ -100,6 +100,31 @@ public class Amplification extends SoundAbility implements AddonAbility {
     }
 
     /**
+     * Holds the player's charged, unused Amplification at its full multiplier for a while before it starts decaying
+     * again, for Echo Aranarthium's Resonance. A sneak-charged Amplification has its cooldown moved to when a Sound
+     * ability uses it, as with an Echo charge, so holding it can never let the cooldown run out before it is used.
+     *
+     * @param player The Echo Aranarthium wearer.
+     * @param holdMs How long the full multiplier is held, in milliseconds.
+     * @return True if an Amplification was held.
+     */
+    public static boolean resonate(Player player, long holdMs) {
+        Amplification existing = activeAmplifications.get(player.getUniqueId());
+        if (Objects.isNull(existing) || existing.consumed || existing.isRemoved()) {
+            return false;
+        }
+
+        if (!existing.echoCharged) {
+            existing.bPlayer.removeCooldown(existing);
+            existing.echoCharged = true;
+        }
+        // A start time in the future keeps the multiplier at its maximum until then, and the window still ends a full
+        // duration after it
+        existing.activeStartTime = System.currentTimeMillis() + holdMs;
+        return true;
+    }
+
+    /**
      * Activates without a charge and without starting the cooldown.
      */
     private void activateFromEcho() {
@@ -120,7 +145,8 @@ public class Amplification extends SoundAbility implements AddonAbility {
         triggeredAbility = ability;
         if (echoCharged) {
             // Same as a sneak charge, where the cooldown runs from the end of the active window
-            long remainingActive = Math.max(0, activeDuration - (System.currentTimeMillis() - activeStartTime));
+            // Capped at the full window, so a multiplier held by Resonance does not lengthen the cooldown
+            long remainingActive = Math.clamp(activeDuration - (System.currentTimeMillis() - activeStartTime), 0, activeDuration);
             bPlayer.addCooldown(this, cooldown + remainingActive);
         }
     }
@@ -213,7 +239,8 @@ public class Amplification extends SoundAbility implements AddonAbility {
 
     private double getCurrentMultiplier() {
         long elapsed = System.currentTimeMillis() - activeStartTime;
-        double t = Math.min((double) elapsed / activeDuration, 1.0);
+        // Clamped at 0 as Resonance can move the start time into the future
+        double t = Math.clamp((double) elapsed / activeDuration, 0.0, 1.0);
         // Linearly interpolate from maxMultiplier down to 1x over the active duration
         return maxMultiplier + (1.0 - maxMultiplier) * t;
     }
