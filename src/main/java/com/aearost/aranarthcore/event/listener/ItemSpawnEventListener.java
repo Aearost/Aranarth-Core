@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.block.EssenceMagnetismBlockBreak;
 import com.aearost.aranarthcore.event.block.TrialChamberLuck;
 import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
@@ -44,6 +45,7 @@ public class ItemSpawnEventListener implements Listener {
             CropUtils.applyBerryEatSpeed(berries);
             e.getEntity().setItemStack(berries);
         }
+        DwarvenArmorUtils.smeltDrop(e);
         if (CropUtils.hasSeasonalLore(e.getEntity().getItemStack())) {
             CropUtils.updateSeedLore(e.getEntity().getItemStack(), e.getLocation().getWorld());
         }

@@ -983,13 +983,15 @@ public class AranarthBendingUtils {
      * @param element The element or sub-element whose cooldowns are shortened.
      * @param amount How much to take off each cooldown, in milliseconds.
      * @param skippedAbility The name of an ability whose cooldown is left alone, or null to shorten all of them.
+     * @return True if at least one cooldown was shortened.
      */
-    public static void shortenCooldowns(Player player, Element element, long amount, String skippedAbility) {
+    public static boolean shortenCooldowns(Player player, Element element, long amount, String skippedAbility) {
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
         if (Objects.isNull(bendingPlayer) || amount <= 0) {
-            return;
+            return false;
         }
 
+        boolean isShortened = false;
         long now = System.currentTimeMillis();
         for (Map.Entry<String, Cooldown> entry : List.copyOf(bendingPlayer.getCooldowns().entrySet())) {
             String abilityName = entry.getKey();
@@ -997,6 +999,7 @@ public class AranarthBendingUtils {
                 continue;
             }
 
+            isShortened = true;
             long end = entry.getValue().getCooldown() - amount;
             if (end <= now) {
                 bendingPlayer.removeCooldown(abilityName);
@@ -1006,6 +1009,7 @@ public class AranarthBendingUtils {
                 bendingPlayer.getCooldowns().put(abilityName, new Cooldown(end, entry.getValue().isDatabase()));
             }
         }
+        return isShortened;
     }
 
     /**

@@ -395,6 +395,7 @@ import com.aearost.aranarthcore.utils.DiscordUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.DuelUtils;
+import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import com.aearost.aranarthcore.utils.EchoArmourUtils;
 import com.aearost.aranarthcore.utils.FireParticleRegistry;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
@@ -1218,6 +1219,8 @@ public class AranarthCore extends JavaPlugin {
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AquaticArmorUtils::tickMarks, 0, 4);
         // Tracks Ardent Aranarthium wearers, whose Shrapnel ticks on its own task while in use
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, ArdentArmorUtils::refreshWearers, 0, 10);
+        // Tracks Dwarven Aranarthium wearers, whose Heat-forged window ticks on its own task while active
+        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, DwarvenArmorUtils::refreshWearers, 0, 10);
         // Particle-based Aranarthium armour animations (texture animations and glow live in the resource pack shader)
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AranarthiumEffectsUtils::tick, 0, AranarthiumEffectsUtils.PERIOD_TICKS);
 
@@ -2261,6 +2264,7 @@ public class AranarthCore extends JavaPlugin {
         EchoArmourUtils.disable();
         AquaticArmorUtils.disable();
         ArdentArmorUtils.disable();
+        DwarvenArmorUtils.disable();
         AranarthiumEffectsUtils.disable();
         RelicUtils.disable();
         if (Objects.nonNull(squaremapIntegration)) {

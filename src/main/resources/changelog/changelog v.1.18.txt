@@ -15,6 +15,7 @@ Dominion
 Aranarthium, Items & Crafting
 [+] Aquatic Aranarthium now buffs Bloodbending, empowering abilities used on targets hit by a Trident
 [+] Ardent Aranarthium now buffs Metalbending, adding a Shrapnel functionality to Swords and reducing cooldowns and increased damage for Metal abilities
+[+] Dwarven Aranarthium now buffs Lavabending, adding an auto-smelt functionality, and buffing lavabending through Axe and Mace smashes
 
 Economy, Jobs & Quests
 [~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled

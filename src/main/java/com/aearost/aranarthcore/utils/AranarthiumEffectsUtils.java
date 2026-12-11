@@ -7,6 +7,7 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.Vibration;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -41,6 +42,8 @@ public class AranarthiumEffectsUtils {
     public static final int PERIOD_TICKS = 2;
     // Same reach as World#spawnParticle
     private static final double VIEW_RANGE = 32;
+    /** Distance a sound at volume 1 can be heard from, like vanilla. */
+    private static final double HEARING_RANGE = 16;
 
     // Scorched horn smoke: one short puff every 6 seconds, like a whale surfacing to breathe
     private static final int SMOKE_CYCLE_TICKS = 120;
@@ -475,6 +478,51 @@ public class AranarthiumEffectsUtils {
             } else {
                 viewer.spawnParticle(particle, at, amount, offsetX, offsetY, offsetZ, extra, data);
             }
+        }
+    }
+
+    /**
+     * Plays an Aranarthium sound to every player within hearing range, each at their own Aranarthium volume from
+     * {@code /sounds}. A spectating wearer is only heard by themselves, and a vanished one by those who can see them.
+     *
+     * @param wearer The player wearing the Aranarthium set, or null if they are offline.
+     * @param at Where the sound plays.
+     * @param sound The sound.
+     * @param volume The volume at full Aranarthium volume.
+     * @param pitch The pitch.
+     */
+    public static void playSound(Player wearer, Location at, Sound sound, float volume, float pitch) {
+        boolean isSelfOnly = Objects.nonNull(wearer) && wearer.getGameMode() == GameMode.SPECTATOR;
+        double range = HEARING_RANGE * Math.max(1, volume);
+        for (Player listener : at.getWorld().getPlayers()) {
+            if (Objects.nonNull(wearer) && !listener.equals(wearer) && (isSelfOnly || !listener.canSee(wearer))) {
+                continue;
+            }
+            if (listener.getLocation().distanceSquared(at) > range * range) {
+                continue;
+            }
+            playScaledSound(listener, at, sound, volume, pitch);
+        }
+    }
+
+    /**
+     * Plays an Aranarthium sound to the wearer only, at their Aranarthium volume from {@code /sounds}.
+     *
+     * @param wearer The player wearing the Aranarthium set.
+     * @param at Where the sound plays.
+     * @param sound The sound.
+     * @param volume The volume at full Aranarthium volume.
+     * @param pitch The pitch.
+     */
+    public static void playWearerSound(Player wearer, Location at, Sound sound, float volume, float pitch) {
+        playScaledSound(wearer, at, sound, volume, pitch);
+    }
+
+    private static void playScaledSound(Player listener, Location at, Sound sound, float volume, float pitch) {
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(listener.getUniqueId());
+        int percent = Objects.isNull(aranarthPlayer) ? 100 : aranarthPlayer.getAranarthiumSoundVolume();
+        if (percent > 0) {
+            listener.playSound(at, sound, volume * (percent / 100f), pitch);
         }
     }
 

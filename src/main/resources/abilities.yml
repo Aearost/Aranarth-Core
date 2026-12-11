@@ -847,6 +847,12 @@ MagmaWave:
   # Radius searched around the player for a lava source
   SourceRange: 3
 
+DwarvenArmor:
+  # Time taken off the wearer's Lava cooldowns by each mace smash attack or axe critical hit, in milliseconds
+  SmithsStrikesReduction: 2000
+  # Fire Resistance from using a Lava ability, during which the wearer cannot catch fire, in milliseconds
+  HeatForgedDuration: 5000
+
 # ==================== Earth - Sand ====================
 
 # Every sandbending hit, including other plugins' sand abilities, may blind the target with Blindness I.

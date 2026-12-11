@@ -9,6 +9,7 @@ import com.aearost.aranarthcore.event.player.CombatLog;
 import com.aearost.aranarthcore.event.player.FaunivorExtraAttackDamage;
 import com.aearost.aranarthcore.event.player.InvisibilityBreakOnDamage;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
@@ -102,5 +103,6 @@ public class EntityDamageByEntityEventListener implements Listener {
         GauntletRelicUtils.handleHit(e);
         RelicPairSwingUtils.handleHitMonitor(e);
         MaskRelicUtils.handleHitMonitor(e);
+        DwarvenArmorUtils.applySmithsStrikes(e);
     }
 }

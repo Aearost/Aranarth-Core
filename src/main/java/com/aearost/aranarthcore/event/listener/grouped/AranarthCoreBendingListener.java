@@ -79,6 +79,7 @@ import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.ComboAliasUtils;
+import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
@@ -318,6 +319,16 @@ public class AranarthCoreBendingListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onArdentMomentum(AbilityDamageEntityEvent e) {
         ArdentArmorUtils.applyMomentum(e);
+    }
+
+    /**
+     * Handles giving a Dwarven wearer Fire Resistance with Heat-forged when they start a Lava ability.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDwarvenHeatForged(AbilityStartEvent e) {
+        DwarvenArmorUtils.applyHeatForged(e);
     }
 
     /**

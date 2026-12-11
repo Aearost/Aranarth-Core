@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.event.listener.grouped;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.mob.DefenderFireDamage;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -22,8 +23,8 @@ public class FireProtectionListener implements Listener {
     }
 
     /**
-     * Prevents scorched armour wearers from ever having fire ticks applied,
-     * and prevents Defenders from being ignited by sunlight.
+     * Prevents scorched armour wearers from ever having fire ticks applied, Dwarven wearers from catching fire during
+     * Heat-forged, and Defenders from being ignited by sunlight.
      */
     @EventHandler
     public void onEntityCombust(EntityCombustEvent e) {
@@ -31,6 +32,7 @@ public class FireProtectionListener implements Listener {
             e.setCancelled(true);
             player.setFireTicks(0);
         }
+        DwarvenArmorUtils.preventHeatForgedCombust(e);
         new DefenderFireDamage().execute(e);
     }
 

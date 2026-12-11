@@ -185,9 +185,8 @@ public class ArdentArmorUtils {
         projectiles.add(new Projectile(player.getUniqueId(), ingot, false, start, direction.multiply(speed), splitDistance,
                 spawnDisplay(start, ingot, 0.45f)));
 
-        World world = player.getWorld();
-        world.playSound(eye, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.8f, 1.9f);
-        world.playSound(eye, Sound.ITEM_CROSSBOW_SHOOT, 0.8f, 1.5f);
+        AranarthiumEffectsUtils.playSound(player, eye, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.8f, 1.9f);
+        AranarthiumEffectsUtils.playSound(player, eye, Sound.ITEM_CROSSBOW_SHOOT, 0.8f, 1.5f);
         startTask();
         return true;
     }
@@ -330,8 +329,8 @@ public class ArdentArmorUtils {
             AranarthiumEffectsUtils.spawn(player, Particle.DUST, at, 1, 0, 0, 0, 0, MetalStrips.getMetalDust(ingot));
         }
         AranarthiumEffectsUtils.spawn(player, Particle.CRIT, hand, 6, 0.1, 0.1, 0.1, 0.05, null);
-        player.getWorld().playSound(hand, Sound.BLOCK_SMITHING_TABLE_USE, 0.45f, 1.8f);
-        player.getWorld().playSound(hand, Sound.BLOCK_CHAIN_PLACE, 0.6f, 1.4f);
+        AranarthiumEffectsUtils.playSound(player, hand, Sound.BLOCK_SMITHING_TABLE_USE, 0.45f, 1.8f);
+        AranarthiumEffectsUtils.playSound(player, hand, Sound.BLOCK_CHAIN_PLACE, 0.6f, 1.4f);
     }
 
     /**
@@ -483,8 +482,8 @@ public class ArdentArmorUtils {
         }
 
         World world = at.getWorld();
-        world.playSound(at, Sound.BLOCK_CHAIN_BREAK, 0.9f, 1.3f);
-        world.playSound(at, Sound.ENTITY_ITEM_BREAK, 0.6f, 1.6f);
+        AranarthiumEffectsUtils.playSound(owner, at, Sound.BLOCK_CHAIN_BREAK, 0.9f, 1.3f);
+        AranarthiumEffectsUtils.playSound(owner, at, Sound.ENTITY_ITEM_BREAK, 0.6f, 1.6f);
         if (Objects.nonNull(owner) && owner.getWorld().equals(world)) {
             AranarthiumEffectsUtils.spawn(owner, Particle.CRIT, at, 10, 0.15, 0.15, 0.15, 0.2, null);
             AranarthiumEffectsUtils.spawn(owner, Particle.DUST, at, 8, 0.2, 0.2, 0.2, 0, MetalStrips.getMetalDust(ingot.ingot));
@@ -505,7 +504,7 @@ public class ArdentArmorUtils {
                 .withDamageLocation(at).build();
         target.setNoDamageTicks(0);
         target.damage(damage, source);
-        target.getWorld().playSound(at, Sound.BLOCK_METAL_HIT, 0.5f, 1.8f);
+        AranarthiumEffectsUtils.playSound(owner, at, Sound.BLOCK_METAL_HIT, 0.5f, 1.8f);
     }
 
     /**
