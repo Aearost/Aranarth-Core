@@ -566,6 +566,20 @@ VineWhip:
   FullExtendDuration: 750
   HoldDuration: 500
 
+ElvenArmor:
+  # Hits of one Plant ability cast that send out a Regrowth pulse; each pulse sprouts fewer plants than the last
+  BloomTrailMaxHits: 5
+  # Chance of each soil block in the first hit's pulse sprouting a plant, scaled down for each later hit
+  BloomPulseChance: 0.15
+  # How far the pulse sweeps out from the target, in blocks
+  BloomPulseRadius: 3.0
+  # Damage multiplier of a charged spear hit landed after a Double Jump, applied after the Elven spear bonus
+  VaultingLanceMultiplier: 1.5
+  # Longest time after a Double Jump that Vaulting lance stays armed, unless the wearer lands first, in milliseconds
+  VaultingLanceWindow: 3000
+  # Chance of one extra honey bottle or honeycomb when harvesting a full hive
+  HoneyBonusChance: 0.25
+
 # ==================== Water - Healing ====================
 
 CorruptingHelix:

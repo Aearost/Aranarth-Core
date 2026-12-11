@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.event.listener;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.destroystokyo.paper.event.player.PlayerJumpEvent;
 import com.projectkorra.projectkorra.BendingPlayer;
 import org.bukkit.Bukkit;
@@ -83,6 +84,7 @@ public class ElvenDoubleJumpListener implements Listener {
         // Horizontal direction from where the player is looking, plus upward boost
         Vector dir = player.getLocation().getDirection().normalize();
         player.setVelocity(new Vector(dir.getX() * 0.5, 0.5, dir.getZ() * 0.5));
+        ElvenArmorUtils.recordDoubleJump(player);
 
         AranarthPlayer ap = AranarthUtils.getPlayer(uuid);
         if (Objects.nonNull(ap)) {

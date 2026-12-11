@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.AquaticArmorUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Sound;
@@ -97,6 +98,8 @@ public class WeaponsExtraDamage {
                             e.setDamage(e.getDamage() + random.nextInt(6) + 4);
                         } else if (e.getDamageSource().getDamageType() == DamageType.SPEAR) {
                             e.setDamage(e.getDamage() + random.nextInt(6) + 4);
+                            // Multiplies the whole hit, flat bonus included
+                            ElvenArmorUtils.applyVaultingLance(e, attacker);
                         }
                     } else if (AranarthUtils.isWearingArmorType(attacker, "scorched")) {
                         if (e.getDamageSource().getDamageType() == DamageType.PLAYER_ATTACK) {

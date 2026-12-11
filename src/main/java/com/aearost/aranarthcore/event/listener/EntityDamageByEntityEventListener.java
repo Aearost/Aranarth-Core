@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.event.player.FaunivorExtraAttackDamage;
 import com.aearost.aranarthcore.event.player.InvisibilityBreakOnDamage;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
@@ -73,6 +74,11 @@ public class EntityDamageByEntityEventListener implements Listener {
 
         // A target stunned by the Equalist Gauntlet cannot attack, which no other handler needs to see
         GauntletRelicUtils.handleStunnedAttack(e);
+        if (e.isCancelled()) {
+            return;
+        }
+        // Bees never sting an Elven wearer
+        ElvenArmorUtils.preventBeeSting(e);
         if (e.isCancelled()) {
             return;
         }

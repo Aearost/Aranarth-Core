@@ -39,6 +39,7 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
@@ -188,6 +189,7 @@ public class PlayerInteractEventListener implements Listener {
             new CauldronFillBottle().execute(e);
             new SweetBerryHarvest().execute(e);
             new CaveVineHarvest().execute(e);
+            ElvenArmorUtils.markHoneyHarvest(e);
             new LogWoodStripPrevent().execute(e);
             new BoneMealSapling().execute(e);
             new BoneMealWood().execute(e);

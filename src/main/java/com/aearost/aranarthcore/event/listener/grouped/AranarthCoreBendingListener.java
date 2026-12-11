@@ -80,6 +80,7 @@ import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.ComboAliasUtils;
 import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
@@ -329,6 +330,16 @@ public class AranarthCoreBendingListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDwarvenHeatForged(AbilityStartEvent e) {
         DwarvenArmorUtils.applyHeatForged(e);
+    }
+
+    /**
+     * Handles sprouting grass and flowers with an Elven wearer's Trail of bloom where a Plant ability hits.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onElvenTrailOfBloom(AbilityDamageEntityEvent e) {
+        ElvenArmorUtils.applyTrailOfBloom(e);
     }
 
     /**
@@ -970,6 +981,12 @@ public class AranarthCoreBendingListener implements Listener {
         }
 
         if (e.isSneaking() && player.getGameMode() == GameMode.SURVIVAL) {
+            // Elven Ingrained starts Regrowth from a slot with no ability bound, while Regrowth is bound to another. It runs
+            // before the weapon check, which always fails when nothing is bound to the selected slot
+            if (Objects.isNull(ability)) {
+                Regrowth.startIngrained(player);
+                return;
+            }
             if (!bendingPlayer.canCurrentlyBendWithWeapons()) {
                 return;
             }
@@ -1600,7 +1617,9 @@ public class AranarthCoreBendingListener implements Listener {
         // Regrowth (crop growth)
         if (!Regrowth.hasActiveInstance(player.getUniqueId())) {
             BendingPlayer bpRegrowth = BendingPlayer.getBendingPlayer(player);
-            if (Objects.nonNull(bpRegrowth) && bpRegrowth.getBoundAbilityName().equalsIgnoreCase("regrowth")) {
+            // Elven Ingrained also selects the source from a slot with no ability bound
+            if (Objects.nonNull(bpRegrowth) && (bpRegrowth.getBoundAbilityName().equalsIgnoreCase("regrowth")
+                    || ElvenArmorUtils.canUseIngrained(player))) {
                 Block sourceBlock = player.getTargetBlockExact(6, FluidCollisionMode.ALWAYS);
                 if (Objects.nonNull(sourceBlock)) {
                     Regrowth.trySelectSource(player, sourceBlock);
@@ -1692,7 +1711,9 @@ public class AranarthCoreBendingListener implements Listener {
                 return;
             }
         }
-        if (Regrowth.hasActiveInstance(player.getUniqueId())) {
+        // An Ingrained Regrowth runs from a slot with no ability bound, so the held item keeps working
+        Regrowth regrowth = Regrowth.getActiveInstance(player.getUniqueId());
+        if (Objects.nonNull(regrowth) && !regrowth.isIngrained()) {
             e.setCancelled(true);
             return;
         }
@@ -2417,7 +2438,9 @@ public class AranarthCoreBendingListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        if (Regrowth.hasActiveInstance(player.getUniqueId())) {
+        // An Ingrained Regrowth runs from a slot with no ability bound, so the held item keeps working
+        Regrowth regrowth = Regrowth.getActiveInstance(player.getUniqueId());
+        if (Objects.nonNull(regrowth) && !regrowth.isIngrained()) {
             e.setCancelled(true);
             return;
         }

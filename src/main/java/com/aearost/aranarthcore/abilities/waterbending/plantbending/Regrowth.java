@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.PlantAbility;
@@ -22,14 +23,15 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class Regrowth extends PlantAbility implements AddonAbility {
 
@@ -38,7 +40,10 @@ public class Regrowth extends PlantAbility implements AddonAbility {
     // ---- Growing phase constants ----
     @Attribute(Attribute.RANGE)
     private double growingRadius;
-    private static final double GROWING_RING_RATE = 0.08; // blocks/tick - sweeps 5 blocks in ~63 ticks
+    /** How fast the growing ring sweeps outwards, in blocks per tick: 5 blocks in about 63 ticks. */
+    public static final double GROWING_RING_RATE = 0.08;
+    /** Chance of each block in a growing ring's sweep sprouting a plant, low so only a few grow per sweep. */
+    private static final double GROWING_PLANT_CHANCE = 0.04;
 
     private static final List<Material> PLANT_POOL = List.of(
             Material.SHORT_GRASS,
@@ -80,22 +85,35 @@ public class Regrowth extends PlantAbility implements AddonAbility {
     private long cooldown;
 
     private Phase phase;
-    private final Random random = new Random();
 
     private double growingRingRadius;
     private Location sourceLocation;
     private Location streamHead;
     private double waveRingRadius;
     private final Set<Block> grownCrops = new HashSet<>();
+    /** True if started with Elven Aranarthium's Ingrained, from a slot with no ability bound instead of Regrowth's own. */
+    private final boolean isIngrained;
 
     private static final Map<UUID, Regrowth> activeInstances = new HashMap<>();
     private static final Map<UUID, Block> pendingSources = new HashMap<>();
     private static final Map<UUID, BukkitRunnable> pendingSourceTasks = new HashMap<>();
 
     public Regrowth(Player player) {
-        super(player);
+        this(player, false);
+    }
 
-        if (!bPlayer.canBend(this)) {
+    /**
+     * Creates Regrowth for the player.
+     *
+     * @param player The player.
+     * @param isIngrained True if started with Elven Aranarthium's Ingrained, which does not need Regrowth on the
+     * selected slot.
+     */
+    private Regrowth(Player player, boolean isIngrained) {
+        super(player);
+        this.isIngrained = isIngrained;
+
+        if (isIngrained ? !bPlayer.canBendIgnoreBinds(this) : !bPlayer.canBend(this)) {
             return;
         }
 
@@ -123,9 +141,29 @@ public class Regrowth extends PlantAbility implements AddonAbility {
         start();
     }
 
+    /**
+     * Starts Regrowth with Elven Aranarthium's Ingrained when the player sneaks on a slot with no ability bound, while
+     * Regrowth is bound to another slot. It works exactly as if Regrowth were selected, including its cooldown.
+     *
+     * @param player The player.
+     */
+    public static void startIngrained(Player player) {
+        if (hasActiveInstance(player.getUniqueId()) || !ElvenArmorUtils.shouldStartIngrained(player)) {
+            return;
+        }
+
+        new Regrowth(player, true);
+    }
+
     @Override
     public void progress() {
         if (player.isDead() || !player.isOnline()) {
+            restoreWater();
+            remove();
+            return;
+        }
+        // An Ingrained Regrowth ends once the wearer can no longer use it, such as after taking off the armor
+        if (isIngrained && !ElvenArmorUtils.canUseIngrained(player)) {
             restoreWater();
             remove();
             return;
@@ -147,19 +185,33 @@ public class Regrowth extends PlantAbility implements AddonAbility {
         double prev = growingRingRadius;
         growingRingRadius += GROWING_RING_RATE;
 
-        spawnRingParticles(growingRingRadius, GROW_DUST, null);
-        tryGrowPlantsInBand(prev, growingRingRadius);
+        spawnGrowingRing(player.getLocation(), growingRingRadius);
+        for (Block plant : growPlantsInBand(player, player.getLocation(), prev, growingRingRadius, GROWING_PLANT_CHANCE)) {
+            player.getWorld().playSound(plant.getLocation().add(0.5, 0.3, 0.5), Sound.BLOCK_GRASS_PLACE, 0.3f, 1.2f);
+        }
 
         if (growingRingRadius >= growingRadius) {
             growingRingRadius = 0.0;
         }
     }
 
-    private void tryGrowPlantsInBand(double inner, double outer) {
-        Location center = player.getLocation();
+    /**
+     * Sprouts grass and flowers on the soil within a flat ring band around a center, the way Regrowth's growing ring
+     * does. Each block in the band sprouts at most one plant, only into air, and only where the player may bend.
+     *
+     * @param player The player growing the plants.
+     * @param center The center of the ring.
+     * @param inner The band's inner radius, in blocks.
+     * @param outer The band's outer radius, in blocks.
+     * @param chance The chance of each block in the band sprouting a plant.
+     * @return The blocks a plant sprouted in.
+     */
+    public static List<Block> growPlantsInBand(Player player, Location center, double inner, double outer, double chance) {
+        List<Block> grown = new ArrayList<>();
         int r = (int) Math.ceil(outer) + 1;
         double innerSq = inner * inner;
         double outerSq = outer * outer;
+        ThreadLocalRandom random = ThreadLocalRandom.current();
 
         for (int x = -r; x <= r; x++) {
             for (int z = -r; z <= r; z++) {
@@ -167,8 +219,7 @@ public class Regrowth extends PlantAbility implements AddonAbility {
                 if (distSq < innerSq || distSq > outerSq) {
                     continue;
                 }
-                // Low per-block chance so only a few plants grow per sweep
-                if (random.nextDouble() > 0.04) {
+                if (random.nextDouble() > chance) {
                     continue;
                 }
                 for (int dy = -3; dy <= 3; dy++) {
@@ -180,17 +231,32 @@ public class Regrowth extends PlantAbility implements AddonAbility {
                     if (above.getType() != Material.AIR) {
                         continue;
                     }
+                    if (!AranarthBendingUtils.canBendBlock(player, above)) {
+                        continue;
+                    }
                     Material plant = PLANT_POOL.get(random.nextInt(PLANT_POOL.size()));
                     above.setType(plant);
+                    grown.add(above);
 
                     Location loc = above.getLocation().add(0.5, 0.3, 0.5);
-                    AranarthBendingUtils.spawnParticle(player.getWorld(), Particle.DUST, loc, 6, 0.2, 0.2, 0.2, 0, GROW_DUST);
-                    AranarthBendingUtils.spawnParticle(player.getWorld(), Particle.HAPPY_VILLAGER, loc, 2, 0.2, 0.2, 0.2, 0);
-                    player.getWorld().playSound(loc, Sound.BLOCK_GRASS_PLACE, 0.3f, 1.2f);
-                    break; // One plant per x/z per tick
+                    AranarthBendingUtils.spawnParticle(above.getWorld(), Particle.DUST, loc, 6, 0.2, 0.2, 0.2, 0, GROW_DUST);
+                    AranarthBendingUtils.spawnParticle(above.getWorld(), Particle.HAPPY_VILLAGER, loc, 2, 0.2, 0.2, 0.2, 0);
+                    // One plant per x/z per tick
+                    break;
                 }
             }
         }
+        return grown;
+    }
+
+    /**
+     * Draws Regrowth's green growing ring at the given radius around a center.
+     *
+     * @param center The center of the ring.
+     * @param radius The ring's radius, in blocks.
+     */
+    public static void spawnGrowingRing(Location center, double radius) {
+        spawnRingParticles(center, radius, GROW_DUST, null);
     }
 
     private void progressStreaming() {
@@ -224,7 +290,7 @@ public class Regrowth extends PlantAbility implements AddonAbility {
         double prev = waveRingRadius;
         waveRingRadius += WAVE_RING_RATE;
 
-        spawnRingParticles(waveRingRadius, AranarthBendingUtils.WATER_DUST, Particle.SPLASH);
+        spawnRingParticles(player.getLocation(), waveRingRadius, AranarthBendingUtils.WATER_DUST, Particle.SPLASH);
         growCropsInBand(prev, waveRingRadius);
 
         if (((int) (waveRingRadius / WAVE_RING_RATE)) % 6 == 0) {
@@ -274,11 +340,11 @@ public class Regrowth extends PlantAbility implements AddonAbility {
     }
 
     /**
-     * Draws a flat ring at the player's feet level.
+     * Draws a flat ring just above the center's level.
      */
-    private void spawnRingParticles(double r, Particle.DustOptions dust, Particle extra) {
-        Location center = player.getLocation().add(0, 0.05, 0);
-        World world = player.getWorld();
+    private static void spawnRingParticles(Location ringCenter, double r, Particle.DustOptions dust, Particle extra) {
+        Location center = ringCenter.clone().add(0, 0.05, 0);
+        World world = center.getWorld();
         int points = Math.max(14, (int) (r * 18));
         for (int i = 0; i < points; i++) {
             double angle = (2 * Math.PI * i) / points;
@@ -362,6 +428,10 @@ public class Regrowth extends PlantAbility implements AddonAbility {
         if (Objects.nonNull(task)) {
             task.cancel();
         }
+    }
+
+    public boolean isIngrained() {
+        return isIngrained;
     }
 
     public static boolean hasActiveInstance(UUID uuid) {

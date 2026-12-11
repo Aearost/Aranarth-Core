@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.event.mob.PhantomSpawnNotify;
 import com.aearost.aranarthcore.event.mob.PhantomTargetPrevent;
 import com.aearost.aranarthcore.event.mob.PiglinTargetPrevent;
 import com.aearost.aranarthcore.event.mob.RavagerTargetPrevent;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.destroystokyo.paper.event.entity.EntityPathfindEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
@@ -40,5 +41,6 @@ public class EntityTargetEventListener implements Listener {
         new RavagerTargetPrevent().execute(e);
         new PhantomSpawnNotify().execute(e);
         new PhantomTargetPrevent().execute(e);
+        ElvenArmorUtils.preventBeeTarget(e);
     }
 }
