@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
+import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Egg;
@@ -33,5 +34,6 @@ public class ProjectileLaunchEventListener implements Listener {
         if (e.getEntity() instanceof Egg || e.getEntity() instanceof Snowball || e.getEntity() instanceof ThrownExpBottle) {
             new PlayerAutoReplenishSlot().execute(e, plugin);
         }
+        FaeArmorUtils.markHealerPotion(e);
     }
 }

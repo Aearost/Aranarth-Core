@@ -18,6 +18,7 @@ Aranarthium, Items & Crafting
 [+] Dwarven Aranarthium now buffs Lavabending, adding an auto-smelt functionality, and buffing lavabending through Axe and Mace smashes
 [+] Echo Aranarthium now buffs Soundbending further, with sounds holding a charged Amplification at full power and shortening Sound cooldowns
 [+] Elven Aranarthium now buffs Plantbending, activating Regrowth as a passive or by using Plant abilities, and a boosted spear strike
+[+] Fae Aranarthium now buffs Healing, allowing Healers to use potions as water bottles to transfer effects to targets, and significant healing and potion buffs in Fae biomes
 
 Economy, Jobs & Quests
 [~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled

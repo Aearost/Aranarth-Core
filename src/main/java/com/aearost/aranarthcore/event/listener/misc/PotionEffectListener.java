@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.MusicInstrument;
@@ -23,6 +24,8 @@ import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent.Action;
 import org.bukkit.event.entity.EntityPotionEffectEvent.Cause;
+import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.event.entity.LingeringPotionSplashEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -49,6 +52,7 @@ public class PotionEffectListener implements Listener {
      */
     @EventHandler
     public void onPotionSplash(PotionSplashEvent e) {
+        FaeArmorUtils.markSplashHeals(e);
         if (!(e.getEntity().getShooter() instanceof Player thrower)) {
             return;
         }
@@ -69,6 +73,7 @@ public class PotionEffectListener implements Listener {
      */
     @EventHandler
     public void onAreaEffectCloud(AreaEffectCloudApplyEvent e) {
+        FaeArmorUtils.markCloudHeals(e);
         UUID ownerUUID = e.getEntity().getOwnerUniqueId();
         if (Objects.isNull(ownerUUID)) {
             return;
@@ -82,6 +87,27 @@ public class PotionEffectListener implements Listener {
         }
         Bukkit.getScheduler().runTaskLater(plugin, () ->
                 e.getAffectedEntities().forEach(en -> faeThrowerByTarget.remove(en.getUniqueId())), 1L);
+    }
+
+    /**
+     * Carries a Fae Aranarthium Healer's splash lingering potion over to the cloud it leaves.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onLingeringPotionSplash(LingeringPotionSplashEvent e) {
+        FaeArmorUtils.markHealerCloud(e);
+    }
+
+    /**
+     * Boosts heals from Fae Aranarthium's Healer's splash potions and from HealingWaters cast by a Fae wearer.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onRegainHealth(EntityRegainHealthEvent e) {
+        FaeArmorUtils.applySplashBoost(e);
+        FaeArmorUtils.applyHealingWatersBoost(e);
     }
 
     /**
@@ -368,7 +394,7 @@ public class PotionEffectListener implements Listener {
      * @param newEffect The new effect being applied.
      * @return The new amplifier of the new effect to be used.
      */
-    private int getStackedAmplifier(PotionEffect oldEffect, PotionEffect newEffect) {
+    public static int getStackedAmplifier(PotionEffect oldEffect, PotionEffect newEffect) {
         int stackedAmplifier = 0;
         int oldAmplifier = Objects.isNull(oldEffect) ? 0 : oldEffect.getAmplifier();
         int newAmplifier = Objects.isNull(newEffect) ? 0 : newEffect.getAmplifier();
@@ -469,7 +495,7 @@ public class PotionEffectListener implements Listener {
      * @param cappedAmp The stacked amplifier after the cap was applied.
      * @return The duration to use for the new effect application.
      */
-    private int getExtendedDuration(PotionEffect oldEffect, PotionEffect newEffect, int uncappedAmp, int cappedAmp) {
+    public static int getExtendedDuration(PotionEffect oldEffect, PotionEffect newEffect, int uncappedAmp, int cappedAmp) {
         if (cappedAmp >= uncappedAmp) {
             return newEffect.getDuration();
         }

@@ -623,6 +623,28 @@ MendingWaters:
   Speed: 1.5
   HitRadius: 0.8
 
+FaeArmor:
+  # Duration multiplier of the effects a Healing ability passes on from a potion, so a potion is never worth more as a source than drunk
+  PotionInfusedDurationMultiplier: 0.5
+  # Milliseconds HealingHelix or CorruptingHelix must be held on its target before the potion is passed on
+  PotionInfusedFocusTime: 1000
+  # Heal multiplier of Healing abilities cast in a Fae biome, applied after the rank multiplier
+  GroveHealMultiplier: 1.3
+  # Duration multiplier of the Absorption and Regeneration from Healing abilities cast in a Fae biome
+  LastingCareMultiplier: 1.3
+  # Share of the HP restored to someone else that the healer also receives in a Fae biome
+  MutualMendingShare: 0.25
+  # How long the potion effect copied onto a healed target lasts, in ticks
+  SharedBlessingDuration: 200
+  # How far flowers or mushrooms may be from a wearer standing still in a Fae biome, in blocks
+  FairyRingRadius: 3
+  # How long a wearer must stand still before the Fairy ring gives Regeneration, in milliseconds
+  FairyRingStillTime: 3000
+  # How long each Fairy ring Regeneration lasts before it is renewed, in ticks
+  FairyRingDuration: 100
+  # Heal multiplier of Instant Health splash and lingering potions thrown by a wearer standing in a Fae biome
+  SplashHealMultiplier: 1.5
+
 # ==================== Water - Blood ====================
 
 BloodFreeze:

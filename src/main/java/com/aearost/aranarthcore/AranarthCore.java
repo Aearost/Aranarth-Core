@@ -398,6 +398,7 @@ import com.aearost.aranarthcore.utils.DuelUtils;
 import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import com.aearost.aranarthcore.utils.EchoArmourUtils;
 import com.aearost.aranarthcore.utils.ElvenArmorUtils;
+import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.aearost.aranarthcore.utils.FireParticleRegistry;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
@@ -1224,6 +1225,9 @@ public class AranarthCore extends JavaPlugin {
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, DwarvenArmorUtils::refreshWearers, 0, 10);
         // Tracks Elven Aranarthium wearers, whose Vaulting lance ticks on its own task while armed
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, ElvenArmorUtils::refreshWearers, 0, 10);
+        // Tracks Fae Aranarthium wearers and checks who has stood still long enough for the Fairy ring
+        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, FaeArmorUtils::refreshWearers, 0, 10);
+        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, FaeArmorUtils::tickFairyRings, 1, 10);
         // Particle-based Aranarthium armour animations (texture animations and glow live in the resource pack shader)
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AranarthiumEffectsUtils::tick, 0, AranarthiumEffectsUtils.PERIOD_TICKS);
 
@@ -2269,6 +2273,7 @@ public class AranarthCore extends JavaPlugin {
         ArdentArmorUtils.disable();
         DwarvenArmorUtils.disable();
         ElvenArmorUtils.disable();
+        FaeArmorUtils.disable();
         AranarthiumEffectsUtils.disable();
         RelicUtils.disable();
         if (Objects.nonNull(squaremapIntegration)) {
