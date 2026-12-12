@@ -31,10 +31,12 @@ Aranarthium, Items & Crafting
 [+] Elven Aranarthium's Double Jump now works with various abilities bound
 [+] Ardent Aranarthium now also boosts Crossbows, with bolts bursting into iron Shrapnel shards
 [-] Removed the Crossbow buff from Elven Aranarthium
+[-] You can no longer toggle your size while combat tagged
 
 Economy, Jobs & Quests
 [~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled
 [~] Milking quests now count once per second per animal instead of every 10 seconds
+[+] Weekly Alchemist quests to brew a single type of potion now require at most 250 potions
 
 Chat, UI & Sounds
 [+] Added 22 new color codes as light/dark letter pairs for players with gradient permissions, plus /colors to view and copy every code #541
@@ -53,7 +55,6 @@ Quality of Life
 [-] Fireworks can no longer be selected from a Quiver without a Crossbow in your hotbar
 [~] Replaced the Creative section of /aranarth with a Worlds section covering Survival, the Resource World, the Arena, Creative and the SMP
 [+] Inventory Assist now auto-replenishes your slot when feeding the last item of a stack to a mob
-[-] You can no longer toggle your size while combat tagged
 
 Cross-server & Technical
 [+] Non-OG players can now visit the SMP, with limited ability to interact with the world
