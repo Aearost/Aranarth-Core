@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.utils;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.RelicType;
 import com.aearost.aranarthcore.items.relic.RelicItemFactory;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.projectkorra.projectkorra.ability.CoreAbility;
 import com.projectkorra.projectkorra.region.RegionProtection;
 import com.projectkorra.projectkorra.util.DamageHandler;
@@ -559,7 +560,7 @@ public class KnivesRelicUtils {
     }
 
     /**
-     * Deals a thrown knife's damage (tripled on a headshot) and pins the target if the hit went through.
+     * Deals a thrown knife's damage (doubled on a headshot) and pins the target if the hit went through.
      */
     private static void hitEntity(Player thrower, LivingEntity target, Vector hitPosition, Vector velocity, UUID throwId) {
         VolleyHits hits = volleyHits.get(throwId);
@@ -567,9 +568,7 @@ public class KnivesRelicUtils {
             hits.targets().add(target.getUniqueId());
         }
         boolean isHeadshot = RelicMissionUtils.isHeadHit(target, hitPosition);
-        // Knives are treated like bending, so they scale with the thrower's rank the same way
-        double damage = RelicConfig.getDouble("Knives.Damage") * AranarthBendingUtils.getRankDamageMultiplier(thrower)
-                * (isHeadshot ? RelicConfig.getDouble("Knives.HeadshotMultiplier") : 1.0);
+        double damage = Math.min(getKnifeDamage(thrower, isHeadshot), getMaxDamage());
         Location hitLocation = hitPosition.toLocation(target.getWorld());
         if (!dealDamage(thrower, target, damage, isHeadshot, hitLocation)) {
             return;
@@ -597,8 +596,9 @@ public class KnivesRelicUtils {
 
     /**
      * Deals the damage of a knife thrown by DaggerThrow or DaggerVolley through its ability, like the ability's arrows: the
-     * ability's dagger damage, plus the knife's damage (tripled on a headshot) on the first hit of the throw or volley on
-     * each target. That first hit also knocks the target back, like a knife thrown by hand.
+     * ability's dagger damage, plus the knife's damage (doubled on a headshot) on the first hit of the throw or volley on
+     * each target. That first hit also knocks the target back, like a knife thrown by hand. The whole hit never deals more
+     * than {@code Knives.MaxDamage}.
      */
     private static void hitWithDagger(Player thrower, LivingEntity target, Vector hitPosition, ThrownKnife knife) {
         CoreAbility ability = knife.daggerAbility();
@@ -612,8 +612,9 @@ public class KnivesRelicUtils {
         VolleyHits hits = volleyHits.computeIfAbsent(knife.throwId(), id -> new VolleyHits(Bukkit.getCurrentTick(), new HashSet<>()));
         boolean isFirstHit = hits.targets().add(target.getUniqueId());
         if (isFirstHit) {
-            damage += RelicConfig.getDouble("Knives.Damage") * (isHeadshot ? RelicConfig.getDouble("Knives.HeadshotMultiplier") : 1.0);
+            damage += getKnifeDamage(thrower, isHeadshot);
         }
+        damage = Math.min(damage, getMaxDamage());
         if (damage <= 0) {
             return;
         }
@@ -633,6 +634,34 @@ public class KnivesRelicUtils {
         if (isFirstHit) {
             knockBack(target, knife.velocity());
         }
+    }
+
+    /**
+     * Provides the damage of one knife for the thrower's rank, doubled on a headshot, before the cap of
+     * {@code Knives.MaxDamage}.
+     */
+    private static double getKnifeDamage(Player thrower, boolean isHeadshot) {
+        double headshotMultiplier = isHeadshot ? RelicConfig.getDouble("Knives.HeadshotMultiplier") : 1.0;
+        return RelicConfig.getDouble("Knives.Damage") * getRankMultiplier(thrower) * headshotMultiplier;
+    }
+
+    /**
+     * Provides the thrower's knife damage multiplier from {@code Knives.RankMultipliers}. Ranks past the end of the list
+     * use its last entry.
+     */
+    private static double getRankMultiplier(Player thrower) {
+        List<Double> multipliers = RelicConfig.getDoubleList("Knives.RankMultipliers");
+        if (multipliers.isEmpty()) {
+            return 1.0;
+        }
+
+        AranarthPlayer aranarthPlayer = AranarthUtils.getAranarthPlayers().get(thrower.getUniqueId());
+        int rank = Objects.isNull(aranarthPlayer) ? 0 : Math.max(0, aranarthPlayer.getRank());
+        return multipliers.get(Math.min(rank, multipliers.size() - 1));
+    }
+
+    private static double getMaxDamage() {
+        return RelicConfig.getDouble("Knives.MaxDamage");
     }
 
     /**

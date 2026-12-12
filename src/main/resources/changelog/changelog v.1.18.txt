@@ -37,6 +37,8 @@ Aranarthium, Items & Crafting
 [+] Relic mission progress is now shown in the hotbar every 10 seconds while progress is being made
 [+] Implemented the MagnetField passive for Metalbenders
 [-] Disabled the MagnetShield ability from JedCore
+[~] Relic unlock announcements now show the player's face in chat
+[~] Adjusted Mai's Knives' damage scaling as it was too high
 
 Economy, Jobs & Quests
 [~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled
@@ -51,7 +53,6 @@ Chat, UI & Sounds
 [~] Fixed some multi-word unscramble words showing without spaces, and allowed adding multi-word entries with /ac unscramble add
 [+] Commands sent in chat with "./" can now be clicked to type them into your chat box
 [+] /particles with no args now shows your current particle percentage and how to change it
-[~] Relic unlock announcements now show the player's face in chat
 [+] Every headshot now plays a sound to the shooter and the player hit, adjustable with the new Relic option in /sounds
 
 Quality of Life
