@@ -32,7 +32,7 @@ Each ability's file can be opened directly at `https://raw.githubusercontent.com
 | Water: bloodbending | `waterbending/bloodbending` | BloodFreeze, BloodGrip, Disalignment, LifeRip |
 | Water: combos | `waterbending/combo` | IceDiscs, IceShards |
 | Earth | `earthbending` | Tremorsense |
-| Earth: metalbending | `earthbending/metalbending` | CableThrash, CableWhip, MetalBlade, MetalShots, MetalShred, MetalStrips |
+| Earth: metalbending | `earthbending/metalbending` | CableThrash, CableWhip, MagneticField, MetalBlade, MetalShots, MetalShred, MetalStrips |
 | Earth: lavabending | `earthbending/lavabending` | Eruption, MagmaGlaives, MagmaWave, and the combo MoltenBlast in `earthbending/lavabending/combo` |
 | Earth: sandbending | `earthbending/sandbending` | Burial, SandWave, Sandstorm |
 | Earth: combos | `earthbending/combo` | CableSlash, EarthRush |

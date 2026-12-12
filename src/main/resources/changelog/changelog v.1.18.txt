@@ -35,6 +35,8 @@ Aranarthium, Items & Crafting
 [-] Removed the Crossbow buff from Elven Aranarthium
 [-] You can no longer toggle your size while combat tagged
 [+] Relic mission progress is now shown in the hotbar every 10 seconds while progress is being made
+[+] Implemented the MagnetField passive for Metalbenders
+[-] Disabled the MagnetShield ability from JedCore
 
 Economy, Jobs & Quests
 [~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled

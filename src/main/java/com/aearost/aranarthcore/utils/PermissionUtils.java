@@ -441,6 +441,9 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.combustivestrike", true);
         perms.setPermission("bending.ability.metalshots", true);
         perms.setPermission("bending.ability.metalstrips", true);
+        perms.setPermission("bending.ability.magneticfield", true);
+        // PK checks bending.<element>.passive for passives, and metal has none of its own by default
+        perms.setPermission("bending.metal.passive", true);
         perms.setPermission("bending.ability.metalblade", true);
         perms.setPermission("bending.ability.cablethrash", true);
         perms.setPermission("bending.ability.daggervolley", true);

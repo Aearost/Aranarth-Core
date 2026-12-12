@@ -28,6 +28,7 @@ import com.aearost.aranarthcore.abilities.earthbending.lavabending.MagmaWave;
 import com.aearost.aranarthcore.abilities.earthbending.lavabending.combo.MoltenBlast;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.CableThrash;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.CableWhip;
+import com.aearost.aranarthcore.abilities.earthbending.metalbending.MagneticField;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalBlade;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalShots;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalShred;
@@ -871,6 +872,20 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
+     * Handles raising MagneticField with a double-tap of sneak while looking up, and lowering it when sneak is released.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMagneticFieldSneak(PlayerToggleSneakEvent e) {
+        if (e.isSneaking()) {
+            MagneticField.handleSneakPress(e.getPlayer());
+        } else {
+            MagneticField.handleSneakRelease(e.getPlayer());
+        }
+    }
+
+    /**
      * Applies combo aliases to the sneak PK just recorded, so FrostBreath can stand in for IceBreath in combos.
      *
      * @param e The event.
@@ -1212,8 +1227,6 @@ public class AranarthCoreBendingListener implements Listener {
                     if (!MetalShred.hasActiveInstance(player.getUniqueId())) {
                         new MetalShred(player);
                     }
-                } else if (abilityName.equalsIgnoreCase("metalstrips")) {
-                    MetalStrips.startRecall(player);
                 } else if (abilityName.equalsIgnoreCase("metalshots")) {
                     MetalShots existing = MetalShots.getActiveInstance(player.getUniqueId());
                     if (Objects.nonNull(existing)) {
@@ -1282,6 +1295,11 @@ public class AranarthCoreBendingListener implements Listener {
         Player player = e.getPlayer();
 
         if (BloodGrip.isControlled(player.getUniqueId())) {
+            return;
+        }
+
+        // MagneticField: left-clicking while looking down with the field up swaps Pull and Repel
+        if (MagneticField.handleLeftClick(player)) {
             return;
         }
 
@@ -2639,12 +2657,13 @@ public class AranarthCoreBendingListener implements Listener {
         DaggerVolley.resetStage(player.getUniqueId());
         EnergyBurst.clearFallTracking(player.getUniqueId());
         ArdentArmorUtils.clearShrapnel(player);
+        MagneticField.clearSneakTaps(player);
     }
 
     /**
      * Enforces owner-only pickup for iron ingots fired by MetalStrips. Any player other than the
      * caster who tagged the item is prevented from collecting it. When the owner steps on their
-     * own ingot, it is removed from the MetalStrips tracking map so it is no longer subject to recall.
+     * own ingot, it is removed from the MetalStrips tracking map.
      */
     @EventHandler(ignoreCancelled = true)
     public void onPickupMetalStrip(EntityPickupItemEvent e) {

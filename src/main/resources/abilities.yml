@@ -815,6 +815,23 @@ CableWhip:
   Whips: 3
   HitRadius: 0.8
 
+MagneticField:
+  # Distance metal items are pulled from in Pull mode
+  PullRange: 32.0
+  # Blocks per tick
+  PullSpeed: 1.2
+  # Pulled items within this distance go straight into the inventory
+  PickupRadius: 1.5
+  RepelRange: 5.0
+  # Blocks per tick that repelled items and falling blocks are pushed at
+  RepelSpeed: 0.5
+  # Blocks per tick that repelled mobs and players carrying metal are pushed at
+  RepelEntitySpeed: 0.3
+  # Most time between the two sneak taps that raise the field, in milliseconds
+  DoubleTapWindow: 400
+  # Degrees above the horizon to look to raise the field, and below it to left-click for the mode swap
+  LookAngle: 60.0
+
 MetalBlade:
   Damage: 5.0
   Cooldown: 8000
@@ -854,9 +871,6 @@ MetalStrips:
   # Shots that can be fired in one burst, within BurstWindowTicks (20 ticks = 1 second)
   BurstShots: 8
   BurstWindowTicks: 50
-  RecallRange: 32.0
-  RecallSpeed: 1.2
-  PickupRadius: 1.5
 
 # Ardent Aranarthium boosts to every Metal ability, and its Shrapnel technique
 ArdentArmor:

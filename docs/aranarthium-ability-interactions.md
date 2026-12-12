@@ -46,7 +46,7 @@ All of them get their set's interactions through the generic hooks. Nothing in t
 | Sub-element | Enabled addon abilities | Notes |
 |---|---|---|
 | Blood | none | PK/JedCore Bloodbending, BloodPuppet are disabled; ProjectAddons BloodGrip has no config entry |
-| Metal | PK Extraction, FerroControl; JedCore MagnetShield, MetalFragments; Hyperion MetalCable | Only MetalFragments deals damage (DamageHandler) |
+| Metal | PK Extraction, FerroControl; JedCore MetalFragments; Hyperion MetalCable | Only MetalFragments deals damage (DamageHandler). JedCore MagnetShield is disabled, replaced by AranarthCore's MagneticField passive (no damage) |
 | Lava | PK LavaFlow; JedCore Fissure, LavaDisc, LavaFlux, LavaThrow; ProjectAddons LavaSurge, MagmaSlap | Heat-forged on start |
 | Sound | none | ProjectAddons Deafen, SonicWave, VocalMimicry are disabled and use ProjectAddons' own Sound class |
 | Plant | none | |

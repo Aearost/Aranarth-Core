@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.abilities.earthbending.metalbending.MagneticField;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalStrips;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.Element;
@@ -529,7 +530,8 @@ public class ArdentArmorUtils {
             if (!next.isChunkLoaded()) {
                 return false;
             }
-            if (!next.getBlock().isPassable()) {
+            // Another bender's Repel field stops it like a wall, so an ingot bursts and a nugget drops before the field
+            if (!next.getBlock().isPassable() || MagneticField.tryDeflect(next, projectile.owner)) {
                 stop(projectile, owner, location, null, spawned);
                 return false;
             }
