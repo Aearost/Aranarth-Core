@@ -6250,6 +6250,7 @@ public class PersistenceUtils {
             obj.addProperty("infiniteLibraryCooldownEnd", ap.getInfiniteLibraryCooldownEnd());
             obj.addProperty("lowHealthSoundVolume", ap.getLowHealthSoundVolume());
             obj.addProperty("voiceChatSoundVolume", ap.getVoiceChatSoundVolume());
+            obj.addProperty("relicSoundVolume", ap.getRelicSoundVolume());
             obj.addProperty("interactiveChat", ap.isInteractiveChatEnabled());
             obj.addProperty("emojiEnabled", ap.isEmojiEnabled());
             obj.addProperty("sizeScaleEnabled", ap.isSizeScaleEnabled());
@@ -8361,6 +8362,9 @@ public class PersistenceUtils {
                 if (obj.has("voiceChatSoundVolume")) {
                     ap.setVoiceChatSoundVolume(obj.get("voiceChatSoundVolume").getAsInt());
                 }
+                if (obj.has("relicSoundVolume")) {
+                    ap.setRelicSoundVolume(obj.get("relicSoundVolume").getAsInt());
+                }
                 if (obj.has("interactiveChat")) {
                     ap.setInteractiveChatEnabled(obj.get("interactiveChat").getAsBoolean());
                 }
@@ -8458,6 +8462,7 @@ public class PersistenceUtils {
         obj.addProperty("expStoreSoundVolume", ap.getExpStoreSoundVolume());
         obj.addProperty("lowHealthSoundVolume", ap.getLowHealthSoundVolume());
         obj.addProperty("voiceChatSoundVolume", ap.getVoiceChatSoundVolume());
+        obj.addProperty("relicSoundVolume", ap.getRelicSoundVolume());
         obj.addProperty("interactiveChat", ap.isInteractiveChatEnabled());
         obj.addProperty("emojiEnabled", ap.isEmojiEnabled());
         obj.addProperty("sizeScaleEnabled", ap.isSizeScaleEnabled());
@@ -8609,6 +8614,9 @@ public class PersistenceUtils {
             }
             if (obj.has("voiceChatSoundVolume")) {
                 ap.setVoiceChatSoundVolume(obj.get("voiceChatSoundVolume").getAsInt());
+            }
+            if (obj.has("relicSoundVolume")) {
+                ap.setRelicSoundVolume(obj.get("relicSoundVolume").getAsInt());
             }
             if (obj.has("adminMode")) {
                 ap.setInAdminMode(obj.get("adminMode").getAsBoolean());

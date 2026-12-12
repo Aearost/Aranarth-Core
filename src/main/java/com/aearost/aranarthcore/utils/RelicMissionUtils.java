@@ -19,6 +19,7 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
@@ -71,6 +72,8 @@ public class RelicMissionUtils {
     private static final double FRONT_HEAD_SHARE = 0.35;
     /** How far ahead of its centre a hit on a front-headed mob must land, as a share of its width. */
     private static final double FRONT_SHARE = 0.2;
+    private static final float HEADSHOT_SOUND_VOLUME = 0.8F;
+    private static final float HEADSHOT_SOUND_PITCH = 1.2F;
     private static final double SECONDS_PER_MINUTE = 60.0;
     private static final long JOIN_DELAY_TICKS = 60L;
     /** How long mission progress is gathered before it is shown in the action bar, in ms. */
@@ -134,7 +137,8 @@ public class RelicMissionUtils {
     }
 
     /**
-     * Records whether a projectile shot by a player hit its target in the head, so a kill by it counts towards the Knives.
+     * Records whether a projectile shot by a player hit its target in the head, so a kill by it counts towards the Knives,
+     * and plays the headshot sound when it did.
      *
      * @param e The event.
      */
@@ -149,6 +153,32 @@ public class RelicMissionUtils {
         }
 
         lastHeadshots.put(victim.getUniqueId(), new Headshot(shooter.getUniqueId(), Bukkit.getCurrentTick(), false));
+        // A snowball or egg deals no damage, and a shield blocks it all
+        if (e.getFinalDamage() > 0) {
+            playHeadshotSound(shooter, victim);
+        }
+    }
+
+    /**
+     * Plays the Aranarth headshot sound to the shooter and, when the victim is a player, to the victim, each at their own
+     * Relic sound volume.
+     *
+     * @param shooter The player who landed the headshot.
+     * @param victim The entity that was hit in the head.
+     */
+    public static void playHeadshotSound(Player shooter, LivingEntity victim) {
+        playScaledHeadshotSound(shooter);
+        if (victim instanceof Player victimPlayer && !victimPlayer.equals(shooter)) {
+            playScaledHeadshotSound(victimPlayer);
+        }
+    }
+
+    private static void playScaledHeadshotSound(Player listener) {
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(listener.getUniqueId());
+        int percent = Objects.isNull(aranarthPlayer) ? 100 : aranarthPlayer.getRelicSoundVolume();
+        if (percent > 0) {
+            listener.playSound(listener.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, HEADSHOT_SOUND_VOLUME * (percent / 100F), HEADSHOT_SOUND_PITCH);
+        }
     }
 
     /**

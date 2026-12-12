@@ -585,7 +585,7 @@ public class KnivesRelicUtils {
     private static void applyHitEffects(Player thrower, LivingEntity target, Location hitLocation, boolean isHeadshot) {
         if (isHeadshot) {
             target.getWorld().spawnParticle(Particle.CRIT, hitLocation, 8, 0.1, 0.1, 0.1, 0.2);
-            thrower.playSound(thrower.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.8F, 1.2F);
+            RelicMissionUtils.playHeadshotSound(thrower, target);
             int blindnessTicks = RelicConfig.getInt("Knives.HeadshotBlindnessTicks");
             if (blindnessTicks > 0 && target.isValid() && !target.isDead()) {
                 target.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, blindnessTicks, 0));

@@ -66,7 +66,7 @@ public class GuiSounds {
 
     private Inventory initializeGui(Player player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        Inventory gui = GuiHolder.create(player, 36, Lang.getFor(player, TITLE_KEY));
+        Inventory gui = GuiHolder.create(player, 45, Lang.getFor(player, TITLE_KEY));
 
         ItemStack blank = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
         ItemMeta blankMeta = blank.getItemMeta();
@@ -76,7 +76,7 @@ public class GuiSounds {
         for (int i = 0; i <= 8; i++) {
             gui.setItem(i, blank);
         }
-        for (int i = 27; i <= 35; i++) {
+        for (int i = 36; i <= 44; i++) {
             gui.setItem(i, blank);
         }
 
@@ -84,7 +84,7 @@ public class GuiSounds {
         ItemMeta exitMeta = exit.getItemMeta();
         exitMeta.setDisplayName(Lang.getFor(player, "gui.exit"));
         exit.setItemMeta(exitMeta);
-        gui.setItem(31, exit);
+        gui.setItem(40, exit);
 
         gui.setItem(9, buildVolumeItem(player, Material.BELL, Lang.getFor(player, "gui.sounds.join"), aranarthPlayer.getJoinSoundVolume()));
         gui.setItem(10, buildVolumeItem(player, Material.NOTE_BLOCK, Lang.getFor(player, "gui.sounds.leave"), aranarthPlayer.getLeaveSoundVolume()));
@@ -108,6 +108,7 @@ public class GuiSounds {
         gui.setItem(25,
                 buildVolumeItem(player, Material.TOTEM_OF_UNDYING, Lang.getFor(player, "gui.sounds.low_health"), aranarthPlayer.getLowHealthSoundVolume()));
         gui.setItem(26, buildVolumeItem(player, Material.GOAT_HORN, Lang.getFor(player, "gui.sounds.voice_chat"), aranarthPlayer.getVoiceChatSoundVolume()));
+        gui.setItem(27, buildVolumeItem(player, Material.TARGET, Lang.getFor(player, "gui.sounds.relic"), aranarthPlayer.getRelicSoundVolume()));
 
         return gui;
     }
