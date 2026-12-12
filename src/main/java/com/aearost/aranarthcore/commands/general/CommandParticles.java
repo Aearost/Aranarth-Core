@@ -10,7 +10,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 /**
- * Modifies the amount of Aranarth particles seen by the player
+ * Modifies the amount of Aranarth particles seen by the player.
  */
 public class CommandParticles implements CommandExecutor {
 
@@ -23,31 +23,33 @@ public class CommandParticles implements CommandExecutor {
      */
     @Override
     public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
-        if (sender instanceof Player player) {
-            if (args.length == 0) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "particles.must_enter_percent")));
-                return true;
-            } else {
-                int percentage = 100;
-                try {
-                    percentage = Integer.parseInt(args[0]);
-                    if (percentage < 0 || percentage > 200) {
-                        throw new NumberFormatException();
-                    }
-                } catch (NumberFormatException e) {
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "particles.invalid_range")));
-                    return true;
-                }
-
-                AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-                aranarthPlayer.setParticleNum(percentage);
-                AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "particles.set", "percent", String.valueOf(percentage))));
-                return true;
-            }
-        } else {
+        if (!(sender instanceof Player player)) {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
             return true;
         }
+
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        if (args.length == 0) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "particles.current", "percent", String.valueOf(aranarthPlayer.getParticleNum()))));
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "particles.usage")));
+            return true;
+        }
+
+        int percentage;
+        try {
+            percentage = Integer.parseInt(args[0]);
+        } catch (NumberFormatException e) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "particles.invalid_range")));
+            return true;
+        }
+        if (percentage < 0 || percentage > 200) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "particles.invalid_range")));
+            return true;
+        }
+
+        aranarthPlayer.setParticleNum(percentage);
+        AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "particles.set", "percent", String.valueOf(percentage))));
+        return true;
     }
 }
