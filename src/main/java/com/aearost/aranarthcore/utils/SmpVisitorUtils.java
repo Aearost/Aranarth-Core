@@ -5,6 +5,10 @@ import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralProjection;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.Dominion;
+import com.projectkorra.projectkorra.ability.Ability;
+import com.projectkorra.projectkorra.ability.PassiveAbility;
+import com.projectkorra.projectkorra.earthbending.Tremorsense;
+import com.projectkorra.projectkorra.firebending.Illumination;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -404,6 +408,18 @@ public class SmpVisitorUtils {
 
         lastDenyMessageTimes.put(player.getUniqueId(), now);
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, langKey, args)));
+    }
+
+    /**
+     * Determines whether the ability starts on its own rather than from a click or sneak. ProjectKorra restarts these
+     * every tick or every block moved, so denying them with a message would flood the visitor's chat. Illumination and
+     * Tremorsense are not passives, but firebenders and earthbenders start them automatically in the dark.
+     *
+     * @param ability The ability being started.
+     * @return True if the ability starts without the player doing anything.
+     */
+    public static boolean isAutoStartedAbility(Ability ability) {
+        return ability instanceof PassiveAbility || ability instanceof Illumination || ability instanceof Tremorsense;
     }
 
     /**

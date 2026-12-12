@@ -10,6 +10,7 @@ Bending & Abilities
 [~] Fixed sneak actions not working in Dominions with bending disabled
 [+] ProjectAddons' Explode now gets Scorched's wider buffed Nether blasts
 [+] New bending abilities that are added will follow an Aranarthium set-interaction checklist
+[~] Visitors in the SMP are no longer spammed with "Visitors cannot do that on the SMP" from Illumination and Tremorsense
 
 Dominion
 [+] Added /d add <player> <dominion> for admins in admin mode to add a player directly to a Dominion

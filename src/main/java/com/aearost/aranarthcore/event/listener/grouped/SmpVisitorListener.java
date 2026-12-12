@@ -7,7 +7,6 @@ import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent;
-import com.projectkorra.projectkorra.ability.PassiveAbility;
 import com.projectkorra.projectkorra.event.AbilityStartEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
@@ -607,8 +606,7 @@ public class SmpVisitorListener implements Listener {
         }
 
         e.setCancelled(true);
-        // Passives restart on their own, which would repeat the message for as long as the visitor is here
-        if (!(e.getAbility() instanceof PassiveAbility)) {
+        if (!SmpVisitorUtils.isAutoStartedAbility(e.getAbility())) {
             SmpVisitorUtils.deny(player, "visitor.cannot_interact");
         }
     }
