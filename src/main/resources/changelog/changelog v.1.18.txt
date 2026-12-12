@@ -55,6 +55,7 @@ Quality of Life
 Cross-server & Technical
 [+] Non-OG players can now visit the SMP, with limited ability to interact with the world
 [~] Centralized all AFK functionality into AfkUtils
+[+] Created base Claude skills to optimize commits, changelogs, announcements, release notes, and ability creation/cleanup
 
 Miscellaneous
 [+] /ac admin now bypasses armor stand switching and locking, fruit picking, custom crops, shulker dumping, container locking, area tilling/breaking, EarthTunnel/Collapse near Dominions, and spawn item restrictions
