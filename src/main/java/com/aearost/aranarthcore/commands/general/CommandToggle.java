@@ -386,6 +386,11 @@ public class CommandToggle implements CommandExecutor {
                     }
                     AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                 } else if (args[0].equalsIgnoreCase("size")) {
+                    if (!aranarthPlayer.getCombatLogTime().isEmpty()) {
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.size_combat")));
+                        return true;
+                    }
+
                     if (aranarthPlayer.isSizeScaleEnabled()) {
                         aranarthPlayer.setSizeScaleEnabled(false);
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.size_disabled")));
