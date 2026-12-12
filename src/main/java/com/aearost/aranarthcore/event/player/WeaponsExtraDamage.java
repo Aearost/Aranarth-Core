@@ -45,7 +45,7 @@ public class WeaponsExtraDamage {
                     if (AquaticArmorUtils.isWearer(attacker)) {
                         AquaticArmorUtils.applyTridentDamage(e, attacker);
                     } else if (ArdentArmorUtils.isWearer(attacker)) {
-                        ArdentArmorUtils.applySwordDamage(e, attacker);
+                        ArdentArmorUtils.applyWeaponDamage(e, attacker);
                     } else if (DwarvenArmorUtils.isWearer(attacker)) {
                         DwarvenArmorUtils.applyWeaponDamage(e, attacker);
                     } else if (ElvenArmorUtils.isWearer(attacker)) {

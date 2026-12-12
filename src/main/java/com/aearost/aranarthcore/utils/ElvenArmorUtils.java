@@ -259,8 +259,8 @@ public class ElvenArmorUtils {
     }
 
     /**
-     * Adds the Elven bonus of 2 to 6 hearts to a wearer's arrow or spear hit, then multiplies a charged spear hit with
-     * Vaulting lance.
+     * Adds the Elven bonus of 2 to 6 hearts to a wearer's bow arrow or spear hit, then multiplies a charged spear hit
+     * with Vaulting lance. Crossbow bolts are Ardent's and get no Elven bonus.
      *
      * @param e The event.
      * @param attacker The wearer.
@@ -268,6 +268,9 @@ public class ElvenArmorUtils {
     public static void applyWeaponDamage(EntityDamageEvent e, Player attacker) {
         DamageType damageType = e.getDamageSource().getDamageType();
         if (damageType == DamageType.ARROW) {
+            if (ArdentArmorUtils.isCrossbowBolt(e.getDamageSource().getDirectEntity())) {
+                return;
+            }
             e.setDamage(e.getDamage() + ThreadLocalRandom.current().nextInt(6) + 4);
         } else if (damageType == DamageType.SPEAR) {
             e.setDamage(e.getDamage() + ThreadLocalRandom.current().nextInt(6) + 4);

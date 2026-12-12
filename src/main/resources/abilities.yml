@@ -876,6 +876,16 @@ ArdentArmor:
   # Speeds in blocks per tick
   ShrapnelIngotSpeed: 1.5
   ShrapnelNuggetSpeed: 1.2
+  # Shrapnel bolt: iron shards a wearer's crossbow bolt bursts into where it lands, for every wearer
+  ShrapnelBoltShards: 3
+  # Damage of each shard (1 damage = half a heart)
+  ShrapnelBoltShardDamage: 2.0
+  # Angle of the shard cone from the bolt's path, in degrees
+  ShrapnelBoltSpread: 25.0
+  # Distance each shard flies after the burst
+  ShrapnelBoltRange: 5.0
+  # Speed in blocks per tick
+  ShrapnelBoltShardSpeed: 1.2
   # Share of max health the wearer must be below for Spiked strikes
   SpikedStrikesHealthThreshold: 0.5
   SpikedStrikesMultiplier: 1.25

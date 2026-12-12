@@ -17,14 +17,17 @@ import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Trident;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -51,8 +54,8 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Handles the effects of Ardent Aranarthium armor, which is paired with metalbending: the Shrapnel technique, Spiked
- * strikes and Momentum.
+ * Handles the effects of Ardent Aranarthium armor, whose signature weapons are swords and crossbows: Shrapnel bolts,
+ * and for metalbenders the Shrapnel technique, Spiked strikes and Momentum.
  */
 public class ArdentArmorUtils {
 
@@ -74,6 +77,8 @@ public class ArdentArmorUtils {
     /** Wearer UUID - when their Shrapnel cooldown ends, in epoch milliseconds. */
     private static final Map<UUID, Long> shrapnelCooldowns = new HashMap<>();
     private static final List<Projectile> projectiles = new ArrayList<>();
+    /** Crossbow bolts that already burst, so a piercing bolt only bursts on its first hit. */
+    private static final Set<AbstractArrow> burstBolts = Collections.newSetFromMap(new WeakHashMap<>());
     /** Metal ability instances that already triggered Momentum, so a multi-hit cast only triggers it once. */
     private static final Set<Ability> momentumCasts = Collections.newSetFromMap(new WeakHashMap<>());
     private static BukkitTask shrapnelTask;
@@ -103,7 +108,7 @@ public class ArdentArmorUtils {
         }
         for (Projectile projectile : projectiles) {
             projectile.display.remove();
-            if (projectile.isNugget && projectile.location.isChunkLoaded()) {
+            if (projectile.isNugget && !projectile.isBoltShard && projectile.location.isChunkLoaded()) {
                 dropNugget(projectile, projectile.location);
             }
         }
@@ -112,6 +117,7 @@ public class ArdentArmorUtils {
         charges.clear();
         shrapnelCooldowns.clear();
         momentumCasts.clear();
+        burstBolts.clear();
     }
 
     /**
@@ -136,18 +142,83 @@ public class ArdentArmorUtils {
     }
 
     /**
-     * Adds the Ardent sword bonus of 2 to 6 hearts to a wearer's melee sword hit.
+     * Adds the Ardent bonus of 2 to 6 hearts to a wearer's melee sword hit or crossbow bolt hit.
      *
      * @param e The event.
      * @param attacker The wearer.
      */
-    public static void applySwordDamage(EntityDamageEvent e, Player attacker) {
-        if (e.getDamageSource().getDamageType() != DamageType.PLAYER_ATTACK) {
-            return;
-        }
-        if (attacker.getInventory().getItemInMainHand().getType().name().endsWith("_SWORD")) {
+    public static void applyWeaponDamage(EntityDamageEvent e, Player attacker) {
+        DamageType damageType = e.getDamageSource().getDamageType();
+        if (damageType == DamageType.PLAYER_ATTACK) {
+            if (attacker.getInventory().getItemInMainHand().getType().name().endsWith("_SWORD")) {
+                e.setDamage(e.getDamage() + ThreadLocalRandom.current().nextInt(6) + 4);
+            }
+        } else if (damageType == DamageType.ARROW && isCrossbowBolt(e.getDamageSource().getDirectEntity())) {
             e.setDamage(e.getDamage() + ThreadLocalRandom.current().nextInt(6) + 4);
         }
+    }
+
+    /**
+     * Provides whether the entity is an arrow fired from a crossbow.
+     *
+     * @param entity The entity, usually the direct entity of a damage source.
+     * @return True if the entity is a crossbow bolt.
+     */
+    public static boolean isCrossbowBolt(Entity entity) {
+        return entity instanceof AbstractArrow arrow && !(arrow instanceof Trident) && arrow.isShotFromCrossbow();
+    }
+
+    /**
+     * Bursts a wearer's crossbow bolt into iron shards where it lands with Shrapnel bolt. On an entity the shards fly
+     * on past it in a cone along the bolt's path, and on a block they glance off the surface. The target the bolt hit
+     * is never struck by its own shards. Shards cost no ammo and never drop, and it never applies in the Arena.
+     *
+     * @param e The event, already known not to be cancelled.
+     */
+    public static void applyShrapnelBolt(ProjectileHitEvent e) {
+        if (!isCrossbowBolt(e.getEntity()) || !(e.getEntity().getShooter() instanceof Player shooter)) {
+            return;
+        }
+        AbstractArrow bolt = (AbstractArrow) e.getEntity();
+        if (!isWearer(shooter) || AranarthiumUtils.isInArena(shooter) || !shooter.getWorld().equals(bolt.getWorld())) {
+            return;
+        }
+        if (!burstBolts.add(bolt)) {
+            return;
+        }
+
+        Vector forward = bolt.getVelocity();
+        if (forward.lengthSquared() < 1.0E-6) {
+            return;
+        }
+        forward.normalize();
+        Location at = bolt.getLocation();
+        UUID ignored = null;
+        if (Objects.nonNull(e.getHitEntity())) {
+            // A fast bolt can report its hit from a block or two short of the target, so the shards burst from inside it
+            ignored = e.getHitEntity().getUniqueId();
+            at = e.getHitEntity().getBoundingBox().getCenter().toLocation(bolt.getWorld());
+        } else if (Objects.nonNull(e.getHitBlock()) && Objects.nonNull(e.getHitBlockFace())) {
+            // Glances off the face it hit, starting just outside it so the shards are not stopped by that same block
+            Vector normal = e.getHitBlockFace().getDirection();
+            forward.subtract(normal.clone().multiply(2 * forward.dot(normal))).normalize();
+            at = e.getHitBlock().getLocation().add(0.5, 0.5, 0.5).add(normal.multiply(0.65));
+        }
+
+        int shards = Math.max(1, AbilityConfig.getInt("ArdentArmor.ShrapnelBoltShards"));
+        double speed = AbilityConfig.getDouble("ArdentArmor.ShrapnelBoltShardSpeed");
+        double range = AbilityConfig.getDouble("ArdentArmor.ShrapnelBoltRange");
+        double spread = Math.tan(Math.toRadians(AbilityConfig.getDouble("ArdentArmor.ShrapnelBoltSpread")));
+        for (Vector direction : getConeDirections(forward, spread, shards)) {
+            Location start = at.clone();
+            projectiles.add(new Projectile(shooter.getUniqueId(), Material.IRON_INGOT, true, true, ignored, start,
+                    direction.multiply(speed), range, spawnDisplay(start, Material.IRON_NUGGET, 0.3f)));
+        }
+
+        AranarthiumUtils.playSound(shooter, at, Sound.ENTITY_RAVAGER_STEP, 0.5f, 0.9f);
+        AranarthiumUtils.spawn(shooter, Particle.CRIT, at, 8, 0.15, 0.15, 0.15, 0.2, null);
+        AranarthiumUtils.spawn(shooter, Particle.DUST, at, 6, 0.2, 0.2, 0.2, 0, MetalStrips.getMetalDust(Material.IRON_INGOT));
+        startTask();
     }
 
     /**
@@ -253,7 +324,7 @@ public class ArdentArmorUtils {
         Location start = eye.clone();
         double speed = AbilityConfig.getDouble("ArdentArmor.ShrapnelIngotSpeed");
         double splitDistance = AbilityConfig.getDouble("ArdentArmor.ShrapnelSplitDistance");
-        projectiles.add(new Projectile(player.getUniqueId(), ingot, false, start, direction.multiply(speed), splitDistance,
+        projectiles.add(new Projectile(player.getUniqueId(), ingot, false, false, null, start, direction.multiply(speed), splitDistance,
                 spawnDisplay(start, ingot, 0.45f)));
 
         AranarthiumUtils.playSound(player, eye, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.8f, 1.9f);
@@ -496,6 +567,9 @@ public class ArdentArmorUtils {
             if (!(entity instanceof LivingEntity living) || entity.getUniqueId().equals(projectile.owner) || entity instanceof ArmorStand) {
                 continue;
             }
+            if (entity.getUniqueId().equals(projectile.ignored)) {
+                continue;
+            }
             if (living.isDead() || living.getPassengers().stream().anyMatch(passenger -> passenger.getUniqueId().equals(projectile.owner))) {
                 continue;
             }
@@ -519,9 +593,12 @@ public class ArdentArmorUtils {
         }
 
         if (Objects.nonNull(target) && Objects.nonNull(owner) && owner.getWorld().equals(target.getWorld())) {
-            damage(owner, target, projectile.ingot, at);
+            damage(owner, target, projectile, at);
         }
-        dropNugget(projectile, at);
+        // Crossbow shards cost no ammo, so they never drop
+        if (!projectile.isBoltShard) {
+            dropNugget(projectile, at);
+        }
     }
 
     /**
@@ -532,23 +609,10 @@ public class ArdentArmorUtils {
         double speed = AbilityConfig.getDouble("ArdentArmor.ShrapnelNuggetSpeed");
         double range = AbilityConfig.getDouble("ArdentArmor.ShrapnelRange");
         double spread = Math.tan(Math.toRadians(AbilityConfig.getDouble("ArdentArmor.ShrapnelSpread")));
-        Vector forward = ingot.velocity.clone().normalize();
-        Vector right = forward.clone().crossProduct(new Vector(0, 1, 0));
-        if (right.lengthSquared() < 1.0E-6) {
-            right = new Vector(1, 0, 0);
-        }
-        right.normalize();
-        Vector up = right.clone().crossProduct(forward).normalize();
-
-        ThreadLocalRandom random = ThreadLocalRandom.current();
         Material nugget = AMMO_NUGGETS.get(ingot.ingot);
-        for (int i = 0; i < nuggets; i++) {
-            double angle = random.nextDouble(Math.PI * 2);
-            double offset = spread * Math.sqrt(random.nextDouble());
-            Vector direction = forward.clone().add(right.clone().multiply(Math.cos(angle) * offset))
-                    .add(up.clone().multiply(Math.sin(angle) * offset)).normalize();
+        for (Vector direction : getConeDirections(ingot.velocity.clone().normalize(), spread, nuggets)) {
             Location start = at.clone();
-            spawned.add(new Projectile(ingot.owner, ingot.ingot, true, start, direction.multiply(speed), range,
+            spawned.add(new Projectile(ingot.owner, ingot.ingot, true, false, null, start, direction.multiply(speed), range,
                     spawnDisplay(start, nugget, 0.3f)));
         }
 
@@ -562,15 +626,48 @@ public class ArdentArmorUtils {
     }
 
     /**
-     * Damages the target as the shooter, so every protection rule for the shooter's attacks applies. Each nugget
-     * ignores the target's hurt cooldown so every nugget of a burst counts.
+     * Provides random directions spread evenly over a cone around the forward direction.
+     *
+     * @param forward The normalized direction at the cone's center.
+     * @param spread The tangent of the cone's half angle.
+     * @param count The number of directions.
+     * @return The normalized directions.
      */
-    private static void damage(Player owner, LivingEntity target, Material ingot, Location at) {
-        if (AranarthBendingUtils.isBendingBlockedAtLocation(owner, target.getLocation())) {
-            return;
+    private static List<Vector> getConeDirections(Vector forward, double spread, int count) {
+        Vector right = forward.clone().crossProduct(new Vector(0, 1, 0));
+        if (right.lengthSquared() < 1.0E-6) {
+            right = new Vector(1, 0, 0);
+        }
+        right.normalize();
+        Vector up = right.clone().crossProduct(forward).normalize();
+
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        List<Vector> directions = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            double angle = random.nextDouble(Math.PI * 2);
+            double offset = spread * Math.sqrt(random.nextDouble());
+            directions.add(forward.clone().add(right.clone().multiply(Math.cos(angle) * offset))
+                    .add(up.clone().multiply(Math.sin(angle) * offset)).normalize());
+        }
+        return directions;
+    }
+
+    /**
+     * Damages the target as the shooter, so every protection rule for the shooter's attacks applies. Each nugget
+     * ignores the target's hurt cooldown so every nugget of a burst counts. Metalbending nuggets also respect where
+     * bending is blocked, while crossbow shards follow only the rules of a normal attack.
+     */
+    private static void damage(Player owner, LivingEntity target, Projectile projectile, Location at) {
+        double damage;
+        if (projectile.isBoltShard) {
+            damage = AbilityConfig.getDouble("ArdentArmor.ShrapnelBoltShardDamage");
+        } else {
+            if (AranarthBendingUtils.isBendingBlockedAtLocation(owner, target.getLocation())) {
+                return;
+            }
+            damage = AbilityConfig.getDouble("ArdentArmor.ShrapnelNuggetDamage") * MetalStrips.getMetalDamageMultiplier(projectile.ingot);
         }
 
-        double damage = AbilityConfig.getDouble("ArdentArmor.ShrapnelNuggetDamage") * MetalStrips.getMetalDamageMultiplier(ingot);
         DamageSource source = DamageSource.builder(DamageType.THROWN).withCausingEntity(owner).withDirectEntity(owner)
                 .withDamageLocation(at).build();
         target.setNoDamageTicks(0);
@@ -677,13 +774,17 @@ public class ArdentArmorUtils {
     }
 
     /**
-     * Represents a Shrapnel ingot or nugget in flight.
+     * Represents a Shrapnel ingot or nugget, or a crossbow bolt's shard, in flight.
      */
     private static class Projectile {
 
         private final UUID owner;
         private final Material ingot;
         private final boolean isNugget;
+        /** True for a shard of a crossbow bolt, which costs no ammo and never drops. */
+        private final boolean isBoltShard;
+        /** The UUID of the entity this projectile passes through, or null. */
+        private final UUID ignored;
         private final Location location;
         private final Vector velocity;
         private final double maxDistance;
@@ -695,17 +796,21 @@ public class ArdentArmorUtils {
          *
          * @param owner The UUID of the player who fired it.
          * @param ingot The ingot that was fired, also for its nuggets.
-         * @param isNugget True for a nugget, false for the ingot.
+         * @param isNugget True for a nugget or shard, false for the ingot.
+         * @param isBoltShard True for a shard of a crossbow bolt.
+         * @param ignored The UUID of the entity it passes through, or null.
          * @param location Where it starts.
          * @param velocity Its velocity, in blocks per tick.
          * @param maxDistance How far it may fly before it stops.
          * @param display The item display that shows it.
          */
-        private Projectile(UUID owner, Material ingot, boolean isNugget, Location location, Vector velocity, double maxDistance,
-                ItemDisplay display) {
+        private Projectile(UUID owner, Material ingot, boolean isNugget, boolean isBoltShard, UUID ignored, Location location,
+                Vector velocity, double maxDistance, ItemDisplay display) {
             this.owner = owner;
             this.ingot = ingot;
             this.isNugget = isNugget;
+            this.isBoltShard = isBoltShard;
+            this.ignored = ignored;
             this.location = location;
             this.velocity = velocity;
             this.maxDistance = maxDistance;
