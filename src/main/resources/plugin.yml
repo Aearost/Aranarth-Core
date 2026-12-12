@@ -117,6 +117,7 @@ commands:
   home:
     description: Opens the GUI or teleports the player to their specified home
     permission: aranarth.home
+    aliases: [ h ]
   homepad:
     description: Defines a homepad
     permission: aranarth.homepad

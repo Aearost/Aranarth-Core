@@ -58,6 +58,7 @@ Quality of Life
 [-] Fireworks can no longer be selected from a Quiver without a Crossbow in your hotbar
 [~] Replaced the Creative section of /aranarth with a Worlds section covering Survival, the Resource World, the Arena, Creative and the SMP
 [+] Inventory Assist now auto-replenishes your slot when feeding the last item of a stack to a mob
+[+] /h can now be used as a shortcut for /home
 
 Cross-server & Technical
 [+] Non-OG players can now visit the SMP, with limited ability to interact with the world
