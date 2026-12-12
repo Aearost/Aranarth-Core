@@ -192,6 +192,7 @@ import com.aearost.aranarthcore.event.listener.EntitySpawnEventListener;
 import com.aearost.aranarthcore.event.listener.EntityTameEventListener;
 import com.aearost.aranarthcore.event.listener.EntityTargetEventListener;
 import com.aearost.aranarthcore.event.listener.EssenceImbueListener;
+import com.aearost.aranarthcore.event.listener.FurnaceEventListener;
 import com.aearost.aranarthcore.event.listener.GenericGameEventListener;
 import com.aearost.aranarthcore.event.listener.InventoryClickEventListener;
 import com.aearost.aranarthcore.event.listener.InventoryCloseEventListener;
@@ -1530,6 +1531,7 @@ public class AranarthCore extends JavaPlugin {
         new ItemSpawnEventListener(this);
         new EntityRemoveEventListener(this);
         new RaidFinishEventListener(this);
+        new FurnaceEventListener(this);
         new PlayerSwapHandItemsEventListener(this);
         new LootGenerateEventListener(this);
         new WrenchEnchantListener(this);
