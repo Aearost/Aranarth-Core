@@ -8,6 +8,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Perk;
 import com.aearost.aranarthcore.trees.CustomTrees.Variant;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.AranarthiumUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.GateUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -393,7 +394,7 @@ public class CommandToggle implements CommandExecutor {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.size_enabled")));
                     }
                     AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                    AranarthUtils.applyAranarthiumScale(player);
+                    AranarthiumUtils.applyAranarthiumScale(player);
                 } else if (args[0].equalsIgnoreCase("servertips")) {
                     if (aranarthPlayer.isServerTipsDisabled()) {
                         aranarthPlayer.setServerTipsDisabled(false);

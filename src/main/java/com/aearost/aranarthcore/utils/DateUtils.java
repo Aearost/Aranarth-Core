@@ -1114,7 +1114,7 @@ public class DateUtils {
             }
 
             // Scorched Aranarthium makes you immune to frostbite
-            if (AranarthUtils.isWearingArmorType(player, "scorched")) {
+            if (ScorchedArmorUtils.isWearer(player)) {
                 outdoorExposureStart.remove(player.getUniqueId());
                 continue;
             }
@@ -1183,7 +1183,7 @@ public class DateUtils {
                     } else {
                         // Effect will apply
                         // Scorched Aranarthium makes you slow immune to the weather effects
-                        if (AranarthUtils.isWearingArmorType(player, "scorched")) {
+                        if (ScorchedArmorUtils.isWearer(player)) {
                             effects.remove(slownessEffect);
                         }
                     }
@@ -2526,7 +2526,7 @@ public class DateUtils {
             if (loc.getWorld().getEnvironment() != World.Environment.NORMAL) {
                 continue;
             }
-            if (AranarthUtils.isWearingArmorType(player, "fae") || SmpVisitorUtils.isVisitor(player)) {
+            if (FaeArmorUtils.isWearer(player) || SmpVisitorUtils.isVisitor(player)) {
                 continue;
             }
 

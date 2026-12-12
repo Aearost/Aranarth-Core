@@ -2,9 +2,9 @@ package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.listener.misc.PotionEffectListener;
-import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.Element;
 import com.projectkorra.projectkorra.ability.CoreAbility;
+import com.projectkorra.projectkorra.util.TempBlock;
 import com.projectkorra.projectkorra.waterbending.healing.HealingWaters;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -16,16 +16,25 @@ import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Biome;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Phantom;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.ThrownPotion;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
+import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.LingeringPotionSplashEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.PotionMeta;
@@ -37,6 +46,7 @@ import org.bukkit.potion.PotionType;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -45,6 +55,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Handles the effects of Fae Aranarthium armor, which is paired with healing: Potion-infused healing, Grove healing,
@@ -67,7 +78,12 @@ public class FaeArmorUtils {
             PotionEffectType.INSTANT_HEALTH,
             PotionEffectType.SATURATION
     );
-    /** Effects some Aranarthium set grants, which cannot be told apart from the same potion once the set's time is left. */
+    /** Blocks the Fae flower trail may grow on. */
+    private static final Set<Material> VALID_TRAIL_SOIL = EnumSet.of(
+            Material.GRASS_BLOCK, Material.DIRT, Material.COARSE_DIRT,
+            Material.PODZOL, Material.ROOTED_DIRT, Material.MUD,
+            Material.MUDDY_MANGROVE_ROOTS, Material.MYCELIUM
+    );
     private static final Set<PotionEffectType> SET_EFFECTS = Set.of(
             PotionEffectType.SPEED,
             PotionEffectType.STRENGTH,
@@ -89,18 +105,18 @@ public class FaeArmorUtils {
     private static final Set<AreaEffectCloud> healerClouds = Collections.newSetFromMap(new WeakHashMap<>());
     /** Entities a Healer's splash potion or cloud is healing this tick. */
     private static final Set<UUID> pendingSplashHeals = new HashSet<>();
+    /** Player UUID - whether they were in a Fae biome at the last ambience check. */
+    private static final Map<UUID, Boolean> playerInFaeBiome = new HashMap<>();
+    /** Player UUID - where the flower trail last checked them, so flowers only scatter after a move. */
+    private static final Map<UUID, Location> playerLastFlowerLocation = new HashMap<>();
+    /** Target UUID - the wearer who threw the splash potion or owns the cloud affecting them this tick. */
+    private static final Map<UUID, UUID> faeThrowerByTarget = new HashMap<>();
 
     /**
      * Updates who is wearing Fae Aranarthium, and forgets the Fairy ring of anyone who took it off.
      */
     public static void refreshWearers() {
-        Set<UUID> current = new HashSet<>();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (AranarthUtils.isWearingArmorType(player, "fae")) {
-                current.add(player.getUniqueId());
-            }
-        }
-
+        Set<UUID> current = AranarthiumUtils.findWearers("fae");
         for (UUID uuid : List.copyOf(wearers)) {
             if (!current.contains(uuid)) {
                 wearers.remove(uuid);
@@ -133,6 +149,413 @@ public class FaeArmorUtils {
     }
 
     /**
+     * Applies the Fae set effects: Health Boost, Speed and Strength, stronger in a Fae biome and stronger still in
+     * Mushroom Fields, with stacking Regeneration at night in either.
+     *
+     * @param player The wearer.
+     */
+    public static void applySetEffects(Player player) {
+        player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 320, 0));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 320, 0));
+        Biome biome = player.getLocation().getBlock().getBiome();
+        boolean isNight = player.getWorld().getTime() >= 13000 && player.getWorld().getTime() <= 23000;
+        if (DateUtils.isFaeBiome(biome)) {
+            player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 320, 2));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 320, 1));
+            if (isNight) {
+                applyNightRegeneration(player);
+            }
+        } else if (DateUtils.isMushroomFieldsBiome(biome)) {
+            player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 320, 4));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 320, 2));
+            if (isNight) {
+                applyNightRegeneration(player);
+            }
+        }
+    }
+
+    /**
+     * Raises the wearer's Regeneration by one level, within their caps.
+     */
+    private static void applyNightRegeneration(Player player) {
+        PotionEffect existingRegen = player.getPotionEffect(PotionEffectType.REGENERATION);
+        int regenAmp = (Objects.nonNull(existingRegen)) ? existingRegen.getAmplifier() + 1 : 0;
+        regenAmp = PotionEffectListener.determineEffectAmplifierRestriction(regenAmp, PotionEffectType.REGENERATION, player);
+        player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 320, regenAmp), true);
+    }
+
+    /**
+     * Plays a magical sound to a wearer entering a Fae biome, and a dimming one when they leave it.
+     *
+     * @param player The player.
+     */
+    public static void playAmbience(Player player) {
+        if (!isWearer(player)) {
+            return;
+        }
+        Location location = player.getLocation();
+        Biome biome = location.getBlock().getBiome();
+        boolean inFaeBiome = DateUtils.isFaeBiome(biome) || DateUtils.isMushroomFieldsBiome(biome);
+        Boolean wasInFaeBiome = playerInFaeBiome.get(player.getUniqueId());
+        if (Objects.nonNull(wasInFaeBiome) && wasInFaeBiome == inFaeBiome) {
+            return;
+        }
+
+        playerInFaeBiome.put(player.getUniqueId(), inFaeBiome);
+        if (inFaeBiome) {
+            AranarthiumUtils.playWearerSound(player, location, Sound.ENTITY_ALLAY_AMBIENT_WITHOUT_ITEM, 0.9f, 1.2f);
+        } else if (Objects.nonNull(wasInFaeBiome)) {
+            AranarthiumUtils.playWearerSound(player, location, Sound.ENTITY_ALLAY_AMBIENT_WITH_ITEM, 0.9f, 0.6f);
+        }
+    }
+
+    /**
+     * Starts the Fae flower trail, which scatters short-lived flowers around each wearer moving through a Fae biome.
+     * It reschedules itself every 1 to 10 ticks.
+     */
+    public static void startFlowerTrail() {
+        int delay = ThreadLocalRandom.current().nextInt(10) + 1;
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                // Visitors on the SMP cannot change the world, even for a moment
+                if (!isWearer(player) || SmpVisitorUtils.isVisitor(player)) {
+                    continue;
+                }
+                scatterFlowers(player);
+            }
+            startFlowerTrail();
+        }, delay);
+    }
+
+    /**
+     * Scatters trail flowers around the wearer if they moved to a new block in a Fae biome, more along the way they face.
+     */
+    private static void scatterFlowers(Player player) {
+        Location location = player.getLocation();
+        // Only scatter flowers if the player has moved since the last check
+        Location lastLocation = playerLastFlowerLocation.get(player.getUniqueId());
+        playerLastFlowerLocation.put(player.getUniqueId(), location.clone());
+        if (Objects.nonNull(lastLocation)
+                && location.getBlockX() == lastLocation.getBlockX()
+                && location.getBlockY() == lastLocation.getBlockY()
+                && location.getBlockZ() == lastLocation.getBlockZ()) {
+            return;
+        }
+        Biome biome = location.getBlock().getBiome();
+        if (!DateUtils.isFaeBiome(biome) && !DateUtils.isMushroomFieldsBiome(biome)) {
+            return;
+        }
+        Material flower = getTrailFlower(biome);
+        if (Objects.isNull(flower)) {
+            return;
+        }
+
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        int originX = location.getBlockX();
+        int originY = location.getBlockY();
+        int originZ = location.getBlockZ();
+        double radians = Math.toRadians(location.getYaw());
+        double perpX = Math.cos(radians);
+        double perpZ = Math.sin(radians);
+        for (int offsetX = -3; offsetX <= 3; offsetX++) {
+            for (int offsetZ = -3; offsetZ <= 3; offsetZ++) {
+                if (offsetX * offsetX + offsetZ * offsetZ > 9) {
+                    continue;
+                }
+                // Perpendicular distance from the player's movement axis
+                double perpDist = Math.abs(offsetX * perpX + offsetZ * perpZ);
+                float spawnChance;
+                if (perpDist < 0.5) {
+                    spawnChance = 0.25f; // Center
+                } else if (perpDist < 1.5) {
+                    spawnChance = 0.14f; // 1 block off
+                } else if (perpDist < 2.5) {
+                    spawnChance = 0.07f; // 2 blocks off
+                } else {
+                    spawnChance = 0.03f; // 3 blocks off
+                }
+                if (random.nextFloat() >= spawnChance) {
+                    continue;
+                }
+                Block candidate = location.getWorld().getBlockAt(originX + offsetX, originY, originZ + offsetZ);
+                if (!isValidTrailSpot(candidate) || TempBlock.isTempBlock(candidate)) {
+                    continue;
+                }
+                new TempBlock(candidate, flower.createBlockData(), 5000L);
+            }
+        }
+    }
+
+    /**
+     * Provides a random trail flower that grows in the biome, or null if the biome has none.
+     */
+    private static Material getTrailFlower(Biome biome) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        if (biome == Biome.FLOWER_FOREST) {
+            Material[] flowers = {
+                    Material.DANDELION, Material.POPPY, Material.OXEYE_DAISY, Material.AZURE_BLUET,
+                    Material.CORNFLOWER, Material.ORANGE_TULIP, Material.RED_TULIP, Material.WHITE_TULIP,
+                    Material.PINK_TULIP, Material.ALLIUM, Material.BLUE_ORCHID, Material.LILY_OF_THE_VALLEY
+            };
+            return flowers[random.nextInt(flowers.length)];
+        } else if (biome == Biome.FOREST
+                || biome == Biome.BIRCH_FOREST
+                || biome == Biome.OLD_GROWTH_BIRCH_FOREST) {
+            Material[] flowers = {
+                    Material.DANDELION, Material.POPPY, Material.OXEYE_DAISY, Material.AZURE_BLUET,
+                    Material.CORNFLOWER, Material.ORANGE_TULIP, Material.RED_TULIP, Material.WHITE_TULIP,
+                    Material.PINK_TULIP, Material.ALLIUM
+            };
+            return flowers[random.nextInt(flowers.length)];
+        } else if (biome == Biome.DARK_FOREST) {
+            Material[] flowers = {Material.DANDELION, Material.POPPY, Material.ALLIUM, Material.AZURE_BLUET};
+            return flowers[random.nextInt(flowers.length)];
+        } else if (biome == Biome.CHERRY_GROVE) {
+            return Material.PINK_PETALS;
+        } else if (biome == Biome.MEADOW) {
+            Material[] flowers = {
+                    Material.DANDELION, Material.POPPY, Material.ALLIUM,
+                    Material.AZURE_BLUET, Material.CORNFLOWER, Material.OXEYE_DAISY
+            };
+            return flowers[random.nextInt(flowers.length)];
+        } else if (biome == Biome.MUSHROOM_FIELDS) {
+            return random.nextBoolean() ? Material.BROWN_MUSHROOM : Material.RED_MUSHROOM;
+        }
+        return null;
+    }
+
+    /**
+     * Provides whether the block is a valid spot for the flower trail: air sitting on valid soil.
+     */
+    private static boolean isValidTrailSpot(Block feetBlock) {
+        Block ground = feetBlock.getRelative(BlockFace.DOWN);
+        return VALID_TRAIL_SOIL.contains(ground.getType()) && feetBlock.getType() == Material.AIR;
+    }
+
+    /**
+     * Lets a wearer eat a mushroom or fungus from their hand when not full, restoring a little hunger and giving a
+     * stacking buff for the kind eaten.
+     *
+     * @param e The event.
+     */
+    public static void eatMushroom(PlayerInteractEvent e) {
+        // Only right-click actions
+        if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        // Only main hand to avoid double-fire
+        if (e.getHand() != EquipmentSlot.HAND) {
+            return;
+        }
+
+        Player player = e.getPlayer();
+        if (!isWearer(player)) {
+            return;
+        }
+
+        ItemStack item = player.getInventory().getItemInMainHand();
+        Material type = item.getType();
+        if (type != Material.BROWN_MUSHROOM && type != Material.RED_MUSHROOM
+                && type != Material.CRIMSON_FUNGUS && type != Material.WARPED_FUNGUS) {
+            return;
+        }
+
+        // Only eat if not full hunger
+        if (player.getFoodLevel() >= 20 && player.getSaturation() >= 5.0f) {
+            return;
+        }
+
+        e.setCancelled(true);
+
+        // Consume one mushroom
+        if (item.getAmount() > 1) {
+            item.setAmount(item.getAmount() - 1);
+        } else {
+            player.getInventory().setItemInMainHand(new ItemStack(Material.AIR));
+        }
+
+        // Restore a small amount of hunger
+        int newFood = Math.min(player.getFoodLevel() + 3, 20);
+        player.setFoodLevel(newFood);
+        player.setSaturation(Math.min(player.getSaturation() + 1.5f, 20.0f));
+
+        // An eating sound like any food, heard by everyone nearby
+        player.getWorld().playSound(player.getLocation(), Sound.ENTITY_GENERIC_EAT, 0.8f, 1.0f + (float) (Math.random() * 0.2 - 0.1));
+
+        // Apply mushroom-specific buffs
+        switch (type) {
+            case BROWN_MUSHROOM -> applyStacking(player, PotionEffectType.HASTE, 1200, 1);
+            case RED_MUSHROOM -> {
+                applyStacking(player, PotionEffectType.STRENGTH, 800, 0);
+                applyStacking(player, PotionEffectType.REGENERATION, 400, 0);
+            }
+            case CRIMSON_FUNGUS -> {
+                applyStacking(player, PotionEffectType.FIRE_RESISTANCE, 1600, 0);
+                applyStacking(player, PotionEffectType.ABSORPTION, 1200, 0);
+            }
+            case WARPED_FUNGUS -> {
+                applyStacking(player, PotionEffectType.NIGHT_VISION, 2400, 0);
+                applyStacking(player, PotionEffectType.INVISIBILITY, 1200, 0);
+            }
+            default -> {
+            }
+        }
+    }
+
+    /**
+     * Applies a potion effect that stacks amplifier with each successive application.
+     */
+    private static void applyStacking(Player player, PotionEffectType type, int baseDuration, int baseAmplifier) {
+        PotionEffect existing = player.getPotionEffect(type);
+        int newAmplifier = (Objects.nonNull(existing)) ? existing.getAmplifier() + 1 : baseAmplifier;
+        newAmplifier = PotionEffectListener.determineEffectAmplifierRestriction(newAmplifier, type, player);
+        player.addPotionEffect(new PotionEffect(type, baseDuration, newAmplifier), true);
+    }
+
+    /**
+     * Gives a wearer drinking mushroom stew Regeneration III for 8 seconds, and suspicious or mushroom stew one random
+     * bonus: Haste, Fire Resistance or Absorption.
+     *
+     * @param e The event.
+     */
+    public static void applyStewBonus(PlayerItemConsumeEvent e) {
+        Player player = e.getPlayer();
+        if (!isWearer(player)) {
+            return;
+        }
+
+        Material type = e.getItem().getType();
+        if (type != Material.MUSHROOM_STEW && type != Material.SUSPICIOUS_STEW) {
+            return;
+        }
+
+        // Always grant Regeneration III for 8s
+        if (type == Material.MUSHROOM_STEW) {
+            player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 160, 2));
+        }
+
+        // Random bonus effect
+        int roll = ThreadLocalRandom.current().nextInt(3);
+        switch (roll) {
+            case 0 -> player.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, 600, 0));
+            case 1 -> player.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 600, 0));
+            case 2 -> player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 600, 0));
+            default -> {
+            }
+        }
+    }
+
+    /**
+     * Stops a Phantom from targeting a wearer.
+     *
+     * @param e The event.
+     */
+    public static void preventPhantomTarget(EntityTargetEvent e) {
+        if (e.getEntity() instanceof Phantom && e.getTarget() instanceof Player player && isWearer(player)) {
+            e.setCancelled(true);
+        }
+    }
+
+    /**
+     * Records the wearer who threw a splash potion against each entity it affects for this tick, so the Fae elevated
+     * caps and Dominion alignment rules can be applied to each one.
+     *
+     * @param e The event.
+     */
+    public static void recordSplashThrower(PotionSplashEvent e) {
+        if (!(e.getEntity().getShooter() instanceof Player thrower)) {
+            return;
+        }
+        if (!AranarthiumUtils.isWearingArmorType(thrower, "fae")) {
+            return;
+        }
+        UUID throwerUUID = thrower.getUniqueId();
+        for (LivingEntity affected : e.getAffectedEntities()) {
+            faeThrowerByTarget.put(affected.getUniqueId(), throwerUUID);
+        }
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () ->
+                e.getAffectedEntities().forEach(entity -> faeThrowerByTarget.remove(entity.getUniqueId())), 1L);
+    }
+
+    /**
+     * Records the wearer who owns a lingering potion cloud against each entity it affects, refreshed each cloud tick.
+     *
+     * @param e The event.
+     */
+    public static void recordCloudOwner(AreaEffectCloudApplyEvent e) {
+        UUID ownerUUID = e.getEntity().getOwnerUniqueId();
+        if (Objects.isNull(ownerUUID)) {
+            return;
+        }
+        Player owner = Bukkit.getPlayer(ownerUUID);
+        if (Objects.isNull(owner) || !AranarthiumUtils.isWearingArmorType(owner, "fae")) {
+            return;
+        }
+        for (LivingEntity affected : e.getAffectedEntities()) {
+            faeThrowerByTarget.put(affected.getUniqueId(), ownerUUID);
+        }
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () ->
+                e.getAffectedEntities().forEach(entity -> faeThrowerByTarget.remove(entity.getUniqueId())), 1L);
+    }
+
+    /**
+     * Determines whether the Fae Aranarthium elevated cap applies for this effect application. A splash or cloud
+     * effect from a wearer only lands on players aligned with it (beneficial on allies, harmful on enemies and mobs)
+     * and is cancelled otherwise.
+     *
+     * @param e The event.
+     * @param entity The entity receiving the effect.
+     * @param newEffect The effect being applied, or null.
+     * @return True if the Fae Aranarthium elevated cap should be applied.
+     */
+    public static boolean hasElevatedCap(EntityPotionEffectEvent e, LivingEntity entity, PotionEffect newEffect) {
+        EntityPotionEffectEvent.Cause cause = e.getCause();
+
+        if (cause == EntityPotionEffectEvent.Cause.POTION_SPLASH || cause == EntityPotionEffectEvent.Cause.AREA_EFFECT_CLOUD) {
+            UUID throwerUUID = faeThrowerByTarget.get(entity.getUniqueId());
+            if (Objects.isNull(throwerUUID)) {
+                return false;
+            }
+            Player faePlayer = Bukkit.getPlayer(throwerUUID);
+            if (Objects.isNull(faePlayer) || !AranarthiumUtils.isWearingArmorType(faePlayer, "fae")) {
+                return false;
+            }
+            if (Objects.isNull(newEffect)) {
+                return false;
+            }
+
+            PotionEffectTypeCategory category = newEffect.getType().getCategory();
+            if (category == PotionEffectTypeCategory.BENEFICIAL) {
+                if (entity instanceof Player targetPlayer) {
+                    if (DominionUtils.isNegativelyAligned(faePlayer, targetPlayer)) {
+                        e.setCancelled(true);
+                        return false;
+                    }
+                    return DominionUtils.isPositivelyAligned(faePlayer, targetPlayer);
+                }
+                // Mobs are always negatively-aligned - cancel beneficial effects
+                e.setCancelled(true);
+                return false;
+            } else if (category == PotionEffectTypeCategory.HARMFUL) {
+                if (entity instanceof Player targetPlayer) {
+                    if (DominionUtils.isPositivelyAligned(faePlayer, targetPlayer)) {
+                        e.setCancelled(true);
+                        return false;
+                    }
+                    return DominionUtils.isNegativelyAligned(faePlayer, targetPlayer);
+                }
+                // Mobs are always negatively-aligned - apply Fae harmful boost
+                return true;
+            }
+            return false;
+        }
+
+        // For direct application (i.e drinking potion, beacons, etc)
+        return entity instanceof Player player && AranarthiumUtils.isWearingArmorType(player, "fae");
+    }
+
+    /**
      * Provides whether the player is standing in a Fae biome, Mushroom Fields included.
      *
      * @param player The player.
@@ -154,7 +577,7 @@ public class FaeArmorUtils {
      * @return A single copy of the potion, or null if the caster cannot use Potion-infused healing or has no such potion.
      */
     public static ItemStack findInfusingPotion(Player caster, boolean isHarmful) {
-        if (!isWearer(caster) || !canHealbend(caster)) {
+        if (!isWearer(caster) || !AranarthiumUtils.hasSubElement(caster, Element.HEALING)) {
             return null;
         }
 
@@ -212,8 +635,8 @@ public class FaeArmorUtils {
 
         Location at = target.getLocation().add(0, target.getHeight() * 0.6, 0);
         Particle particle = isHarmful ? Particle.WITCH : Particle.HAPPY_VILLAGER;
-        AranarthiumEffectsUtils.spawn(caster, particle, at, 10, 0.3, 0.4, 0.3, 0, null);
-        AranarthiumEffectsUtils.playSound(caster, at, Sound.ITEM_BOTTLE_EMPTY, 0.6f, 1.3f);
+        AranarthiumUtils.spawn(caster, particle, at, 10, 0.3, 0.4, 0.3, 0, null);
+        AranarthiumUtils.playSound(caster, at, Sound.ITEM_BOTTLE_EMPTY, 0.6f, 1.3f);
     }
 
     /**
@@ -423,7 +846,7 @@ public class FaeArmorUtils {
         blessings.put(target.getUniqueId(), new Blessing(type, now + durationMillis));
 
         Location at = target.getLocation().add(0, target.getHeight() * 0.8, 0);
-        AranarthiumEffectsUtils.spawn(caster, Particle.WAX_ON, at, 6, 0.3, 0.3, 0.3, 0, null);
+        AranarthiumUtils.spawn(caster, Particle.WAX_ON, at, 6, 0.3, 0.3, 0.3, 0, null);
     }
 
     /**
@@ -486,7 +909,7 @@ public class FaeArmorUtils {
             applyFairyRingRegeneration(player);
             if (!still.isActive) {
                 stillness.put(uuid, new Stillness(still.location, still.since, true));
-                AranarthiumEffectsUtils.spawn(player, Particle.HAPPY_VILLAGER, location.clone().add(0, 0.3, 0), 8, 0.5, 0.2, 0.5, 0, null);
+                AranarthiumUtils.spawn(player, Particle.HAPPY_VILLAGER, location.clone().add(0, 0.3, 0), 8, 0.5, 0.2, 0.5, 0, null);
             }
         }
     }
@@ -499,7 +922,7 @@ public class FaeArmorUtils {
         if (player.isDead() || player.getGameMode() == GameMode.SPECTATOR) {
             return false;
         }
-        return !isInArena(player) && isInFaeBiome(player);
+        return !AranarthiumUtils.isInArena(player) && isInFaeBiome(player);
     }
 
     /**
@@ -570,7 +993,7 @@ public class FaeArmorUtils {
         if (!(e.getEntity() instanceof ThrownPotion potion) || !(potion.getShooter() instanceof Player thrower)) {
             return;
         }
-        if (!isWearer(thrower) || isInArena(thrower) || !isInFaeBiome(thrower)) {
+        if (!isWearer(thrower) || AranarthiumUtils.isInArena(thrower) || !isInFaeBiome(thrower)) {
             return;
         }
 
@@ -656,7 +1079,8 @@ public class FaeArmorUtils {
      * the Arena so fights there stay even.
      */
     private static boolean hasHealingBoost(Player caster) {
-        return isWearer(caster) && !isInArena(caster) && canHealbend(caster) && isInFaeBiome(caster);
+        return isWearer(caster) && !AranarthiumUtils.isInArena(caster) && AranarthiumUtils.hasSubElement(caster, Element.HEALING)
+                && isInFaeBiome(caster);
     }
 
     /**
@@ -679,18 +1103,6 @@ public class FaeArmorUtils {
     private static double getMaxHealth(LivingEntity entity) {
         AttributeInstance maxHealth = entity.getAttribute(Attribute.MAX_HEALTH);
         return Objects.isNull(maxHealth) ? 20.0 : maxHealth.getValue();
-    }
-
-    private static boolean isInArena(Player player) {
-        return player.getWorld().getName().startsWith("arena");
-    }
-
-    /**
-     * Provides whether the player can currently use healing.
-     */
-    private static boolean canHealbend(Player player) {
-        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        return Objects.nonNull(bendingPlayer) && bendingPlayer.hasSubElement(Element.HEALING);
     }
 
     /**

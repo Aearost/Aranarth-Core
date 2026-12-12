@@ -140,7 +140,9 @@ The shared settings live in `.editorconfig` and `.idea/codeStyles/Project.xml`, 
   feature Utils; PersistenceUtils is frozen (no new feature code).
 - **Feature families look alike:** if one member of a family has a Utils class, every member gets one with the same
   shape. Each Aranarthium set has `<Set>ArmorUtils` with `isWearer(Player)` plus one method per effect; shared set
-  logic (piece detection, appearance, particles) stays in the shared Aranarthium utils.
+  logic stays shared: `AranarthiumUtils` (piece/set detection, wearer refresh, `isInArena`, `hasSubElement`, set
+  effects, scale, and the `spawn` / `playSound` / `playWearerSound` cues every Aranarthium particle and sound goes
+  through), `AranarthiumEffectsUtils` (armor animations) and `AranarthiumAppearanceUtils`.
 - **Listeners:** never create a new Listener class when an existing one can take the handler. Central per-event
   dispatchers live in `event/listener` (`*EventListener`, delegating to `new X().execute(e)` or a Utils method);
   feature listeners live in `event/listener/grouped`. Say why in the response if a new listener is truly needed.

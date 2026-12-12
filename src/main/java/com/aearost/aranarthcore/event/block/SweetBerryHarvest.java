@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import org.bukkit.Material;
@@ -79,15 +80,12 @@ public class SweetBerryHarvest {
             double multiplier = CropUtils.getCropYieldMultiplier(month, Material.SWEET_BERRIES);
             boolean isWinterMonth = DateUtils.isWinterMonth(month) || month == Month.IGNIVOR;
             boolean hasHarvestBoost = AranarthUtils.getServerBoosts().containsKey(Boost.HARVEST);
-            boolean hasElvenArmor = AranarthUtils.isWearingArmorType(player, "elven");
-
+    
             int amount = vanillaAmount;
             if (hasHarvestBoost && ThreadLocalRandom.current().nextDouble() < 0.5) {
                 amount += 1;
             }
-            if (hasElvenArmor && ThreadLocalRandom.current().nextDouble() < 0.5) {
-                amount += 1;
-            }
+            amount += ElvenArmorUtils.getHarvestBonus(player);
 
             double scaled = amount * multiplier;
             int finalAmount = Math.max(1, isWinterMonth ? (int) scaled : (int) Math.ceil(scaled));

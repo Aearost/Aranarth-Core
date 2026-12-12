@@ -1,7 +1,6 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.Element;
 import com.projectkorra.projectkorra.ability.Ability;
 import com.projectkorra.projectkorra.ability.LavaAbility;
@@ -23,6 +22,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Handles the effects of Dwarven Aranarthium armor, which is paired with lavabending: Smith's strikes, Heat-forged and
@@ -64,6 +65,8 @@ public class DwarvenArmorUtils {
     private static final double DROP_CATCH_RANGE = 1.0;
 
     private static final Set<UUID> wearers = new HashSet<>();
+    /** Player UUID - whether they were underground (below Y 0) at the last ambience check. */
+    private static final Map<UUID, Boolean> playerUnderground = new HashMap<>();
     /** Wearer UUID - the server tick their Heat-forged window ends on. */
     private static final Map<UUID, Integer> heatForgedEnds = new HashMap<>();
     /** Ore blocks a sneaking wearer broke this tick - the break, so every drop spawning inside them is smelted. */
@@ -74,13 +77,7 @@ public class DwarvenArmorUtils {
      * Updates who is wearing Dwarven Aranarthium, and ends the Heat-forged window of anyone who took it off.
      */
     public static void refreshWearers() {
-        Set<UUID> current = new HashSet<>();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (AranarthUtils.isWearingArmorType(player, "dwarven")) {
-                current.add(player.getUniqueId());
-            }
-        }
-
+        Set<UUID> current = AranarthiumUtils.findWearers("dwarven");
         for (UUID uuid : List.copyOf(wearers)) {
             if (!current.contains(uuid)) {
                 wearers.remove(uuid);
@@ -119,6 +116,114 @@ public class DwarvenArmorUtils {
     }
 
     /**
+     * Applies the Dwarven set effects: Night Vision and Health Boost.
+     *
+     * @param player The wearer.
+     */
+    public static void applySetEffects(Player player) {
+        player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, 320, 0));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
+    }
+
+    /**
+     * Plays a rumble of deepslate to a wearer going below Y 0, and soft grass steps when they come back up.
+     *
+     * @param player The player.
+     */
+    public static void playAmbience(Player player) {
+        if (!isWearer(player)) {
+            return;
+        }
+        Location location = player.getLocation();
+        boolean isUnderground = location.getY() < 0;
+        Boolean wasUnderground = playerUnderground.get(player.getUniqueId());
+        if (Objects.nonNull(wasUnderground) && wasUnderground == isUnderground) {
+            return;
+        }
+
+        playerUnderground.put(player.getUniqueId(), isUnderground);
+        if (isUnderground) {
+            playDelayedSound(player, location, Sound.BLOCK_DEEPSLATE_BREAK, 0.7f, 1.0f, 0);
+            playDelayedSound(player, location, Sound.BLOCK_DEEPSLATE_BREAK, 0.4f, 0.9f, 2);
+            playDelayedSound(player, location, Sound.BLOCK_DEEPSLATE_BREAK, 0.2f, 0.85f, 5);
+        } else if (Objects.nonNull(wasUnderground)) {
+            playDelayedSound(player, location, Sound.BLOCK_GRASS_STEP, 0.6f, 1.1f, 0);
+            playDelayedSound(player, location, Sound.BLOCK_GRASS_STEP, 0.4f, 1.0f, 3);
+            playDelayedSound(player, location, Sound.BLOCK_GRASS_STEP, 0.25f, 1.2f, 6);
+        }
+    }
+
+    /**
+     * Plays a wearer-only sound now, or after the given delay in ticks.
+     */
+    private static void playDelayedSound(Player player, Location location, Sound sound, float volume, float pitch, long delay) {
+        if (delay == 0) {
+            AranarthiumUtils.playWearerSound(player, location, sound, volume, pitch);
+            return;
+        }
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(),
+                () -> AranarthiumUtils.playWearerSound(player, location, sound, volume, pitch), delay);
+    }
+
+    /**
+     * Provides the multiplier a wearer gets on the extra ore drop roll, where lower is better: 0.67 5% of the time,
+     * 0.75 20% of the time and 0.9 otherwise.
+     *
+     * @param player The player mining.
+     * @return The multiplier, or 1 if the player is not a wearer.
+     */
+    public static double getOreDropChanceMultiplier(Player player) {
+        if (!isWearer(player)) {
+            return 1;
+        }
+        int dwarvenChance = ThreadLocalRandom.current().nextInt(100);
+        if (dwarvenChance < 5) {
+            return 0.666666666;
+        } else if (dwarvenChance < 25) {
+            return 0.75;
+        }
+        return 0.9;
+    }
+
+    /**
+     * Provides the multiplier a wearer gets on the ore cluster roll, where lower is better.
+     *
+     * @param player The player mining.
+     * @return 0.9 for a wearer, otherwise 1.
+     */
+    public static double getClusterChanceMultiplier(Player player) {
+        return isWearer(player) ? 0.9 : 1;
+    }
+
+    /**
+     * Plays an anvil clink to a wearer when an ore gives them extra drops.
+     *
+     * @param player The player who mined the ore.
+     * @param location The ore's location.
+     */
+    public static void playOreDropSound(Player player, Location location) {
+        if (isWearer(player)) {
+            AranarthiumUtils.playWearerSound(player, location, Sound.BLOCK_ANVIL_USE, 0.25f, 0.7f);
+        }
+    }
+
+    /**
+     * Adds the Dwarven bonus of 2 to 6 hearts to a wearer's melee axe or mace hit.
+     *
+     * @param e The event.
+     * @param attacker The wearer.
+     */
+    public static void applyWeaponDamage(EntityDamageEvent e, Player attacker) {
+        if (e.getDamageSource().getDamageType() != DamageType.PLAYER_ATTACK) {
+            return;
+        }
+        Material weaponType = attacker.getInventory().getItemInMainHand().getType();
+        if (weaponType.name().endsWith("_AXE") || weaponType == Material.MACE) {
+            e.setDamage(e.getDamage() + ThreadLocalRandom.current().nextInt(6) + 4);
+        }
+    }
+
+    /**
      * Takes time off a lavabending wearer's Lava cooldowns with Smith's strikes when they land a mace smash attack or
      * an axe critical hit on a hostile mob or a player. Passive mobs and armor stands never count, so a pen of animals
      * cannot be used to reset cooldowns. It never applies in the Arena.
@@ -135,7 +240,7 @@ public class DwarvenArmorUtils {
         if (!(target instanceof Enemy || target instanceof Player)) {
             return;
         }
-        if (!isSmithsStrike(e, player) || !canLavabend(player) || isInArena(player)) {
+        if (!isSmithsStrike(e, player) || !AranarthiumUtils.hasSubElement(player, Element.LAVA) || AranarthiumUtils.isInArena(player)) {
             return;
         }
 
@@ -145,9 +250,9 @@ public class DwarvenArmorUtils {
         }
 
         Location hit = target.getLocation().add(0, target.getHeight() * 0.6, 0);
-        AranarthiumEffectsUtils.spawn(player, Particle.CRIT, hit, 10, 0.2, 0.2, 0.2, 0.25, null);
-        AranarthiumEffectsUtils.spawn(player, Particle.LAVA, hit, 3, 0.15, 0.15, 0.15, 0, null);
-        AranarthiumEffectsUtils.playWearerSound(player, hit, Sound.BLOCK_ANVIL_LAND, 0.2f, 1.9f);
+        AranarthiumUtils.spawn(player, Particle.CRIT, hit, 10, 0.2, 0.2, 0.2, 0.25, null);
+        AranarthiumUtils.spawn(player, Particle.LAVA, hit, 3, 0.15, 0.15, 0.15, 0, null);
+        AranarthiumUtils.playWearerSound(player, hit, Sound.BLOCK_ANVIL_LAND, 0.2f, 1.9f);
     }
 
     /**
@@ -179,7 +284,8 @@ public class DwarvenArmorUtils {
             return;
         }
         Player player = ability.getPlayer();
-        if (Objects.isNull(player) || !isWearer(player) || !canLavabend(player) || isInArena(player)) {
+        if (Objects.isNull(player) || !isWearer(player) || !AranarthiumUtils.hasSubElement(player, Element.LAVA)
+                || AranarthiumUtils.isInArena(player)) {
             return;
         }
 
@@ -363,24 +469,9 @@ public class DwarvenArmorUtils {
             return;
         }
         Location center = block.getLocation().add(0.5, 0.5, 0.5);
-        AranarthiumEffectsUtils.spawn(wearer, Particle.FLAME, center, 5, 0.2, 0.2, 0.2, 0.01, null);
-        AranarthiumEffectsUtils.spawn(wearer, Particle.SMOKE, center, 4, 0.2, 0.2, 0.2, 0.02, null);
-        AranarthiumEffectsUtils.playWearerSound(wearer, center, Sound.BLOCK_FURNACE_FIRE_CRACKLE, 0.8f, 1.0f);
-    }
-
-    /**
-     * Provides whether the player is in the Arena, where the Dwarven Lava boosts never apply so fights there stay even.
-     */
-    private static boolean isInArena(Player player) {
-        return player.getWorld().getName().startsWith("arena");
-    }
-
-    /**
-     * Provides whether the player can currently lavabend.
-     */
-    private static boolean canLavabend(Player player) {
-        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        return Objects.nonNull(bendingPlayer) && bendingPlayer.canLavabend();
+        AranarthiumUtils.spawn(wearer, Particle.FLAME, center, 5, 0.2, 0.2, 0.2, 0.01, null);
+        AranarthiumUtils.spawn(wearer, Particle.SMOKE, center, 4, 0.2, 0.2, 0.2, 0.02, null);
+        AranarthiumUtils.playWearerSound(wearer, center, Sound.BLOCK_FURNACE_FIRE_CRACKLE, 0.8f, 1.0f);
     }
 
     /**

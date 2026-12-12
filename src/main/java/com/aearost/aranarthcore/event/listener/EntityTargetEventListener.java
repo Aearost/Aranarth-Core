@@ -1,16 +1,16 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.event.mob.AquaticTargetPrevent;
 import com.aearost.aranarthcore.event.mob.DefenderIdlePathfindCancel;
 import com.aearost.aranarthcore.event.mob.DefenderTarget;
 import com.aearost.aranarthcore.event.mob.InvisibilityMobTargetPrevent;
 import com.aearost.aranarthcore.event.mob.PetTargetPrevent;
 import com.aearost.aranarthcore.event.mob.PhantomSpawnNotify;
-import com.aearost.aranarthcore.event.mob.PhantomTargetPrevent;
-import com.aearost.aranarthcore.event.mob.PiglinTargetPrevent;
 import com.aearost.aranarthcore.event.mob.RavagerTargetPrevent;
+import com.aearost.aranarthcore.utils.AquaticArmorUtils;
 import com.aearost.aranarthcore.utils.ElvenArmorUtils;
+import com.aearost.aranarthcore.utils.FaeArmorUtils;
+import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.destroystokyo.paper.event.entity.EntityPathfindEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
@@ -34,13 +34,13 @@ public class EntityTargetEventListener implements Listener {
     @EventHandler
     public void onEntityTarget(EntityTargetEvent e) {
         new DefenderTarget().execute(e);
-        new AquaticTargetPrevent().execute(e);
+        AquaticArmorUtils.preventMobTarget(e);
         new InvisibilityMobTargetPrevent().execute(e);
-        new PiglinTargetPrevent().execute(e);
+        ScorchedArmorUtils.preventPiglinTarget(e);
         new PetTargetPrevent().execute(e);
         new RavagerTargetPrevent().execute(e);
         new PhantomSpawnNotify().execute(e);
-        new PhantomTargetPrevent().execute(e);
+        FaeArmorUtils.preventPhantomTarget(e);
         ElvenArmorUtils.preventBeeTarget(e);
     }
 }

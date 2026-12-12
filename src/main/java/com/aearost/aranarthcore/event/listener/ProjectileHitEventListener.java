@@ -2,7 +2,7 @@ package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.world.ArrowHit;
-import com.aearost.aranarthcore.utils.EchoArmourUtils;
+import com.aearost.aranarthcore.utils.EchoArmorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Trident;
@@ -31,7 +31,7 @@ public class ProjectileHitEventListener implements Listener {
         }
 
         // Every arrow shot while wearing Echo Aranarthium sends out a sonar pulse where it lands
-        EchoArmourUtils.onArrowLand(arrow);
+        EchoArmorUtils.onArrowLand(arrow);
         new ArrowHit().execute(e);
     }
 }

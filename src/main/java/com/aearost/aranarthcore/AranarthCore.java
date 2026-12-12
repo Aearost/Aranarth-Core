@@ -107,10 +107,10 @@ import com.aearost.aranarthcore.commands.general.CommandRandomizer;
 import com.aearost.aranarthcore.commands.general.CommandRandomizerCompleter;
 import com.aearost.aranarthcore.commands.general.CommandRanks;
 import com.aearost.aranarthcore.commands.general.CommandRankup;
-import com.aearost.aranarthcore.commands.general.CommandRelic;
-import com.aearost.aranarthcore.commands.general.CommandRelicCompleter;
 import com.aearost.aranarthcore.commands.general.CommandReaper;
 import com.aearost.aranarthcore.commands.general.CommandRecipe;
+import com.aearost.aranarthcore.commands.general.CommandRelic;
+import com.aearost.aranarthcore.commands.general.CommandRelicCompleter;
 import com.aearost.aranarthcore.commands.general.CommandReply;
 import com.aearost.aranarthcore.commands.general.CommandResource;
 import com.aearost.aranarthcore.commands.general.CommandRules;
@@ -379,9 +379,10 @@ import com.aearost.aranarthcore.trees.WildGrowth;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AquaticArmorUtils;
-import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AranarthiumEffectsUtils;
+import com.aearost.aranarthcore.utils.AranarthiumUtils;
+import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.BrewRecipeUtils;
 import com.aearost.aranarthcore.utils.ChatGameUtils;
@@ -396,12 +397,12 @@ import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.DuelUtils;
 import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
-import com.aearost.aranarthcore.utils.EchoArmourUtils;
+import com.aearost.aranarthcore.utils.EchoArmorUtils;
 import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.aearost.aranarthcore.utils.FireParticleRegistry;
-import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
+import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HeadsDatabaseManager;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.InteractiveChatManager;
@@ -426,7 +427,6 @@ import com.aearost.aranarthcore.utils.ResourceWorldUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
-import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import com.aearost.aranarthcore.utils.SparUtils;
 import com.aearost.aranarthcore.utils.WaterfallUtils;
@@ -437,7 +437,6 @@ import com.github.retrooper.packetevents.PacketEvents;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.Element;
 import com.projectkorra.projectkorra.ability.CoreAbility;
-import com.projectkorra.projectkorra.util.TempBlock;
 import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -453,7 +452,6 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.WorldType;
-import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
 import org.bukkit.command.SimpleCommandMap;
 import org.bukkit.configuration.Configuration;
@@ -701,41 +699,6 @@ public class AranarthCore extends JavaPlugin {
                 iterations++;
             }
         }.runTaskTimer(plugin, 0L, 10L);
-    }
-
-    private static Material getFaeTrailFlower(Biome biome) {
-        Random rng = new Random();
-        if (biome == Biome.FLOWER_FOREST) {
-            Material[] flowers = {
-                    Material.DANDELION, Material.POPPY, Material.OXEYE_DAISY, Material.AZURE_BLUET,
-                    Material.CORNFLOWER, Material.ORANGE_TULIP, Material.RED_TULIP, Material.WHITE_TULIP,
-                    Material.PINK_TULIP, Material.ALLIUM, Material.BLUE_ORCHID, Material.LILY_OF_THE_VALLEY
-            };
-            return flowers[rng.nextInt(flowers.length)];
-        } else if (biome == Biome.FOREST
-                || biome == Biome.BIRCH_FOREST
-                || biome == Biome.OLD_GROWTH_BIRCH_FOREST) {
-            Material[] flowers = {
-                    Material.DANDELION, Material.POPPY, Material.OXEYE_DAISY, Material.AZURE_BLUET,
-                    Material.CORNFLOWER, Material.ORANGE_TULIP, Material.RED_TULIP, Material.WHITE_TULIP,
-                    Material.PINK_TULIP, Material.ALLIUM
-            };
-            return flowers[rng.nextInt(flowers.length)];
-        } else if (biome == Biome.DARK_FOREST) {
-            Material[] flowers = {Material.DANDELION, Material.POPPY, Material.ALLIUM, Material.AZURE_BLUET};
-            return flowers[rng.nextInt(flowers.length)];
-        } else if (biome == Biome.CHERRY_GROVE) {
-            return Material.PINK_PETALS;
-        } else if (biome == Biome.MEADOW) {
-            Material[] flowers = {
-                    Material.DANDELION, Material.POPPY, Material.ALLIUM,
-                    Material.AZURE_BLUET, Material.CORNFLOWER, Material.OXEYE_DAISY
-            };
-            return flowers[rng.nextInt(flowers.length)];
-        } else if (biome == Biome.MUSHROOM_FIELDS) {
-            return rng.nextBoolean() ? Material.BROWN_MUSHROOM : Material.RED_MUSHROOM;
-        }
-        return null;
     }
 
     /**
@@ -1088,7 +1051,7 @@ public class AranarthCore extends JavaPlugin {
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, new Runnable() {
             @Override
             public void run() {
-                AranarthUtils.applyArmourEffects();
+                AranarthiumUtils.applyArmorEffects();
                 AranarthUtils.applySpawnBuffs();
                 AranarthUtils.refreshMutes();
                 AranarthUtils.refreshBans();
@@ -1121,124 +1084,29 @@ public class AranarthCore extends JavaPlugin {
             }
         }, 0, 100);
 
-        // Particle trails for Scorched (nether boost) and Aquatic (water/rain/thunder boost) armor sets
-        // (Fae's particles are the fairy dust in AranarthiumEffectsUtils; Fae keeps its biome sounds here)
+        // Per-set Aranarthium ambience: Scorched in the Nether, Aquatic in rain or water, Fae biome and Dwarven depth sounds
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, () -> {
             for (Player player : Bukkit.getOnlinePlayers()) {
-                Location loc = player.getLocation();
-                World world = player.getWorld();
-                if (AranarthUtils.isWearingArmorType(player, "scorched")
-                        && world.getName().endsWith("_nether")) {
-                    AranarthiumEffectsUtils.spawn(player, Particle.FLAME, loc, 3, 0.3, 0.15, 0.3, 0.02, null);
-                    AranarthiumEffectsUtils.spawn(player, Particle.LAVA, loc, 1, 0.25, 0.1, 0.25, 0, null);
-                    if (new Random().nextInt(20) == 0) {
-                        int arVol = AranarthUtils.getPlayer(player.getUniqueId()).getAranarthiumSoundVolume();
-                        if (arVol > 0) {
-                            player.playSound(loc, Sound.BLOCK_FIRE_AMBIENT, 0.3f * (arVol / 100f), 1.0f);
-                        }
-                    }
-                } else if (AranarthUtils.isWearingArmorType(player, "aquatic")) {
-                    boolean isRaining = AranarthUtils.getWeather() == Weather.RAIN
-                            || AranarthUtils.getWeather() == Weather.THUNDER;
-                    if (isRaining || player.isInWater()) {
-                        Location above = loc.clone().add(0, 0.3, 0);
-                        AranarthiumEffectsUtils.spawn(player, Particle.DRIPPING_WATER, above, 5, 0.3, 0.2, 0.3, 0, null);
-                        AranarthiumEffectsUtils.spawn(player, Particle.RAIN, above, 3, 0.3, 0.2, 0.3, 0, null);
-                        if (new Random().nextInt(20) == 0) {
-                            int arVol = AranarthUtils.getPlayer(player.getUniqueId()).getAranarthiumSoundVolume();
-                            if (arVol > 0) {
-                                player.playSound(loc, Sound.BLOCK_WATER_AMBIENT, 0.3f * (arVol / 100f), 1.0f);
-                            }
-                        }
-                    }
-                } else if (AranarthUtils.isWearingArmorType(player, "fae")) {
-                    Biome biome = loc.getBlock().getBiome();
-                    boolean inFaeBiome = DateUtils.isFaeBiome(biome) || DateUtils.isMushroomFieldsBiome(biome);
-                    Boolean wasInFaeBiome = AranarthUtils.playerInFaeBiome.get(player.getUniqueId());
-
-                    // Biome transition sounds
-                    if (Objects.isNull(wasInFaeBiome) || wasInFaeBiome != inFaeBiome) {
-                        AranarthUtils.playerInFaeBiome.put(player.getUniqueId(), inFaeBiome);
-                        int arVol = AranarthUtils.getPlayer(player.getUniqueId()).getAranarthiumSoundVolume();
-                        if (inFaeBiome) {
-                            // Entered Fae biome - magical sound
-                            if (arVol > 0) {
-                                player.playSound(loc, Sound.ENTITY_ALLAY_AMBIENT_WITHOUT_ITEM, 0.9f * (arVol / 100f), 1.2f);
-                            }
-                        } else if (Objects.nonNull(wasInFaeBiome)) {
-                            // Left Fae biome - dimming sound
-                            if (arVol > 0) {
-                                player.playSound(loc, Sound.ENTITY_ALLAY_AMBIENT_WITH_ITEM, 0.9f * (arVol / 100f), 0.6f);
-                            }
-                        }
-                    }
-                } else if (AranarthUtils.isWearingArmorType(player, "dwarven")) {
-                    boolean underground = loc.getY() < 0;
-                    Boolean wasUnderground = AranarthUtils.playerUnderground.get(player.getUniqueId());
-                    if (Objects.isNull(wasUnderground) || wasUnderground != underground) {
-                        AranarthUtils.playerUnderground.put(player.getUniqueId(), underground);
-                        int arVol = AranarthUtils.getPlayer(player.getUniqueId()).getAranarthiumSoundVolume();
-                        if (arVol > 0) {
-                            if (underground) {
-                                player.playSound(loc, Sound.BLOCK_DEEPSLATE_BREAK, 0.7f * (arVol / 100f), 1.0f);
-                                new BukkitRunnable() {
-                                    @Override
-                                    public void run() {
-                                        player.playSound(loc, Sound.BLOCK_DEEPSLATE_BREAK, 0.4f * (arVol / 100f), 0.9f);
-                                    }
-                                }.runTaskLater(this, 2L);
-                                new BukkitRunnable() {
-                                    @Override
-                                    public void run() {
-                                        player.playSound(loc, Sound.BLOCK_DEEPSLATE_BREAK, 0.2f * (arVol / 100f), 0.85f);
-                                    }
-                                }.runTaskLater(this, 5L);
-                            } else if (Objects.nonNull(wasUnderground)) {
-                                player.playSound(loc, Sound.BLOCK_GRASS_STEP, 0.6f * (arVol / 100f), 1.1f);
-                                new BukkitRunnable() {
-                                    @Override
-                                    public void run() {
-                                        player.playSound(loc, Sound.BLOCK_GRASS_STEP, 0.4f * (arVol / 100f), 1.0f);
-                                    }
-                                }.runTaskLater(this, 3L);
-                                new BukkitRunnable() {
-                                    @Override
-                                    public void run() {
-                                        player.playSound(loc, Sound.BLOCK_GRASS_STEP, 0.25f * (arVol / 100f), 1.2f);
-                                    }
-                                }.runTaskLater(this, 6L);
-                            }
-                        }
-                    }
-                }
+                ScorchedArmorUtils.playAmbience(player);
+                AquaticArmorUtils.playAmbience(player);
+                FaeArmorUtils.playAmbience(player);
+                DwarvenArmorUtils.playAmbience(player);
             }
         }, 0, 3);
 
         // Increased XP orb pickup range for Soulbound Aranarthium
-        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AranarthUtils::applySoulboundXpMagnet, 0, 2);
-        // Tracks Echo Aranarthium wearers
-        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, EchoArmourUtils::refreshWearers, 0, 10);
-        // Tracks Aquatic Aranarthium wearers and shows their Bleeding tide marks
-        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AquaticArmorUtils::refreshWearers, 0, 10);
+        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, SoulboundArmorUtils::pullExperienceOrbs, 0, 2);
+        // Tracks the wearers of every Aranarthium set
+        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AranarthiumUtils::refreshWearers, 0, 10);
+        // Shows Aquatic Bleeding tide marks
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AquaticArmorUtils::tickMarks, 0, 4);
-        // Tracks Ardent Aranarthium wearers, whose Shrapnel ticks on its own task while in use
-        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, ArdentArmorUtils::refreshWearers, 0, 10);
-        // Tracks Dwarven Aranarthium wearers, whose Heat-forged window ticks on its own task while active
-        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, DwarvenArmorUtils::refreshWearers, 0, 10);
-        // Tracks Elven Aranarthium wearers, whose Vaulting lance ticks on its own task while armed
-        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, ElvenArmorUtils::refreshWearers, 0, 10);
-        // Tracks Fae Aranarthium wearers and checks who has stood still long enough for the Fairy ring
-        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, FaeArmorUtils::refreshWearers, 0, 10);
+        // Checks which Fae wearers have stood still long enough for the Fairy ring
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, FaeArmorUtils::tickFairyRings, 1, 10);
-        // Tracks Scorched Aranarthium wearers, whose Combustion boosts are checked as abilities are cast
-        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, ScorchedArmorUtils::refreshWearers, 0, 10);
-        // Tracks Soulbound Aranarthium wearers, whose Spiritual boosts and Soul-mended repairs are checked as they happen
-        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, SoulboundArmorUtils::refreshWearers, 0, 10);
-        // Particle-based Aranarthium armour animations (texture animations and glow live in the resource pack shader)
+        // Particle-based Aranarthium armor animations (texture animations and glow live in the resource pack shader)
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AranarthiumEffectsUtils::tick, 0, AranarthiumEffectsUtils.PERIOD_TICKS);
 
         // Flower trail for Fae Aranarthium in Fae biomes - random 1-10 tick interval, only when moving
-        scheduleFaeFlowerTrail();
+        FaeArmorUtils.startFlowerTrail();
 
         // Periodically broadcast world time from the Survival server so the SMP server
         // stays in lockstep even after restarts. Runs every 5 minutes (6000 ticks).
@@ -2274,7 +2142,7 @@ public class AranarthCore extends JavaPlugin {
         MaskRelicUtils.disable();
         saveAll();
 
-        EchoArmourUtils.disable();
+        EchoArmorUtils.disable();
         AquaticArmorUtils.disable();
         ArdentArmorUtils.disable();
         DwarvenArmorUtils.disable();
@@ -2470,78 +2338,5 @@ public class AranarthCore extends JavaPlugin {
         PersistenceUtils.saveMail();
         PersistenceUtils.saveAllJobData();
         AranarthCore.getInstance().getLogger().info("Aranarth data has been saved (shutdown)");
-    }
-
-    private void scheduleFaeFlowerTrail() {
-        int delay = new Random().nextInt(10) + 1; // random 1-10 ticks
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                for (Player player : Bukkit.getOnlinePlayers()) {
-                    // Visitors on the SMP cannot change the world, even for a moment
-                    if (!AranarthUtils.isWearingArmorType(player, "fae") || SmpVisitorUtils.isVisitor(player)) {
-                        continue;
-                    }
-                    Location loc = player.getLocation();
-                    // Only scatter flowers if the player has moved since the last check
-                    Location lastLoc = AranarthUtils.playerLastFlowerLocation.get(player.getUniqueId());
-                    AranarthUtils.playerLastFlowerLocation.put(player.getUniqueId(), loc.clone());
-                    if (Objects.nonNull(lastLoc)
-                            && loc.getBlockX() == lastLoc.getBlockX()
-                            && loc.getBlockY() == lastLoc.getBlockY()
-                            && loc.getBlockZ() == lastLoc.getBlockZ()) {
-                        continue; // Hasn't moved to a new block
-                    }
-                    Biome biome = loc.getBlock().getBiome();
-                    if (!DateUtils.isFaeBiome(biome)
-                            && !DateUtils.isMushroomFieldsBiome(biome)) {
-                        continue;
-                    }
-                    Material flower = getFaeTrailFlower(biome);
-                    if (Objects.isNull(flower)) {
-                        continue;
-                    }
-                    Random rng = new Random();
-                    int originX = loc.getBlockX();
-                    int originY = loc.getBlockY();
-                    int originZ = loc.getBlockZ();
-
-                    double radians = Math.toRadians(loc.getYaw());
-                    double perpX = Math.cos(radians);
-                    double perpZ = Math.sin(radians);
-                    for (int bx = -3; bx <= 3; bx++) {
-                        for (int bz = -3; bz <= 3; bz++) {
-                            if (bx * bx + bz * bz > 9) {
-                                continue;
-                            }
-                            // Perpendicular distance from the player's movement axis
-                            double perpDist = Math.abs(bx * perpX + bz * perpZ);
-                            float spawnChance;
-                            if (perpDist < 0.5) {
-                                spawnChance = 0.25f; // Center
-                            } else if (perpDist < 1.5) {
-                                spawnChance = 0.14f; // 1 block off
-                            } else if (perpDist < 2.5) {
-                                spawnChance = 0.07f; // 2 blocks off
-                            } else {
-                                spawnChance = 0.03f; // 3 blocks off
-                            }
-                            if (rng.nextFloat() >= spawnChance) {
-                                continue;
-                            }
-                            Block candidate = loc.getWorld().getBlockAt(originX + bx, originY, originZ + bz);
-                            if (!AranarthUtils.isValidTrailSpot(candidate)) {
-                                continue;
-                            }
-                            if (TempBlock.isTempBlock(candidate)) {
-                                continue;
-                            }
-                            new TempBlock(candidate, flower.createBlockData(), 5000L);
-                        }
-                    }
-                }
-                scheduleFaeFlowerTrail(); // Reschedule with a new random delay
-            }
-        }.runTaskLater(this, delay);
     }
 }

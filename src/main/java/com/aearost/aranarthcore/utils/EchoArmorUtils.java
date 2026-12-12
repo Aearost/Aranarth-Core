@@ -2,8 +2,6 @@ package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.abilities.airbending.soundbending.Amplification;
 import com.aearost.aranarthcore.abilities.airbending.soundbending.SoundAbility;
-import com.aearost.aranarthcore.objects.AranarthPlayer;
-import com.projectkorra.projectkorra.BendingPlayer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameEvent;
 import org.bukkit.GameMode;
@@ -20,6 +18,8 @@ import org.bukkit.entity.Tameable;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.world.GenericGameEvent;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
@@ -33,10 +33,10 @@ import java.util.UUID;
 import static com.aearost.aranarthcore.objects.CustomKeys.ECHO_PULSED;
 
 /**
- * Handles the effects of Echo Aranarthium armour, which is paired with soundbending: silence, hearing vibrations to charge
+ * Handles the effects of Echo Aranarthium armor, which is paired with soundbending: silence, hearing vibrations to charge
  * Amplification, Resonance, Echoing cooldowns and sonar arrows.
  */
-public class EchoArmourUtils {
+public class EchoArmorUtils {
 
     private static final double HEARING_RANGE = 8;
     private static final int REVEAL_DURATION_TICKS = 100;
@@ -52,13 +52,7 @@ public class EchoArmourUtils {
      * Updates who is wearing Echo Aranarthium.
      */
     public static void refreshWearers() {
-        Set<UUID> current = new HashSet<>();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (AranarthUtils.isWearingArmorType(player, "echo")) {
-                current.add(player.getUniqueId());
-            }
-        }
-
+        Set<UUID> current = AranarthiumUtils.findWearers("echo");
         for (UUID uuid : List.copyOf(wearers)) {
             if (!current.contains(uuid)) {
                 wearers.remove(uuid);
@@ -82,10 +76,19 @@ public class EchoArmourUtils {
      * Provides whether the player is currently wearing a full set of Echo Aranarthium.
      *
      * @param player The player.
-     * @return Whether the player is wearing Echo Aranarthium.
+     * @return True if the player is wearing Echo Aranarthium.
      */
     public static boolean isWearer(Player player) {
         return wearers.contains(player.getUniqueId());
+    }
+
+    /**
+     * Applies the Echo set effect: Health Boost.
+     *
+     * @param player The wearer.
+     */
+    public static void applySetEffects(Player player) {
+        player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
     }
 
     /**
@@ -233,7 +236,7 @@ public class EchoArmourUtils {
      * @return True if an Amplification was held, in which case it must not also be Echo charged.
      */
     public static boolean applyResonance(Player wearer) {
-        if (!canSoundbend(wearer) || isInArena(wearer)) {
+        if (!AranarthiumUtils.hasSubElement(wearer, SoundAbility.SOUND) || AranarthiumUtils.isInArena(wearer)) {
             return false;
         }
         return Amplification.resonate(wearer, AbilityConfig.getLong("EchoArmor.ResonanceDuration"));
@@ -252,7 +255,7 @@ public class EchoArmourUtils {
         if (Objects.nonNull(last) && now - last < AbilityConfig.getLong("EchoArmor.EchoingCooldownsInterval")) {
             return;
         }
-        if (!canSoundbend(wearer) || isInArena(wearer)) {
+        if (!AranarthiumUtils.hasSubElement(wearer, SoundAbility.SOUND) || AranarthiumUtils.isInArena(wearer)) {
             return;
         }
 
@@ -260,21 +263,6 @@ public class EchoArmourUtils {
         if (AranarthBendingUtils.shortenCooldowns(wearer, SoundAbility.SOUND, reduction, "Amplification")) {
             lastEchoingCooldowns.put(wearer.getUniqueId(), now);
         }
-    }
-
-    /**
-     * Provides whether the player is in the Arena, where the Echo Sound boosts never apply so fights there stay even.
-     */
-    private static boolean isInArena(Player player) {
-        return player.getWorld().getName().startsWith("arena");
-    }
-
-    /**
-     * Provides whether the player has the Sound sub-element.
-     */
-    private static boolean canSoundbend(Player player) {
-        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        return Objects.nonNull(bendingPlayer) && bendingPlayer.hasSubElement(SoundAbility.SOUND);
     }
 
     /**
@@ -287,11 +275,7 @@ public class EchoArmourUtils {
             return;
         }
         lastRevealSound.put(wearer.getUniqueId(), now);
-        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(wearer.getUniqueId());
-        int volume = Objects.isNull(aranarthPlayer) ? 100 : aranarthPlayer.getAranarthiumSoundVolume();
-        if (volume > 0) {
-            wearer.playSound(wearer, Sound.BLOCK_SCULK_SENSOR_CLICKING, 0.5f * (volume / 100f), 1.4f);
-        }
+        AranarthiumUtils.playWearerSound(wearer, wearer.getLocation(), Sound.BLOCK_SCULK_SENSOR_CLICKING, 0.5f, 1.4f);
     }
 
     /**
@@ -300,7 +284,7 @@ public class EchoArmourUtils {
      * @param arrow The arrow that landed.
      */
     public static void onArrowLand(AbstractArrow arrow) {
-        if (!(arrow.getShooter() instanceof Player shooter) || !AranarthUtils.isWearingArmorType(shooter, "echo")) {
+        if (!(arrow.getShooter() instanceof Player shooter) || !isWearer(shooter)) {
             return;
         }
         if (arrow.getPersistentDataContainer().has(ECHO_PULSED)) {

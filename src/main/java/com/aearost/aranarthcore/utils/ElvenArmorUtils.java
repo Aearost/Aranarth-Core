@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.Regrowth;
+import com.destroystokyo.paper.event.player.PlayerJumpEvent;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.Element;
 import com.projectkorra.projectkorra.GeneralMethods;
@@ -27,8 +28,13 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Vector;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -50,6 +56,10 @@ public class ElvenArmorUtils {
     private static final int VAULT_TAKEOFF_TICKS = 2;
 
     private static final Set<UUID> wearers = new HashSet<>();
+    /** Wearers who jumped and may still Double Jump before landing. */
+    private static final Set<UUID> canDoubleJump = new HashSet<>();
+    /** Player UUID - whether they were on the ground at their last move. */
+    private static final Map<UUID, Boolean> playerWasOnGround = new HashMap<>();
     /** Plant ability casts - the number of Trail of bloom hits each has sprouted plants for. */
     private static final Map<Ability, Integer> bloomHits = new WeakHashMap<>();
     /** Wearer UUID - their armed Vaulting lance after a Double Jump. */
@@ -64,13 +74,7 @@ public class ElvenArmorUtils {
      * Updates who is wearing Elven Aranarthium, and disarms the Vaulting lance of anyone who took it off.
      */
     public static void refreshWearers() {
-        Set<UUID> current = new HashSet<>();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (AranarthUtils.isWearingArmorType(player, "elven")) {
-                current.add(player.getUniqueId());
-            }
-        }
-
+        Set<UUID> current = AranarthiumUtils.findWearers("elven");
         for (UUID uuid : List.copyOf(wearers)) {
             if (!current.contains(uuid)) {
                 wearers.remove(uuid);
@@ -109,6 +113,138 @@ public class ElvenArmorUtils {
     }
 
     /**
+     * Applies the Elven set effects: Speed, Jump Boost and Health Boost.
+     *
+     * @param player The wearer.
+     */
+    public static void applySetEffects(Player player) {
+        player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 320, 2));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 320, 1));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 9));
+    }
+
+    /**
+     * Marks a wearer as able to Double Jump when they leave the ground.
+     *
+     * @param e The event.
+     */
+    public static void markDoubleJumpReady(PlayerJumpEvent e) {
+        Player player = e.getPlayer();
+        if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR) {
+            return;
+        }
+        if (!isWearer(player)) {
+            return;
+        }
+
+        canDoubleJump.add(player.getUniqueId());
+    }
+
+    /**
+     * Launches an airborne wearer forwards and up with a Double Jump when they press sneak, once per jump. A sneak on
+     * a slot with an ability bound never Double Jumps, as many abilities are used by sneaking mid-air.
+     *
+     * @param e The event.
+     */
+    public static void tryDoubleJump(PlayerToggleSneakEvent e) {
+        if (!e.isSneaking()) {
+            return;
+        }
+
+        Player player = e.getPlayer();
+        UUID uuid = player.getUniqueId();
+        if (!canDoubleJump.contains(uuid)) {
+            return;
+        }
+        if (player.isOnGround() || player.isClimbing() || player.isGliding() || player.isFlying()
+                || player.isInWater() || player.isInsideVehicle()) {
+            return;
+        }
+        if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR) {
+            return;
+        }
+        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
+        if (Objects.nonNull(bendingPlayer) && Objects.nonNull(bendingPlayer.getBoundAbility())) {
+            return;
+        }
+        if (!isWearer(player)) {
+            canDoubleJump.remove(uuid);
+            return;
+        }
+
+        canDoubleJump.remove(uuid);
+
+        // Horizontal direction from where the player is looking, plus upward boost
+        Vector direction = player.getLocation().getDirection().normalize();
+        player.setVelocity(new Vector(direction.getX() * 0.5, 0.5, direction.getZ() * 0.5));
+        recordDoubleJump(player);
+
+        AranarthiumUtils.playWearerSound(player, player.getLocation(), Sound.ENTITY_BREEZE_LAND, 0.2f, 1.2f);
+        AranarthiumUtils.spawn(player, Particle.CLOUD, player.getLocation(), 8, 0.2, 0.1, 0.2, 0.02, null);
+    }
+
+    /**
+     * Plays the jump sound when a wearer leaves the ground, and clears an unused Double Jump once they land.
+     *
+     * @param e The event.
+     */
+    public static void handleMove(PlayerMoveEvent e) {
+        Player player = e.getPlayer();
+        if (!isWearer(player)) {
+            return;
+        }
+
+        boolean onGround = player.isOnGround();
+        Boolean wasOnGround = playerWasOnGround.get(player.getUniqueId());
+        if (Objects.nonNull(wasOnGround) && wasOnGround && !onGround
+                && Objects.nonNull(e.getTo()) && e.getTo().getY() > e.getFrom().getY()) {
+            AranarthiumUtils.playWearerSound(player, player.getLocation(), Sound.ENTITY_BREEZE_LAND, 0.2f, 1.2f);
+        }
+        playerWasOnGround.put(player.getUniqueId(), onGround);
+
+        if (onGround) {
+            canDoubleJump.remove(player.getUniqueId());
+        }
+    }
+
+    /**
+     * Forgets a player's Double Jump when they leave the server.
+     *
+     * @param player The player who left.
+     */
+    public static void clearDoubleJump(Player player) {
+        canDoubleJump.remove(player.getUniqueId());
+    }
+
+    /**
+     * Adds the Elven bonus of 2 to 6 hearts to a wearer's arrow or spear hit, then multiplies a charged spear hit with
+     * Vaulting lance.
+     *
+     * @param e The event.
+     * @param attacker The wearer.
+     */
+    public static void applyWeaponDamage(EntityDamageEvent e, Player attacker) {
+        DamageType damageType = e.getDamageSource().getDamageType();
+        if (damageType == DamageType.ARROW) {
+            e.setDamage(e.getDamage() + ThreadLocalRandom.current().nextInt(6) + 4);
+        } else if (damageType == DamageType.SPEAR) {
+            e.setDamage(e.getDamage() + ThreadLocalRandom.current().nextInt(6) + 4);
+            // Multiplies the whole hit, flat bonus included
+            applyVaultingLance(e, attacker);
+        }
+    }
+
+    /**
+     * Provides the extra crop, berry or fruit a wearer's harvest gives: one on a 50% roll.
+     *
+     * @param player The player harvesting.
+     * @return 1 if the player is a wearer and the roll succeeds, otherwise 0.
+     */
+    public static int getHarvestBonus(Player player) {
+        return isWearer(player) && ThreadLocalRandom.current().nextBoolean() ? 1 : 0;
+    }
+
+    /**
      * Sends one Regrowth growing pulse out from where a plantbending wearer's Plant ability hits, sprouting grass and
      * flowers as it sweeps outwards. The first hit of a cast sprouts the most, each later hit fewer, and nothing after
      * the last counted hit. Plants only grow where the caster may bend, never in the Arena.
@@ -122,10 +258,10 @@ public class ElvenArmorUtils {
         }
         Player caster = ability.getPlayer();
         Entity target = e.getEntity();
-        if (Objects.isNull(caster) || !isWearer(caster) || !canPlantbend(caster) || target.equals(caster)) {
+        if (Objects.isNull(caster) || !isWearer(caster) || !AranarthiumUtils.hasSubElement(caster, Element.PLANT) || target.equals(caster)) {
             return;
         }
-        if (caster.getWorld().getName().startsWith("arena")) {
+        if (AranarthiumUtils.isInArena(caster)) {
             return;
         }
 
@@ -158,7 +294,7 @@ public class ElvenArmorUtils {
             ringRadius[0] = Math.min(radius, previous + Regrowth.GROWING_RING_RATE);
             Regrowth.spawnGrowingRing(pulseCenter, ringRadius[0]);
             for (Block plant : Regrowth.growPlantsInBand(caster, pulseCenter, previous, ringRadius[0], chance)) {
-                AranarthiumEffectsUtils.playSound(caster, plant.getLocation().add(0.5, 0.3, 0.5), Sound.BLOCK_GRASS_PLACE, 0.3f, 1.2f);
+                AranarthiumUtils.playSound(caster, plant.getLocation().add(0.5, 0.3, 0.5), Sound.BLOCK_GRASS_PLACE, 0.3f, 1.2f);
             }
         }, 0, 1);
         bloomPulses.add(task[0]);
@@ -176,7 +312,7 @@ public class ElvenArmorUtils {
             return false;
         }
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        if (Objects.isNull(bendingPlayer) || !bendingPlayer.canPlantbend()) {
+        if (Objects.isNull(bendingPlayer) || !bendingPlayer.hasSubElement(Element.PLANT)) {
             return false;
         }
         return Objects.isNull(bendingPlayer.getBoundAbility()) && bendingPlayer.getAbilities().containsValue("Regrowth");
@@ -243,9 +379,9 @@ public class ElvenArmorUtils {
 
         Entity target = e.getEntity();
         Location hit = target.getLocation().add(0, target.getHeight() * 0.6, 0);
-        AranarthiumEffectsUtils.spawn(attacker, Particle.CRIT, hit, 12, 0.25, 0.25, 0.25, 0.3, null);
-        AranarthiumEffectsUtils.spawn(attacker, Particle.HAPPY_VILLAGER, hit, 4, 0.3, 0.3, 0.3, 0, null);
-        AranarthiumEffectsUtils.playWearerSound(attacker, hit, Sound.ITEM_TRIDENT_HIT, 0.6f, 1.4f);
+        AranarthiumUtils.spawn(attacker, Particle.CRIT, hit, 12, 0.25, 0.25, 0.25, 0.3, null);
+        AranarthiumUtils.spawn(attacker, Particle.HAPPY_VILLAGER, hit, 4, 0.3, 0.3, 0.3, 0, null);
+        AranarthiumUtils.playWearerSound(attacker, hit, Sound.ITEM_TRIDENT_HIT, 0.6f, 1.4f);
     }
 
     /**
@@ -377,16 +513,8 @@ public class ElvenArmorUtils {
             hive.getWorld().dropItemNaturally(center, new ItemStack(Material.HONEYCOMB));
         }
 
-        AranarthiumEffectsUtils.spawn(player, Particle.WAX_ON, center, 6, 0.4, 0.4, 0.4, 0, null);
-        AranarthiumEffectsUtils.playWearerSound(player, center, Sound.BLOCK_BEEHIVE_WORK, 0.8f, 1.2f);
-    }
-
-    /**
-     * Provides whether the player can currently plantbend.
-     */
-    private static boolean canPlantbend(Player player) {
-        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        return Objects.nonNull(bendingPlayer) && bendingPlayer.canPlantbend();
+        AranarthiumUtils.spawn(player, Particle.WAX_ON, center, 6, 0.4, 0.4, 0.4, 0, null);
+        AranarthiumUtils.playWearerSound(player, center, Sound.BLOCK_BEEHIVE_WORK, 0.8f, 1.2f);
     }
 
     /**

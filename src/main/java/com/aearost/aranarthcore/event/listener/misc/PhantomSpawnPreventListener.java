@@ -1,7 +1,7 @@
 package com.aearost.aranarthcore.event.listener.misc;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.destroystokyo.paper.event.entity.PhantomPreSpawnEvent;
 import org.bukkit.Bukkit;
@@ -26,7 +26,7 @@ public class PhantomSpawnPreventListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        if (e.getSpawningEntity() instanceof Player player && AranarthUtils.isWearingArmorType(player, "fae")) {
+        if (e.getSpawningEntity() instanceof Player player && FaeArmorUtils.isWearer(player)) {
             e.setCancelled(true);
             return;
         }

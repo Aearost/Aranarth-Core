@@ -23,8 +23,13 @@ import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
@@ -32,6 +37,7 @@ import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -76,13 +82,7 @@ public class ArdentArmorUtils {
      * Updates who is wearing Ardent Aranarthium, and drops the Shrapnel charge of anyone who took it off.
      */
     public static void refreshWearers() {
-        Set<UUID> current = new HashSet<>();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (AranarthUtils.isWearingArmorType(player, "ardent")) {
-                current.add(player.getUniqueId());
-            }
-        }
-
+        Set<UUID> current = AranarthiumUtils.findWearers("ardent");
         for (UUID uuid : List.copyOf(wearers)) {
             if (!current.contains(uuid)) {
                 wearers.remove(uuid);
@@ -122,6 +122,77 @@ public class ArdentArmorUtils {
      */
     public static boolean isWearer(Player player) {
         return wearers.contains(player.getUniqueId());
+    }
+
+    /**
+     * Applies the Ardent set effects: Strength, Resistance and Health Boost.
+     *
+     * @param player The wearer.
+     */
+    public static void applySetEffects(Player player) {
+        player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 320, 2));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 320, 1));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
+    }
+
+    /**
+     * Adds the Ardent sword bonus of 2 to 6 hearts to a wearer's melee sword hit.
+     *
+     * @param e The event.
+     * @param attacker The wearer.
+     */
+    public static void applySwordDamage(EntityDamageEvent e, Player attacker) {
+        if (e.getDamageSource().getDamageType() != DamageType.PLAYER_ATTACK) {
+            return;
+        }
+        if (attacker.getInventory().getItemInMainHand().getType().name().endsWith("_SWORD")) {
+            e.setDamage(e.getDamage() + ThreadLocalRandom.current().nextInt(6) + 4);
+        }
+    }
+
+    /**
+     * Plays a shield clang to a wearer whenever they take damage.
+     *
+     * @param e The event.
+     */
+    public static void playHurtSound(EntityDamageEvent e) {
+        if (e.getEntity() instanceof Player player && isWearer(player)) {
+            AranarthiumUtils.playWearerSound(player, player.getLocation(), Sound.ITEM_SHIELD_BLOCK, 0.4f, 0.7f);
+        }
+    }
+
+    /**
+     * Multiplies the drops of a mob a wearer kills by 1.5, rounded up. Worn armor, held items, saddles, horse armor and
+     * armor stands are never multiplied.
+     *
+     * @param e The event.
+     */
+    public static void applyExtraMobDrops(EntityDeathEvent e) {
+        Player killer = e.getEntity().getKiller();
+        if (Objects.isNull(killer) || !isWearer(killer)) {
+            return;
+        }
+
+        EntityEquipment equipment = e.getEntity().getEquipment();
+        List<ItemStack> equipmentList = new ArrayList<>(Arrays.asList(equipment.getArmorContents()));
+        equipmentList.add(equipment.getItemInMainHand());
+        equipmentList.add(equipment.getItemInOffHand());
+
+        for (ItemStack drop : e.getDrops()) {
+            // Avoid duplicating worn armor or held items
+            if (equipmentList.contains(drop)) {
+                continue;
+            }
+            // Skip saddles, horse armor, and armor stands
+            if (drop.getType() == Material.SADDLE
+                    || drop.getType().name().contains("_ARMOR")
+                    || drop.getType() == Material.ARMOR_STAND) {
+                continue;
+            }
+            drop.setAmount((int) Math.ceil(drop.getAmount() * 1.5));
+        }
+
+        AranarthiumUtils.playWearerSound(killer, killer.getLocation(), Sound.ENTITY_RAVAGER_STEP, 0.5f, 0.9f);
     }
 
     /**
@@ -185,8 +256,8 @@ public class ArdentArmorUtils {
         projectiles.add(new Projectile(player.getUniqueId(), ingot, false, start, direction.multiply(speed), splitDistance,
                 spawnDisplay(start, ingot, 0.45f)));
 
-        AranarthiumEffectsUtils.playSound(player, eye, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.8f, 1.9f);
-        AranarthiumEffectsUtils.playSound(player, eye, Sound.ITEM_CROSSBOW_SHOOT, 0.8f, 1.5f);
+        AranarthiumUtils.playSound(player, eye, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.8f, 1.9f);
+        AranarthiumUtils.playSound(player, eye, Sound.ITEM_CROSSBOW_SHOOT, 0.8f, 1.5f);
         startTask();
         return true;
     }
@@ -222,7 +293,7 @@ public class ArdentArmorUtils {
         }
 
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        if (Objects.isNull(bendingPlayer) || !bendingPlayer.canMetalbend() || !bendingPlayer.isToggled()
+        if (Objects.isNull(bendingPlayer) || !bendingPlayer.hasSubElement(Element.METAL) || !bendingPlayer.isToggled()
                 || !bendingPlayer.isElementToggled(Element.EARTH)) {
             return false;
         }
@@ -298,7 +369,7 @@ public class ArdentArmorUtils {
             } else if (!charge.isReady) {
                 playShrapnelCharging(player, hand, ingot, progress);
             } else if ((now - charge.startTick) % 4 == 0) {
-                AranarthiumEffectsUtils.spawn(player, Particle.DUST, hand, 1, 0.04, 0.04, 0.04, 0, MetalStrips.getMetalDust(ingot));
+                AranarthiumUtils.spawn(player, Particle.DUST, hand, 1, 0.04, 0.04, 0.04, 0, MetalStrips.getMetalDust(ingot));
             }
         }
     }
@@ -314,7 +385,7 @@ public class ArdentArmorUtils {
             double elevation = random.nextDouble(-0.8, 0.8);
             Location at = hand.clone().add(Math.cos(angle) * Math.cos(elevation) * radius, Math.sin(elevation) * radius,
                     Math.sin(angle) * Math.cos(elevation) * radius);
-            AranarthiumEffectsUtils.spawn(player, Particle.DUST, at, 1, 0, 0, 0, 0, MetalStrips.getMetalDust(ingot));
+            AranarthiumUtils.spawn(player, Particle.DUST, at, 1, 0, 0, 0, 0, MetalStrips.getMetalDust(ingot));
         }
     }
 
@@ -326,11 +397,11 @@ public class ArdentArmorUtils {
         for (int i = 0; i < points; i++) {
             double angle = (Math.PI * 2 / points) * i;
             Location at = hand.clone().add(Math.cos(angle) * 0.3, 0, Math.sin(angle) * 0.3);
-            AranarthiumEffectsUtils.spawn(player, Particle.DUST, at, 1, 0, 0, 0, 0, MetalStrips.getMetalDust(ingot));
+            AranarthiumUtils.spawn(player, Particle.DUST, at, 1, 0, 0, 0, 0, MetalStrips.getMetalDust(ingot));
         }
-        AranarthiumEffectsUtils.spawn(player, Particle.CRIT, hand, 6, 0.1, 0.1, 0.1, 0.05, null);
-        AranarthiumEffectsUtils.playSound(player, hand, Sound.BLOCK_SMITHING_TABLE_USE, 0.45f, 1.8f);
-        AranarthiumEffectsUtils.playSound(player, hand, Sound.BLOCK_CHAIN_PLACE, 0.6f, 1.4f);
+        AranarthiumUtils.spawn(player, Particle.CRIT, hand, 6, 0.1, 0.1, 0.1, 0.05, null);
+        AranarthiumUtils.playSound(player, hand, Sound.BLOCK_SMITHING_TABLE_USE, 0.45f, 1.8f);
+        AranarthiumUtils.playSound(player, hand, Sound.BLOCK_CHAIN_PLACE, 0.6f, 1.4f);
     }
 
     /**
@@ -410,7 +481,7 @@ public class ArdentArmorUtils {
 
         projectile.display.teleport(location);
         if (Objects.nonNull(owner) && owner.getWorld().equals(location.getWorld())) {
-            AranarthiumEffectsUtils.spawn(owner, Particle.DUST, location, 1, 0.02, 0.02, 0.02, 0, MetalStrips.getMetalDust(projectile.ingot));
+            AranarthiumUtils.spawn(owner, Particle.DUST, location, 1, 0.02, 0.02, 0.02, 0, MetalStrips.getMetalDust(projectile.ingot));
         }
         return true;
     }
@@ -482,11 +553,11 @@ public class ArdentArmorUtils {
         }
 
         World world = at.getWorld();
-        AranarthiumEffectsUtils.playSound(owner, at, Sound.BLOCK_CHAIN_BREAK, 0.9f, 1.3f);
-        AranarthiumEffectsUtils.playSound(owner, at, Sound.ENTITY_ITEM_BREAK, 0.6f, 1.6f);
+        AranarthiumUtils.playSound(owner, at, Sound.BLOCK_CHAIN_BREAK, 0.9f, 1.3f);
+        AranarthiumUtils.playSound(owner, at, Sound.ENTITY_ITEM_BREAK, 0.6f, 1.6f);
         if (Objects.nonNull(owner) && owner.getWorld().equals(world)) {
-            AranarthiumEffectsUtils.spawn(owner, Particle.CRIT, at, 10, 0.15, 0.15, 0.15, 0.2, null);
-            AranarthiumEffectsUtils.spawn(owner, Particle.DUST, at, 8, 0.2, 0.2, 0.2, 0, MetalStrips.getMetalDust(ingot.ingot));
+            AranarthiumUtils.spawn(owner, Particle.CRIT, at, 10, 0.15, 0.15, 0.15, 0.2, null);
+            AranarthiumUtils.spawn(owner, Particle.DUST, at, 8, 0.2, 0.2, 0.2, 0, MetalStrips.getMetalDust(ingot.ingot));
         }
     }
 
@@ -504,7 +575,7 @@ public class ArdentArmorUtils {
                 .withDamageLocation(at).build();
         target.setNoDamageTicks(0);
         target.damage(damage, source);
-        AranarthiumEffectsUtils.playSound(owner, at, Sound.BLOCK_METAL_HIT, 0.5f, 1.8f);
+        AranarthiumUtils.playSound(owner, at, Sound.BLOCK_METAL_HIT, 0.5f, 1.8f);
     }
 
     /**
@@ -575,11 +646,10 @@ public class ArdentArmorUtils {
             return null;
         }
         Player caster = ability.getPlayer();
-        if (Objects.isNull(caster) || !isWearer(caster) || caster.getWorld().getName().startsWith("arena")) {
+        if (Objects.isNull(caster) || !isWearer(caster) || AranarthiumUtils.isInArena(caster)) {
             return null;
         }
-        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(caster);
-        return Objects.nonNull(bendingPlayer) && bendingPlayer.canMetalbend() ? caster : null;
+        return AranarthiumUtils.hasSubElement(caster, Element.METAL) ? caster : null;
     }
 
     /**

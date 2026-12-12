@@ -394,9 +394,7 @@ public class FruitUtils {
             if (AranarthUtils.getServerBoosts().containsKey(Boost.HARVEST) && RANDOM.nextDouble() < 0.5) {
                 amount++;
             }
-            if (AranarthUtils.isWearingArmorType(player, "elven") && RANDOM.nextDouble() < 0.5) {
-                amount++;
-            }
+            amount += ElvenArmorUtils.getHarvestBonus(player);
         }
         Month month = AranarthUtils.getMonth();
         double scaled = amount * CropUtils.getCropYieldMultiplier(month, season);

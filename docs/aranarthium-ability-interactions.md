@@ -17,8 +17,9 @@ through its row below. Mention the set interaction to the user and say which cal
   misses the boost (EnergyBurst's fall burst had to be reordered for this).
 - **Damage through `DamageHandler.damageEntity(target, damage, this)`**, which fires `AbilityDamageEntityEvent`. The
   damage hooks (Ardent, Elven, Scorched Blast-proof) never see a direct `entity.damage()` or `setHealth()`.
-- **Gate checks:** `BendingPlayer.hasSubElement(Element.X)` (temporary sub-elements count, e.g. the Avatar). Every
-  bending bonus skips `arena*` worlds, except Fae Potion-infused.
+- **Gate checks:** `AranarthiumUtils.hasSubElement(player, Element.X)`, which wraps `BendingPlayer.hasSubElement`
+  (temporary sub-elements count, e.g. the Avatar). Every bending bonus skips `arena*` worlds through
+  `AranarthiumUtils.isInArena(player)`, except Fae Potion-infused.
 - **Cooldown changes:** `AranarthBendingUtils.shortenCooldowns`, never `addCooldown`.
 
 ## Per sub-element

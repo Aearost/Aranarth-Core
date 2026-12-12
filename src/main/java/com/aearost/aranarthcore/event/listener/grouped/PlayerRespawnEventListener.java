@@ -9,6 +9,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
+import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -140,13 +141,7 @@ public class PlayerRespawnEventListener implements Listener {
                 e.setKeepInventory(true);
             }
         } else {
-            if (AranarthUtils.isWearingArmorType(player, "soulbound")) {
-                e.setKeepInventory(true);
-                e.getDrops().clear();
-                e.setDroppedExp(0);
-                aranarthPlayer.setLevelBeforeDeath(player.getLevel());
-                aranarthPlayer.setExpBeforeDeath(player.getExp());
-            }
+            SoulboundArmorUtils.keepInventoryOnDeath(e, aranarthPlayer);
         }
         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
 

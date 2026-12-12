@@ -1,7 +1,7 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.utils.EchoArmourUtils;
+import com.aearost.aranarthcore.utils.EchoArmorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -18,6 +18,6 @@ public class GenericGameEventListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onGenericGameEvent(GenericGameEvent e) {
-        EchoArmourUtils.onGameEvent(e);
+        EchoArmorUtils.onGameEvent(e);
     }
 }

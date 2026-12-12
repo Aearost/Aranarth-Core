@@ -23,6 +23,7 @@ Aranarthium, Items & Crafting
 [+] Fae Aranarthium now buffs Healing, allowing Healers to use potions as water bottles to transfer effects to targets, and significant healing and potion buffs in Fae biomes
 [+] Scorched Aranarthium now buffs Combustionbending, providing immunity to one's own Combustion abilities, and further buffing combustion abilities in the nether
 [+] Soulbound Aranarthium now buffs Spiritualbending, with Spiritual effects lasting 2x as long, abilities reaching further at night, and increased efficiency with Mending
+[+] Implemented a shared AranarthiumUtils, and separated each set into its distinct Utils class when applicable
 [-] Aranarthium set bonuses no longer apply in the Arena
 
 Economy, Jobs & Quests

@@ -13,10 +13,10 @@ import com.aearost.aranarthcore.event.player.WeaponsExtraDamage;
 import com.aearost.aranarthcore.event.world.FireDamageIncrease;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import org.bukkit.Bukkit;
-import org.bukkit.Sound;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.EnderDragon;
 import org.bukkit.entity.Firework;
@@ -80,12 +80,7 @@ public class EntityDamageEventListener implements Listener {
         new HornSeekExtraDamage().execute(e);
         new ResourceWorldDamagePrevent().execute(e);
 
-        if (e.getEntity() instanceof Player player && AranarthUtils.isWearingArmorType(player, "ardent")) {
-            int arVol = AranarthUtils.getPlayer(player.getUniqueId()).getAranarthiumSoundVolume();
-            if (arVol > 0) {
-                player.playSound(player.getLocation(), Sound.ITEM_SHIELD_BLOCK, 0.4f * (arVol / 100f), 0.7f);
-            }
-        }
+        ArdentArmorUtils.playHurtSound(e);
 
         if (AranarthUtils.getMonth() == Month.ARDORVOR) {
             new FireDamageIncrease().execute(e);

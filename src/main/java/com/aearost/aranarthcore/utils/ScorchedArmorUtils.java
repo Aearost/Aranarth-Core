@@ -1,7 +1,7 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.projectkorra.projectkorra.BendingPlayer;
+import com.aearost.aranarthcore.objects.Dominion;
 import com.projectkorra.projectkorra.Element;
 import com.projectkorra.projectkorra.ability.Ability;
 import com.projectkorra.projectkorra.ability.CombustionAbility;
@@ -12,18 +12,32 @@ import com.projectkorra.projectkorra.attribute.AttributeModifier;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
 import com.projectkorra.projectkorra.event.AbilityEndEvent;
 import com.projectkorra.projectkorra.event.AbilityRecalculateAttributeEvent;
-import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.damage.DamageType;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Hoglin;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.PiglinAbstract;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityCombustEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityTargetEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Handles the effects of Scorched Aranarthium armor, which is paired with combustion: Burning sources, Blast-proof,
@@ -47,6 +61,19 @@ public class ScorchedArmorUtils {
             "radius");
     /** Attributes holding how long a Combustion smoke cloud lingers, in milliseconds. */
     private static final Set<String> SMOKE_LIFESPAN_ATTRIBUTES = Set.of("pufflifespan");
+    /** Nether mobs, which a wearer's melee hits never set on fire. */
+    private static final Set<EntityType> NETHER_MOBS = Set.of(
+            EntityType.BLAZE,
+            EntityType.GHAST,
+            EntityType.MAGMA_CUBE,
+            EntityType.WITHER_SKELETON,
+            EntityType.ZOMBIFIED_PIGLIN,
+            EntityType.PIGLIN,
+            EntityType.PIGLIN_BRUTE,
+            EntityType.HOGLIN,
+            EntityType.ZOGLIN,
+            EntityType.STRIDER
+    );
 
     private static final Set<UUID> wearers = new HashSet<>();
     private static NamespacedKey modificationKey;
@@ -55,13 +82,7 @@ public class ScorchedArmorUtils {
      * Updates who is wearing Scorched Aranarthium.
      */
     public static void refreshWearers() {
-        Set<UUID> current = new HashSet<>();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (AranarthUtils.isWearingArmorType(player, "scorched")) {
-                current.add(player.getUniqueId());
-            }
-        }
-
+        Set<UUID> current = AranarthiumUtils.findWearers("scorched");
         wearers.retainAll(current);
         wearers.addAll(current);
     }
@@ -81,6 +102,115 @@ public class ScorchedArmorUtils {
      */
     public static boolean isWearer(Player player) {
         return wearers.contains(player.getUniqueId());
+    }
+
+    /**
+     * Applies the Scorched set effects: Fire Resistance, Resistance and Health Boost, plus Speed and Strength in the
+     * Nether.
+     *
+     * @param player The wearer.
+     */
+    public static void applySetEffects(Player player) {
+        player.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 320, 0));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 320, 0));
+        player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
+        if (player.getWorld().getName().endsWith("_nether")) {
+            player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 320, 2));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 320, 1));
+        }
+    }
+
+    /**
+     * Shows flames and lava sparks around a wearer in the Nether, with an occasional crackle for the wearer.
+     *
+     * @param player The player.
+     */
+    public static void playAmbience(Player player) {
+        if (!isWearer(player) || !player.getWorld().getName().endsWith("_nether")) {
+            return;
+        }
+
+        Location location = player.getLocation();
+        AranarthiumUtils.spawn(player, Particle.FLAME, location, 3, 0.3, 0.15, 0.3, 0.02, null);
+        AranarthiumUtils.spawn(player, Particle.LAVA, location, 1, 0.25, 0.1, 0.25, 0, null);
+        if (ThreadLocalRandom.current().nextInt(20) == 0) {
+            AranarthiumUtils.playWearerSound(player, location, Sound.BLOCK_FIRE_AMBIENT, 0.3f, 1.0f);
+        }
+    }
+
+    /**
+     * Keeps a wearer from ever catching fire.
+     *
+     * @param e The event.
+     */
+    public static void preventCombust(EntityCombustEvent e) {
+        if (e.getEntity() instanceof Player player && isWearer(player)) {
+            e.setCancelled(true);
+            player.setFireTicks(0);
+        }
+    }
+
+    /**
+     * Stops Piglins and Hoglins from targeting a wearer.
+     *
+     * @param e The event.
+     */
+    public static void preventPiglinTarget(EntityTargetEvent e) {
+        if (!(e.getEntity() instanceof PiglinAbstract) && !(e.getEntity() instanceof Hoglin)) {
+            return;
+        }
+        if (e.getTarget() instanceof Player player && isWearer(player)) {
+            e.setCancelled(true);
+        }
+    }
+
+    /**
+     * Sets whatever a wearer hits in melee on fire, longer with Fire Aspect or Flame. Nether mobs never burn, and
+     * players of the same, an allied or a truced Dominion are spared.
+     *
+     * @param e The event.
+     * @param attacker The wearer.
+     * @return True if the hit was on a spared Dominion player or an armor stand, which skips the rest of the hit's
+     * bonuses too.
+     */
+    public static boolean applyFireStrike(EntityDamageEvent e, Player attacker) {
+        if (e.getDamageSource().getDamageType() != DamageType.PLAYER_ATTACK) {
+            return false;
+        }
+        Entity entity = e.getEntity();
+        // Bypass fire ticks when in the same or allied/truced Dominion
+        if (entity instanceof Player target) {
+            Dominion targetDominion = DominionUtils.getPlayerDominion(target.getUniqueId());
+            if (Objects.nonNull(targetDominion)) {
+                Dominion attackerDominion = DominionUtils.getPlayerDominion(attacker.getUniqueId());
+                if (Objects.nonNull(attackerDominion)) {
+                    if (targetDominion.isSameDominion(attackerDominion)
+                            || targetDominion.isAllied(attackerDominion)
+                            || targetDominion.isTruced(attackerDominion)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        if (entity instanceof ArmorStand) {
+            return true;
+        }
+
+        // Applies fire ticks for any source of melee damage (skip nether mobs)
+        if (NETHER_MOBS.contains(entity.getType())) {
+            return false;
+        }
+        entity.setFireTicks(60);
+        AranarthiumUtils.playWearerSound(attacker, attacker.getLocation(), Sound.ITEM_FLINTANDSTEEL_USE, 0.5f, 1.0f);
+        ItemStack weapon = attacker.getInventory().getItemInMainHand();
+        if (weapon.containsEnchantment(Enchantment.FIRE_ASPECT)) {
+            // 140 ticks at Fire Aspect I, plus 100 per level above it so over-leveled swords keep scaling
+            int fireAspectLevel = weapon.getEnchantmentLevel(Enchantment.FIRE_ASPECT);
+            entity.setFireTicks(140 + 100 * (fireAspectLevel - 1));
+        } else if (weapon.containsEnchantment(Enchantment.FLAME)) {
+            entity.setFireTicks(160);
+        }
+        return false;
     }
 
     /**
@@ -239,14 +369,6 @@ public class ScorchedArmorUtils {
      * the Arena so fights there stay even.
      */
     private static boolean hasCombustionBoost(Player player) {
-        return isWearer(player) && !player.getWorld().getName().startsWith("arena") && canCombust(player);
-    }
-
-    /**
-     * Provides whether the player can currently use combustion, temporary sub-elements included.
-     */
-    private static boolean canCombust(Player player) {
-        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        return Objects.nonNull(bendingPlayer) && bendingPlayer.hasSubElement(Element.COMBUSTION);
+        return isWearer(player) && !AranarthiumUtils.isInArena(player) && AranarthiumUtils.hasSubElement(player, Element.COMBUSTION);
     }
 }

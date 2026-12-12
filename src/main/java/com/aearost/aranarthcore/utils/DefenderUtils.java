@@ -1122,7 +1122,7 @@ public class DefenderUtils {
                     if (Objects.isNull(defenderDominionId)) {
                         continue;
                     }
-                    if (AranarthUtils.isWearingArmorType(player, "aquatic")
+                    if (AquaticArmorUtils.isWearer(player)
                             || !shouldDefenderTarget(defenderDominionId, player)) {
                         player.removePotionEffect(PotionEffectType.MINING_FATIGUE);
                     }

@@ -8,6 +8,7 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.gmail.nossr50.datatypes.player.McMMOPlayer;
@@ -93,7 +94,6 @@ public class CropHarvest {
         }
 
         boolean hasHarvestBoost = AranarthUtils.getServerBoosts().containsKey(Boost.HARVEST);
-        boolean hasElvenArmor = AranarthUtils.isWearingArmorType(player, "elven");
 
         for (ItemStack drop : drops) {
             int amount = drop.getAmount();
@@ -101,9 +101,7 @@ public class CropHarvest {
                 if (hasHarvestBoost && ThreadLocalRandom.current().nextBoolean()) {
                     amount += 1;
                 }
-                if (hasElvenArmor && ThreadLocalRandom.current().nextBoolean()) {
-                    amount += 1;
-                }
+                amount += ElvenArmorUtils.getHarvestBonus(player);
             }
             double scaled = amount * multiplier;
             int base = (int) scaled;
@@ -179,7 +177,6 @@ public class CropHarvest {
         Month month = AranarthUtils.getMonth();
         double multiplier = CropUtils.getCropYieldMultiplier(month, CropUtils.getSeedMaterial(block.getType()));
         boolean hasHarvestBoost = AranarthUtils.getServerBoosts().containsKey(Boost.HARVEST);
-        boolean hasElvenArmor = AranarthUtils.isWearingArmorType(player, "elven");
 
         for (ItemStack drop : drops) {
             int amount = drop.getAmount();
@@ -187,9 +184,7 @@ public class CropHarvest {
                 if (hasHarvestBoost && ThreadLocalRandom.current().nextBoolean()) {
                     amount += 1;
                 }
-                if (hasElvenArmor && ThreadLocalRandom.current().nextBoolean()) {
-                    amount += 1;
-                }
+                amount += ElvenArmorUtils.getHarvestBonus(player);
             }
             double scaled = amount * multiplier;
             int base = (int) scaled;

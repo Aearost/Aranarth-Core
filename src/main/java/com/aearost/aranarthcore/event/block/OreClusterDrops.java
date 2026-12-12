@@ -12,6 +12,7 @@ import com.aearost.aranarthcore.objects.Boost;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -55,10 +56,7 @@ public class OreClusterDrops {
                 // Increased drop rate with fortune
                 double fortuneBonus = getFortuneBonus(heldItem.getEnchantmentLevel(Enchantment.FORTUNE));
 
-                double dwarvenReduction = 1;
-                if (AranarthUtils.isWearingArmorType(e.getPlayer(), "dwarven")) {
-                    dwarvenReduction = 0.9;
-                }
+                double dwarvenReduction = DwarvenArmorUtils.getClusterChanceMultiplier(e.getPlayer());
 
                 double miningBoostReduction = 1;
                 // 1.25x increase drop chance
