@@ -287,4 +287,10 @@ public class X {
   append `<IGN> (Inspiration)` to `getAuthor()`, e.g. `"Aearost (Maintainer), jedk1 (Inspiration)"`. Use the in-game name if
   the issue states it, otherwise ask which name to credit.
 - If the ability unlocks at a later rank than its sub-element, add it to the /ranks GUI in F-A-W-E-C order.
+- **Aranarthium set interactions:** a Blood, Metal, Lava, Sound, Plant, Healing, Combustion or Spiritual ability (new
+  in AranarthCore or newly enabled in an addon) must respect its set's boosts. Follow
+  `docs/aranarthium-ability-interactions.md`: extend the sub-element's ability class, deal damage through
+  `DamageHandler`, keep scaled stats as standard-named `@Attribute` fields read after `start()`, and add the per-ability
+  calls in its row (e.g. `SoulboundArmorUtils.extendCurse` on every Spiritual debuff). Say in the response which
+  interactions apply.
 - Ask before deciding anything ambiguous.

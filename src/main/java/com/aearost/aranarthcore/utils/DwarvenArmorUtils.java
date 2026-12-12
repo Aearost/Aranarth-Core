@@ -121,7 +121,7 @@ public class DwarvenArmorUtils {
     /**
      * Takes time off a lavabending wearer's Lava cooldowns with Smith's strikes when they land a mace smash attack or
      * an axe critical hit on a hostile mob or a player. Passive mobs and armor stands never count, so a pen of animals
-     * cannot be used to reset cooldowns.
+     * cannot be used to reset cooldowns. It never applies in the Arena.
      *
      * @param e The event, already known to go through.
      */
@@ -135,7 +135,7 @@ public class DwarvenArmorUtils {
         if (!(target instanceof Enemy || target instanceof Player)) {
             return;
         }
-        if (!isSmithsStrike(e, player) || !canLavabend(player)) {
+        if (!isSmithsStrike(e, player) || !canLavabend(player) || isInArena(player)) {
             return;
         }
 
@@ -166,7 +166,7 @@ public class DwarvenArmorUtils {
     /**
      * Gives a lavabending wearer Fire Resistance with Heat-forged when they start any Lava ability, and keeps them from
      * catching fire until it runs out. Using another Lava ability restarts the window rather than stacking it, and a
-     * longer Fire Resistance the wearer already has is never shortened.
+     * longer Fire Resistance the wearer already has is never shortened. It never applies in the Arena.
      *
      * @param e The event.
      */
@@ -179,7 +179,7 @@ public class DwarvenArmorUtils {
             return;
         }
         Player player = ability.getPlayer();
-        if (Objects.isNull(player) || !isWearer(player) || !canLavabend(player)) {
+        if (Objects.isNull(player) || !isWearer(player) || !canLavabend(player) || isInArena(player)) {
             return;
         }
 
@@ -366,6 +366,13 @@ public class DwarvenArmorUtils {
         AranarthiumEffectsUtils.spawn(wearer, Particle.FLAME, center, 5, 0.2, 0.2, 0.2, 0.01, null);
         AranarthiumEffectsUtils.spawn(wearer, Particle.SMOKE, center, 4, 0.2, 0.2, 0.2, 0.02, null);
         AranarthiumEffectsUtils.playWearerSound(wearer, center, Sound.BLOCK_FURNACE_FIRE_CRACKLE, 0.8f, 1.0f);
+    }
+
+    /**
+     * Provides whether the player is in the Arena, where the Dwarven Lava boosts never apply so fights there stay even.
+     */
+    private static boolean isInArena(Player player) {
+        return player.getWorld().getName().startsWith("arena");
     }
 
     /**

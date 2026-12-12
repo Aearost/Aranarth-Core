@@ -125,7 +125,7 @@ public class ElvenArmorUtils {
         if (Objects.isNull(caster) || !isWearer(caster) || !canPlantbend(caster) || target.equals(caster)) {
             return;
         }
-        if (target.getWorld().getName().equalsIgnoreCase("arena")) {
+        if (caster.getWorld().getName().startsWith("arena")) {
             return;
         }
 

@@ -537,7 +537,7 @@ public class ArdentArmorUtils {
      */
     public static void applySpikedStrikes(AbilityDamageEntityEvent e) {
         Player caster = getMetalbendingWearer(e);
-        if (Objects.isNull(caster) || e.getEntity().getWorld().getName().equalsIgnoreCase("arena")) {
+        if (Objects.isNull(caster)) {
             return;
         }
         double maxHealth = caster.getAttribute(Attribute.MAX_HEALTH).getValue();
@@ -564,9 +564,10 @@ public class ArdentArmorUtils {
     }
 
     /**
-     * Provides the caster of a Metal ability hit if they are a metalbending Ardent wearer.
+     * Provides the caster of a Metal ability hit if they are a metalbending Ardent wearer outside the Arena, where the
+     * Ardent Metal boosts never apply so fights there stay even.
      *
-     * @return The caster, or null if the hit is not from a metalbending wearer's Metal ability.
+     * @return The caster, or null if the hit is not from a metalbending wearer's Metal ability or is in the Arena.
      */
     private static Player getMetalbendingWearer(AbilityDamageEntityEvent e) {
         Ability ability = e.getAbility();
@@ -574,7 +575,7 @@ public class ArdentArmorUtils {
             return null;
         }
         Player caster = ability.getPlayer();
-        if (Objects.isNull(caster) || !isWearer(caster)) {
+        if (Objects.isNull(caster) || !isWearer(caster) || caster.getWorld().getName().startsWith("arena")) {
             return null;
         }
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(caster);

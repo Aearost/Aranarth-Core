@@ -227,13 +227,13 @@ public class EchoArmourUtils {
 
     /**
      * Holds a soundbending wearer's charged, unused Amplification at its full multiplier for a while with Resonance,
-     * when they hear a vibration they did not cause.
+     * when they hear a vibration they did not cause. It never applies in the Arena.
      *
      * @param wearer The wearer.
      * @return True if an Amplification was held, in which case it must not also be Echo charged.
      */
     public static boolean applyResonance(Player wearer) {
-        if (!canSoundbend(wearer)) {
+        if (!canSoundbend(wearer) || isInArena(wearer)) {
             return false;
         }
         return Amplification.resonate(wearer, AbilityConfig.getLong("EchoArmor.ResonanceDuration"));
@@ -242,7 +242,7 @@ public class EchoArmourUtils {
     /**
      * Takes time off a soundbending wearer's Sound cooldowns with Echoing cooldowns when they hear a vibration they
      * did not cause, at most once per interval. Amplification is skipped, as its cooldown is what limits how often a
-     * noisy area can Echo charge it.
+     * noisy area can Echo charge it. It never applies in the Arena.
      *
      * @param wearer The wearer.
      */
@@ -252,7 +252,7 @@ public class EchoArmourUtils {
         if (Objects.nonNull(last) && now - last < AbilityConfig.getLong("EchoArmor.EchoingCooldownsInterval")) {
             return;
         }
-        if (!canSoundbend(wearer)) {
+        if (!canSoundbend(wearer) || isInArena(wearer)) {
             return;
         }
 
@@ -260,6 +260,13 @@ public class EchoArmourUtils {
         if (AranarthBendingUtils.shortenCooldowns(wearer, SoundAbility.SOUND, reduction, "Amplification")) {
             lastEchoingCooldowns.put(wearer.getUniqueId(), now);
         }
+    }
+
+    /**
+     * Provides whether the player is in the Arena, where the Echo Sound boosts never apply so fights there stay even.
+     */
+    private static boolean isInArena(Player player) {
+        return player.getWorld().getName().startsWith("arena");
     }
 
     /**

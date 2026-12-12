@@ -8,6 +8,8 @@ Bending & Abilities
 [+] Sandbending abilities now all have a configurable chance to blind targets on hit
 [+] Lightning abilities now all have a configurable chance to stun targets on hit
 [~] Fixed sneak actions not working in Dominions with bending disabled
+[+] ProjectAddons' Explode now gets Scorched's wider buffed Nether blasts
+[+] New bending abilities that are added will follow an Aranarthium set-interaction checklist
 
 Dominion
 [+] Added /d add <player> <dominion> for admins in admin mode to add a player directly to a Dominion
@@ -21,6 +23,7 @@ Aranarthium, Items & Crafting
 [+] Fae Aranarthium now buffs Healing, allowing Healers to use potions as water bottles to transfer effects to targets, and significant healing and potion buffs in Fae biomes
 [+] Scorched Aranarthium now buffs Combustionbending, providing immunity to one's own Combustion abilities, and further buffing combustion abilities in the nether
 [+] Soulbound Aranarthium now buffs Spiritualbending, with Spiritual effects lasting 2x as long, abilities reaching further at night, and increased efficiency with Mending
+[-] Aranarthium set bonuses no longer apply in the Arena
 
 Economy, Jobs & Quests
 [~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled

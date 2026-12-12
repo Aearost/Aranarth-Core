@@ -43,7 +43,8 @@ public class ScorchedArmorUtils {
     /** Attributes holding the main damage of a Combustion ability. */
     private static final Set<String> DAMAGE_ATTRIBUTES = Set.of(Attribute.DAMAGE.toLowerCase(Locale.ROOT));
     /** Attributes holding the radius of a Combustion blast, for entities and blocks alike. */
-    private static final Set<String> BLAST_RADIUS_ATTRIBUTES = Set.of("aoeradius", "blockdamageradius", "damageradius", "explosionradius", "power");
+    private static final Set<String> BLAST_RADIUS_ATTRIBUTES = Set.of("aoeradius", "blockdamageradius", "damageradius", "explosionradius", "power",
+            "radius");
     /** Attributes holding how long a Combustion smoke cloud lingers, in milliseconds. */
     private static final Set<String> SMOKE_LIFESPAN_ATTRIBUTES = Set.of("pufflifespan");
 

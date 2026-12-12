@@ -65,13 +65,17 @@ public class AquaticArmorUtils {
 
     /**
      * Marks the target with Bleeding tide after a trident hit from a bloodbending wearer, replacing any mark the
-     * wearer had on another target and refreshing the duration if it was already marked.
+     * wearer had on another target and refreshing the duration if it was already marked. Nothing is marked in the
+     * Arena.
      *
      * @param wearer The player who landed the trident hit.
      * @param target The entity that was hit.
      */
     public static void markTarget(Player wearer, Entity target) {
         if (!(target instanceof LivingEntity) || target.equals(wearer) || !AranarthUtils.isWearingArmorType(wearer, "aquatic")) {
+            return;
+        }
+        if (isInArena(wearer)) {
             return;
         }
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(wearer);
@@ -97,7 +101,7 @@ public class AquaticArmorUtils {
         }
 
         marks.remove(caster.getUniqueId());
-        if (mark.expiresAt() < System.currentTimeMillis() || !isWearer(caster)) {
+        if (mark.expiresAt() < System.currentTimeMillis() || !isWearer(caster) || isInArena(caster)) {
             return false;
         }
         AranarthiumEffectsUtils.playBleedingTideConsume(caster, target);
@@ -135,7 +139,7 @@ public class AquaticArmorUtils {
      * @return The cooldown to apply.
      */
     public static long getEbbCooldown(Player caster, long cooldown, boolean brokeFree) {
-        if (!brokeFree || !isWearer(caster)) {
+        if (!brokeFree || !isWearer(caster) || isInArena(caster)) {
             return cooldown;
         }
         double refund = Math.clamp(AbilityConfig.getDouble("AquaticArmor.EbbRefund"), 0.0, 1.0);
@@ -150,7 +154,7 @@ public class AquaticArmorUtils {
      * @return When the slowness runs out in epoch milliseconds, or 0 if none was applied.
      */
     public static long slowToRecover(Player caster, LivingEntity target) {
-        if (!isWearer(caster) || !target.isValid() || target.isDead()) {
+        if (!isWearer(caster) || isInArena(caster) || !target.isValid() || target.isDead()) {
             return 0;
         }
         int ticks = AbilityConfig.getInt("AquaticArmor.SlowToRecoverTicks");
@@ -171,6 +175,13 @@ public class AquaticArmorUtils {
             return;
         }
         applySlowToRecover(target, remainingTicks);
+    }
+
+    /**
+     * Provides whether the player is in the Arena, where the Aquatic Blood boosts never apply so fights there stay even.
+     */
+    private static boolean isInArena(Player player) {
+        return player.getWorld().getName().startsWith("arena");
     }
 
     private static void applySlowToRecover(LivingEntity target, int ticks) {
