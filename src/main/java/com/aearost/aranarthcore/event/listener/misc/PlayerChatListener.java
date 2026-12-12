@@ -90,9 +90,13 @@ public class PlayerChatListener implements Listener {
         String message = e.getMessage();
 
         // Remove a leading period when the message starts with "./" followed by a letter (e.g. "./calendar" - "/calendar")
+        boolean isCommandMessage = false;
         if (message.length() >= 3 && message.charAt(0) == '.' && message.charAt(1) == '/' && Character.isLetter(message.charAt(2))) {
             message = message.substring(1);
+            isCommandMessage = true;
         }
+        // The command is captured before emojis are translated so clicking it types exactly what was sent
+        String typedCommand = message.strip();
 
         // If a Council member is typing a reason in /ac user, handle it first
         if (CommandUser.isAwaitingInput(player.getUniqueId())) {
@@ -404,6 +408,12 @@ public class PlayerChatListener implements Listener {
         } else {
             messageComponent = buildMessageComponent(player, aranarthPlayer, message, "", canUseInteractiveChat,
                     keywordsUsed, createdSnapshotIds);
+        }
+
+        // A message that is only a command can be clicked to type that command into the chat box
+        if (isCommandMessage) {
+            messageComponent = ChatUtils.clickableCommand(messageComponent,
+                    ChatUtils.translateToColor("&7Click to type &e" + ChatUtils.stripColorFormatting(typedCommand)), typedCommand, true);
         }
 
         if (aranarthPlayer.isInCouncilChat()) {
