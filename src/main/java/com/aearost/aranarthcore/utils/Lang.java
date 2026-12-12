@@ -2,6 +2,10 @@ package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.object.ObjectContents;
+import net.kyori.adventure.text.object.PlayerHeadObjectContents;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -133,5 +137,50 @@ public class Lang {
             player.sendMessage(ChatUtils.chatMessage(getFor(player, key, args)));
         }
         Bukkit.getConsoleSender().sendMessage(ChatUtils.chatMessage(getDefault(key, args)));
+    }
+
+    /**
+     * Sends the prefixed message with a player's face after the prefix to every online player in their own locale and
+     * to the console in en_US, then relays it so players on the other servers also receive it.
+     *
+     * @param headUuid The UUID of the player whose face is shown.
+     * @param key The lang key.
+     * @param args The placeholder pairs.
+     */
+    public static void broadcastWithHead(UUID headUuid, @PropertyKey(resourceBundle = LANG_BUNDLE) String key, Object... args) {
+        broadcastLocalWithHead(headUuid, key, args);
+        if (NetworkManager.isActive()) {
+            NetworkManager.getInstance().publishLangBroadcastWithHead(headUuid, key, args);
+        }
+    }
+
+    /**
+     * Sends the prefixed message with a player's face after the prefix to every online player on this server in their
+     * own locale, and to the console in en_US without the face.
+     *
+     * @param headUuid The UUID of the player whose face is shown.
+     * @param key The lang key.
+     * @param args The placeholder pairs.
+     */
+    public static void broadcastLocalWithHead(UUID headUuid, @PropertyKey(resourceBundle = LANG_BUNDLE) String key, Object... args) {
+        Component head = Component.object(getHeadContents(headUuid));
+        Component prefix = LegacyComponentSerializer.legacySection().deserialize(ChatUtils.chatMessage(""));
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            Component message = LegacyComponentSerializer.legacySection().deserialize(ChatUtils.translateToColor(getFor(player, key, args)));
+            player.sendMessage(prefix.append(head).append(Component.space()).append(message));
+        }
+        Bukkit.getConsoleSender().sendMessage(ChatUtils.chatMessage(getDefault(key, args)));
+    }
+
+    /**
+     * Provides the head contents for the player's face. A player online here carries their skin textures so the face
+     * shows right away, anyone else is looked up by the client from their UUID.
+     */
+    private static PlayerHeadObjectContents getHeadContents(UUID headUuid) {
+        Player headPlayer = Bukkit.getPlayer(headUuid);
+        if (Objects.nonNull(headPlayer)) {
+            return ObjectContents.playerHead(headPlayer.getPlayerProfile());
+        }
+        return ObjectContents.playerHead(headUuid);
     }
 }

@@ -1123,6 +1123,27 @@ public class NetworkManager {
     }
 
     /**
+     * Relays a lang-keyed broadcast that shows a player's face after the prefix, so each server renders it in its own
+     * players' locales.
+     *
+     * @param headUuid The UUID of the player whose face is shown.
+     * @param key The lang key.
+     * @param args The placeholder pairs.
+     */
+    public void publishLangBroadcastWithHead(UUID headUuid, String key, Object... args) {
+        JsonObject json = new JsonObject();
+        json.addProperty("server", thisServer);
+        json.addProperty("key", key);
+        json.addProperty("head", headUuid.toString());
+        JsonArray argArray = new JsonArray();
+        for (Object arg : args) {
+            argArray.add(String.valueOf(arg));
+        }
+        json.add("args", argArray);
+        publish(CH_BROADCAST, json);
+    }
+
+    /**
      * Relays a server tip message to all other servers.
      */
     public void publishServerTip(String rawMessage) {
@@ -3381,7 +3402,11 @@ public class NetworkManager {
             for (int i = 0; i < args.length; i++) {
                 args[i] = argArray.get(i).getAsString();
             }
-            Lang.broadcastLocal(json.get("key").getAsString(), args);
+            if (json.has("head")) {
+                Lang.broadcastLocalWithHead(UUID.fromString(json.get("head").getAsString()), json.get("key").getAsString(), args);
+            } else {
+                Lang.broadcastLocal(json.get("key").getAsString(), args);
+            }
             return;
         }
         String message = json.get("message").getAsString();

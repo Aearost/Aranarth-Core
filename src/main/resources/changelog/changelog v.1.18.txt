@@ -47,6 +47,7 @@ Chat, UI & Sounds
 [~] Fixed some multi-word unscramble words showing without spaces, and allowed adding multi-word entries with /ac unscramble add
 [+] Commands sent in chat with "./" can now be clicked to type them into your chat box
 [+] /particles with no args now shows your current particle percentage and how to change it
+[~] Relic unlock announcements now show the player's face in chat
 
 Quality of Life
 [+] Logs, wood and bamboo blocks can now be cut directly into stairs, slabs, fences, doors and other wooden blocks in the Sawmill

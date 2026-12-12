@@ -487,7 +487,7 @@ public class RelicMissionUtils {
 
         String nickname = AranarthUtils.getNickname(player);
         if (isAnnounced) {
-            Lang.broadcast("relic.unlocked", "player", nickname, "relic", Lang.key(type.getNameKey()));
+            Lang.broadcastWithHead(uuid, "relic.unlocked","player", nickname, "relic", Lang.key(type.getNameKey()));
             DiscordUtils.relicMessage(Lang.getDefault("relic.unlocked", "player", nickname, "relic", Lang.getDefault(type.getNameKey())), UNLOCK_COLOR);
         }
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "relic.unlocked_claim", "relic", Lang.getFor(player, type.getNameKey()))));
