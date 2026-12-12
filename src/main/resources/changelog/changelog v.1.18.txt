@@ -27,6 +27,7 @@ Aranarthium, Items & Crafting
 [+] Soulbound Aranarthium now buffs Spiritualbending, with Spiritual effects lasting 2x as long, abilities reaching further at night, and increased efficiency with Mending
 [+] Implemented a shared AranarthiumUtils, and separated each set into its distinct Utils class when applicable
 [-] Aranarthium set bonuses no longer apply in the Arena
+[+] Elven Aranarthium's Double Jump now works with various abilities bound
 
 Economy, Jobs & Quests
 [~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled

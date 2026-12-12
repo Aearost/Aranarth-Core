@@ -10,6 +10,8 @@ import com.projectkorra.projectkorra.ability.Ability;
 import com.projectkorra.projectkorra.ability.CoreAbility;
 import com.projectkorra.projectkorra.ability.PlantAbility;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
+import com.projectkorra.projectkorra.waterbending.WaterSpout;
+import com.projectkorra.projectkorra.waterbending.WaterSpoutWave;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -54,6 +56,8 @@ public class ElvenArmorUtils {
 
     /** Ticks after a Double Jump before landing ends the Vaulting lance window, as the wearer is still on the ground. */
     private static final int VAULT_TAKEOFF_TICKS = 2;
+    /** Bound abilities with no mid-air sneak of their own, which only block the Double Jump while active. */
+    private static final Set<String> DOUBLE_JUMP_ABILITIES = Set.of("AirSpout", "WaterSpout", "Catapult", "MetalCable");
 
     private static final Set<UUID> wearers = new HashSet<>();
     /** Wearers who jumped and may still Double Jump before landing. */
@@ -142,7 +146,8 @@ public class ElvenArmorUtils {
 
     /**
      * Launches an airborne wearer forwards and up with a Double Jump when they press sneak, once per jump. A sneak on
-     * a slot with an ability bound never Double Jumps, as many abilities are used by sneaking mid-air.
+     * a slot with an ability bound never Double Jumps, as many abilities are used by sneaking mid-air, except AirSpout,
+     * WaterSpout, Catapult and MetalCable while they are not active.
      *
      * @param e The event.
      */
@@ -153,6 +158,16 @@ public class ElvenArmorUtils {
 
         Player player = e.getPlayer();
         UUID uuid = player.getUniqueId();
+        BendingPlayer debugBendingPlayer = BendingPlayer.getBendingPlayer(player);
+        CoreAbility debugBound = Objects.nonNull(debugBendingPlayer) ? debugBendingPlayer.getBoundAbility() : null;
+        AranarthCore.getInstance().getLogger().info("DEBUG Elven sneak: ready=" + canDoubleJump.contains(uuid)
+                + " onGround=" + player.isOnGround() + " climbing=" + player.isClimbing() + " gliding=" + player.isGliding()
+                + " flying=" + player.isFlying() + " inWater=" + player.isInWater() + " vehicle=" + player.isInsideVehicle()
+                + " bound=" + (Objects.nonNull(debugBound) ? debugBound.getName() + "/" + debugBound.getClass().getSimpleName() : "none")
+                + " waterSpout=" + CoreAbility.hasAbility(player, WaterSpout.class)
+                + " waterSpoutWave=" + CoreAbility.hasAbility(player, WaterSpoutWave.class)
+                + " boundActive=" + (Objects.nonNull(debugBound) && CoreAbility.hasAbility(player, debugBound.getClass()))
+                + " reserved=" + isSneakReservedByAbility(player) + " wearer=" + isWearer(player));
         if (!canDoubleJump.contains(uuid)) {
             return;
         }
@@ -163,8 +178,7 @@ public class ElvenArmorUtils {
         if (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR) {
             return;
         }
-        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        if (Objects.nonNull(bendingPlayer) && Objects.nonNull(bendingPlayer.getBoundAbility())) {
+        if (isSneakReservedByAbility(player)) {
             return;
         }
         if (!isWearer(player)) {
@@ -181,6 +195,34 @@ public class ElvenArmorUtils {
 
         AranarthiumUtils.playWearerSound(player, player.getLocation(), Sound.ENTITY_BREEZE_LAND, 0.2f, 1.2f);
         AranarthiumUtils.spawn(player, Particle.CLOUD, player.getLocation(), 8, 0.2, 0.1, 0.2, 0.02, null);
+    }
+
+    /**
+     * Provides whether the player's sneak belongs to their bound ability rather than the Double Jump. The abilities in
+     * {@code DOUBLE_JUMP_ABILITIES} have no mid-air sneak of their own, so they only block the Double Jump while active.
+     *
+     * @param player The player.
+     * @return True if the player's current slot has an ability bound that may use the sneak.
+     */
+    private static boolean isSneakReservedByAbility(Player player) {
+        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
+        if (Objects.isNull(bendingPlayer)) {
+            return false;
+        }
+
+        CoreAbility boundAbility = bendingPlayer.getBoundAbility();
+        if (Objects.isNull(boundAbility)) {
+            return false;
+        }
+
+        if (!DOUBLE_JUMP_ABILITIES.contains(boundAbility.getName())) {
+            return true;
+        }
+        // WaterSpoutWave shares the WaterSpout name and uses sneak while active, so both are checked by class
+        if (boundAbility.getName().equals("WaterSpout")) {
+            return CoreAbility.hasAbility(player, WaterSpout.class) || CoreAbility.hasAbility(player, WaterSpoutWave.class);
+        }
+        return CoreAbility.hasAbility(player, boundAbility.getClass());
     }
 
     /**
