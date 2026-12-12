@@ -16,6 +16,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
@@ -24,7 +25,6 @@ import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.logging.Level;
 
 /**
  * Centralizes all logic to be called by clicking in an inventory.
@@ -49,11 +49,14 @@ public class PlayerRespawnEventListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPlayerDeathDuplicateCheck(PlayerDeathEvent e) {
         Player player = e.getEntity();
-        if (!deadPlayers.add(player.getUniqueId())) {
-            duplicateDeaths.add(player.getUniqueId());
-            AranarthCore.getInstance().getLogger().log(Level.WARNING, "Suppressed a duplicate death of "
-                    + player.getName() + " - stack trace of the cause:", new Throwable("Duplicate death"));
+        if (deadPlayers.add(player.getUniqueId())) {
+            return;
         }
+
+        duplicateDeaths.add(player.getUniqueId());
+        EntityDamageEvent lastDamage = player.getLastDamageCause();
+        String cause = Objects.nonNull(lastDamage) ? lastDamage.getCause().name() : "UNKNOWN";
+        AranarthCore.getInstance().getLogger().info("Suppressed a duplicate death of " + player.getName() + " (cause: " + cause + ")");
     }
 
     /**
