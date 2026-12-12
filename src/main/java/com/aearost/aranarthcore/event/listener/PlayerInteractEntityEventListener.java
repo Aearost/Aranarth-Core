@@ -9,6 +9,7 @@ import com.aearost.aranarthcore.event.mob.VillagerCamelPickup;
 import com.aearost.aranarthcore.event.mob.VillagerInventoryViewClick;
 import com.aearost.aranarthcore.event.mob.VillagerTradeOverrides;
 import com.aearost.aranarthcore.event.player.DefenderInteract;
+import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
 import com.aearost.aranarthcore.event.player.QuestNpcInteract;
 import com.aearost.aranarthcore.gui.GuiPetFood;
 import com.aearost.aranarthcore.utils.AranarthUtils;
@@ -82,6 +83,8 @@ public class PlayerInteractEntityEventListener implements Listener {
         if (MaskRelicUtils.handleInteractEntity(e)) {
             return;
         }
+        // Checked a tick later, so it only replenishes if the mob actually took the last item
+        new PlayerAutoReplenishSlot().execute(e);
         if (Objects.nonNull(e.getRightClicked())) {
             if (DefenderUtils.isDefender(e.getRightClicked().getUniqueId())) {
                 new DefenderInteract().execute(e);

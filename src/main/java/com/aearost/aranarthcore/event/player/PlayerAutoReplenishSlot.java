@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.event.player;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import org.bukkit.Bukkit;
@@ -8,6 +9,7 @@ import org.bukkit.Sound;
 import org.bukkit.block.ShulkerBox;
 import org.bukkit.entity.Egg;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
 import org.bukkit.entity.ThrownExpBottle;
@@ -15,6 +17,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemBreakEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
@@ -230,6 +233,49 @@ public class PlayerAutoReplenishSlot {
             if (!player.isOnline()) {
                 return;
             }
+            ItemStack current = inventory.getItem(usedSlot);
+            if (Objects.nonNull(current) && current.getType() != Material.AIR) {
+                return;
+            }
+            replenishSlot(player, referenceItem, usedSlot, ItemStack::isSimilar);
+        });
+    }
+
+    /**
+     * Replenishes the slot when the last item of a stack is fed to a mob, such as breeding animals or healing a wolf.
+     *
+     * @param e The event.
+     */
+    public void execute(PlayerInteractEntityEvent e) {
+        if (!(e.getRightClicked() instanceof Mob)) {
+            return;
+        }
+
+        Player player = e.getPlayer();
+        if (!player.hasPermission("aranarth.inventory")) {
+            return;
+        }
+
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        if (aranarthPlayer.isTogglingInventoryAssist()) {
+            return;
+        }
+
+        PlayerInventory inventory = player.getInventory();
+        int usedSlot = e.getHand() == EquipmentSlot.HAND ? inventory.getHeldItemSlot() : 40;
+        ItemStack usedItem = inventory.getItem(usedSlot);
+        if (Objects.isNull(usedItem) || usedItem.getType() == Material.AIR || usedItem.getMaxStackSize() == 1 || usedItem.getAmount() != 1) {
+            return;
+        }
+
+        ItemStack referenceItem = usedItem.clone();
+
+        // The item is only taken after the event, and only if the mob accepted it, so an occupied slot means nothing was fed
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            if (!player.isOnline()) {
+                return;
+            }
+
             ItemStack current = inventory.getItem(usedSlot);
             if (Objects.nonNull(current) && current.getType() != Material.AIR) {
                 return;
