@@ -87,6 +87,7 @@ import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
+import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
@@ -118,6 +119,7 @@ import com.projectkorra.projectkorra.airbending.Suffocate;
 import com.projectkorra.projectkorra.avatar.AvatarState;
 import com.projectkorra.projectkorra.configuration.ConfigManager;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
+import com.projectkorra.projectkorra.event.AbilityEndEvent;
 import com.projectkorra.projectkorra.event.AbilityProgressEvent;
 import com.projectkorra.projectkorra.event.AbilityRecalculateAttributeEvent;
 import com.projectkorra.projectkorra.event.AbilityStartEvent;
@@ -240,6 +242,7 @@ public class AranarthCoreBendingListener implements Listener {
     public void onAbilityRecalculateAttribute(AbilityRecalculateAttributeEvent e) {
         WorldBendingUtils.applyOverride(e);
         FansRelicUtils.applyAttributeBuff(e);
+        ScorchedArmorUtils.applyNetherPressure(e);
     }
 
     /**
@@ -340,6 +343,26 @@ public class AranarthCoreBendingListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onElvenTrailOfBloom(AbilityDamageEntityEvent e) {
         ElvenArmorUtils.applyTrailOfBloom(e);
+    }
+
+    /**
+     * Handles cancelling the damage a Scorched wearer's own Combustion ability deals to them with Blast-proof.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onScorchedBlastProof(AbilityDamageEntityEvent e) {
+        ScorchedArmorUtils.applyBlastProof(e);
+    }
+
+    /**
+     * Handles putting out a Scorched wearer whose own Combustion ability has ended, as Blast-proof never lets it burn them.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onScorchedBlastProofEnd(AbilityEndEvent e) {
+        ScorchedArmorUtils.extinguishBlastProofCaster(e);
     }
 
     /**

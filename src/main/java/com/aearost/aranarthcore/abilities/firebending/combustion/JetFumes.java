@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.ComboAbility;
 import com.projectkorra.projectkorra.ability.CombustionAbility;
@@ -39,6 +40,7 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
 
     public enum Phase {FLYING, DISPERSING}
 
+    @Attribute("PuffLifespan")
     private long puffLifespan;
     private static final long TRAIL_PUFF_INTERVAL_MS = 100L;
     private static final long SOUND_INTERVAL_MS = 50L;
@@ -126,8 +128,8 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
         lastTrailPuffTime = 0L;
         lastSoundTime = 0L;
 
-        // Must be near a fire or lava source to launch
-        if (!isNearFireOrLava(player, sourceRadius)) {
+        // Must be near a fire or lava source to launch, or with Scorched Aranarthium any burning entity
+        if (!isNearFireOrLava(player, sourceRadius) && !ScorchedArmorUtils.hasBurningSource(player, sourceRadius)) {
             return;
         }
 
@@ -305,10 +307,13 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
                     int durationTicks = baseEffectDurationTicks + hits * 20;
                     int poisonAmp = hits - 1;
 
-                    living.addPotionEffect(
-                            new PotionEffect(PotionEffectType.BLINDNESS, durationTicks, 0, false, true), true);
-                    living.addPotionEffect(
-                            new PotionEffect(PotionEffectType.NAUSEA, durationTicks, 0, false, true), true);
+                    // Scorched Aranarthium wearers in the Nether are never blinded or nauseated by smoke
+                    if (!ScorchedArmorUtils.isSmokeImmune(living)) {
+                        living.addPotionEffect(
+                                new PotionEffect(PotionEffectType.BLINDNESS, durationTicks, 0, false, true), true);
+                        living.addPotionEffect(
+                                new PotionEffect(PotionEffectType.NAUSEA, durationTicks, 0, false, true), true);
+                    }
                     living.addPotionEffect(
                             new PotionEffect(PotionEffectType.POISON, durationTicks, poisonAmp, false, true), true);
                 }

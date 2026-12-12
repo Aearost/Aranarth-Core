@@ -130,6 +130,8 @@ Barrage:
   Cooldown: 6000
   Range: 20.0
   AoeRadius: 2.0
+  # Radius of blocks destroyed by each burst's explosion
+  BlockDamageRadius: 1.5
   Bursts: 3
   BurstInterval: 500
   # Blocks travelled per tick
@@ -160,6 +162,8 @@ NoxiousFumes:
   PuffLifespan: 7000
   PuffRadius: 3.0
   SourceCheckRadius: 6.0
+  # How long smoke from a burning entity takes to be pulled into the hand after its flame burns out, before firing
+  EntityPullDuration: 1000
   # Max number of fire/lava sources pulled from during the day and night
   MaxSourcesDay: 5
   MaxSourcesNight: 1
@@ -182,6 +186,18 @@ JetFumes:
   BaseEffectDurationTicks: 20
   # Cooldown applied to FireJet once the flight ends
   FireJetCooldown: 7000
+
+ScorchedArmor:
+  # Blocks added to the blast radius of Combustion abilities cast in the Nether, block damage included
+  NetherBlastRadiusBonus: 1.0
+  # Range multiplier of Combustion abilities cast in the Nether
+  NetherRangeMultiplier: 1.25
+  # Speed multiplier of the projectiles, smoke and JetFumes flight of Combustion abilities cast in the Nether
+  NetherSpeedMultiplier: 1.33
+  # Damage multiplier of Combustion abilities cast in the Nether, applied before the rank multiplier
+  NetherDamageMultiplier: 1.33
+  # Milliseconds added to how long the smoke clouds of Combustion abilities cast in the Nether linger
+  ThickSmokeBonus: 2000
 
 # ==================== Air - AirBlast ====================
 

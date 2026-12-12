@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.CombustionAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
@@ -51,14 +52,19 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
     private double sourceCheckRadius;
 
     private Phase phase;
-    private Location sourceLocation; // Self/ally-fire source point (used when selfOnFire or alliedSourcePlayer != null)
+    private Location sourceLocation; // Self/entity-fire source point (used when selfOnFire or entitySource != null)
     private final List<Location> sourceLocations = new ArrayList<>();      // Top-center of each block source
     private final List<Location> sourceBlockLocations = new ArrayList<>(); // Actual block positions
     private final List<Material> sourceBlockTypes = new ArrayList<>();     // Material at each source
     private boolean selfOnFire; // True when the player's own fire is being used as the source
     private boolean selfFireExtinguished; // True once we've consumed the player's fire at charge time
-    private Player alliedSourcePlayer; // Non-null when sourcing fire from a nearby ally
-    private boolean alliedFireExtinguished; // True once we've consumed the allied player's fire at charge time
+    /** Burning entity used as the source: a nearby ally, or with Scorched Aranarthium any burning entity. */
+    private LivingEntity entitySource;
+    /** When the smoke line reached the player from the burning entity and its flame burnt out, or 0 before then. */
+    private long entityPullStartTime;
+    /** Where the smoke detached from the burnt-out entity, the tail of the smoke being pulled into the hand. */
+    private Location entityPullOrigin;
+    private long entityPullDuration;
     private int activeSourceCount = 1; // Number of sources captured at channeling start (drives launch rate)
     private long readyStartTime;
     private long channelingStartTime;
@@ -170,6 +176,7 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         puffRadius = AbilityConfig.getDouble("NoxiousFumes.PuffRadius");
         sourceCheckRadius = AbilityConfig.getDouble("NoxiousFumes.SourceCheckRadius");
         chargeDuration = AbilityConfig.getLong("NoxiousFumes.ChargeDuration");
+        entityPullDuration = AbilityConfig.getLong("NoxiousFumes.EntityPullDuration");
         effectInterval = AbilityConfig.getLong("NoxiousFumes.EffectInterval");
         baseEffectDurationTicks = AbilityConfig.getInt("NoxiousFumes.BaseEffectDurationTicks");
 
@@ -177,13 +184,18 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
             selfOnFire = true;
             sourceLocation = getSelfFireSourceLocation();
         } else {
-            alliedSourcePlayer = findNearestAlliedPlayerOnFire();
-            if (Objects.nonNull(alliedSourcePlayer)) {
-                sourceLocation = getPlayerFireSourceLocation(alliedSourcePlayer);
+            entitySource = findNearestAlliedPlayerOnFire();
+            if (Objects.nonNull(entitySource)) {
+                sourceLocation = getEntityFireSourceLocation(entitySource);
             } else {
                 findNearestSources(isDay() ? AbilityConfig.getInt("NoxiousFumes.MaxSourcesDay") : AbilityConfig.getInt("NoxiousFumes.MaxSourcesNight"));
                 if (sourceLocations.isEmpty()) {
-                    return;
+                    // Scorched Aranarthium lets any burning entity act as the source when no block is in range
+                    entitySource = ScorchedArmorUtils.findBurningSource(player, sourceCheckRadius);
+                    if (Objects.isNull(entitySource)) {
+                        return;
+                    }
+                    sourceLocation = getEntityFireSourceLocation(entitySource);
                 }
             }
         }
@@ -201,14 +213,14 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         if (phase != Phase.READY) {
             return;
         }
-        // Require the 2-second charge to be complete before channeling can begin
-        if (System.currentTimeMillis() - readyStartTime < chargeDuration) {
+        // Require the charge (and any entity smoke pull) to be complete before channeling can begin
+        if (!isCharged()) {
             return;
         }
         phase = Phase.CHANNELING;
         channelingStartTime = System.currentTimeMillis();
         lastTravelerLaunchTime = 0;
-        activeSourceCount = (selfOnFire || Objects.nonNull(alliedSourcePlayer)) ? 1 : Math.max(1, sourceLocations.size());
+        activeSourceCount = (selfOnFire || Objects.nonNull(entitySource)) ? 1 : Math.max(1, sourceLocations.size());
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.5f, 0.6f);
     }
 
@@ -256,13 +268,15 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
                 return;
             }
             sourceLocation = getSelfFireSourceLocation();
-        } else if (Objects.nonNull(alliedSourcePlayer)) {
-            if (!alliedFireExtinguished && (!alliedSourcePlayer.isOnline() || alliedSourcePlayer.getFireTicks() <= 0)) {
-                // Ally's fire was extinguished externally before charge - cancel
-                remove();
-                return;
+        } else if (Objects.nonNull(entitySource)) {
+            if (entityPullStartTime == 0) {
+                if (!entitySource.isValid() || entitySource.getFireTicks() <= 0) {
+                    // Source entity's fire went out before the smoke line reached the player - cancel
+                    remove();
+                    return;
+                }
+                sourceLocation = getEntityFireSourceLocation(entitySource);
             }
-            sourceLocation = getPlayerFireSourceLocation(alliedSourcePlayer);
         } else {
             findNearestSources(isDay() ? AbilityConfig.getInt("NoxiousFumes.MaxSourcesDay") : AbilityConfig.getInt("NoxiousFumes.MaxSourcesNight"));
             if (sourceLocations.isEmpty()) {
@@ -273,19 +287,49 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         // Gradually extend the line from source to hand over the charge duration
         double chargeFraction = Math.min(1.0,
                 (double) (System.currentTimeMillis() - readyStartTime) / chargeDuration);
-        drawSourceLine(chargeFraction);
+        if (Objects.nonNull(entitySource)) {
+            progressEntityPull(chargeFraction);
+        } else {
+            drawSourceLine(chargeFraction);
+        }
         if (isCharged()) {
             if (selfOnFire && !selfFireExtinguished) {
                 selfFireExtinguished = true;
                 player.setFireTicks(0);
                 player.getWorld().playSound(player.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1.0f, 1.0f);
-            } else if (Objects.nonNull(alliedSourcePlayer) && !alliedFireExtinguished) {
-                alliedFireExtinguished = true;
-                alliedSourcePlayer.setFireTicks(0);
-                alliedSourcePlayer.getWorld().playSound(alliedSourcePlayer.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1.0f, 1.0f);
             }
             recordChargeComplete(player.getUniqueId());
         }
+    }
+
+    /**
+     * Draws the smoke drawn from a burning entity. The line first grows from the entity to the player's hand. Once it
+     * connects, the entity's flame burns out and the detached smoke keeps flowing into the hand, fading as it goes.
+     *
+     * @param chargeFraction How far the line has grown, from 0.0 to 1.0.
+     */
+    private void progressEntityPull(double chargeFraction) {
+        if (entityPullStartTime == 0) {
+            drawSourceLine(chargeFraction);
+            if (chargeFraction < 1.0) {
+                return;
+            }
+
+            entityPullStartTime = System.currentTimeMillis();
+            entityPullOrigin = sourceLocation.clone();
+            entitySource.setFireTicks(0);
+            entitySource.getWorld().playSound(entitySource.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1.0f, 1.0f);
+            AranarthBendingUtils.spawnParticle(entitySource.getWorld(), Particle.LARGE_SMOKE, entityPullOrigin, 8, 0.25, 0.25, 0.25, 0.02);
+            return;
+        }
+
+        double pullFraction = Math.min(1.0, (double) (System.currentTimeMillis() - entityPullStartTime) / entityPullDuration);
+        if (pullFraction >= 1.0) {
+            return;
+        }
+
+        // The tail slides toward the hand while the remaining smoke thins out
+        drawSmokeSegment(entityPullOrigin, getLeftHandLocation(), pullFraction, 1.0, 1.0 - pullFraction);
     }
 
     private void progressChanneling() {
@@ -306,7 +350,10 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
             lastTravelerLaunchTime = now;
         }
 
-        drawSourceLine(1.0);
+        // Smoke pulled from an entity is already in the hand, so there is no line left to draw
+        if (Objects.isNull(entitySource)) {
+            drawSourceLine(1.0);
+        }
         tickTravelers();
         tickPuffs();
         tickEffects();
@@ -332,35 +379,47 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
      */
     private void drawSourceLine(double fraction) {
         Location leftHand = getLeftHandLocation();
-        World world = player.getWorld();
 
         List<Location> origins = new ArrayList<>();
-        if ((selfOnFire || Objects.nonNull(alliedSourcePlayer)) && Objects.nonNull(sourceLocation)) {
+        if ((selfOnFire || Objects.nonNull(entitySource)) && Objects.nonNull(sourceLocation)) {
             origins.add(sourceLocation);
         } else {
             origins.addAll(sourceLocations);
         }
 
-        double step = 0.3;
         for (Location origin : origins) {
-            Vector toHand = leftHand.toVector().subtract(origin.toVector());
-            double totalLength = toHand.length();
-            if (totalLength < 0.1) {
+            drawSmokeSegment(origin, leftHand, 0.0, fraction, 1.0);
+        }
+    }
+
+    /**
+     * Draws the part of the smoke line from {@code origin} to {@code hand} that lies between two fractions of its length.
+     *
+     * @param origin Where the line starts.
+     * @param hand Where the line ends.
+     * @param startFraction Where along the line drawing starts, from 0.0 to 1.0.
+     * @param endFraction Where along the line drawing ends, from 0.0 to 1.0.
+     * @param density The chance of each particle being drawn, from 0.0 to 1.0.
+     */
+    private void drawSmokeSegment(Location origin, Location hand, double startFraction, double endFraction, double density) {
+        Vector toHand = hand.toVector().subtract(origin.toVector());
+        double totalLength = toHand.length();
+        if (totalLength < 0.1) {
+            return;
+        }
+
+        Vector dir = toHand.clone().normalize();
+        World world = player.getWorld();
+        double step = 0.3;
+        for (double d = totalLength * startFraction; d < totalLength * endFraction; d += step) {
+            if (density < 1.0 && random.nextDouble() >= density) {
                 continue;
             }
-            Vector dir = toHand.clone().normalize();
-            double drawLength = totalLength * fraction;
-
-            double sx = origin.getX();
-            double sy = origin.getY();
-            double sz = origin.getZ();
-            for (double d = 0; d < drawLength; d += step) {
-                AranarthBendingUtils.spawnParticle(world, Particle.SMOKE,
-                        sx + dir.getX() * d,
-                        sy + dir.getY() * d,
-                        sz + dir.getZ() * d,
-                        1, 0, 0, 0, 0);
-            }
+            AranarthBendingUtils.spawnParticle(world, Particle.SMOKE,
+                    origin.getX() + dir.getX() * d,
+                    origin.getY() + dir.getY() * d,
+                    origin.getZ() + dir.getZ() * d,
+                    1, 0, 0, 0, 0);
         }
     }
 
@@ -486,10 +545,13 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
                     // Poison amplifier: Poison I on first interval (amp 0), II on second, etc.
                     int poisonAmp = hits - 1;
 
-                    living.addPotionEffect(
-                            new PotionEffect(PotionEffectType.BLINDNESS, durationTicks, 0, false, true), true);
-                    living.addPotionEffect(
-                            new PotionEffect(PotionEffectType.NAUSEA, durationTicks, 0, false, true), true);
+                    // Scorched Aranarthium wearers in the Nether are never blinded or nauseated by smoke
+                    if (!ScorchedArmorUtils.isSmokeImmune(living)) {
+                        living.addPotionEffect(
+                                new PotionEffect(PotionEffectType.BLINDNESS, durationTicks, 0, false, true), true);
+                        living.addPotionEffect(
+                                new PotionEffect(PotionEffectType.NAUSEA, durationTicks, 0, false, true), true);
+                    }
                     living.addPotionEffect(
                             new PotionEffect(PotionEffectType.POISON, durationTicks, poisonAmp, false, true), true);
                 }
@@ -517,13 +579,8 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
             }
             return;
         }
-        if (Objects.nonNull(alliedSourcePlayer)) {
-            alliedSourcePlayer.setFireTicks(0);
-            alliedSourcePlayer.getWorld().playSound(alliedSourcePlayer.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1.0f, 1.0f);
-            if (Objects.nonNull(sourceLocation)) {
-                AranarthBendingUtils.spawnParticle(alliedSourcePlayer.getWorld(), Particle.LARGE_SMOKE, sourceLocation,
-                        12, 0.3, 0.3, 0.3, 0.02);
-            }
+        if (Objects.nonNull(entitySource)) {
+            // The entity's flame already burnt out when the smoke line reached the player
             return;
         }
         for (int i = 0; i < sourceBlockLocations.size(); i++) {
@@ -652,13 +709,10 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
     }
 
     /**
-     * Returns a source location derived from a target player's position - same
-     * calculation as getSelfFireSourceLocation() but for an allied player.
+     * Returns the middle of a burning entity's body, where its smoke line starts.
      */
-    private Location getPlayerFireSourceLocation(Player target) {
-        Location eye = target.getEyeLocation();
-        Vector forward = eye.getDirection().normalize();
-        return eye.clone().add(forward.multiply(1.2)).add(0, -0.3, 0);
+    private Location getEntityFireSourceLocation(LivingEntity target) {
+        return target.getLocation().add(0, target.getHeight() / 2, 0);
     }
 
     /**
@@ -774,8 +828,13 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
     /**
      * Returns true once the ability has been in the READY phase for at least the
      * full charge duration - i.e., the smoke path has fully reached the player's hand.
+     * Smoke drawn from a burning entity must also finish being pulled into the hand.
      */
     public boolean isCharged() {
-        return phase == Phase.READY && System.currentTimeMillis() - readyStartTime >= chargeDuration;
+        long now = System.currentTimeMillis();
+        if (phase != Phase.READY || now - readyStartTime < chargeDuration) {
+            return false;
+        }
+        return Objects.isNull(entitySource) || (entityPullStartTime > 0 && now - entityPullStartTime >= entityPullDuration);
     }
 }

@@ -423,6 +423,7 @@ import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.ResourceWorldUtils;
+import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
@@ -1228,6 +1229,8 @@ public class AranarthCore extends JavaPlugin {
         // Tracks Fae Aranarthium wearers and checks who has stood still long enough for the Fairy ring
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, FaeArmorUtils::refreshWearers, 0, 10);
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, FaeArmorUtils::tickFairyRings, 1, 10);
+        // Tracks Scorched Aranarthium wearers, whose Combustion boosts are checked as abilities are cast
+        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, ScorchedArmorUtils::refreshWearers, 0, 10);
         // Particle-based Aranarthium armour animations (texture animations and glow live in the resource pack shader)
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AranarthiumEffectsUtils::tick, 0, AranarthiumEffectsUtils.PERIOD_TICKS);
 
@@ -2274,6 +2277,7 @@ public class AranarthCore extends JavaPlugin {
         DwarvenArmorUtils.disable();
         ElvenArmorUtils.disable();
         FaeArmorUtils.disable();
+        ScorchedArmorUtils.disable();
         AranarthiumEffectsUtils.disable();
         RelicUtils.disable();
         if (Objects.nonNull(squaremapIntegration)) {

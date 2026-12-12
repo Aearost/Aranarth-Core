@@ -3,6 +3,8 @@ package com.aearost.aranarthcore.abilities.firebending.combustion;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
+import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.CombustionAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
@@ -54,12 +56,14 @@ public class CombustiveStrike extends CombustionAbility implements AddonAbility 
     private double nextSoundDistance;
 
     // 100 blocks / 2 seconds / 20 ticks per second = 2.5 blocks per tick
+    @Attribute(Attribute.SPEED)
     private double speed;
     private static final double STEP = 0.4;
     private double hitRadius;
     private static final double RING_ROTATION_PER_TICK = 2.0 * Math.PI / 50.0;
     private static final double RING_RADIUS = 1.5;
     // Radius within which nearby entities take damage from the impact explosion
+    @Attribute("DamageRadius")
     private double damageRadius;
 
     private static final Map<UUID, CombustiveStrike> activeInstances = new HashMap<>();
@@ -260,8 +264,10 @@ public class CombustiveStrike extends CombustionAbility implements AddonAbility 
                 continue;
             }
             if (entity.equals(player)) {
-                // Caster caught in their own blast takes full damage
-                player.damage(misfireDamage);
+                // Caster caught in their own blast takes full damage, unless Scorched Aranarthium makes them blast-proof
+                if (!ScorchedArmorUtils.isBlastProof(player)) {
+                    player.damage(misfireDamage);
+                }
             } else {
                 DamageHandler.damageEntity(living, damage, this);
             }
@@ -285,6 +291,9 @@ public class CombustiveStrike extends CombustionAbility implements AddonAbility 
                     if (block.getType().getHardness() < 0) {
                         continue;
                     }
+                    if (GeneralMethods.isRegionProtectedFromBuild(this, block.getLocation())) {
+                        continue;
+                    }
                     new TempBlock(block, Material.AIR.createBlockData(), revertMs + ThreadLocalRandom.current().nextInt(500));
                 }
             }
@@ -300,8 +309,8 @@ public class CombustiveStrike extends CombustionAbility implements AddonAbility 
                     // This is the lowest y inside the sphere for this (x, z) column
                     Block below = center.getBlock().getRelative(x, y - 1, z);
                     if (below.getType().isSolid()) {
-                        if (new Random().nextInt(3) == 0) {
-                            Block firePos = center.getBlock().getRelative(x, y, z);
+                        Block firePos = center.getBlock().getRelative(x, y, z);
+                        if (new Random().nextInt(3) == 0 && !GeneralMethods.isRegionProtectedFromBuild(this, firePos.getLocation())) {
                             new TempBlock(firePos, Material.FIRE.createBlockData(), revertMs);
                         }
                     }
@@ -312,7 +321,9 @@ public class CombustiveStrike extends CombustionAbility implements AddonAbility 
     }
 
     private void triggerMisfire() {
-        player.damage(misfireDamage);
+        if (!ScorchedArmorUtils.isBlastProof(player)) {
+            player.damage(misfireDamage);
+        }
         finishAbility();
     }
 
