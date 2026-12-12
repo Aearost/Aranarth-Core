@@ -72,6 +72,13 @@ public enum ProduceType {
     ACORN("acorn", Kind.NUT, false),
     ROASTED_ACORN("roasted_acorn", Kind.NUT, false);
 
+    /** How long a berry takes to eat, four times as fast as vanilla food. */
+    public static final float BERRY_EAT_SECONDS = 0.4F;
+    /** How long a small fruit such as a grape or date takes to eat, twice as fast as vanilla food. */
+    public static final float SMALL_FRUIT_EAT_SECONDS = 0.8F;
+    /** How long vanilla food takes to eat. */
+    public static final float NORMAL_EAT_SECONDS = 1.6F;
+
     /**
      * What kind of produce it is.
      */
@@ -120,36 +127,36 @@ public enum ProduceType {
      */
     public Food getFood() {
         return switch (this) {
-            case GREEN_APPLE -> new Food(4, 2.4F, 1.6F);
-            case PEAR -> new Food(4, 2.8F, 1.6F);
-            case CHERRY -> new Food(1, 0.4F, 0.8F);
-            case DATE -> new Food(2, 1.6F, 0.8F);
-            case BANANA -> new Food(4, 3.0F, 1.6F);
-            case ORANGE, LEMON, LIME -> new Food(3, 2.4F, 1.6F);
-            case MANGO -> new Food(5, 3.6F, 1.6F);
-            case OLIVE -> new Food(1, 0.6F, 0.8F);
-            case PLUM -> new Food(3, 1.8F, 1.6F);
-            case PEACH -> new Food(4, 2.4F, 1.6F);
-            case POMEGRANATE -> new Food(3, 2.4F, 1.6F);
-            case APRICOT -> new Food(2, 1.2F, 1.2F);
-            case FIG -> new Food(2, 1.6F, 1.2F);
-            case AVOCADO -> new Food(4, 4.8F, 1.6F);
-            case PERSIMMON -> new Food(4, 2.4F, 1.6F);
-            case LYCHEE -> new Food(1, 0.6F, 0.8F);
-            case BLUEBERRY, RASPBERRY -> new Food(2, 0.4F, 0.8F);
-            case BLACKBERRY -> new Food(2, 0.6F, 0.8F);
-            case STRAWBERRY -> new Food(2, 1.2F, 0.8F);
-            case CORN -> new Food(3, 2.4F, 1.6F);
-            case TOMATO -> new Food(3, 1.8F, 1.6F);
-            case GREEN_GRAPES, RED_GRAPES -> new Food(2, 0.6F, 0.8F);
-            case PINEAPPLE -> new Food(4, 3.2F, 1.6F);
-            case GREEN_BELL_PEPPER, YELLOW_BELL_PEPPER, ORANGE_BELL_PEPPER, RED_BELL_PEPPER -> new Food(3, 1.8F, 1.6F);
-            case CABBAGE -> new Food(3, 2.4F, 1.6F);
-            case LETTUCE -> new Food(2, 1.2F, 1.2F);
-            case CANTALOUPE_SLICE -> new Food(2, 1.2F, 1.6F);
-            case KIWI -> new Food(3, 1.8F, 1.2F);
-            case SWEET_POTATO -> new Food(1, 0.6F, 1.6F);
-            case ROASTED_ACORN -> new Food(2, 1.6F, 0.8F);
+            case GREEN_APPLE -> new Food(4, 2.4F, NORMAL_EAT_SECONDS);
+            case PEAR -> new Food(4, 2.8F, NORMAL_EAT_SECONDS);
+            case CHERRY -> new Food(1, 0.4F, SMALL_FRUIT_EAT_SECONDS);
+            case DATE -> new Food(2, 1.6F, SMALL_FRUIT_EAT_SECONDS);
+            case BANANA -> new Food(4, 3.0F, NORMAL_EAT_SECONDS);
+            case ORANGE, LEMON, LIME -> new Food(3, 2.4F, NORMAL_EAT_SECONDS);
+            case MANGO -> new Food(5, 3.6F, NORMAL_EAT_SECONDS);
+            case OLIVE -> new Food(1, 0.6F, SMALL_FRUIT_EAT_SECONDS);
+            case PLUM -> new Food(3, 1.8F, NORMAL_EAT_SECONDS);
+            case PEACH -> new Food(4, 2.4F, NORMAL_EAT_SECONDS);
+            case POMEGRANATE -> new Food(3, 2.4F, NORMAL_EAT_SECONDS);
+            case APRICOT -> new Food(2, 1.2F, NORMAL_EAT_SECONDS);
+            case FIG -> new Food(2, 1.6F, NORMAL_EAT_SECONDS);
+            case AVOCADO -> new Food(4, 4.8F, NORMAL_EAT_SECONDS);
+            case PERSIMMON -> new Food(4, 2.4F, NORMAL_EAT_SECONDS);
+            case LYCHEE -> new Food(1, 0.6F, SMALL_FRUIT_EAT_SECONDS);
+            case BLUEBERRY, RASPBERRY -> new Food(2, 0.4F, BERRY_EAT_SECONDS);
+            case BLACKBERRY -> new Food(2, 0.6F, BERRY_EAT_SECONDS);
+            case STRAWBERRY -> new Food(2, 1.2F, BERRY_EAT_SECONDS);
+            case CORN -> new Food(3, 2.4F, NORMAL_EAT_SECONDS);
+            case TOMATO -> new Food(3, 1.8F, NORMAL_EAT_SECONDS);
+            case GREEN_GRAPES, RED_GRAPES -> new Food(2, 0.6F, SMALL_FRUIT_EAT_SECONDS);
+            case PINEAPPLE -> new Food(4, 3.2F, NORMAL_EAT_SECONDS);
+            case GREEN_BELL_PEPPER, YELLOW_BELL_PEPPER, ORANGE_BELL_PEPPER, RED_BELL_PEPPER -> new Food(3, 1.8F, NORMAL_EAT_SECONDS);
+            case CABBAGE -> new Food(3, 2.4F, NORMAL_EAT_SECONDS);
+            case LETTUCE -> new Food(2, 1.2F, NORMAL_EAT_SECONDS);
+            case CANTALOUPE_SLICE -> new Food(2, 1.2F, NORMAL_EAT_SECONDS);
+            case KIWI -> new Food(3, 1.8F, NORMAL_EAT_SECONDS);
+            case SWEET_POTATO -> new Food(1, 0.6F, NORMAL_EAT_SECONDS);
+            case ROASTED_ACORN -> new Food(2, 1.6F, SMALL_FRUIT_EAT_SECONDS);
             default -> null;
         };
     }

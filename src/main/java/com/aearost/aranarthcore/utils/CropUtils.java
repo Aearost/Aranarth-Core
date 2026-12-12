@@ -105,6 +105,7 @@ public class CropUtils {
         Material source;
         ProduceType produce = Produce.getType(item);
         if (Objects.nonNull(produce)) {
+            applyProduceEatSpeed(item);
             if (!produce.hasSeasonalLore()) {
                 return;
             }
@@ -685,24 +686,41 @@ public class CropUtils {
     }
 
     /**
-     * How long a berry takes to eat: half the time of vanilla food, like the new berries.
-     */
-    private static final float BERRY_EAT_SECONDS = 0.8F;
-
-    /**
-     * Makes vanilla sweet berries and glow berries eaten twice as fast, like every other berry. Stacks already sped up
-     * are left alone, so they keep stacking with each other.
+     * Makes vanilla sweet berries and glow berries eaten four times as fast, like every other berry. Stacks already sped
+     * up are left alone, so they keep stacking with each other.
+     *
+     * @param item The item.
      */
     public static void applyBerryEatSpeed(ItemStack item) {
         if (Objects.isNull(item) || (item.getType() != Material.SWEET_BERRIES && item.getType() != Material.GLOW_BERRIES)
                 || Objects.nonNull(Produce.getType(item))) {
             return;
         }
-        Consumable current = item.getData(DataComponentTypes.CONSUMABLE);
-        if (Objects.nonNull(current) && current.consumeSeconds() == BERRY_EAT_SECONDS) {
+
+        setEatSeconds(item, ProduceType.BERRY_EAT_SECONDS);
+    }
+
+    /**
+     * Brings edible produce made before its eat speed changed up to the current speed, so old and new stacks still
+     * stack with each other.
+     *
+     * @param item The item.
+     */
+    public static void applyProduceEatSpeed(ItemStack item) {
+        ProduceType produce = Produce.getType(item);
+        if (Objects.isNull(produce) || Objects.isNull(produce.getFood())) {
             return;
         }
-        item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(BERRY_EAT_SECONDS)
+
+        setEatSeconds(item, produce.getFood().seconds());
+    }
+
+    private static void setEatSeconds(ItemStack item, float seconds) {
+        Consumable current = item.getData(DataComponentTypes.CONSUMABLE);
+        if (Objects.nonNull(current) && current.consumeSeconds() == seconds) {
+            return;
+        }
+        item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(seconds)
                 .animation(ItemUseAnimation.EAT).build());
     }
 }

@@ -95,7 +95,7 @@ public class CropListener implements Listener {
      */
     @EventHandler(priority = EventPriority.LOW)
     public void onInteract(PlayerInteractEvent e) {
-        // Vanilla sweet berries and glow berries are eaten twice as fast, like every other berry
+        // Vanilla sweet berries and glow berries are eaten four times as fast, like every other berry
         if (e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK) {
             CropUtils.applyBerryEatSpeed(e.getPlayer().getInventory().getItemInMainHand());
             CropUtils.applyBerryEatSpeed(e.getPlayer().getInventory().getItemInOffHand());

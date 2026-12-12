@@ -39,7 +39,7 @@ public class ItemSpawnEventListener implements Listener {
             return;
         }
 
-        // Dropped sweet berries and glow berries are eaten twice as fast, like every other berry
+        // Dropped sweet berries and glow berries are eaten four times as fast, like every other berry
         ItemStack berries = e.getEntity().getItemStack();
         if (berries.getType() == Material.SWEET_BERRIES || berries.getType() == Material.GLOW_BERRIES) {
             CropUtils.applyBerryEatSpeed(berries);
