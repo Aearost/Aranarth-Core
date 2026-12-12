@@ -3,6 +3,7 @@ AranarthCore v. 1.18
 World & Events
 [+] Spectral Arrows now break ice and glass like regular arrows
 [~] Duplicate player deaths are now logged as a single line with the damage cause instead of a full stack trace
+[~] Seeds and produce in chests now show their seasonal lore when opened, fixing stacking issues
 
 Bending & Abilities
 [+] Added support for aliases for combos
