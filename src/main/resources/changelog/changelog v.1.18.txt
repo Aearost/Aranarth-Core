@@ -34,6 +34,7 @@ Aranarthium, Items & Crafting
 [+] Ardent Aranarthium now also boosts Crossbows, with bolts bursting into iron Shrapnel shards
 [-] Removed the Crossbow buff from Elven Aranarthium
 [-] You can no longer toggle your size while combat tagged
+[+] Relic mission progress is now shown in the hotbar every 10 seconds while progress is being made
 
 Economy, Jobs & Quests
 [~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled

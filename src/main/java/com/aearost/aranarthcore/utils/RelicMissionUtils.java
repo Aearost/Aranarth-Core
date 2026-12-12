@@ -15,6 +15,7 @@ import com.projectkorra.projectkorra.chiblocking.QuickStrike;
 import com.projectkorra.projectkorra.chiblocking.SwiftKick;
 import com.projectkorra.projectkorra.chiblocking.passive.ChiPassive;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -40,8 +41,10 @@ import org.bukkit.util.Vector;
 import java.awt.Color;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -70,7 +73,13 @@ public class RelicMissionUtils {
     private static final double FRONT_SHARE = 0.2;
     private static final double SECONDS_PER_MINUTE = 60.0;
     private static final long JOIN_DELAY_TICKS = 60L;
+    /** How long mission progress is gathered before it is shown in the action bar, in ms. */
+    private static final long PROGRESS_SUMMARY_INTERVAL_MS = 10 * 1000L;
 
+    /** Player UUID - when their current progress summary window started (epoch ms). */
+    private static final Map<UUID, Long> progressWindowStart = new HashMap<>();
+    /** Player UUID - each relic type progressed this window, with its whole progress when the window started. */
+    private static final Map<UUID, Map<RelicType, Long>> progressAtWindowStart = new HashMap<>();
     /** Victim UUID - the last projectile headshot it took. */
     private static final Map<UUID, Headshot> lastHeadshots = new HashMap<>();
     /** Players whose chi state is being watched this tick, so one punch is never counted twice. */
@@ -97,10 +106,11 @@ public class RelicMissionUtils {
     }
 
     /**
-     * Counts a second of play during Seiko's Comet towards the Sword for every player in a relic world who is not AFK.
-     * Called once a second by the relic scan.
+     * Counts a second of play during Seiko's Comet towards the Sword for every player in a relic world who is not AFK, and
+     * shows players their recent mission progress. Called once a second by the relic scan.
      */
     public static void tick() {
+        processProgressSummaries();
         int currentTick = Bukkit.getCurrentTick();
         lastHeadshots.values().removeIf(headshot -> currentTick - headshot.tick() > HEADSHOT_TICKS);
         long now = System.currentTimeMillis();
@@ -458,9 +468,56 @@ public class RelicMissionUtils {
             return;
         }
 
-        RelicUtils.addProgress(player.getUniqueId(), type, amount);
+        UUID uuid = player.getUniqueId();
+        progressWindowStart.putIfAbsent(uuid, System.currentTimeMillis());
+        progressAtWindowStart.computeIfAbsent(uuid, k -> new EnumMap<>(RelicType.class))
+                .putIfAbsent(type, (long) Math.floor(relicProgress.getProgress()));
+        RelicUtils.addProgress(uuid, type, amount);
         if (relicProgress.getProgress() >= getTarget(type)) {
             completeMission(player, type, true);
+        }
+    }
+
+    /**
+     * Shows each player, once their summary window has elapsed, the progress of every relic mission whose whole count
+     * went up during it, the way job pay is summarized.
+     */
+    private static void processProgressSummaries() {
+        long now = System.currentTimeMillis();
+        Iterator<Map.Entry<UUID, Long>> iterator = progressWindowStart.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<UUID, Long> entry = iterator.next();
+            UUID uuid = entry.getKey();
+            Player player = Bukkit.getPlayer(uuid);
+            Map<RelicType, Long> startValues = progressAtWindowStart.get(uuid);
+            if (Objects.isNull(player) || Objects.isNull(startValues) || startValues.isEmpty()) {
+                iterator.remove();
+                progressAtWindowStart.remove(uuid);
+                continue;
+            }
+            if (now - entry.getValue() < PROGRESS_SUMMARY_INTERVAL_MS) {
+                continue;
+            }
+
+            // The window ends here, and the next progress starts a new one
+            iterator.remove();
+            progressAtWindowStart.remove(uuid);
+            List<String> parts = new ArrayList<>();
+            for (Map.Entry<RelicType, Long> start : startValues.entrySet()) {
+                RelicType type = start.getKey();
+                RelicProgress relicProgress = RelicUtils.getProgress(uuid, type);
+                long target = (long) getTarget(type);
+                long progress = Math.min(target, (long) Math.floor(relicProgress.getProgress()));
+                // Unlocks get their own message, and fractions (Sword seconds, part blocks) are not shown
+                if (relicProgress.isUnlocked() || progress <= start.getValue()) {
+                    continue;
+                }
+                parts.add(Lang.getFor(player, "relic.progress_bar", "relic", Lang.getFor(player, type.getNameKey()), "progress", progress,
+                        "target", target));
+            }
+            if (!parts.isEmpty()) {
+                player.sendActionBar(LegacyComponentSerializer.legacySection().deserialize(ChatUtils.translateToColor(String.join(" &8| ", parts))));
+            }
         }
     }
 
