@@ -14,8 +14,8 @@ import com.aearost.aranarthcore.abilities.airbending.spiritual.AngeredSpirits;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralProjection;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralShot;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.EnergyBurst;
-import com.aearost.aranarthcore.abilities.airbending.spiritual.LightOfRaava;
-import com.aearost.aranarthcore.abilities.airbending.spiritual.PastLives;
+import com.aearost.aranarthcore.abilities.avatar.LightOfRaava;
+import com.aearost.aranarthcore.abilities.avatar.PastLives;
 import com.aearost.aranarthcore.abilities.chiblocking.DaggerThrow;
 import com.aearost.aranarthcore.abilities.chiblocking.DaggerVolley;
 import com.aearost.aranarthcore.abilities.chiblocking.HighJump;
@@ -91,6 +91,7 @@ import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
+import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import com.aearost.aranarthcore.utils.WorldBendingUtils;
 import com.gmail.nossr50.api.ExperienceAPI;
 import com.gmail.nossr50.api.exceptions.McMMOPlayerNotFoundException;
@@ -234,7 +235,8 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
-     * Handles applying the per-world bending overrides from world-bending.yml when an ability's attributes are calculated.
+     * Handles applying the per-world bending overrides from world-bending.yml, then the relic and Aranarthium attribute
+     * buffs, when an ability's attributes are calculated.
      *
      * @param e The event.
      */
@@ -243,6 +245,7 @@ public class AranarthCoreBendingListener implements Listener {
         WorldBendingUtils.applyOverride(e);
         FansRelicUtils.applyAttributeBuff(e);
         ScorchedArmorUtils.applyNetherPressure(e);
+        SoulboundArmorUtils.applyNightReach(e);
     }
 
     /**

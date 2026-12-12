@@ -2,7 +2,7 @@ package com.aearost.aranarthcore;
 
 import com.aearost.aranarthcore.abilities.airbending.soundbending.SoundAbility;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralProjection;
-import com.aearost.aranarthcore.abilities.airbending.spiritual.PastLives;
+import com.aearost.aranarthcore.abilities.avatar.PastLives;
 import com.aearost.aranarthcore.abilities.earthbending.Tremorsense;
 import com.aearost.aranarthcore.bending.RankCanBindHook;
 import com.aearost.aranarthcore.commands.council.CommandAC;
@@ -427,6 +427,7 @@ import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
+import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import com.aearost.aranarthcore.utils.SparUtils;
 import com.aearost.aranarthcore.utils.WaterfallUtils;
 import com.aearost.aranarthcore.utils.WorldBendingUtils;
@@ -1231,6 +1232,8 @@ public class AranarthCore extends JavaPlugin {
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, FaeArmorUtils::tickFairyRings, 1, 10);
         // Tracks Scorched Aranarthium wearers, whose Combustion boosts are checked as abilities are cast
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, ScorchedArmorUtils::refreshWearers, 0, 10);
+        // Tracks Soulbound Aranarthium wearers, whose Spiritual boosts and Soul-mended repairs are checked as they happen
+        Bukkit.getScheduler().scheduleSyncRepeatingTask(this, SoulboundArmorUtils::refreshWearers, 0, 10);
         // Particle-based Aranarthium armour animations (texture animations and glow live in the resource pack shader)
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, AranarthiumEffectsUtils::tick, 0, AranarthiumEffectsUtils.PERIOD_TICKS);
 
@@ -2278,6 +2281,7 @@ public class AranarthCore extends JavaPlugin {
         ElvenArmorUtils.disable();
         FaeArmorUtils.disable();
         ScorchedArmorUtils.disable();
+        SoulboundArmorUtils.disable();
         AranarthiumEffectsUtils.disable();
         RelicUtils.disable();
         if (Objects.nonNull(squaremapIntegration)) {

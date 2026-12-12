@@ -307,6 +307,12 @@ AstralProjection:
   AuraCooldown: 8000
   ScreamCooldown: 3000
   PossessCooldown: 12000
+  # Radius of the Aura sub-ability around the spirit
+  AuraRadius: 5.0
+  # Radius of the Scream sub-ability around the spirit
+  ScreamRadius: 4.0
+  # How far away the Possess sub-ability can seize a player
+  PossessRange: 8.0
 
 AstralShot:
   Damage: 7.0
@@ -362,6 +368,14 @@ PastLives:
   KurukLowHpFraction: 0.5
   # Aang - cooldown applied when the form ends
   AangEndCooldown: 10000
+
+SoulboundArmor:
+  # Duration multiplier of the negative effects from Spiritual abilities, Possess's movement scramble included
+  CurseDurationMultiplier: 2.0
+  # Range and area radius multiplier of Spiritual abilities cast at night (always night in the End)
+  NightRangeMultiplier: 1.33
+  # Durability each XP point repairs on a wearer's Mending items, compared to vanilla Mending
+  MendingMultiplier: 2.0
 
 # ==================== Air - Combos ====================
 

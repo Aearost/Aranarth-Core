@@ -23,7 +23,8 @@ import java.util.UUID;
 
 public class EnergyBurst extends SpiritualAbility implements AddonAbility {
 
-    private final double burstRadius;
+    @Attribute(Attribute.RADIUS)
+    private double burstRadius;
     private final long burstDuration;
     private static final int BOLTS_PER_TICK = 7;
 
@@ -97,6 +98,14 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
             return;
         }
 
+        this.state = State.BURSTING;
+        this.burstStart = System.currentTimeMillis();
+        // Started before bursting so the burst uses the attributes calculated at cast, like the charged burst
+        start();
+        if (!isStarted()) {
+            return;
+        }
+
         double t = Math.min(1.0, Math.max(0.0,
                 (fallDistance - fallBurstTriggerDistance) / (fallBurstMaxDistance - fallBurstTriggerDistance)));
         double scaledDamage = fallBurstMinDamage + t * (this.damage - fallBurstMinDamage);
@@ -105,10 +114,6 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 0.5f);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_VEX_DEATH, 1.5f, 0.3f);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.8f, 0.4f);
-
-        this.state = State.BURSTING;
-        this.burstStart = System.currentTimeMillis();
-        start();
         activeInstances.put(player.getUniqueId(), this);
     }
 
@@ -189,7 +194,7 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
             }
 
             DamageHandler.damageEntity(entity, damageAmount, this);
-            AranarthBendingUtils.applyRandomSpiritEffect(entity);
+            AranarthBendingUtils.applyRandomSpiritEffect(player, entity);
             entity.getWorld().playSound(entity.getLocation(), Sound.ENTITY_VEX_HURT, 1.0f, 1.0f);
         }
     }

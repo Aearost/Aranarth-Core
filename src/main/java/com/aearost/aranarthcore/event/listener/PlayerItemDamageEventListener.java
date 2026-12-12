@@ -6,14 +6,17 @@ import com.aearost.aranarthcore.event.player.EssenceResilienceProtect;
 import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
+import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerItemBreakEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
+import org.bukkit.event.player.PlayerItemMendEvent;
 
 /**
- * Centralizes all logic to be called by an item taking damage.
+ * Centralizes all logic to be called by an item taking damage, breaking or being repaired by Mending.
  */
 public class PlayerItemDamageEventListener implements Listener {
 
@@ -47,5 +50,17 @@ public class PlayerItemDamageEventListener implements Listener {
     public void onItemBreak(PlayerItemBreakEvent e) {
         RelicUtils.handleItemBreak(e);
         new PlayerAutoReplenishSlot().execute(e, plugin);
+    }
+
+    /**
+     * Handles Soul-mended doubling how much durability each XP point repairs on a Soulbound wearer's Mending item. It
+     * runs at the highest priority so that other plugins have already had their chance to cancel the mend before the
+     * free part of the repair is done.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onItemMend(PlayerItemMendEvent e) {
+        SoulboundArmorUtils.applySoulMending(e);
     }
 }

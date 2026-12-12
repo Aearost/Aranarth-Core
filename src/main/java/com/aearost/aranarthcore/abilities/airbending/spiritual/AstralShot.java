@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.ComboAbility;
@@ -185,7 +186,7 @@ public class AstralShot extends SpiritualAbility implements AddonAbility, ComboA
     }
 
     private void applyHitEffects(LivingEntity entity) {
-        int durationTicks = AbilityConfig.getInt("AstralShot.EffectDurationTicks");
+        int durationTicks = SoulboundArmorUtils.extendCurse(player, AbilityConfig.getInt("AstralShot.EffectDurationTicks"));
         entity.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, durationTicks, 1, false, true, true));
         entity.addPotionEffect(new PotionEffect(PotionEffectType.POISON, durationTicks, 1, false, true, true));
         entity.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, durationTicks, 0, false, true, true));

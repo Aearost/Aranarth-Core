@@ -419,18 +419,16 @@ public class AranarthBendingUtils {
     }
 
     /**
-     * Applies one randomly chosen spirit curse to the target entity using the
-     * standard duration and amplifier shared across spiritual abilities.
+     * Applies one randomly chosen spirit curse to the target entity using the standard duration and amplifier shared
+     * across spiritual abilities, lengthened by Soulbound Aranarthium's Lingering curses.
      *
+     * @param caster The player who cast the Spiritual ability.
      * @param entity The entity to curse.
      */
-    public static void applyRandomSpiritEffect(LivingEntity entity) {
-        int idx = (int) (Math.random() * SPIRIT_EFFECT_TYPES.length);
-        entity.addPotionEffect(new PotionEffect(
-                SPIRIT_EFFECT_TYPES[idx],
-                SPIRIT_EFFECT_DURATION,
-                SPIRIT_EFFECT_AMPLIFIER,
-                false, true, true));
+    public static void applyRandomSpiritEffect(Player caster, LivingEntity entity) {
+        int index = (int) (Math.random() * SPIRIT_EFFECT_TYPES.length);
+        int durationTicks = SoulboundArmorUtils.extendCurse(caster, SPIRIT_EFFECT_DURATION);
+        entity.addPotionEffect(new PotionEffect(SPIRIT_EFFECT_TYPES[index], durationTicks, SPIRIT_EFFECT_AMPLIFIER, false, true, true));
     }
 
     /**

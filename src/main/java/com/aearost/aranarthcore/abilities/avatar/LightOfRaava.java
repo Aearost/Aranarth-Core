@@ -1,4 +1,4 @@
-package com.aearost.aranarthcore.abilities.airbending.spiritual;
+package com.aearost.aranarthcore.abilities.avatar;
 
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
