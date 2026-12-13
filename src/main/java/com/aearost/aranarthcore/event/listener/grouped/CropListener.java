@@ -95,10 +95,10 @@ public class CropListener implements Listener {
      */
     @EventHandler(priority = EventPriority.LOW)
     public void onInteract(PlayerInteractEvent e) {
-        // Vanilla sweet berries and glow berries are eaten four times as fast, like every other berry
+        // Vanilla berries, Apples, Melon Slices and Cookies are eaten as fast as the matching custom produce
         if (e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK) {
-            CropUtils.applyBerryEatSpeed(e.getPlayer().getInventory().getItemInMainHand());
-            CropUtils.applyBerryEatSpeed(e.getPlayer().getInventory().getItemInOffHand());
+            CropUtils.applyVanillaEatSpeed(e.getPlayer().getInventory().getItemInMainHand());
+            CropUtils.applyVanillaEatSpeed(e.getPlayer().getInventory().getItemInOffHand());
         }
         // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
         if (SmpVisitorUtils.isBlockedInteraction(e)) {

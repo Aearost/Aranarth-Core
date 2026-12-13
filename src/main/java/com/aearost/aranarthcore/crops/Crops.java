@@ -724,6 +724,8 @@ public class Crops {
         // A vine broken with no fruit on it gives none, where the season or a boost would otherwise round it up to 1
         int shown = baseYield(crop, layout);
         int amount = shown <= 0 ? 0 : FruitUtils.scaleYield(shown, player, type.getSeason());
+        // A vine broken whole gives at most what picking each of its fruit would
+        amount = Math.min(type.isVine() ? shown * type.getMaxHarvest() : type.getMaxHarvest(), amount);
         int seeds = type.getMode() == CropType.HarvestMode.REPLANT && Objects.nonNull(type.getSeeds()) ? 1 + ThreadLocalRandom.current().nextInt(2) : 0;
         // Sneaking while harvesting plants it again straight away, paid for with one of what it was planted from
         // Physical sneak state, as a bending-disabled Dominion cancels the sneak press
@@ -806,12 +808,27 @@ public class Crops {
         return switch (type) {
             // Each ear of corn is a candle
             case CORN -> 2 + new Random(crop.seed()).nextInt(3);
-            // A berry bush gives one berry for each it shows: a few when picked early, many when left to fill out
-            case BLUEBERRY, RASPBERRY, BLACKBERRY, STRAWBERRY -> Math.max(1, layout.getDisplays().size());
+            case BLUEBERRY, RASPBERRY, BLACKBERRY, STRAWBERRY -> berryYield(crop, layout.getDisplays().size());
             // A vine broken whole gives one for each bunch or kiwi on it
             case GREEN_GRAPES, RED_GRAPES, KIWI -> layout.getDisplays().size();
             default -> type.getYieldMin() + r.nextInt(type.getYieldMax() - type.getYieldMin() + 1);
         };
+    }
+
+    /**
+     * Provides how many berries a bush gives before any bonus, the same as a vanilla sweet berry bush: 1 to 2 when picked
+     * early, and 2 to 3 when full, the fuller looking bushes giving 3.
+     *
+     * @param crop The berry bush.
+     * @param shown How many berries the bush shows.
+     * @return The berries it gives.
+     */
+    private static int berryYield(Crop crop, int shown) {
+        CropType type = crop.type();
+        if (crop.stage() < type.getRipeStage()) {
+            return Math.max(1, Math.min(2, shown));
+        }
+        return shown > (type.getYieldMin() + type.getYieldMax()) / 2 ? 3 : 2;
     }
 
     /**
@@ -1212,7 +1229,7 @@ public class Crops {
         leaf.slots().set(pick, now + fruitWait(crop, speed(crop)));
         boolean creative = Objects.nonNull(player) && player.getGameMode() == GameMode.CREATIVE;
         if (!creative) {
-            drop(block, crop.type().getYield(), FruitUtils.scaleYield(1, player, crop.type().getSeason()));
+            drop(block, crop.type().getYield(), Math.min(crop.type().getMaxHarvest(), FruitUtils.scaleYield(1, player, crop.type().getSeason())));
             if (Objects.nonNull(player)) {
                 FruitUtils.reward(player, 10, 0.20, questKey(crop.type()));
             }
@@ -1436,7 +1453,7 @@ public class Crops {
             }
             if (!creative) {
                 int amount = type.getYieldMin() + r.nextInt(type.getYieldMax() - type.getYieldMin() + 1);
-                drop(base.getRelative(0, bush, 0), type.getYield(), FruitUtils.scaleYield(amount, player, type.getSeason()));
+                drop(base.getRelative(0, bush, 0), type.getYield(), Math.min(type.getMaxHarvest(), FruitUtils.scaleYield(amount, player, type.getSeason())));
                 if (Objects.nonNull(player)) {
                     FruitUtils.reward(player, 15, 0.30, questKey(type));
                 }
@@ -1606,7 +1623,7 @@ public class Crops {
         if (!creative) {
             ProduceType yield = type == CropType.BELL_PEPPER ? CropLayout.pepperColour(piece.stage()) : type.getYield();
             Block at = type == CropType.BELL_PEPPER ? base.getLocation().add(pieceSpot(crop, pick)).getBlock() : block;
-            drop(at, yield, FruitUtils.scaleYield(1, player, type.getSeason()));
+            drop(at, yield, Math.min(type.getMaxHarvest(), FruitUtils.scaleYield(1, player, type.getSeason())));
             if (Objects.nonNull(player)) {
                 FruitUtils.reward(player, 10, 0.20, questKey(type));
             }
@@ -1649,7 +1666,7 @@ public class Crops {
             }
             if (!creative) {
                 ProduceType yield = type == CropType.BELL_PEPPER ? CropLayout.pepperColour(piece.stage()) : type.getYield();
-                drop(base, yield, FruitUtils.scaleYield(1, player, type.getSeason()));
+                drop(base, yield, Math.min(type.getMaxHarvest(), FruitUtils.scaleYield(1, player, type.getSeason())));
                 if (Objects.nonNull(player)) {
                     FruitUtils.reward(player, 10, 0.20, questKey(type));
                 }

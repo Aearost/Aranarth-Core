@@ -106,7 +106,7 @@ public class CropHarvest {
             double scaled = amount * multiplier;
             int base = (int) scaled;
             double frac = scaled - base;
-            drop.setAmount(Math.max(1, base + (ThreadLocalRandom.current().nextDouble() < frac ? 1 : 0)));
+            drop.setAmount(CropUtils.capVanillaHarvest(drop.getType(), Math.max(1, base + (ThreadLocalRandom.current().nextDouble() < frac ? 1 : 0))));
         }
 
         // Auto-replant functionality
@@ -189,7 +189,7 @@ public class CropHarvest {
             double scaled = amount * multiplier;
             int base = (int) scaled;
             double frac = scaled - base;
-            drop.setAmount(Math.max(1, base + (ThreadLocalRandom.current().nextDouble() < frac ? 1 : 0)));
+            drop.setAmount(CropUtils.capVanillaHarvest(drop.getType(), Math.max(1, base + (ThreadLocalRandom.current().nextDouble() < frac ? 1 : 0))));
         }
 
         for (ItemStack drop : drops) {

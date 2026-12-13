@@ -88,7 +88,7 @@ public class SweetBerryHarvest {
             amount += ElvenArmorUtils.getHarvestBonus(player);
 
             double scaled = amount * multiplier;
-            int finalAmount = Math.max(1, isWinterMonth ? (int) scaled : (int) Math.ceil(scaled));
+            int finalAmount = Math.min(CropUtils.MAX_BERRY_HARVEST, Math.max(1, isWinterMonth ? (int) scaled : (int) Math.ceil(scaled)));
 
             ItemStack berries = new ItemStack(Material.SWEET_BERRIES, finalAmount);
             CropUtils.updateSeedLore(berries, block.getWorld());

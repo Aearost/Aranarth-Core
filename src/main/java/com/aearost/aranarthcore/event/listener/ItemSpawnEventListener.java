@@ -12,7 +12,6 @@ import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.ItemSpawnEvent;
@@ -39,11 +38,11 @@ public class ItemSpawnEventListener implements Listener {
             return;
         }
 
-        // Dropped sweet berries and glow berries are eaten four times as fast, like every other berry
-        ItemStack berries = e.getEntity().getItemStack();
-        if (berries.getType() == Material.SWEET_BERRIES || berries.getType() == Material.GLOW_BERRIES) {
-            CropUtils.applyBerryEatSpeed(berries);
-            e.getEntity().setItemStack(berries);
+        // Dropped vanilla berries, Apples, Melon Slices and Cookies are eaten as fast as the matching custom produce
+        ItemStack food = e.getEntity().getItemStack();
+        if (CropUtils.hasVanillaEatSpeed(food)) {
+            CropUtils.applyVanillaEatSpeed(food);
+            e.getEntity().setItemStack(food);
         }
         DwarvenArmorUtils.smeltDrop(e);
         if (CropUtils.hasSeasonalLore(e.getEntity().getItemStack())) {
