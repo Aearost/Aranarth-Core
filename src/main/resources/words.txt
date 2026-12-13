@@ -52,6 +52,10 @@ meelo
 amon
 hiroshi
 tarlok
+eska
+desna
+zhu li
+tonraq
 
 # Bending arts
 air
