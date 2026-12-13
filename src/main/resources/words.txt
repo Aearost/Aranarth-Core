@@ -221,3 +221,15 @@ umbravor
 glacivor
 frigorvor
 obscurvor
+
+# More Avatar characters
+pavi
+nisha
+karthik
+jae
+agam
+daemin
+naga
+geet
+kayoko
+ruhi

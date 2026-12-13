@@ -55,6 +55,7 @@ Chat, UI & Sounds
 [+] Commands sent in chat with "./" can now be clicked to type them into your chat box
 [+] /particles with no args now shows your current particle percentage and how to change it
 [+] Every headshot now plays a sound to the shooter and the player hit, adjustable with the new Relic option in /sounds
+[+] Added the Seven Havens characters to the chat unscrambler
 
 Quality of Life
 [+] Logs, wood and bamboo blocks can now be cut directly into stairs, slabs, fences, doors and other wooden blocks in the Sawmill
