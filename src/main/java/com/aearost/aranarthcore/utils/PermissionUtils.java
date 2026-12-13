@@ -302,6 +302,8 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.petalshots", true);
             perms.setPermission("bending.ability.sapstrike", true);
             perms.setPermission("bending.ability.petalstorm", true);
+            perms.setPermission("bending.ability.waterring", true);
+            perms.setPermission("bending.ability.sandring", true);
             perms.setPermission("bending.ability.energyburst", true);
             perms.setPermission("bending.ability.magmaglaives", true);
             perms.setPermission("bending.ability.moltenblast", true);
@@ -407,6 +409,8 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.noxiousfumes", true);
         perms.setPermission("bending.ability.sandwave", true);
         perms.setPermission("bending.ability.sandride", true);
+        perms.setPermission("bending.ability.sandring", true);
+        perms.setPermission("bending.ability.waterring", true);
         perms.setPermission("bending.ability.amplification", true);
         perms.setPermission("bending.ability.regrowth", true);
         perms.setPermission("bending.ability.sonicclap", true);
@@ -1092,6 +1096,8 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.astralprojection", true);    // spiritual
             perms.setPermission("bending.ability.astralshot", true);          // spiritual combo
             perms.setPermission("bending.ability.petalstorm", true);          // plant combo
+            perms.setPermission("bending.ability.waterring", true);           // ice combo
+            perms.setPermission("bending.ability.sandring", true);            // sand combo
             perms.setPermission("bending.ability.LavaThrow", true);           // JedCore lava
             perms.setPermission("aranarth.nick", true);
             perms.setPermission("bending.command.preset.create.12", true);

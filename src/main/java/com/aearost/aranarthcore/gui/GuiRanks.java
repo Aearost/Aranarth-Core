@@ -187,8 +187,9 @@ public class GuiRanks {
         dukeLore.add(
                 ChatUtils.translateToColor("&f&o- &8[&7A&8] &7&oSuffocate, AirCrush, " + Element.SPIRITUAL.getColor() + "&oAstralProjection, AstralShot,"));
         dukeLore.add(ChatUtils.translateToColor(SoundAbility.SOUND.getColor() + "       &o" + Lang.getFor(player, "gui.ranks_basic_sound")));
-        dukeLore.add(ChatUtils.translateToColor("&f&o- &3[&bW&3] " + Element.PLANT.getColor() + "&oPetalStorm"));
-        dukeLore.add(ChatUtils.translateToColor("&f&o- &2[&aE&2] " + Element.LAVA.getColor() + "&o" + Lang.getFor(player, "gui.ranks_basic_lava")));
+        dukeLore.add(ChatUtils.translateToColor("&f&o- &3[&bW&3] " + Element.ICE.getColor() + "&oWaterRing, " + Element.PLANT.getColor() + "&oPetalStorm"));
+        dukeLore.add(ChatUtils.translateToColor("&f&o- &2[&aE&2] " + Element.LAVA.getColor() + "&o" + Lang.getFor(player, "gui.ranks_basic_lava") + ", "
+                + Element.SAND.getColor() + "&oSandRing"));
         dukeLore.add(Lang.getFor(player, "gui.ranks.duke_bending1"));
         dukeLore.add(Lang.getFor(player, "gui.ranks.perks"));
         dukeLore.add(Lang.getFor(player, "gui.ranks.duke_perk1"));

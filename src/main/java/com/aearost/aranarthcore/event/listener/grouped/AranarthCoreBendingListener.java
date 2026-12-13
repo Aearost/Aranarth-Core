@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.event.listener.grouped;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.abilities.BendingRing;
 import com.aearost.aranarthcore.abilities.airbending.combo.AirCrush;
 import com.aearost.aranarthcore.abilities.airbending.combo.AirSnipe;
 import com.aearost.aranarthcore.abilities.airbending.combo.JetStream;
@@ -22,6 +23,7 @@ import com.aearost.aranarthcore.abilities.chiblocking.HighJump;
 import com.aearost.aranarthcore.abilities.earthbending.Tremorsense;
 import com.aearost.aranarthcore.abilities.earthbending.combo.CableSlash;
 import com.aearost.aranarthcore.abilities.earthbending.combo.EarthRush;
+import com.aearost.aranarthcore.abilities.earthbending.combo.SandRing;
 import com.aearost.aranarthcore.abilities.earthbending.lavabending.Eruption;
 import com.aearost.aranarthcore.abilities.earthbending.lavabending.MagmaGlaives;
 import com.aearost.aranarthcore.abilities.earthbending.lavabending.MagmaWave;
@@ -55,6 +57,7 @@ import com.aearost.aranarthcore.abilities.waterbending.bloodbending.Disalignment
 import com.aearost.aranarthcore.abilities.waterbending.bloodbending.LifeRip;
 import com.aearost.aranarthcore.abilities.waterbending.combo.IceDiscs;
 import com.aearost.aranarthcore.abilities.waterbending.combo.IceShards;
+import com.aearost.aranarthcore.abilities.waterbending.combo.WaterRing;
 import com.aearost.aranarthcore.abilities.waterbending.healing.CorruptingHelix;
 import com.aearost.aranarthcore.abilities.waterbending.healing.HealingHelix;
 import com.aearost.aranarthcore.abilities.waterbending.healing.MendingWaters;
@@ -434,6 +437,8 @@ public class AranarthCoreBendingListener implements Listener {
         new ArrayList<>(CoreAbility.getAbilities(MetalShots.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(IceDiscs.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(IceShards.class)).forEach(CoreAbility::remove);
+        new ArrayList<>(CoreAbility.getAbilities(SandRing.class)).forEach(CoreAbility::remove);
+        new ArrayList<>(CoreAbility.getAbilities(WaterRing.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(PetalStorm.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(JetFumes.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(DaggerVolley.class)).forEach(CoreAbility::remove);
@@ -1464,6 +1469,13 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
 
+        // SandRing and WaterRing: left-click fires a shot out of the ring
+        BendingRing bendingRing = getActiveBendingRing(player.getUniqueId());
+        if (Objects.nonNull(bendingRing)) {
+            bendingRing.fire();
+            return;
+        }
+
         // IceShards: left-click fires the charged shards
         IceShards iceShards = IceShards.getActiveInstance(player.getUniqueId());
         if (Objects.nonNull(iceShards)) {
@@ -1729,6 +1741,10 @@ public class AranarthCoreBendingListener implements Listener {
             e.setCancelled(true);
             return;
         }
+        if (Objects.nonNull(getActiveBendingRing(player.getUniqueId()))) {
+            e.setCancelled(true);
+            return;
+        }
         if (Barrage.hasActiveInstance(player.getUniqueId())) {
             e.setCancelled(true);
             return;
@@ -1915,6 +1931,10 @@ public class AranarthCoreBendingListener implements Listener {
         IceDiscs iceDiscs = IceDiscs.getActiveInstance(e.getPlayer().getUniqueId());
         if (Objects.nonNull(iceDiscs)) {
             iceDiscs.cancelWithCooldown();
+        }
+        BendingRing bendingRingSlot = getActiveBendingRing(e.getPlayer().getUniqueId());
+        if (Objects.nonNull(bendingRingSlot)) {
+            bendingRingSlot.onSlotChange(e.getNewSlot());
         }
         NoxiousFumes noxiousFumes = NoxiousFumes.getActiveInstance(e.getPlayer().getUniqueId());
         if (Objects.nonNull(noxiousFumes)) {
@@ -2246,6 +2266,49 @@ public class AranarthCoreBendingListener implements Listener {
         e.setCancelled(true);
         // Some abilities apply their cooldown before starting, and the ability could not have started while already on cooldown
         ability.getBendingPlayer().removeCooldown(ability.getName());
+    }
+
+    /**
+     * Handles blocking the abilities used as inputs of SandRing and WaterRing while the ring is out, so firing the ring
+     * or holding sneak does not also start SandBlast, Sandstorm, IceSpike or Torrent.
+     *
+     * @param e The event.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onBendingRingInputAbilityStart(AbilityStartEvent e) {
+        if (!(e.getAbility() instanceof CoreAbility ability) || ability instanceof SandRing || ability instanceof WaterRing) {
+            return;
+        }
+        Player player = ability.getPlayer();
+        if (Objects.isNull(player)) {
+            return;
+        }
+        BendingRing bendingRing = getActiveBendingRing(player.getUniqueId());
+        if (Objects.isNull(bendingRing) || !bendingRing.isBlockedAbility(ability.getName())) {
+            return;
+        }
+
+        e.setCancelled(true);
+        // Some abilities apply their cooldown before starting, and the ability could not have started while already on cooldown
+        ability.getBendingPlayer().removeCooldown(ability.getName());
+    }
+
+    /**
+     * Provides the ring of the player's active SandRing or WaterRing.
+     *
+     * @param uuid The player's UUID.
+     * @return The ring, or null if the player has neither active.
+     */
+    private static BendingRing getActiveBendingRing(UUID uuid) {
+        SandRing sandRing = SandRing.getActiveInstance(uuid);
+        if (Objects.nonNull(sandRing)) {
+            return sandRing.getRing();
+        }
+        WaterRing waterRing = WaterRing.getActiveInstance(uuid);
+        if (Objects.nonNull(waterRing)) {
+            return waterRing.getRing();
+        }
+        return null;
     }
 
     /**

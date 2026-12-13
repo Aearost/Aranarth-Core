@@ -784,6 +784,25 @@ PetalStorm:
   # How far the smaller petals scatter from the line
   WispSpread: 0.3
 
+WaterRing:
+  # 2 damage = 1 heart, per shot
+  Damage: 2.0
+  Cooldown: 9000
+  MaxShots: 6
+  # Time for the ring to form, which is two full rotations. The ring keeps spinning at this speed once formed
+  FormDuration: 2000
+  # How long the formed ring lasts before it falls apart
+  Duration: 12000
+  # Least time between two shots
+  ShotInterval: 125
+  # How far the water source can be when the combo is finished
+  SelectRange: 8.0
+  Radius: 1.5
+  Range: 20.0
+  # Blocks travelled per tick
+  Speed: 4
+  HitRadius: 1.0
+
 # ==================== Earth ====================
 
 Tremorsense:
@@ -1050,6 +1069,25 @@ MoltenBlast:
   # Solid blocks the ball can pass through before stopping
   MaxBlocksThrough: 2
   SplatterRadius: 7.0
+
+SandRing:
+  # 2 damage = 1 heart, per shot
+  Damage: 2.0
+  Cooldown: 9000
+  MaxShots: 6
+  # Time for the ring to form, which is two full rotations. The ring keeps spinning at this speed once formed
+  FormDuration: 2000
+  # How long the formed ring lasts before it falls apart
+  Duration: 12000
+  # Least time between two shots
+  ShotInterval: 125
+  # How far the sand source can be when the combo is finished
+  SelectRange: 8.0
+  Radius: 1.5
+  Range: 20.0
+  # Blocks travelled per tick
+  Speed: 4
+  HitRadius: 1.0
 
 # ==================== Chi ====================
 

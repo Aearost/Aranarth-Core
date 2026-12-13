@@ -289,6 +289,9 @@ public class X {
   append `<IGN> (Inspiration)` to `getAuthor()`, e.g. `"Aearost (Maintainer), jedk1 (Inspiration)"`. Use the in-game name if
   the issue states it, otherwise ask which name to credit.
 - If the ability unlocks at a later rank than its sub-element, add it to the /ranks GUI in F-A-W-E-C order.
+- Rank-gated abilities (combos included) are locked by rank in Survival but unlocked for everyone in the arena: add the
+  rank to `RankCanBindHook` (which already lets everything through in the arena), the node to its rank's block in
+  `PermissionUtils.setRankPermissions()` and to the arena list in `toggleArenaBendingPermissions()`.
 - **Aranarthium set interactions:** a Blood, Metal, Lava, Sound, Plant, Healing, Combustion or Spiritual ability (new
   in AranarthCore or newly enabled in an addon) must respect its set's boosts. Follow
   `docs/aranarthium-ability-interactions.md`: extend the sub-element's ability class, deal damage through

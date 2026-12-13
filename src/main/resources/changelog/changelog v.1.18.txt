@@ -9,6 +9,8 @@ World & Events
 
 Bending & Abilities
 [+] Implemented the SandRide ability for sandbenders
+[+] Implemented the SandRing combo for sandbenders
+[+] Implemented the WaterRing combo for sandbenders
 [+] Added support for aliases for combos
 [+] Sandbending abilities now all have a configurable chance to blind targets on hit
 [+] Lightning abilities now all have a configurable chance to stun targets on hit

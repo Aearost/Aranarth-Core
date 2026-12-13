@@ -55,6 +55,8 @@ public class RankCanBindHook implements CanBindHook {
         ABILITY_MIN_RANKS.put("suffocate", 5);
         ABILITY_MIN_RANKS.put("aircrush", 5);
         ABILITY_MIN_RANKS.put("petalstorm", 5);
+        ABILITY_MIN_RANKS.put("waterring", 5);
+        ABILITY_MIN_RANKS.put("sandring", 5);
 
         // Prince
         ABILITY_MIN_RANKS.put("sonicpulse", 6);
