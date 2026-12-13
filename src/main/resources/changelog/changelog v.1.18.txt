@@ -39,6 +39,7 @@ Aranarthium, Items & Crafting
 [-] Disabled the MagnetShield ability from JedCore
 [~] Relic unlock announcements now show the player's face in chat
 [~] Adjusted Mai's Knives' damage scaling as it was too high
+[~] Mai's Knives can now charge a throw to deal 2.5x damage instead
 
 Economy, Jobs & Quests
 [~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled

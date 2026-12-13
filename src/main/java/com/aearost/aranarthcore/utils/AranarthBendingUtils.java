@@ -959,8 +959,7 @@ public class AranarthBendingUtils {
     }
 
     /**
-     * Provides the bending damage multiplier of the player's rank, from 1x at Peasant up to 2.5x at Emperor. Damage that
-     * is treated like bending, such as the knives of Mai's Knives, scales with it too.
+     * Provides the bending damage multiplier of the player's rank, from 1x at Peasant up to 2.5x at Emperor.
      *
      * @param player The player.
      * @return The multiplier, 1 if the player has no data.
