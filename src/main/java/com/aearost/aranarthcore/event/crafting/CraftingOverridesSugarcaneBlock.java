@@ -1,6 +1,5 @@
 package com.aearost.aranarthcore.event.crafting;
 
-import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Material;
@@ -67,7 +66,6 @@ public class CraftingOverridesSugarcaneBlock {
                 // preCraft does not actually update it to sugarcane in the backend
                 if (result.getType() != Material.BAMBOO) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "crafting.special_item_restricted", "item", "Block of Sugarcane")));
-                    AranarthCore.getInstance().getLogger().info(result.getType().name());
                     e.setCancelled(true);
                 }
             }

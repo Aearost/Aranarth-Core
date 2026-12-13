@@ -158,16 +158,6 @@ public class ElvenArmorUtils {
 
         Player player = e.getPlayer();
         UUID uuid = player.getUniqueId();
-        BendingPlayer debugBendingPlayer = BendingPlayer.getBendingPlayer(player);
-        CoreAbility debugBound = Objects.nonNull(debugBendingPlayer) ? debugBendingPlayer.getBoundAbility() : null;
-        AranarthCore.getInstance().getLogger().info("DEBUG Elven sneak: ready=" + canDoubleJump.contains(uuid)
-                + " onGround=" + player.isOnGround() + " climbing=" + player.isClimbing() + " gliding=" + player.isGliding()
-                + " flying=" + player.isFlying() + " inWater=" + player.isInWater() + " vehicle=" + player.isInsideVehicle()
-                + " bound=" + (Objects.nonNull(debugBound) ? debugBound.getName() + "/" + debugBound.getClass().getSimpleName() : "none")
-                + " waterSpout=" + CoreAbility.hasAbility(player, WaterSpout.class)
-                + " waterSpoutWave=" + CoreAbility.hasAbility(player, WaterSpoutWave.class)
-                + " boundActive=" + (Objects.nonNull(debugBound) && CoreAbility.hasAbility(player, debugBound.getClass()))
-                + " reserved=" + isSneakReservedByAbility(player) + " wearer=" + isWearer(player));
         if (!canDoubleJump.contains(uuid)) {
             return;
         }

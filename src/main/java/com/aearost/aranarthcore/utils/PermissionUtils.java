@@ -144,7 +144,6 @@ public class PermissionUtils {
 
         AranarthUtils.updateTab();
         player.updateCommands();
-        AranarthCore.getInstance().getLogger().info(player.getName() + "'s permissions have been evaluated");
     }
 
     /**
