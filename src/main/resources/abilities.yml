@@ -988,6 +988,22 @@ Sandstorm:
   BlindChance: 0.1
   BlindDuration: 1000
 
+SandRide:
+  Cooldown: 5000
+  # Blocks travelled per tick
+  Speed: 1.2
+  # How high the rider's feet sit above the ground at rest
+  RideHeight: 1.5
+  # Most blocks the wave can lift the rider above its rest height
+  MaxRise: 6.0
+  # Blocks the rider must travel to rise 1 block, which also limits how steep an incline the wave can climb
+  BlocksPerRise: 2.0
+  # Blocks of height lost per block travelled while looking straight down, or while gliding down a drop
+  DescentRate: 1.0
+  # How far the ground may fall away below the wave's maximum height before the ride ends
+  MaxDrop: 2.0
+  SelectSourceRange: 5.0
+
 SandWave:
   Damage: 6.0
   Cooldown: 6000

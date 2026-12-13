@@ -34,6 +34,7 @@ import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalShots;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalShred;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalStrips;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.Burial;
+import com.aearost.aranarthcore.abilities.earthbending.sandbending.SandRide;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.SandWave;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.Sandstorm;
 import com.aearost.aranarthcore.abilities.firebending.Illumination;
@@ -930,6 +931,16 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
 
+        // Tapping sneak mid-ride ends SandRide, cancelled so the press cannot start anything else
+        SandRide sandRide = SandRide.getActiveInstance(player.getUniqueId());
+        if (Objects.nonNull(sandRide)) {
+            e.setCancelled(true);
+            if (e.isSneaking()) {
+                sandRide.remove();
+            }
+            return;
+        }
+
         // Sneak press during FIRING - cancel so PK cannot activate IceSpike via SHIFT_DOWN
         if (e.isSneaking()) {
             IceDiscs iceDiscs = IceDiscs.getActiveInstance(player.getUniqueId());
@@ -1187,6 +1198,8 @@ public class AranarthCoreBendingListener implements Listener {
                                 SandWave.setPendingSource(player.getUniqueId(), target);
                             }
                         }
+                    } else if (abilityName.equalsIgnoreCase("sandride")) {
+                        SandRide.selectSource(player);
                     }
                 } else if (ability instanceof LavaAbility) {
                     if (abilityName.equalsIgnoreCase("magmaglaives")) {
@@ -1295,6 +1308,13 @@ public class AranarthCoreBendingListener implements Listener {
         Player player = e.getPlayer();
 
         if (BloodGrip.isControlled(player.getUniqueId())) {
+            return;
+        }
+
+        // SandRide: left-clicking mid-ride ends it
+        SandRide sandRide = SandRide.getActiveInstance(player.getUniqueId());
+        if (Objects.nonNull(sandRide)) {
+            sandRide.remove();
             return;
         }
 
@@ -1615,6 +1635,17 @@ public class AranarthCoreBendingListener implements Listener {
                 Block sourceBlock = SandWave.getPendingSource(player.getUniqueId());
                 SandWave.clearPendingSource(player.getUniqueId());
                 new SandWave(player, sourceBlock);
+            }
+        }
+
+        // SandRide: left-click raises the wave from a previously sneaked source and starts the ride
+        if (SandRide.hasPendingSource(player.getUniqueId())) {
+            BendingPlayer bpSandRide = BendingPlayer.getBendingPlayer(player);
+            if (Objects.nonNull(bpSandRide) && bpSandRide.getBoundAbilityName().equalsIgnoreCase("sandride")) {
+                Block sourceBlock = SandRide.getPendingSource(player.getUniqueId());
+                SandRide.clearPendingSource(player.getUniqueId());
+                new SandRide(player, sourceBlock);
+                return;
             }
         }
 
@@ -2003,6 +2034,11 @@ public class AranarthCoreBendingListener implements Listener {
             lifeRip.remove();
         }
         SandWave.clearPendingSource(e.getPlayer().getUniqueId());
+        SandRide.clearPendingSource(e.getPlayer().getUniqueId());
+        SandRide sandRideSlot = SandRide.getActiveInstance(e.getPlayer().getUniqueId());
+        if (Objects.nonNull(sandRideSlot)) {
+            sandRideSlot.remove();
+        }
         HealingHelix.clearPendingSource(e.getPlayer().getUniqueId());
         CorruptingHelix.clearPendingSource(e.getPlayer().getUniqueId());
 
@@ -2604,6 +2640,7 @@ public class AranarthCoreBendingListener implements Listener {
             pastLivesDeath.endAbility(true);
         }
         SandWave.clearPendingSource(player.getUniqueId());
+        SandRide.clearPlayer(player.getUniqueId());
         MagmaWave.clearPendingSource(player.getUniqueId());
         HealingHelix.clearPendingSource(player.getUniqueId());
         CorruptingHelix.clearPendingSource(player.getUniqueId());
@@ -2649,6 +2686,7 @@ public class AranarthCoreBendingListener implements Listener {
             pastLivesQuit.endAbility(false);
         }
         SandWave.clearPendingSource(player.getUniqueId());
+        SandRide.clearPlayer(player.getUniqueId());
         MagmaWave.clearPendingSource(player.getUniqueId());
         HealingHelix.clearPendingSource(player.getUniqueId());
         CorruptingHelix.clearPendingSource(player.getUniqueId());

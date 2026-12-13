@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.abilities.earthbending.sandbending.SandRide;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.event.mob.PetHurtPrevent;
 import com.aearost.aranarthcore.event.player.EssenceResilienceProtect;
@@ -40,6 +41,7 @@ public class EntityDamageEventListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityDamage(EntityDamageEvent e) {
         new EssenceResilienceProtect().executeFireLava(e);
+        SandRide.softenLanding(e);
         if (e.isCancelled()) {
             return;
         }

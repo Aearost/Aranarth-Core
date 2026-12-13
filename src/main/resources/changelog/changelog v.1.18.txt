@@ -8,9 +8,11 @@ World & Events
 [+] Blast Furnaces and Smokers now smelt 4x as fast as a regular furnace while getting 2x as many items out of each fuel
 
 Bending & Abilities
+[+] Implemented the SandRide ability for sandbenders
 [+] Added support for aliases for combos
 [+] Sandbending abilities now all have a configurable chance to blind targets on hit
 [+] Lightning abilities now all have a configurable chance to stun targets on hit
+[+] You can now use FrostBreath instead of IceBreath for the IceDrill combo for Icebenders
 [~] Fixed sneak actions not working in Dominions with bending disabled
 [+] ProjectAddons' Explode now gets Scorched's wider buffed Nether blasts
 [+] New bending abilities that are added will follow an Aranarthium set-interaction checklist
