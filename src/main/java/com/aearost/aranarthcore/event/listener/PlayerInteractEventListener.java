@@ -43,6 +43,7 @@ import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
+import com.aearost.aranarthcore.utils.GodAppleFragmentUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
@@ -101,6 +102,10 @@ public class PlayerInteractEventListener implements Listener {
         // Holding right-click with Aang's Glider in the air keeps it open
         GliderRelicUtils.handleInteract(e);
         FaeArmorUtils.eatMushroom(e);
+        // An old God Apple Fragment that reached the hand without passing a migration is made edible before it is used
+        if (e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK) {
+            GodAppleFragmentUtils.migrateItem(e.getItem());
+        }
         new GluttonyEat().execute(e);
 
         // Must run before any block interaction so the Essence never opens or uses the clicked block

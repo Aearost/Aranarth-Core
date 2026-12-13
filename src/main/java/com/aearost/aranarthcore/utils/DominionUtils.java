@@ -3136,7 +3136,7 @@ public class DominionUtils {
                     || item.getType() == Material.TURTLE_SCUTE || item.getType() == Material.ARMADILLO_SCUTE
                     || item.getType() == Material.GHAST_TEAR || item.getType() == Material.DIAMOND
                     || item.getType() == Material.HEART_OF_THE_SEA
-                    || item.isSimilar(new GodAppleFragment().getItem())) {
+                    || GodAppleFragmentUtils.isFragment(item)) {
                 continue;
             }
 

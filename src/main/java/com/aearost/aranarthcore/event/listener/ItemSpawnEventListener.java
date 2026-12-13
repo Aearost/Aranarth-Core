@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.utils.CropUtils;
 import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
+import com.aearost.aranarthcore.utils.GodAppleFragmentUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
@@ -42,6 +43,8 @@ public class ItemSpawnEventListener implements Listener {
         ItemStack food = e.getEntity().getItemStack();
         if (CropUtils.hasVanillaEatSpeed(food)) {
             CropUtils.applyVanillaEatSpeed(food);
+            e.getEntity().setItemStack(food);
+        } else if (GodAppleFragmentUtils.migrateItem(food)) {
             e.getEntity().setItemStack(food);
         }
         DwarvenArmorUtils.smeltDrop(e);

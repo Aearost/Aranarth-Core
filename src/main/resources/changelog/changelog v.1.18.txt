@@ -46,6 +46,7 @@ Aranarthium, Items & Crafting
 [~] Relic unlock announcements now show the player's face in chat
 [~] Adjusted Mai's Knives' damage scaling as it was too high
 [~] Mai's Knives can now charge a throw to deal 2.5x damage instead
+[+] God Apple Fragments are now edible, restoring a little hunger and giving half a heart of absorption
 
 Economy, Jobs & Quests
 [~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled
@@ -80,6 +81,7 @@ Cross-server & Technical
 [~] Centralized all AFK functionality into AfkUtils
 [+] Created base Claude skills to optimize commits, changelogs, announcements, release notes, and ability creation/cleanup
 [-] Removed leftover debugging logs that are no longer needed
+[~] Centralized God Apple Fragment logic in GodAppleFragmentUtils
 
 Miscellaneous
 [+] /ac admin now bypasses armor stand switching and locking, fruit picking, custom crops, shulker dumping, container locking, area tilling/breaking, EarthTunnel/Collapse near Dominions, and spawn item restrictions

@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.items.relic.RelicItemFactory;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.projectkorra.projectkorra.ability.PassiveAbility;
 import com.projectkorra.projectkorra.event.AbilityStartEvent;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -509,7 +510,8 @@ public class GauntletRelicUtils {
             return false;
         }
         ItemStack item = e.getItem();
-        if (Objects.nonNull(item) && isConsumable(item.getType())) {
+        // Custom foods such as God Apple Fragments are made edible through their consumable component
+        if (Objects.nonNull(item) && (isConsumable(item.getType()) || item.hasData(DataComponentTypes.CONSUMABLE))) {
             return false;
         }
         e.setCancelled(true);

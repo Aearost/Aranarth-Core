@@ -22,6 +22,7 @@ import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.GodAppleFragmentUtils;
 import com.aearost.aranarthcore.utils.ItemUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.LoginStreakUtils;
@@ -289,6 +290,8 @@ public class PlayerServerJoinListener implements Listener {
         AranarthUtils.migrateInventoryEssences(player.getInventory());
         // Give old Aranarthium pieces (including worn ones) their set's new worn look.
         AranarthiumAppearanceUtils.migrateInventory(player.getInventory());
+        // Make God Apple Fragments from before they could be eaten edible
+        GodAppleFragmentUtils.migrateInventory(player.getInventory());
 
         // Clear any stale BendingPlayer data PK may have cached from a previous session on
         // this server. Without this, players who switch to SMP, change element, then return
