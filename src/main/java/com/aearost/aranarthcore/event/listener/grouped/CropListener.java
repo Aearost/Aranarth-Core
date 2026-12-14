@@ -113,7 +113,7 @@ public class CropListener implements Listener {
      */
     @EventHandler(priority = EventPriority.LOW)
     public void onInteract(PlayerInteractEvent e) {
-        // Vanilla berries, Apples, Melon Slices and Cookies are eaten as fast as the matching custom produce
+        // Vanilla berries, Apples, Melon Slices and Cookies are eaten as fast as the matching custom produce, and Cakes whole
         if (e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK) {
             CropUtils.applyVanillaEatSpeed(e.getPlayer().getInventory().getItemInMainHand());
             CropUtils.applyVanillaEatSpeed(e.getPlayer().getInventory().getItemInOffHand());

@@ -39,7 +39,7 @@ public class ItemSpawnEventListener implements Listener {
             return;
         }
 
-        // Dropped vanilla berries, Apples, Melon Slices and Cookies are eaten as fast as the matching custom produce
+        // Dropped vanilla berries, Apples, Melon Slices and Cookies are eaten as fast as the matching custom produce, and Cakes whole
         ItemStack food = e.getEntity().getItemStack();
         if (CropUtils.hasVanillaEatSpeed(food)) {
             CropUtils.applyVanillaEatSpeed(food);

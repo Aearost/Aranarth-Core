@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Consumable;
+import io.papermc.paper.datacomponent.item.FoodProperties;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -35,6 +36,10 @@ public class CropUtils {
     public static final int SINGLE_ITEM_MAX_HARVEST = 3;
     /** How many times its vanilla yield a crop can give at most in a single harvest, unless its best month gives more. */
     private static final int MAX_HARVEST_SCALE = 4;
+    /** The hunger a whole Cake restores, the same as its 7 slices. */
+    private static final int CAKE_NUTRITION = 14;
+    /** The saturation a whole Cake gives, the same as its 7 slices. */
+    private static final float CAKE_SATURATION = 2.8F;
     public static final Set<Material> CROP_SEED_MATERIALS = EnumSet.of(
             Material.WHEAT_SEEDS,
             Material.BEETROOT_SEEDS,
@@ -753,8 +758,9 @@ public class CropUtils {
 
     /**
      * Makes vanilla sweet berries and glow berries eaten as fast as every other berry, the vanilla Apple as fast as every
-     * other fruit, and the Melon Slice and Cookie as fast as every other small fruit. Stacks already sped up are left
-     * alone, so they keep stacking with each other.
+     * other fruit, and the Melon Slice and Cookie as fast as every other small fruit. A Cake can be eaten whole, in the
+     * time any vanilla food takes, giving what eating each of its slices would. Stacks already sped up are left alone, so
+     * they keep stacking with each other.
      *
      * @param item The item.
      */
@@ -768,20 +774,23 @@ public class CropUtils {
         }
 
         setEatSeconds(item, seconds);
+        if (item.getType() == Material.CAKE && !item.hasData(DataComponentTypes.FOOD)) {
+            item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(CAKE_NUTRITION).saturation(CAKE_SATURATION).build());
+        }
     }
 
     /**
      * Determines if the item is a vanilla berry or fruit that is eaten faster than vanilla.
      *
      * @param item The item.
-     * @return True if the item is vanilla Sweet Berries, Glow Berries, an Apple, a Melon Slice or a Cookie.
+     * @return True if the item is vanilla Sweet Berries, Glow Berries, an Apple, a Melon Slice, a Cookie or a Cake.
      */
     public static boolean hasVanillaEatSpeed(ItemStack item) {
         return Objects.nonNull(item) && getVanillaEatSeconds(item.getType()) != 0 && Objects.isNull(Produce.getType(item));
     }
 
     /**
-     * Provides how long a vanilla berry or fruit takes to eat on Aranarth.
+     * Provides how long a vanilla berry, fruit or whole Cake takes to eat on Aranarth.
      *
      * @param material The material.
      * @return The seconds, or 0 if the material keeps its vanilla eat speed.
@@ -791,6 +800,7 @@ public class CropUtils {
             case SWEET_BERRIES, GLOW_BERRIES -> ProduceType.BERRY_EAT_SECONDS;
             case MELON_SLICE, COOKIE -> ProduceType.SMALL_FRUIT_EAT_SECONDS;
             case APPLE -> ProduceType.FRUIT_EAT_SECONDS;
+            case CAKE -> ProduceType.NORMAL_EAT_SECONDS;
             default -> 0;
         };
     }

@@ -97,11 +97,12 @@ public class CommandAranarth implements CommandExecutor {
             "heads", "brewbook"
     );
 
-    static final List<String> FARMING_SECTIONS = List.of(
+    static final List<String> HERBALISM_SECTIONS = List.of(
             "intro", "bigtrees", "treetypes",
             "raretrees", "fruittrees", "crops",
             "growing", "harvesting", "seasons",
-            "foraging", "autoplant", "croptrample"
+            "foraging", "autoplant", "croptrample",
+            "placedfood"
     );
 
     static final List<String> RELICS_SECTIONS = List.of(
@@ -183,12 +184,20 @@ public class CommandAranarth implements CommandExecutor {
             }
             case "rules" -> sendRules(player);
             case "aranarthium", "essences", "dominions", "bending", "ranks", "economy", "perks", "mechanics",
-                 "worlds", "farmingtrees", "relics" -> {
+                 "worlds", "herbalism", "relics" -> {
                 String topic = args[0].toLowerCase();
                 if (args.length == 1) {
                     sendSectionMenu(player, topic);
                 } else {
                     sendSectionChapter(player, topic, args[1].toLowerCase());
+                }
+            }
+            // The Farming and Trees guide was renamed to Herbalism, so its old links still open
+            case "farmingtrees" -> {
+                if (args.length == 1) {
+                    sendSectionMenu(player, "herbalism");
+                } else {
+                    sendSectionChapter(player, "herbalism", args[1].toLowerCase());
                 }
             }
             // The Creative guide became part of the Worlds guide, so its old chapters still open
@@ -363,7 +372,7 @@ public class CommandAranarth implements CommandExecutor {
             case "perks" -> PERKS_SECTIONS;
             case "mechanics" -> MECHANICS_SECTIONS;
             case "worlds" -> WORLDS_SECTIONS;
-            case "farmingtrees" -> FARMING_SECTIONS;
+            case "herbalism" -> HERBALISM_SECTIONS;
             case "relics" -> RELICS_SECTIONS;
             default -> List.of();
         };
@@ -381,7 +390,7 @@ public class CommandAranarth implements CommandExecutor {
             case "worlds" -> new int[]{3, 3, 3, 2};
             case "economy" -> new int[]{2, 2, 2, 2};
             case "mechanics" -> new int[]{3, 3, 3, 3, 3, 2, 2};
-            case "farmingtrees" -> new int[]{3, 3, 3, 3};
+            case "herbalism" -> new int[]{3, 3, 3, 2, 2};
             case "relics" -> new int[]{2, 3, 2, 2};
             default -> new int[]{3, 3, 3};
         };
@@ -391,7 +400,7 @@ public class CommandAranarth implements CommandExecutor {
         List<String> sections = getSections(topic);
         player.sendMessage(Component.empty());
         player.sendMessage(Component.empty());
-        String title = Lang.getFor(player, topic + ".guide_title");
+        String title = Lang.getFor(player, getLangTopic(topic) + ".guide_title");
         // A title with no spaces of its own in front, often a long one, is centred by its width instead
         if (ChatUtils.stripColorFormatting(title).startsWith(" ")) {
             player.sendMessage(ChatUtils.translateToColor("           " + title));
@@ -399,7 +408,7 @@ public class CommandAranarth implements CommandExecutor {
             int spaces = Math.max(0, (MENU_WIDTH_PX - getTitleWidth(title)) / 2 / 4);
             player.sendMessage(ChatUtils.translateToColor(" ".repeat(spaces) + title));
         }
-        player.sendMessage(ChatUtils.translateToColor("           " + Lang.getFor(player, topic + ".guide_select_section")));
+        player.sendMessage(ChatUtils.translateToColor("           " + Lang.getFor(player, getLangTopic(topic) + ".guide_select_section")));
         player.sendMessage(Component.empty());
 
         int index = 0;
@@ -439,15 +448,15 @@ public class CommandAranarth implements CommandExecutor {
             sendMultilineIndented(player, Lang.getFor(player, "essences.section_" + section + "_content1"));
             player.sendMessage(Component.empty());
             sendMultilineIndented(player, Lang.getFor(player, "essences.section_" + section + "_content2"));
-        } else if (topic.equals("farmingtrees") && section.equals("treetypes")) {
+        } else if (topic.equals("herbalism") && section.equals("treetypes")) {
             sendMultilineIndented(player, Lang.getFor(player, "farmingtrees.section_treetypes_content"));
             player.sendMessage(Component.empty());
             sendTreeSizes(player);
-        } else if (topic.equals("farmingtrees") && section.equals("raretrees")) {
+        } else if (topic.equals("herbalism") && section.equals("raretrees")) {
             sendMultilineIndented(player, Lang.getFor(player, "farmingtrees.section_raretrees_content"));
             player.sendMessage(Component.empty());
             sendRareTrees(player);
-        } else if (topic.equals("farmingtrees") && section.equals("fruittrees")) {
+        } else if (topic.equals("herbalism") && section.equals("fruittrees")) {
             sendMultilineIndented(player, Lang.getFor(player, "farmingtrees.section_fruittrees_content"));
             player.sendMessage(Component.empty());
             sendFruitSaplings(player);
@@ -463,7 +472,7 @@ public class CommandAranarth implements CommandExecutor {
                 .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, getSectionKey(topic, prevSection) + "_label"),
                         "/aranarth " + topic + " " + prevSection))
                 .append(Component.text("   "))
-                .append(buildNavBtn(player, Lang.getFor(player, topic + ".guide_back"), "/aranarth " + topic))
+                .append(buildNavBtn(player, Lang.getFor(player, getLangTopic(topic) + ".guide_back"), "/aranarth " + topic))
                 .append(Component.text("   "))
                 .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, getSectionKey(topic, nextSection) + "_label"),
                         "/aranarth " + topic + " " + nextSection)));
@@ -480,7 +489,14 @@ public class CommandAranarth implements CommandExecutor {
         if (topic.equals("worlds") && CREATIVE_SECTIONS.contains(section)) {
             return "creative.section_" + (section.equals("creative") ? "overview" : section);
         }
-        return topic + ".section_" + section;
+        return getLangTopic(topic) + ".section_" + section;
+    }
+
+    /**
+     * Provides the prefix of a topic's lang keys, which keeps its old name when the topic was renamed.
+     */
+    private static String getLangTopic(String topic) {
+        return topic.equals("herbalism") ? "farmingtrees" : topic;
     }
 
     /**

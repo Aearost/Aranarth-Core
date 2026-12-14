@@ -75,7 +75,7 @@ public class GuiAranarthClick {
             }
             case GuiAranarth.SLOT_FARMING -> {
                 player.closeInventory();
-                player.performCommand("aranarth farmingtrees");
+                player.performCommand("aranarth herbalism");
             }
             case GuiAranarth.SLOT_RELICS -> {
                 player.closeInventory();

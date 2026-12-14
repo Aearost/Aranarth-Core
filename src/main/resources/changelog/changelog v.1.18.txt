@@ -10,6 +10,9 @@ World & Events
 [~] Added seasonal caps to crops to limit overly high crop yields
 [+] Prickly Pears now grow on the sides of cactus
 [+] Cactus, Cactus Flowers, and Prickly Pears no longer are destroyed when touching Cactus
+[+] Added placeable pumpkin pie, eaten in slices like a cake
+[+] Cakes can now be eaten as a held item, restoring as much as all of their slices
+[+] Pumpkin Pies and Cakes can now be feasted on at full hunger, whether held or placed
 
 Bending & Abilities
 [+] Implemented the SandRide ability for sandbenders
@@ -88,3 +91,5 @@ Cross-server & Technical
 
 Miscellaneous
 [+] /ac admin now bypasses armor stand switching and locking, fruit picking, custom crops, shulker dumping, container locking, area tilling/breaking, EarthTunnel/Collapse near Dominions, and spawn item restrictions
+[~] Renamed the Farming and Trees guide to Herbalism, now found under /aranarth herbalism
+[+] Added a Placed Foods page to the Herbalism guide

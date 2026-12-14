@@ -242,6 +242,7 @@ import com.aearost.aranarthcore.event.listener.grouped.PlayerRespawnEventListene
 import com.aearost.aranarthcore.event.listener.grouped.PlotProtectionListener;
 import com.aearost.aranarthcore.event.listener.grouped.PotionAlchemyExpListener;
 import com.aearost.aranarthcore.event.listener.grouped.PotionConsumeListener;
+import com.aearost.aranarthcore.event.listener.grouped.PlacedFoodListener;
 import com.aearost.aranarthcore.event.listener.grouped.QuestEventListener;
 import com.aearost.aranarthcore.event.listener.grouped.RootingArrowMovePrevent;
 import com.aearost.aranarthcore.event.listener.grouped.ShopProtectionListener;
@@ -1549,6 +1550,7 @@ public class AranarthCore extends JavaPlugin {
         new CustomTreeListener(this);
         new FruitListener(this);
         new CropListener(this);
+        new PlacedFoodListener(this);
         new PotionConsumeListener(this);
         new WaterbendingBottleRefillListener(this);
         new PlayerRespawnEventListener(this);
