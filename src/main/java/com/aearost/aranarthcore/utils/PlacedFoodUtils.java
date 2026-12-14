@@ -6,6 +6,7 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Consumable;
 import io.papermc.paper.datacomponent.item.SuspiciousStewEffects;
 import io.papermc.paper.datacomponent.item.consumable.ConsumeEffect;
+import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import io.papermc.paper.potion.SuspiciousEffectEntry;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -295,8 +296,8 @@ public class PlacedFoodUtils {
 
     /**
      * Takes a bite out of a placed food, giving the player its share of the food and its effects. The last bite removes
-     * the food and drops its Bowl, while a Honey Bottle's empty Glass Bottle stays placed. A player whose hunger bar is full can still feast on it, which
-     * only fills their saturation.
+     * the food, or leaves its empty container in place, such as the Bowl of a stew. A player whose hunger bar is full can
+     * still feast on it, which only fills their saturation.
      *
      * @param player The player eating it.
      * @param interaction The food's interaction entity.
@@ -335,10 +336,7 @@ public class PlacedFoodUtils {
             return;
         }
         if (bites >= type.getBites()) {
-            Location location = interaction.getLocation();
-            boolean creative = isCreativePlaced(interaction);
             remove(block);
-            dropLeftover(location, type, creative);
             return;
         }
         interaction.getPersistentDataContainer().set(BITES_KEY, PersistentDataType.INTEGER, bites);
@@ -501,6 +499,8 @@ public class PlacedFoodUtils {
 
         player.setFoodLevel(event.getFoodLevel());
         player.setSaturation(Math.min(player.getFoodLevel(), player.getSaturation() + saturation));
+        // The client is only told about saturation when the hunger bar changes, which it does not at full hunger
+        player.sendHealthUpdate();
         player.swingHand(EquipmentSlot.HAND);
         return true;
     }
@@ -581,19 +581,29 @@ public class PlacedFoodUtils {
     }
 
     /**
-     * Plays the sound and crumbs of a bite of placed food.
+     * Plays the sound and crumbs of a bite of placed food. The sound is the one the item makes when eaten or drunk from
+     * the hand, such as a Honey Bottle's or a potion's drinking sound, and drinks leave no crumbs.
      *
      * @param location Where the food is.
-     * @param food The food, whose look the crumbs take.
+     * @param food The food, whose sound it makes and whose look the crumbs take.
      */
     public static void playBite(Location location, ItemStack food) {
-        location.getWorld().playSound(location, Sound.ENTITY_GENERIC_EAT, SoundCategory.PLAYERS, 1F, 1F);
+        Consumable consumable = food.getData(DataComponentTypes.CONSUMABLE);
+        if (Objects.isNull(consumable)) {
+            location.getWorld().playSound(location, Sound.ENTITY_GENERIC_EAT, SoundCategory.PLAYERS, 1F, 1F);
+        } else {
+            location.getWorld().playSound(location, consumable.sound().asString(), SoundCategory.PLAYERS, 1F, 1F);
+        }
+        if (Objects.nonNull(consumable) && consumable.animation() == ItemUseAnimation.DRINK) {
+            return;
+        }
+
         location.getWorld().spawnParticle(Particle.ITEM, location, BITE_PARTICLES, 0.2, 0.05, 0.2, 0.05, food.asOne());
     }
 
     /**
      * Breaks a placed food that a player punched. An untouched food is given back as the exact item that was placed,
-     * while one that was partly eaten is lost, as with a cake.
+     * while one that was partly eaten is lost, as with a cake, leaving only its container, such as a Bowl.
      *
      * @param player The player breaking it.
      * @param interaction The food's interaction entity.
@@ -653,8 +663,8 @@ public class PlacedFoodUtils {
     }
 
     /**
-     * Removes the food in the block, giving back the exact item that was placed if it was never bitten into, drops are
-     * allowed and it was not placed in Creative mode.
+     * Removes the food in the block, giving back the exact item that was placed if it was never bitten into, or else only
+     * its container, when drops are allowed and it was not placed in Creative mode.
      */
     private static void breakFood(Block block, boolean drop) {
         Interaction interaction = findInteraction(block);
@@ -679,11 +689,11 @@ public class PlacedFoodUtils {
         if (!drop || creative) {
             return;
         }
-        // An untouched food comes back whole, and an empty container left in place comes back empty
+        // An untouched food comes back whole, and a partly or fully eaten one gives back only its container
         if (bites == 0) {
             block.getWorld().dropItemNaturally(center, item.asQuantity(count));
-        } else if (empty) {
-            block.getWorld().dropItemNaturally(center, item);
+        } else if (Objects.nonNull(type.getLeftover())) {
+            block.getWorld().dropItemNaturally(center, new ItemStack(type.getLeftover()));
         }
     }
 

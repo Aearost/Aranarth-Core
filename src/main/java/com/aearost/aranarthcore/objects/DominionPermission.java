@@ -22,6 +22,7 @@ public enum DominionPermission {
     ARMOR_STAND,
     ITEM_FRAME,
     VILLAGER,
+    PLACED_FOOD,
 
     // Combat
     PVP,

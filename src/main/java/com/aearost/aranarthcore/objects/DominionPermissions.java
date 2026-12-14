@@ -16,6 +16,9 @@ import java.util.Set;
  */
 public class DominionPermissions {
 
+    /** Permissions added after Dominions were first saved, which older saves get at their default setting. */
+    private static final List<DominionPermission> ADDED_PERMISSIONS = List.of(DominionPermission.PLACED_FOOD);
+
     private final Map<DominionRank, Set<DominionPermission>> permissions;
 
     /**
@@ -41,7 +44,8 @@ public class DominionPermissions {
                 DominionPermission.DOOR, DominionPermission.BUTTON, DominionPermission.FENCE_GATE,
                 DominionPermission.TRAPDOOR, DominionPermission.LEVER, DominionPermission.PRESSURE_PLATE,
                 DominionPermission.CONTAINER, DominionPermission.MISC_INTERACT,
-                DominionPermission.ARMOR_STAND, DominionPermission.ITEM_FRAME, DominionPermission.VILLAGER
+                DominionPermission.ARMOR_STAND, DominionPermission.ITEM_FRAME, DominionPermission.VILLAGER,
+                DominionPermission.PLACED_FOOD
         );
 
         // LEADER gets all permissions
@@ -91,6 +95,28 @@ public class DominionPermissions {
         perms.put(DominionRank.ENEMIED, new HashSet<>());
 
         return new DominionPermissions(perms);
+    }
+
+    /**
+     * Gives saved permissions that predate a newer permission that permission at its default setting, so existing
+     * Dominions get it the way a new Dominion would. The Leader is saved with every permission, so a permission missing
+     * from the saved Leader did not exist yet when they were saved.
+     *
+     * @param saved The permissions per rank as they were saved, before the Leader is given every permission.
+     */
+    public static void grantAddedPermissions(Map<DominionRank, Set<DominionPermission>> saved) {
+        Set<DominionPermission> leader = saved.get(DominionRank.LEADER);
+        DominionPermissions defaults = createDefaults();
+        for (DominionPermission permission : ADDED_PERMISSIONS) {
+            if (Objects.nonNull(leader) && leader.contains(permission)) {
+                continue;
+            }
+            for (Map.Entry<DominionRank, Set<DominionPermission>> entry : saved.entrySet()) {
+                if (defaults.hasPermission(entry.getKey(), permission)) {
+                    entry.getValue().add(permission);
+                }
+            }
+        }
     }
 
     /**

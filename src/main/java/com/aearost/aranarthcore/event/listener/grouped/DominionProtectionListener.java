@@ -13,6 +13,8 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MountUtils;
 import com.aearost.aranarthcore.utils.OutpostUtils;
+import com.aearost.aranarthcore.utils.PlacedFoodUtils;
+import com.aearost.aranarthcore.utils.PlateUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -181,8 +183,10 @@ public class DominionProtectionListener implements Listener {
     }
 
     /**
-     * Prevents players from interacting with armor stands in another Dominion.
-     * Placing an armor stand is handled by onPlaceEntity (EntityPlaceEvent) as BUILD.
+     * Prevents players from interacting with armor stands, villagers, animals, placed food and other entities in another
+     * Dominion. Placing an armor stand is handled by onPlaceEntity (EntityPlaceEvent) as BUILD.
+     *
+     * @param e The event.
      */
     @EventHandler
     public void onInteractEntity(PlayerInteractEntityEvent e) {
@@ -211,6 +215,11 @@ public class DominionProtectionListener implements Listener {
                 return;
             }
             if (applyLogic(e.getPlayer(), null, e.getRightClicked(), DominionPermission.MISC_INTERACT)) {
+                e.setCancelled(true);
+            }
+        } else if (PlacedFoodUtils.isPlacedFood(e.getRightClicked()) || PlateUtils.isPlacedPlate(e.getRightClicked())) {
+            // Eating it, piling more onto it and using a Plate; changing it also needs building rights
+            if (applyLogic(e.getPlayer(), null, e.getRightClicked(), DominionPermission.PLACED_FOOD)) {
                 e.setCancelled(true);
             }
         } else if (!type.isAlive()) {

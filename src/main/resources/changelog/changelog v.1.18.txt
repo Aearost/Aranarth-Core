@@ -29,6 +29,8 @@ Bending & Abilities
 
 Dominion
 [+] Added /d add <player> <dominion> for admins in admin mode to add a player directly to a Dominion
+[+] Added a Placed Food Dominion permission controlling who can eat placed foods and use Plates
+[~] ]Centralized Dominion permission loading
 
 Aranarthium, Items & Crafting
 [+] Most food items can now be placed on the ground and eaten a bite at a time, keeping its effects

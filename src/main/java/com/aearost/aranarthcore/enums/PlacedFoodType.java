@@ -242,13 +242,13 @@ public enum PlacedFoodType {
     }
 
     /**
-     * Determines if the food's empty container stays where it was placed once the food is eaten up, as the Glass Bottle
-     * of a Honey Bottle does, instead of dropping as an item. Punching it gives the container back.
+     * Determines if the food's empty container stays where it was placed once the food is eaten up, as the Bowl of a stew
+     * and the Glass Bottle of a Honey Bottle do, instead of dropping as an item. Punching it gives the container back.
      *
      * @return True if the container stays placed.
      */
     public boolean keepsLeftoverPlaced() {
-        return this == HONEY_BOTTLE || this == GLASS_BOTTLE;
+        return Objects.nonNull(leftover);
     }
 
     /**

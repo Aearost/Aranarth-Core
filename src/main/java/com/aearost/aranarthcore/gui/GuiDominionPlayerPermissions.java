@@ -271,6 +271,7 @@ public class GuiDominionPlayerPermissions {
             case ARMOR_STAND -> Material.ARMOR_STAND;
             case ITEM_FRAME -> Material.ITEM_FRAME;
             case VILLAGER -> Material.EMERALD;
+            case PLACED_FOOD -> Material.PUMPKIN_PIE;
             case PVP -> Material.IRON_SWORD;
             case HOME -> Material.RED_BED;
             case OUTPOST_HOME -> Material.GREEN_BED;

@@ -69,7 +69,7 @@ public class GuiDominionPermissions {
      * Returns the slot-to-permission map for a rank sub-screen (27-slot grouped layout).
      * <pre>
      * Row 0 - Buffer:              slots 0-8  (gray panes)
-     * Row 1 - Interactions:       slots 10-14 (BUILD, MISC_INTERACT, ARMOR_STAND, ITEM_FRAME, VILLAGER)
+     * Row 1 - Interactions:       slots 10-15 (BUILD, MISC_INTERACT, ARMOR_STAND, ITEM_FRAME, VILLAGER, PLACED_FOOD)
      * Row 2 - Block Interactions: slots 19-25 (DOOR, TRAPDOOR, FENCE_GATE, LEVER, BUTTON, PRESSURE_PLATE, CONTAINER)
      * Row 3 - Commands:           slots 28-35 (HOME, FOOD, RESOURCES, INVITE, REMOVE_MEMBER, SURRENDER, REBEL, RETREAT)
      * Row 4 - (no section header) slots 36-37 (OUTPOST_HOME, MANAGE_OUTPOSTS)
@@ -84,6 +84,7 @@ public class GuiDominionPermissions {
         map.put(12, DominionPermission.ARMOR_STAND);
         map.put(13, DominionPermission.ITEM_FRAME);
         map.put(14, DominionPermission.VILLAGER);
+        map.put(15, DominionPermission.PLACED_FOOD);
         map.put(19, DominionPermission.DOOR);
         map.put(20, DominionPermission.TRAPDOOR);
         map.put(21, DominionPermission.FENCE_GATE);
@@ -111,7 +112,7 @@ public class GuiDominionPermissions {
      * Returns the slot-to-permission map for a relation sub-screen (27-slot grouped layout).
      * <pre>
      * Row 0 - Buffer:              slots 0-8  (gray panes)
-     * Row 1 - Interactions:       slots 10-15 (BUILD, MISC_INTERACT, ARMOR_STAND, ITEM_FRAME, VILLAGER, PVP)
+     * Row 1 - Interactions:       slots 10-16 (BUILD, MISC_INTERACT, ARMOR_STAND, ITEM_FRAME, VILLAGER, PVP, PLACED_FOOD)
      * Row 2 - Block Interactions: slots 19-25 (DOOR, TRAPDOOR, FENCE_GATE, LEVER, BUTTON, PRESSURE_PLATE, CONTAINER)
      * Row 3 - Commands:           slots 28-29 (HOME, OUTPOST_HOME)
      * Row 4 - Buffer:             slots 36-44 (gray panes)
@@ -125,6 +126,7 @@ public class GuiDominionPermissions {
         map.put(13, DominionPermission.ITEM_FRAME);
         map.put(14, DominionPermission.VILLAGER);
         map.put(15, DominionPermission.PVP);
+        map.put(16, DominionPermission.PLACED_FOOD);
         map.put(19, DominionPermission.DOOR);
         map.put(20, DominionPermission.TRAPDOOR);
         map.put(21, DominionPermission.FENCE_GATE);
@@ -444,6 +446,7 @@ public class GuiDominionPermissions {
             case ARMOR_STAND -> Material.ARMOR_STAND;
             case ITEM_FRAME -> Material.ITEM_FRAME;
             case VILLAGER -> Material.EMERALD;
+            case PLACED_FOOD -> Material.PUMPKIN_PIE;
             case PVP -> Material.IRON_SWORD;
             case HOME -> Material.RED_BED;
             case OUTPOST_HOME -> Material.GREEN_BED;
