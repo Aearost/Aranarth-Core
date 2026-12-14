@@ -267,6 +267,9 @@ public enum CropType {
      * Provides the vanilla crop whose seasons a produce item follows: the crop it plants, or the crop it comes from.
      */
     public static Material seasonFor(ProduceType produce) {
+        if (produce == ProduceType.PRICKLY_PEAR) {
+            return Material.CACTUS;
+        }
         for (CropType type : values()) {
             if (type.plant == produce || type.yield == produce || type.seeds == produce) {
                 return type.season;

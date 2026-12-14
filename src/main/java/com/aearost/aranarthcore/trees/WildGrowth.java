@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.Outpost;
 import com.aearost.aranarthcore.trees.CustomTrees.Variant;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BlockPositionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CustomTreeUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
@@ -65,6 +66,8 @@ public class WildGrowth {
     private static final int MAX_RADIUS = 25_000;
     private static final int CLAIM_BUFFER = 4;
     private static final int CHANCE = 20;
+    /** Keeps the chunk rolls the same every time, so that a run picked up again decides the same way. */
+    private static final long ROLL_SALT = 0x5DEECE66DL;
     private static final int ROLLS_PER_TICK = 512;
     private static final int WORK_PER_TICK = 8;
     private static final long CLAIMS_REFRESH_MS = 60_000L;
@@ -445,7 +448,7 @@ public class WildGrowth {
                 run.chunkIndex = 0;
                 run.regionIndex++;
             }
-            if (!isUsable(run, cx, cz) || roll(run.world, cx, cz).nextInt(CHANCE) != 0
+            if (!isUsable(run, cx, cz) || BlockPositionUtils.seededRandom(run.world, cx, cz, ROLL_SALT).nextInt(CHANCE) != 0
                     || !run.world.isChunkGenerated(cx, cz)) {
                 continue;
             }
@@ -460,14 +463,6 @@ public class WildGrowth {
     private static boolean isUsable(Run run, int cx, int cz) {
         return cx >= run.minCx && cx <= run.maxCx && cz >= run.minCz && cz <= run.maxCz
                 && !run.claimed.contains(key(cx, cz));
-    }
-
-    /**
-     * Provides the random that decides a chunk, the same every time, so that a run picked up again decides the same way.
-     */
-    private static Random roll(World world, int cx, int cz) {
-        long seed = world.getSeed() ^ (cx * 0x9E3779B97F4A7C15L) ^ (cz * 0xC2B2AE3D27D4EB4FL) ^ 0x5DEECE66DL;
-        return new Random(seed);
     }
 
     /**
@@ -488,7 +483,7 @@ public class WildGrowth {
             }
             chunk.getPersistentDataContainer().set(DONE_KEY, PersistentDataType.BYTE, (byte) 1);
 
-            Random random = roll(world, cx, cz);
+            Random random = BlockPositionUtils.seededRandom(world, cx, cz, ROLL_SALT);
             random.nextInt(CHANCE);
             int x = (cx << 4) + 2 + random.nextInt(12);
             int z = (cz << 4) + 2 + random.nextInt(12);

@@ -136,6 +136,16 @@ The shared settings live in `.editorconfig` and `.idea/codeStyles/Project.xml`, 
 - **When to create `XUtils`:** as soon as a feature has shared logic (two or more classes call it), static state (maps
   of players, cooldowns, active entities) or a lifecycle (tick/refresh/disable hooks). Handler classes only check the
   event and call into the Utils.
+- **Reuse before writing a helper:** before adding any helper method (a lookup, conversion, key/tag format, finder,
+  drop, seeded random, math step...), search the whole codebase, the Paper API and the libraries already in use for
+  something that takes the same or similar input and gives the same or similar result. Search by what it does, not
+  only by name: copies hide under other names (`toLocationKey` and `pack`). If a match exists, do the full evaluation:
+  call it as is; generalize it with a parameter (a salt, a key, a location instead of a block); or, when two or more
+  features would share it, move it to a common home: the feature family's Utils when only that family uses it,
+  otherwise a small general Utils named for its subject (e.g. `BlockPositionUtils`), never `AranarthUtils`. Replace
+  every copy you find, not only the new one, and say in the response what was reused, moved or merged and why. Never
+  change a persisted format while merging: the shared version keeps the stored format exactly. Avoid deprecated API
+  even when it would save a helper.
 - **Nothing feature-specific goes into `AranarthUtils` or `PersistenceUtils`.** AranarthUtils is being split into
   feature Utils; PersistenceUtils is frozen (no new feature code).
 - **Feature families look alike:** if one member of a family has a Utils class, every member gets one with the same

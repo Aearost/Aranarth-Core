@@ -8,6 +8,7 @@ import com.aearost.aranarthcore.items.produce.ProduceType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Consumable;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -93,6 +94,24 @@ public class CropUtils {
      */
     public static boolean isCropSeed(Material material) {
         return CROP_SEED_MATERIALS.contains(material);
+    }
+
+    /**
+     * Drops produce at a spot, with the current month's seasonal lore, capped at one stack.
+     *
+     * @param location Where to drop it.
+     * @param type The produce.
+     * @param amount How many to drop, nothing if 0 or less.
+     */
+    public static void dropProduce(Location location, ProduceType type, int amount) {
+        if (amount <= 0) {
+            return;
+        }
+
+        ItemStack item = new Produce(type).getItem();
+        item.setAmount(Math.min(item.getMaxStackSize(), amount));
+        updateSeedLore(item, location.getWorld());
+        location.getWorld().dropItemNaturally(location, item);
     }
 
     /**

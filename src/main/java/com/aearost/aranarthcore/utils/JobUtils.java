@@ -334,10 +334,6 @@ public class JobUtils {
         placedBlockLocations.clear();
     }
 
-    public static long toLocationKey(int x, int y, int z) {
-        return ((long) (x & 0x3FFFFFF) << 38) | ((long) (z & 0x3FFFFFF) << 12) | (long) (y & 0xFFF);
-    }
-
     /**
      * Awards the Farmer job pay for a harvested crop block. Called by the harvest handlers that cancel the event or pick
      * by right-click, so JobEventListener never sees the harvest.

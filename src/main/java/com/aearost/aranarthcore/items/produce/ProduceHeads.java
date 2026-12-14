@@ -75,6 +75,8 @@ public class ProduceHeads {
                 "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNjVmNzgxMDQxNGEyY2VlMmJjMWRlMTJlY2VmN2E0Yzg5ZmM5YjM4ZTlkMDQxNGE5MDk5MTI0MWE1ODYzNzA1ZiJ9fX0="); // Bell Pepper
         HEADS.put("yellow_bell_pepper",
                 "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTM5NGZjOGNmOGEwODE5ZTIzZTM4Y2RiOThkNmU2MmJkNjFkYzg2NTUxNzZiOTIzZDU0NTJiNDM3ZTZiZWRkMCJ9fX0="); // Bell Pepper (own skin, recoloured orange pepper)
+        HEADS.put("prickly_pear",
+                "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZGQ5Y2MzMmE1YmYwM2Q2YzMzZDExYzg4ZTgwYzA0NDg1MzliYWM5YjAyNTY3NzRiYzRmMzJlMTkwYjMxNGM5YiJ9fX0="); // Prickly Pear (own skin)
     }
 
     /**

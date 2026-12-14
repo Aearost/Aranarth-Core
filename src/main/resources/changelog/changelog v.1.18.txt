@@ -8,6 +8,8 @@ World & Events
 [+] Blast Furnaces and Smokers now smelt 4x as fast as a regular furnace while getting 2x as many items out of each fuel
 [~] Overhauled the speed that various foods can be eaten at, both vanilla and custom food items
 [~] Added seasonal caps to crops to limit overly high crop yields
+[+] Prickly Pears now grow on the sides of cactus
+[+] Cactus, Cactus Flowers, and Prickly Pears no longer are destroyed when touching Cactus
 
 Bending & Abilities
 [+] Implemented the SandRide ability for sandbenders
@@ -82,6 +84,7 @@ Cross-server & Technical
 [+] Created base Claude skills to optimize commits, changelogs, announcements, release notes, and ability creation/cleanup
 [-] Removed leftover debugging logs that are no longer needed
 [~] Centralized God Apple Fragment logic in GodAppleFragmentUtils
+[~] Centralized block position keys, tags and seeded randoms in BlockPositionUtils
 
 Miscellaneous
 [+] /ac admin now bypasses armor stand switching and locking, fruit picking, custom crops, shulker dumping, container locking, area tilling/breaking, EarthTunnel/Collapse near Dominions, and spawn item restrictions

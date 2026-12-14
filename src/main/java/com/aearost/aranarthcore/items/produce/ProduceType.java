@@ -59,6 +59,9 @@ public enum ProduceType {
     KIWI("kiwi", Kind.CROP, false),
     COFFEE_BEANS("coffee_beans", Kind.CROP, false),
 
+    // Cactus fruit, which follows the seasons of cactus like a crop
+    PRICKLY_PEAR("prickly_pear", Kind.CROP, false),
+
     // Seeds
     CORN_SEEDS("corn_seeds", Kind.SEED, false),
     TOMATO_SEEDS("tomato_seeds", Kind.SEED, false),
@@ -130,7 +133,7 @@ public enum ProduceType {
     public Food getFood() {
         return switch (this) {
             case GREEN_APPLE -> new Food(4, 2.4F, FRUIT_EAT_SECONDS);
-            case PEAR -> new Food(4, 2.8F, FRUIT_EAT_SECONDS);
+            case PEAR, PRICKLY_PEAR -> new Food(4, 2.8F, FRUIT_EAT_SECONDS);
             case CHERRY -> new Food(1, 0.4F, SMALL_FRUIT_EAT_SECONDS);
             case DATE -> new Food(2, 1.6F, SMALL_FRUIT_EAT_SECONDS);
             case BANANA -> new Food(4, 3.0F, FRUIT_EAT_SECONDS);
@@ -180,7 +183,7 @@ public enum ProduceType {
             case COFFEE_BEANS -> Material.COCOA_BEANS;
             // Acorns are roasted by matching the exact item, so they keep a base no vanilla recipe uses
             case ACORN, ROASTED_ACORN -> Material.FIREWORK_STAR;
-            // Tree fruit, Kiwi and Pineapple
+            // Tree fruit, Kiwi, Pineapple and Prickly Pear
             default -> Material.APPLE;
         };
     }

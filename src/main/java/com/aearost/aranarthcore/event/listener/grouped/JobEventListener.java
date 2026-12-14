@@ -8,6 +8,7 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.JobData;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BlockPositionUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -320,8 +321,8 @@ public class JobEventListener implements Listener {
             case MELON, PUMPKIN -> mcMMO.getChunkManager().isEligible(block) ? 2.40 : 0;
             case SWEET_BERRY_BUSH -> isMature(block) ? 0.95 : 0;
             case CAVE_VINES, CAVE_VINES_PLANT -> hasGlowBerries(block) ? 0.73 : 0;
-            case SUGAR_CANE -> !JobUtils.isRecentlyPlaced(JobUtils.toLocationKey(block.getX(), block.getY(), block.getZ())) ? 1.90 : 0;
-            case CACTUS -> !JobUtils.isRecentlyPlaced(JobUtils.toLocationKey(block.getX(), block.getY(), block.getZ())) ? 1.90 : 0;
+            case SUGAR_CANE -> !JobUtils.isRecentlyPlaced(BlockPositionUtils.pack(block)) ? 1.90 : 0;
+            case CACTUS -> !JobUtils.isRecentlyPlaced(BlockPositionUtils.pack(block)) ? 1.90 : 0;
             case HAY_BLOCK -> mcMMO.getChunkManager().isEligible(block) ? 1.20 : 0;
             default -> 0;
         };
@@ -359,7 +360,7 @@ public class JobEventListener implements Listener {
         if (!hasChunkPermission(player, block.getChunk(), DominionPermission.BUILD)) {
             return;
         }
-        long locationKey = JobUtils.toLocationKey(block.getX(), block.getY(), block.getZ());
+        long locationKey = BlockPositionUtils.pack(block);
 
         // Check BEFORE tracking whether this location was recently placed by anyone
         boolean wasRecentlyPlaced = JobUtils.isRecentlyPlaced(locationKey);
@@ -468,7 +469,7 @@ public class JobEventListener implements Listener {
                 && mcMMO.getChunkManager().isEligible(clickedBlock)
                 && ap.getJobData().hasJob(JobType.EXCAVATOR)
                 && hasChunkPermission(player, clickedBlock.getChunk(), DominionPermission.MISC_INTERACT)) {
-            long key = JobUtils.toLocationKey(clickedBlock.getX(), clickedBlock.getY(), clickedBlock.getZ());
+            long key = BlockPositionUtils.pack(clickedBlock);
             long now = System.currentTimeMillis();
             Long lastRewarded = rewardedSuspiciousBlocks.get(key);
             if (Objects.isNull(lastRewarded) || now - lastRewarded >= SUSPICIOUS_REWARD_COOLDOWN_MS) {

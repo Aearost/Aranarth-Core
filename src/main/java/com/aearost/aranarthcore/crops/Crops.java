@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.crops;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BlockPositionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
 import com.aearost.aranarthcore.utils.FruitUtils;
@@ -86,17 +87,6 @@ public class Crops {
     public static final NamespacedKey DISPLAY_KEY = new NamespacedKey("aranarthcore", "crop_display");
     private static final Map<UUID, Map<Long, Long>> INDEX = new HashMap<>();
     private static final Map<UUID, Set<Long>> BASES = new HashMap<>();
-
-    private static long pack(int x, int y, int z) {
-        return ((long) (x & 0x3FFFFFF) << 38) | ((long) (z & 0x3FFFFFF) << 12) | (y & 0xFFF);
-    }
-
-    private static Block unpack(World world, long key) {
-        int x = (int) (key >> 38);
-        int z = (int) (key << 26 >> 38);
-        int y = (int) (key << 52 >> 52);
-        return world.getBlockAt(x, y, z);
-    }
 
     private static NamespacedKey getKey(Block base) {
         return new NamespacedKey("aranarthcore", KEY_PREFIX + (base.getX() & 15) + "_" + base.getY() + "_" + (base.getZ() & 15));
@@ -235,7 +225,7 @@ public class Crops {
      */
     public static boolean isCropBlock(Block block) {
         Map<Long, Long> index = INDEX.get(block.getWorld().getUID());
-        return Objects.nonNull(index) && index.containsKey(pack(block.getX(), block.getY(), block.getZ()));
+        return Objects.nonNull(index) && index.containsKey(BlockPositionUtils.pack(block));
     }
 
     /**
@@ -246,17 +236,17 @@ public class Crops {
         if (Objects.isNull(index)) {
             return null;
         }
-        Long base = index.get(pack(block.getX(), block.getY(), block.getZ()));
-        return Objects.isNull(base) ? null : unpack(block.getWorld(), base);
+        Long base = index.get(BlockPositionUtils.pack(block));
+        return Objects.isNull(base) ? null : BlockPositionUtils.unpack(block.getWorld(), base);
     }
 
     private static void index(Block base, CropLayout layout) {
         UUID world = base.getWorld().getUID();
-        long baseKey = pack(base.getX(), base.getY(), base.getZ());
+        long baseKey = BlockPositionUtils.pack(base);
         Map<Long, Long> index = INDEX.computeIfAbsent(world, k -> new HashMap<>());
         index.values().removeIf(v -> v == baseKey);
         for (CropLayout.Offset offset : layout.getOffsets()) {
-            index.put(pack(base.getX() + offset.x(), base.getY() + offset.y(), base.getZ() + offset.z()), baseKey);
+            index.put(BlockPositionUtils.pack(base.getX() + offset.x(), base.getY() + offset.y(), base.getZ() + offset.z()), baseKey);
         }
         index.put(baseKey, baseKey);
         BASES.computeIfAbsent(world, k -> new HashSet<>()).add(baseKey);
@@ -264,7 +254,7 @@ public class Crops {
 
     private static void unindex(Block base) {
         UUID world = base.getWorld().getUID();
-        long baseKey = pack(base.getX(), base.getY(), base.getZ());
+        long baseKey = BlockPositionUtils.pack(base);
         Map<Long, Long> index = INDEX.get(world);
         if (Objects.nonNull(index)) {
             index.values().removeIf(v -> v == baseKey);
@@ -307,7 +297,7 @@ public class Crops {
             return;
         }
         for (Long key : new ArrayList<>(bases)) {
-            Block base = unpack(chunk.getWorld(), key);
+            Block base = BlockPositionUtils.unpack(chunk.getWorld(), key);
             if (base.getX() >> 4 == chunk.getX() && base.getZ() >> 4 == chunk.getZ()) {
                 unindex(base);
             }
@@ -524,12 +514,8 @@ public class Crops {
                     new Vector3f(display.scale(), display.scale(), display.scale()), new AxisAngle4f()));
             entity.setBillboard(display.faceViewer() ? Display.Billboard.VERTICAL : Display.Billboard.FIXED);
             entity.setPersistent(true);
-            entity.getPersistentDataContainer().set(DISPLAY_KEY, PersistentDataType.STRING, displayTag(base));
+            entity.getPersistentDataContainer().set(DISPLAY_KEY, PersistentDataType.STRING, BlockPositionUtils.toTag(base));
         });
-    }
-
-    private static String displayTag(Block base) {
-        return base.getX() + "," + base.getY() + "," + base.getZ();
     }
 
     /**
@@ -549,7 +535,7 @@ public class Crops {
      * @param vine Whether it is a vine, whose fruit can hang anywhere on its trellis, so a much wider area is searched.
      */
     private static List<ItemDisplay> findDisplays(Block base, boolean vine) {
-        String tag = displayTag(base);
+        String tag = BlockPositionUtils.toTag(base);
         Location center = base.getLocation().add(0.5, vine ? 7 : 1, 0.5);
         double reach = vine ? TRELLIS_REACH + 3 : 3.5;
         List<ItemDisplay> displays = new ArrayList<>();
@@ -616,7 +602,7 @@ public class Crops {
                 continue;
             }
             for (Long key : new ArrayList<>(entry.getValue())) {
-                Block base = unpack(world, key);
+                Block base = BlockPositionUtils.unpack(world, key);
                 if (!world.isChunkLoaded(base.getX() >> 4, base.getZ() >> 4)) {
                     continue;
                 }
@@ -1323,7 +1309,7 @@ public class Crops {
             return;
         }
         for (Long key : new ArrayList<>(bases)) {
-            Block base = unpack(fence.getWorld(), key);
+            Block base = BlockPositionUtils.unpack(fence.getWorld(), key);
             int dy = fence.getY() - base.getY();
             if (Math.abs(fence.getX() - base.getX()) > TRELLIS_REACH + 2 || Math.abs(fence.getZ() - base.getZ()) > TRELLIS_REACH + 2
                     || dy < -1 || dy > TRELLIS_HEIGHT + 1) {
@@ -1691,12 +1677,6 @@ public class Crops {
     }
 
     private static void drop(Block base, ProduceType type, int amount) {
-        if (amount <= 0) {
-            return;
-        }
-        ItemStack item = new Produce(type).getItem();
-        item.setAmount(Math.min(item.getMaxStackSize(), amount));
-        CropUtils.updateSeedLore(item, base.getWorld());
-        base.getWorld().dropItemNaturally(base.getLocation().add(0.5, 0.5, 0.5), item);
+        CropUtils.dropProduce(base.getLocation().add(0.5, 0.5, 0.5), type, amount);
     }
 }
