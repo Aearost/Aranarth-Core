@@ -154,7 +154,7 @@ public enum ProduceType {
             case CORN -> new Food(3, 2.4F, NORMAL_EAT_SECONDS);
             case TOMATO -> new Food(3, 1.8F, FRUIT_EAT_SECONDS);
             case GREEN_GRAPES, RED_GRAPES -> new Food(2, 0.6F, SMALL_FRUIT_EAT_SECONDS);
-            case PINEAPPLE -> new Food(4, 3.2F, NORMAL_EAT_SECONDS);
+            case PINEAPPLE -> new Food(8, 9.6F, NORMAL_EAT_SECONDS);
             case GREEN_BELL_PEPPER, YELLOW_BELL_PEPPER, ORANGE_BELL_PEPPER, RED_BELL_PEPPER -> new Food(3, 1.8F, NORMAL_EAT_SECONDS);
             case CABBAGE -> new Food(3, 2.4F, NORMAL_EAT_SECONDS);
             case LETTUCE -> new Food(2, 1.2F, NORMAL_EAT_SECONDS);

@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.items.ChorusDiamond;
 import com.aearost.aranarthcore.items.GodAppleFragment;
 import com.aearost.aranarthcore.items.HoneyGlazedHam;
 import com.aearost.aranarthcore.items.InvisibleItemFrame;
+import com.aearost.aranarthcore.items.Plate;
 import com.aearost.aranarthcore.items.Quiver;
 import com.aearost.aranarthcore.items.SugarcaneBlock;
 import com.aearost.aranarthcore.items.Wrench;
@@ -117,6 +118,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RecipeGuideUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.DyeColor;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -324,6 +326,16 @@ public class GuiCreativeItems {
         list.add(new ChorusDiamond().getItem());
         list.add(new SugarcaneBlock().getItem());
         list.add(new HoneyGlazedHam().getItem());
+
+        // Plates: plain, rim dyed and solid, as motifs are added by crafting an Unglazed Plate with a dye and a sherd
+        list.add(new Plate(false, null, null, false).getItem());
+        list.add(new Plate(true, null, null, false).getItem());
+        for (DyeColor dye : DyeColor.values()) {
+            list.add(new Plate(true, dye, null, false).getItem());
+        }
+        for (DyeColor dye : DyeColor.values()) {
+            list.add(new Plate(true, dye, null, true).getItem());
+        }
 
         // Fruit, berries, crops, seeds and nuts
         for (ProduceType type : ProduceType.values()) {

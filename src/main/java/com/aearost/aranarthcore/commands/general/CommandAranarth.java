@@ -102,7 +102,7 @@ public class CommandAranarth implements CommandExecutor {
             "raretrees", "fruittrees", "crops",
             "growing", "harvesting", "seasons",
             "foraging", "autoplant", "croptrample",
-            "placedfood"
+            "placedfood", "plates"
     );
 
     static final List<String> RELICS_SECTIONS = List.of(

@@ -33,6 +33,7 @@ import static com.aearost.aranarthcore.objects.CustomKeys.HEAD_TEXTURE;
 import static com.aearost.aranarthcore.objects.CustomKeys.HOMEPAD;
 import static com.aearost.aranarthcore.objects.CustomKeys.HONEY_GLAZED_HAM;
 import static com.aearost.aranarthcore.objects.CustomKeys.NETHERITE_ITEM;
+import static com.aearost.aranarthcore.objects.CustomKeys.PLATE;
 import static com.aearost.aranarthcore.objects.CustomKeys.PRODUCE;
 import static com.aearost.aranarthcore.objects.CustomKeys.QUIVER;
 import static com.aearost.aranarthcore.objects.CustomKeys.RELIC_TWIN;
@@ -92,6 +93,8 @@ public class CustomItemUtils {
         // acorns being roasted and sweet potatoes baked (see isAllowed), and the Golden Apple and Glistering Melon Slice
         // recipes (see CraftingOverridesListener)
         USAGES.put(PRODUCE, EnumSet.noneOf(Station.class));
+        // Plates are only customized by their own recipes (see CraftingOverridesListener) and glazed in a furnace (see isAllowed)
+        USAGES.put(PLATE, EnumSet.noneOf(Station.class));
         // Fruit saplings work like any other sapling, such as furnace fuel
         USAGES.put(FRUIT_SAPLING, EnumSet.allOf(Station.class));
     }
@@ -158,6 +161,10 @@ public class CustomItemUtils {
         // Acorns are roasted, and Sweet Potatoes baked into a Baked Potato, in a furnace, smoker or campfire
         if (PRODUCE.equals(key) && station == Station.FURNACE
                 && (Produce.getType(item) == ProduceType.ACORN || Produce.getType(item) == ProduceType.SWEET_POTATO)) {
+            return true;
+        }
+        // Unglazed Plates are glazed in a furnace
+        if (PLATE.equals(key) && station == Station.FURNACE && !PlateUtils.isGlazed(item)) {
             return true;
         }
         return Objects.isNull(key) || USAGES.get(key).contains(station);

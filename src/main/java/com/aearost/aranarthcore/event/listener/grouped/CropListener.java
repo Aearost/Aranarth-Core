@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.DisplayCapUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PlotUtils;
@@ -56,6 +57,7 @@ import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
@@ -94,6 +96,17 @@ public class CropListener implements Listener {
     public void onChunkLoad(ChunkLoadEvent e) {
         Crops.track(e.getChunk());
         PricklyPearUtils.track(e.getChunk());
+    }
+
+    /**
+     * Applies the display view range and per-chunk display cap to the crop, Prickly Pear, placed food and Plate displays
+     * of a chunk whose entities were loaded.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onEntitiesLoad(EntitiesLoadEvent e) {
+        DisplayCapUtils.refresh(e.getChunk());
     }
 
     /**

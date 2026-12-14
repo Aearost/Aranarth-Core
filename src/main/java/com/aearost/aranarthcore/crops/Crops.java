@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.BlockPositionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.DisplayCapUtils;
 import com.aearost.aranarthcore.utils.FruitUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MobHeadUtils;
@@ -508,7 +509,7 @@ public class Crops {
     private static void spawnDisplay(Block base, CropLayout.Display display) {
         Location location = base.getLocation().add(display.at());
         location.setYaw(display.yaw());
-        base.getWorld().spawn(location, ItemDisplay.class, entity -> {
+        ItemDisplay spawned = base.getWorld().spawn(location, ItemDisplay.class, entity -> {
             entity.setItemStack(display.item());
             entity.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(),
                     new Vector3f(display.scale(), display.scale(), display.scale()), new AxisAngle4f()));
@@ -516,6 +517,7 @@ public class Crops {
             entity.setPersistent(true);
             entity.getPersistentDataContainer().set(DISPLAY_KEY, PersistentDataType.STRING, BlockPositionUtils.toTag(base));
         });
+        DisplayCapUtils.track(spawned);
     }
 
     /**
@@ -527,6 +529,8 @@ public class Crops {
         for (ItemDisplay display : findDisplays(base, vine)) {
             display.remove();
         }
+        // Displays hidden by the chunk's cap may show again
+        DisplayCapUtils.queueRefresh(base.getChunk());
     }
 
     /**
@@ -563,6 +567,7 @@ public class Crops {
                 missing.remove(match);
             } else {
                 entity.remove();
+                DisplayCapUtils.queueRefresh(base.getChunk());
             }
         }
         for (CropLayout.Display display : missing) {

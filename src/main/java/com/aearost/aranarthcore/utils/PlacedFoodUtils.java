@@ -1,17 +1,25 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.PlacedFoodType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Consumable;
+import io.papermc.paper.datacomponent.item.SuspiciousStewEffects;
+import io.papermc.paper.datacomponent.item.consumable.ConsumeEffect;
+import io.papermc.paper.potion.SuspiciousEffectEntry;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
+import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.Statistic;
 import org.bukkit.Tag;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockSupport;
@@ -24,100 +32,165 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityPlaceEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Transformation;
+import org.joml.AxisAngle4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Places, eats and breaks Pumpkin Pies set down in the world, which are eaten a quarter at a time like a cake, and lets
- * players feast on placed pies and cakes when their hunger bar is already full, as they can with every other food.
+ * Places, eats and breaks foods set down on top of blocks, which are eaten a bite at a time, and provides what placed
+ * foods and Plates share: feeding with a food's effects, build checks, the per-chunk cap and the flat food look. Also
+ * lets players feast on placed cakes when their hunger bar is already full, as they can with every other food.
  *
- * <p>A placed pie is an interaction entity, which players click, and an item display showing its model. Both are tagged
- * with the block the pie sits in, and the interaction also holds how many bites were taken, so nothing is kept in memory.
+ * <p>A placed food is an interaction entity, which players click, and an item display showing it. Both are tagged with
+ * the block the food sits in. The interaction also holds the food's type, the exact item that was placed and how many
+ * bites were taken, so nothing is kept in memory. The tag and bite keys date from when only Pumpkin Pies could be
+ * placed, so an interaction without a type is a Pumpkin Pie.
  */
 public class PlacedFoodUtils {
 
-    /** Marks both entities of a placed pie, holding the x,y,z of the block it sits in. */
-    public static final NamespacedKey PIE_KEY = new NamespacedKey("aranarthcore", "placed_pumpkin_pie");
-    /** How many bites were taken out of a placed pie, kept on its interaction entity. */
+    /** Marks both entities of a placed food, holding the x,y,z of the block it sits in. */
+    public static final NamespacedKey FOOD_KEY = new NamespacedKey("aranarthcore", "placed_pumpkin_pie");
+    /** How many bites were taken out of a placed food, kept on its interaction entity. */
     private static final NamespacedKey BITES_KEY = new NamespacedKey("aranarthcore", "pumpkin_pie_bites");
-    /** The bites a whole pie takes to eat, which together give exactly what eating a Pumpkin Pie item does. */
-    private static final int MAX_BITES = 4;
-    private static final int BITE_NUTRITION = 2;
-    private static final float BITE_SATURATION = 1.2F;
-    private static final float WIDTH = 0.875F; // 14 pixels
-    private static final float HEIGHT = 0.25F; // 4 pixels
+    /** The id of the placed food's type, kept on its interaction entity. */
+    private static final NamespacedKey TYPE_KEY = new NamespacedKey("aranarthcore", "placed_food_type");
+    /** The exact item that was placed, kept on its interaction entity so a whole food is given back unchanged. */
+    private static final NamespacedKey ITEM_KEY = new NamespacedKey("aranarthcore", "placed_food_item");
+    /** Marks food placed by a player in Creative mode, which never drops anything, as it was never taken from them. */
+    private static final NamespacedKey CREATIVE_KEY = new NamespacedKey("aranarthcore", "placed_food_creative");
+    private static final float SHOW_WIDTH = 0.875F; // 14 pixels
+    private static final float SHOW_HEIGHT = 0.25F; // 4 pixels
+    private static final float FLAT_WIDTH = 0.5F;
+    private static final float FLAT_HEIGHT = 0.125F;
+    /** The size of a flat food lying on the ground. */
+    private static final float FLAT_SCALE = 0.5F;
+    /** How high a flat food lies above the block under it, so it does not flicker into the block. */
+    private static final double FLAT_LIFT = 0.02;
     private static final int BITE_PARTICLES = 8;
     private static final int MAX_FOOD_LEVEL = 20;
     private static final int CAKE_SLICE_NUTRITION = 2;
     private static final float CAKE_SLICE_SATURATION = 0.4F;
+    private static final int DEFAULT_CHUNK_CAP = 64;
+    private static final int TELEPORT_ATTEMPTS = 16;
 
     /** Player UUID - the tick they last placed or ate placed food, so the off hand does not act on the same click. */
     private static final Map<UUID, Integer> lastUseTicks = new HashMap<>();
 
     /**
-     * Places the Pumpkin Pie in the player's hand against the clicked block, if a pie fits there and the player may
-     * build there.
+     * Places the food in the player's hand against the clicked block, if it fits there and the player may build there.
+     * Exactly one food is taken, or none in Creative mode.
      *
      * @param player The player placing it.
      * @param clicked The block that was right-clicked.
      * @param face The face of the block that was clicked.
-     * @param hand The hand holding the pie.
-     * @return True if the pie was placed.
+     * @param hand The hand holding the food.
+     * @param type The food's type.
+     * @return True if the food was placed.
      */
-    public static boolean place(Player player, Block clicked, BlockFace face, EquipmentSlot hand) {
+    public static boolean place(Player player, Block clicked, BlockFace face, EquipmentSlot hand, PlacedFoodType type) {
         Block target = isOpenSpace(clicked) ? clicked : clicked.getRelative(face);
-        if (!isOpenSpace(target) || !isSupported(target) || Objects.nonNull(findInteraction(target))) {
+        if (!isOpenSpace(target) || !isSupported(target) || isOccupied(target)) {
             return false;
         }
 
+        ItemStack held = player.getInventory().getItem(hand);
+        ItemStack placed = held.asOne();
+        boolean creative = player.getGameMode() == GameMode.CREATIVE;
+        boolean show = type.getModel() == PlacedFoodType.Model.SHOW;
         Location location = target.getLocation().add(0.5, 0, 0.5);
         Interaction interaction = target.getWorld().createEntity(location, Interaction.class);
-        interaction.setInteractionWidth(WIDTH);
-        interaction.setInteractionHeight(HEIGHT);
+        interaction.setInteractionWidth(show ? SHOW_WIDTH : FLAT_WIDTH);
+        interaction.setInteractionHeight(show ? SHOW_HEIGHT : FLAT_HEIGHT);
         interaction.setResponsive(true);
         interaction.setPersistent(true);
-        interaction.getPersistentDataContainer().set(PIE_KEY, PersistentDataType.STRING, BlockPositionUtils.toTag(target));
-        interaction.getPersistentDataContainer().set(BITES_KEY, PersistentDataType.INTEGER, 0);
+        PersistentDataContainer container = interaction.getPersistentDataContainer();
+        container.set(FOOD_KEY, PersistentDataType.STRING, BlockPositionUtils.toTag(target));
+        container.set(BITES_KEY, PersistentDataType.INTEGER, 0);
+        container.set(TYPE_KEY, PersistentDataType.STRING, type.getId());
+        container.set(ITEM_KEY, PersistentDataType.BYTE_ARRAY, placed.serializeAsBytes());
+        if (creative) {
+            container.set(CREATIVE_KEY, PersistentDataType.BOOLEAN, true);
+        }
         // Every Dominion, plot, shop island, spawn and visitor rule already guards entities being placed
         EntityPlaceEvent event = new EntityPlaceEvent(interaction, player, clicked, face, hand);
         Bukkit.getPluginManager().callEvent(event);
-        if (event.isCancelled()) {
+        if (event.isCancelled() || isChunkFull(player, target.getChunk(), 1)) {
             return false;
         }
 
-        // A replaceable plant such as short grass makes way for the pie, as it does for a cake
+        // A replaceable plant such as short grass makes way for the food, as it does for a cake
         if (!target.isEmpty()) {
             target.setType(Material.AIR);
         }
         target.getWorld().addEntity(interaction);
-        // The model is the full block, so it is shown from the block's centre, turned so the first bite faces the player
-        Location displayLocation = target.getLocation().add(0.5, 0.5, 0.5);
-        displayLocation.setYaw(Math.round((player.getYaw() + 180) / 90) * 90F);
-        displayLocation.setPitch(0);
-        target.getWorld().spawn(displayLocation, ItemDisplay.class, display -> {
-            display.setItemStack(getStageItem(0));
-            display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-            display.setBillboard(Display.Billboard.FIXED);
-            display.setPersistent(true);
-            display.getPersistentDataContainer().set(PIE_KEY, PersistentDataType.STRING, BlockPositionUtils.toTag(target));
-        });
+        // The first bite faces the player
+        float yaw = Math.round((player.getYaw() + 180) / 90) * 90F;
+        ItemDisplay display;
+        if (show) {
+            // A 3D model is the full block, so it is shown from the block's centre
+            Location displayLocation = target.getLocation().add(0.5, 0.5, 0.5);
+            displayLocation.setYaw(yaw);
+            displayLocation.setPitch(0);
+            display = target.getWorld().spawn(displayLocation, ItemDisplay.class, spawned -> {
+                spawned.setItemStack(getStageItem(type, 0));
+                spawned.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+                setupDisplay(spawned, FOOD_KEY, target);
+            });
+        } else {
+            display = spawnFlatDisplay(target.getLocation().add(0.5, FLAT_LIFT, 0.5), placed, FLAT_SCALE, yaw, FOOD_KEY, target);
+        }
+        DisplayCapUtils.track(display);
 
-        if (player.getGameMode() != GameMode.CREATIVE) {
-            ItemStack item = player.getInventory().getItem(hand);
-            item.setAmount(item.getAmount() - 1);
+        if (!creative) {
+            held.setAmount(held.getAmount() - 1);
         }
         player.swingHand(hand);
         target.getWorld().playSound(location, Sound.BLOCK_WOOL_PLACE, SoundCategory.BLOCKS, 1F, 0.8F);
-        lastUseTicks.put(player.getUniqueId(), Bukkit.getCurrentTick());
+        markUsed(player);
         return true;
+    }
+
+    /**
+     * Spawns an item display showing a food lying flat, as on a campfire.
+     *
+     * @param location Where the middle of the food lies.
+     * @param item The food.
+     * @param scale The food's size, where 1 is a full block.
+     * @param yaw The way the food is turned.
+     * @param key The key tagging the display with its block.
+     * @param block The block it belongs to.
+     * @return The display.
+     */
+    public static ItemDisplay spawnFlatDisplay(Location location, ItemStack item, float scale, float yaw, NamespacedKey key, Block block) {
+        return location.getWorld().spawn(location, ItemDisplay.class, spawned -> {
+            spawned.setItemStack(item.asOne());
+            spawned.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+            Quaternionf rotation = new Quaternionf(new AxisAngle4f((float) Math.toRadians(-yaw), 0, 1, 0))
+                    .mul(new Quaternionf(new AxisAngle4f((float) Math.toRadians(90), 1, 0, 0)));
+            spawned.setTransformation(new Transformation(new Vector3f(), rotation, new Vector3f(scale, scale, scale), new Quaternionf()));
+            setupDisplay(spawned, key, block);
+        });
+    }
+
+    private static void setupDisplay(ItemDisplay display, NamespacedKey key, Block block) {
+        display.setBillboard(Display.Billboard.FIXED);
+        display.setPersistent(true);
+        display.getPersistentDataContainer().set(key, PersistentDataType.STRING, BlockPositionUtils.toTag(block));
     }
 
     /**
@@ -132,6 +205,15 @@ public class PlacedFoodUtils {
     }
 
     /**
+     * Remembers that the player placed or ate placed food on this click, so their other hand does not act on it too.
+     *
+     * @param player The player.
+     */
+    public static void markUsed(Player player) {
+        lastUseTicks.put(player.getUniqueId(), Bukkit.getCurrentTick());
+    }
+
+    /**
      * Forgets a player who left the server.
      *
      * @param player The player.
@@ -141,48 +223,120 @@ public class PlacedFoodUtils {
     }
 
     /**
-     * Determines if a pie can take up the block: it is air or a plant that is replaced when something is placed in it.
+     * Determines if placed food or a Plate can take up the block: it is air or a plant that is replaced when something is
+     * placed in it.
+     *
+     * @param block The block.
+     * @return True if the block is open.
      */
-    private static boolean isOpenSpace(Block block) {
+    public static boolean isOpenSpace(Block block) {
         return block.isEmpty() || (block.isReplaceable() && !block.isLiquid());
     }
 
     /**
-     * Determines if the block below can hold a pie, which needs the middle of its top to be solid.
+     * Determines if the block below can hold placed food or a Plate, which needs the middle of its top to be solid.
+     *
+     * @param block The block the food would sit in.
+     * @return True if it is held up.
      */
-    private static boolean isSupported(Block block) {
+    public static boolean isSupported(Block block) {
         Block below = block.getRelative(BlockFace.DOWN);
         return below.getBlockData().isFaceSturdy(BlockFace.UP, BlockSupport.CENTER);
     }
 
     /**
-     * Takes a bite out of a placed pie, giving the player its share of the pie's food. The last bite removes the pie. A
-     * player whose hunger bar is full can still feast on it, which only fills their saturation.
+     * Determines if the player may build where placed food or a Plate sits, the same check that placing one passes, used
+     * before breaking it, taking food off it or putting food on it.
+     *
+     * @param player The player.
+     * @param block The block the food or Plate sits in.
+     * @return True if the player may change it.
+     */
+    public static boolean canBuild(Player player, Block block) {
+        Interaction check = block.getWorld().createEntity(block.getLocation().add(0.5, 0, 0.5), Interaction.class);
+        EntityPlaceEvent event = new EntityPlaceEvent(check, player, block.getRelative(BlockFace.DOWN), BlockFace.UP, EquipmentSlot.HAND);
+        Bukkit.getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+
+    /**
+     * Determines if the chunk already holds as much placed food as it may, telling the player if so. Each food on the
+     * ground counts 1, and each Plate counts 1 plus 1 per food on it.
+     *
+     * @param player The player trying to place more.
+     * @param chunk The chunk.
+     * @param adding How much the new food or Plate counts.
+     * @return True if placing it is refused.
+     */
+    public static boolean isChunkFull(Player player, Chunk chunk, int adding) {
+        int cap = AranarthCore.getInstance().getConfig().getInt("placed-food.chunk-cap", DEFAULT_CHUNK_CAP);
+        int count = 0;
+        for (Entity entity : chunk.getEntities()) {
+            if (!(entity instanceof Interaction interaction)) {
+                continue;
+            }
+            if (interaction.getPersistentDataContainer().has(FOOD_KEY)) {
+                count++;
+            } else if (interaction.getPersistentDataContainer().has(PlateUtils.PLATE_KEY)) {
+                count += 1 + PlateUtils.getFoodCount(interaction);
+            }
+        }
+        if (count + adding <= cap) {
+            return false;
+        }
+
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "placedfood.chunk_full", "max", cap)));
+        return true;
+    }
+
+    /**
+     * Takes a bite out of a placed food, giving the player its share of the food and its effects. The last bite removes
+     * the food, leaving its Bowl or Glass Bottle behind. A player whose hunger bar is full can still feast on it, which
+     * only fills their saturation.
      *
      * @param player The player eating it.
-     * @param interaction The pie's interaction entity.
+     * @param interaction The food's interaction entity.
      */
     public static void eat(Player player, Interaction interaction) {
         Block block = getBlock(interaction);
         if (Objects.isNull(block)) {
             return;
         }
-        if (!feed(player, BITE_NUTRITION, BITE_SATURATION, Material.PUMPKIN_PIE)) {
+        PlacedFoodType type = getType(interaction);
+        ItemStack item = getItem(interaction);
+        int bites = getBites(interaction);
+        if (!feed(player, type, item, bites)) {
             return;
         }
 
-        playBite(interaction.getLocation().add(0, HEIGHT / 2, 0), Material.PUMPKIN_PIE);
-        lastUseTicks.put(player.getUniqueId(), Bukkit.getCurrentTick());
+        playBite(interaction.getLocation().add(0, interaction.getInteractionHeight() / 2, 0), item);
+        markUsed(player);
 
-        int bites = getBites(interaction) + 1;
-        if (bites >= MAX_BITES) {
+        bites++;
+        if (bites >= type.getBites()) {
+            Location location = interaction.getLocation();
+            boolean creative = isCreativePlaced(interaction);
             remove(block);
+            dropLeftover(location, type, creative);
             return;
         }
         interaction.getPersistentDataContainer().set(BITES_KEY, PersistentDataType.INTEGER, bites);
         ItemDisplay display = findDisplay(block);
-        if (Objects.nonNull(display)) {
-            display.setItemStack(getStageItem(bites));
+        if (Objects.nonNull(display) && type.getModel() == PlacedFoodType.Model.SHOW) {
+            display.setItemStack(getStageItem(type, bites));
+        }
+    }
+
+    /**
+     * Drops what is left once a food is eaten up, such as the Bowl of a stew. Food placed in Creative mode leaves nothing.
+     *
+     * @param location Where the food was.
+     * @param type The food's type.
+     * @param creative True if the food was placed in Creative mode.
+     */
+    public static void dropLeftover(Location location, PlacedFoodType type, boolean creative) {
+        if (Objects.nonNull(type.getLeftover()) && !creative) {
+            location.getWorld().dropItemNaturally(location, new ItemStack(type.getLeftover()));
         }
     }
 
@@ -204,7 +358,7 @@ public class PlacedFoodUtils {
         if (candleCake && block.getBlockData() instanceof Lightable lightable && lightable.isLit()) {
             return false;
         }
-        if (!feed(player, CAKE_SLICE_NUTRITION, CAKE_SLICE_SATURATION, Material.CAKE)) {
+        if (!feed(player, CAKE_SLICE_NUTRITION, CAKE_SLICE_SATURATION, new ItemStack(Material.CAKE))) {
             return false;
         }
 
@@ -224,8 +378,28 @@ public class PlacedFoodUtils {
             block.setBlockData(cake);
         }
         player.incrementStatistic(Statistic.CAKE_SLICES_EATEN);
-        playBite(center, Material.CAKE);
-        lastUseTicks.put(player.getUniqueId(), Bukkit.getCurrentTick());
+        playBite(center, new ItemStack(Material.CAKE));
+        markUsed(player);
+        return true;
+    }
+
+    /**
+     * Gives the player one bite of a placed food, with the bite's share of the food's effects, such as a Golden Apple's
+     * Absorption or a Chorus Fruit's teleport. Effects of a food eaten over several bites last a matching share of their
+     * time, so all of the bites together give what eating the item would.
+     *
+     * @param player The player eating it.
+     * @param type The food's type.
+     * @param item The exact food that was placed.
+     * @param bite The bite being taken, counted from 0.
+     * @return True if the bite was eaten, or false if another plugin or protection stopped it.
+     */
+    public static boolean feed(Player player, PlacedFoodType type, ItemStack item, int bite) {
+        if (!feed(player, type.getBiteNutrition(bite), type.getBiteSaturation(), item)) {
+            return false;
+        }
+
+        applyEffects(player, type, item);
         return true;
     }
 
@@ -234,9 +408,9 @@ public class PlacedFoodUtils {
      *
      * @return True if the food was eaten, or false if another plugin or protection stopped it.
      */
-    private static boolean feed(Player player, int nutrition, float saturation, Material food) {
+    private static boolean feed(Player player, int nutrition, float saturation, ItemStack food) {
         int foodLevel = Math.min(MAX_FOOD_LEVEL, player.getFoodLevel() + nutrition);
-        FoodLevelChangeEvent event = new FoodLevelChangeEvent(player, foodLevel, new ItemStack(food));
+        FoodLevelChangeEvent event = new FoodLevelChangeEvent(player, foodLevel, food.asOne());
         Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled()) {
             return false;
@@ -248,39 +422,113 @@ public class PlacedFoodUtils {
         return true;
     }
 
-    private static void playBite(Location location, Material food) {
-        location.getWorld().playSound(location, Sound.ENTITY_GENERIC_EAT, SoundCategory.PLAYERS, 1F, 1F);
-        location.getWorld().spawnParticle(Particle.ITEM, location, BITE_PARTICLES, 0.2, 0.05, 0.2, 0.05, new ItemStack(food));
+    /**
+     * Applies the effects the food gives when eaten from the hand, read from the item itself, so custom and vanilla
+     * foods behave alike.
+     */
+    private static void applyEffects(Player player, PlacedFoodType type, ItemStack item) {
+        if (type == PlacedFoodType.GOD_APPLE_FRAGMENT) {
+            GodAppleFragmentUtils.giveAbsorption(player);
+            return;
+        }
+
+        int bites = type.getBites();
+        Consumable consumable = item.getData(DataComponentTypes.CONSUMABLE);
+        if (Objects.nonNull(consumable)) {
+            for (ConsumeEffect effect : consumable.consumeEffects()) {
+                if (effect instanceof ConsumeEffect.ApplyStatusEffects apply) {
+                    if (ThreadLocalRandom.current().nextFloat() >= apply.probability()) {
+                        continue;
+                    }
+                    for (PotionEffect potion : apply.effects()) {
+                        player.addPotionEffect(potion.withDuration(Math.max(1, potion.getDuration() / bites)));
+                    }
+                } else if (effect instanceof ConsumeEffect.RemoveStatusEffects removal) {
+                    for (PotionEffectType removed : removal.removeEffects().resolve(Registry.MOB_EFFECT)) {
+                        player.removePotionEffect(removed);
+                    }
+                } else if (effect instanceof ConsumeEffect.ClearAllStatusEffects) {
+                    for (PotionEffect active : player.getActivePotionEffects()) {
+                        player.removePotionEffect(active.getType());
+                    }
+                } else if (effect instanceof ConsumeEffect.TeleportRandomly teleport) {
+                    teleportRandomly(player, teleport.diameter());
+                }
+            }
+        }
+        SuspiciousStewEffects stew = item.getData(DataComponentTypes.SUSPICIOUS_STEW_EFFECTS);
+        if (Objects.nonNull(stew)) {
+            for (SuspiciousEffectEntry entry : stew.effects()) {
+                player.addPotionEffect(new PotionEffect(entry.effect(), Math.max(1, entry.duration() / bites), 0));
+            }
+        }
     }
 
     /**
-     * Breaks a placed pie that a player punched. An untouched pie is given back as an item, while one that was partly
-     * eaten is lost, as with a cake.
+     * Teleports the player to a random safe spot nearby, as eating a Chorus Fruit does.
+     */
+    private static void teleportRandomly(Player player, float diameter) {
+        World world = player.getWorld();
+        Location from = player.getLocation();
+        double reach = diameter / 2;
+        for (int i = 0; i < TELEPORT_ATTEMPTS; i++) {
+            ThreadLocalRandom random = ThreadLocalRandom.current();
+            int x = (int) Math.floor(from.getX() + random.nextDouble(-reach, reach));
+            int z = (int) Math.floor(from.getZ() + random.nextDouble(-reach, reach));
+            int y = (int) Math.floor(Math.clamp(from.getY() + random.nextDouble(-reach, reach), world.getMinHeight(),
+                    world.getMinHeight() + world.getLogicalHeight() - 1));
+            // Falls to the first block it can stand on, as vanilla does
+            while (y > world.getMinHeight() && world.getBlockAt(x, y - 1, z).isPassable()) {
+                y--;
+            }
+            Block feet = world.getBlockAt(x, y, z);
+            Block head = feet.getRelative(BlockFace.UP);
+            if (feet.getRelative(BlockFace.DOWN).isPassable() || !feet.isPassable() || !head.isPassable() || feet.isLiquid()
+                    || head.isLiquid()) {
+                continue;
+            }
+
+            Location to = new Location(world, x + 0.5, y, z + 0.5, from.getYaw(), from.getPitch());
+            if (player.teleport(to, PlayerTeleportEvent.TeleportCause.CONSUMABLE_EFFECT)) {
+                world.playSound(from, Sound.ITEM_CHORUS_FRUIT_TELEPORT, SoundCategory.PLAYERS, 1F, 1F);
+                world.playSound(to, Sound.ITEM_CHORUS_FRUIT_TELEPORT, SoundCategory.PLAYERS, 1F, 1F);
+                return;
+            }
+        }
+    }
+
+    /**
+     * Plays the sound and crumbs of a bite of placed food.
+     *
+     * @param location Where the food is.
+     * @param food The food, whose look the crumbs take.
+     */
+    public static void playBite(Location location, ItemStack food) {
+        location.getWorld().playSound(location, Sound.ENTITY_GENERIC_EAT, SoundCategory.PLAYERS, 1F, 1F);
+        location.getWorld().spawnParticle(Particle.ITEM, location, BITE_PARTICLES, 0.2, 0.05, 0.2, 0.05, food.asOne());
+    }
+
+    /**
+     * Breaks a placed food that a player punched. An untouched food is given back as the exact item that was placed,
+     * while one that was partly eaten is lost, as with a cake.
      *
      * @param player The player breaking it.
-     * @param interaction The pie's interaction entity.
+     * @param interaction The food's interaction entity.
      */
     public static void punch(Player player, Interaction interaction) {
         Block block = getBlock(interaction);
-        if (Objects.isNull(block)) {
-            return;
-        }
-        // Breaking a pie needs the same building rights as placing one
-        Interaction check = block.getWorld().createEntity(interaction.getLocation(), Interaction.class);
-        EntityPlaceEvent event = new EntityPlaceEvent(check, player, block.getRelative(BlockFace.DOWN), BlockFace.UP, EquipmentSlot.HAND);
-        Bukkit.getPluginManager().callEvent(event);
-        if (event.isCancelled()) {
+        if (Objects.isNull(block) || !canBuild(player, block)) {
             return;
         }
 
         // Players in Creative mode get nothing, as items dropped there could be picked up again in Survival
-        breakPie(block, player.getGameMode() != GameMode.CREATIVE);
+        breakFood(block, player.getGameMode() != GameMode.CREATIVE);
     }
 
     /**
-     * Breaks the pie in the block or the pie resting on it, if either can no longer stay where it is, such as when the
-     * block under a pie was broken or a block was pushed into a pie's space. It is checked a tick later, once the
-     * change has happened.
+     * Breaks the food or Plate in the block, or resting on it, if either can no longer stay where it is, such as when the
+     * block under it was broken or a block was pushed into its space. It is checked a tick later, once the change has
+     * happened.
      *
      * @param block The block that changed.
      */
@@ -292,50 +540,54 @@ public class PlacedFoodUtils {
     }
 
     private static void checkStays(Block block) {
-        if (Objects.isNull(findInteraction(block))) {
+        if (isSupported(block) && block.isPassable()) {
             return;
         }
-        if (!isSupported(block) || !block.isPassable()) {
-            breakPie(block, true);
+        if (Objects.nonNull(findInteraction(block))) {
+            breakFood(block, true);
         }
+        PlateUtils.breakIfPlaced(block);
     }
 
     /**
-     * Determines if a placed pie sits in the block.
+     * Determines if placed food or a Plate sits in the block.
      *
      * @param block The block.
-     * @return True if a pie sits in the block.
+     * @return True if the block is taken.
      */
-    public static boolean hasPie(Block block) {
-        return Objects.nonNull(findInteraction(block));
+    public static boolean isOccupied(Block block) {
+        return Objects.nonNull(findInteraction(block)) || PlateUtils.hasPlate(block);
     }
 
     /**
-     * Determines if the entity is part of a placed pie.
+     * Determines if the entity is part of a placed food.
      *
      * @param entity The entity.
-     * @return True if the entity is a pie's interaction or display entity.
+     * @return True if the entity is a placed food's interaction or display entity.
      */
-    public static boolean isPie(Entity entity) {
-        return entity.getPersistentDataContainer().has(PIE_KEY, PersistentDataType.STRING);
+    public static boolean isPlacedFood(Entity entity) {
+        return entity.getPersistentDataContainer().has(FOOD_KEY, PersistentDataType.STRING);
     }
 
     /**
-     * Removes the pie in the block, dropping a Pumpkin Pie if it was never bitten into and drops are allowed.
+     * Removes the food in the block, giving back the exact item that was placed if it was never bitten into, drops are
+     * allowed and it was not placed in Creative mode.
      */
-    private static void breakPie(Block block, boolean drop) {
+    private static void breakFood(Block block, boolean drop) {
         Interaction interaction = findInteraction(block);
         if (Objects.isNull(interaction)) {
             return;
         }
 
-        Location center = interaction.getLocation().add(0, HEIGHT / 2, 0);
+        Location center = interaction.getLocation().add(0, interaction.getInteractionHeight() / 2, 0);
         boolean whole = getBites(interaction) == 0;
+        boolean creative = isCreativePlaced(interaction);
+        ItemStack item = getItem(interaction);
         remove(block);
         block.getWorld().playSound(center, Sound.BLOCK_WOOL_BREAK, SoundCategory.BLOCKS, 1F, 0.8F);
-        block.getWorld().spawnParticle(Particle.ITEM, center, BITE_PARTICLES, 0.2, 0.05, 0.2, 0.05, new ItemStack(Material.PUMPKIN_PIE));
-        if (drop && whole) {
-            block.getWorld().dropItemNaturally(center, new ItemStack(Material.PUMPKIN_PIE));
+        block.getWorld().spawnParticle(Particle.ITEM, center, BITE_PARTICLES, 0.2, 0.05, 0.2, 0.05, item);
+        if (drop && whole && !creative) {
+            block.getWorld().dropItemNaturally(center, item);
         }
     }
 
@@ -343,27 +595,48 @@ public class PlacedFoodUtils {
         for (Entity entity : findEntities(block)) {
             entity.remove();
         }
+        DisplayCapUtils.queueRefresh(block.getChunk());
     }
 
     private static int getBites(Interaction interaction) {
         return interaction.getPersistentDataContainer().getOrDefault(BITES_KEY, PersistentDataType.INTEGER, 0);
     }
 
+    private static boolean isCreativePlaced(Interaction interaction) {
+        return interaction.getPersistentDataContainer().has(CREATIVE_KEY);
+    }
+
     /**
-     * Provides the item a pie's display shows after the given number of bites.
+     * Provides the type of a placed food. Pies placed before other foods could be placed have no type.
      */
-    private static ItemStack getStageItem(int bites) {
-        ItemStack item = new ItemStack(Material.PUMPKIN_PIE);
-        item.setData(DataComponentTypes.ITEM_MODEL, new NamespacedKey("aranarthcore", "placed_pumpkin_pie_" + bites));
+    private static PlacedFoodType getType(Interaction interaction) {
+        PlacedFoodType type = PlacedFoodType.fromId(interaction.getPersistentDataContainer().get(TYPE_KEY, PersistentDataType.STRING));
+        return Objects.isNull(type) ? PlacedFoodType.PUMPKIN_PIE : type;
+    }
+
+    /**
+     * Provides the exact item that was placed, or a plain item of its type for pies placed before items were kept.
+     */
+    private static ItemStack getItem(Interaction interaction) {
+        byte[] bytes = interaction.getPersistentDataContainer().get(ITEM_KEY, PersistentDataType.BYTE_ARRAY);
+        return Objects.isNull(bytes) ? new ItemStack(getType(interaction).getMaterial()) : ItemStack.deserializeBytes(bytes);
+    }
+
+    /**
+     * Provides the item a food with a 3D model shows after the given number of bites.
+     */
+    private static ItemStack getStageItem(PlacedFoodType type, int bites) {
+        ItemStack item = new ItemStack(type.getMaterial());
+        item.setData(DataComponentTypes.ITEM_MODEL, new NamespacedKey("aranarthcore", "placed_" + type.getId() + "_" + bites));
         return item;
     }
 
     /**
-     * Provides the block a pie entity sits in.
+     * Provides the block a placed food entity sits in.
      */
     private static Block getBlock(Entity entity) {
         PersistentDataContainer container = entity.getPersistentDataContainer();
-        return BlockPositionUtils.fromTag(entity.getWorld(), container.get(PIE_KEY, PersistentDataType.STRING));
+        return BlockPositionUtils.fromTag(entity.getWorld(), container.get(FOOD_KEY, PersistentDataType.STRING));
     }
 
     private static Interaction findInteraction(Block block) {
@@ -385,11 +658,11 @@ public class PlacedFoodUtils {
     }
 
     /**
-     * Finds both entities of the pie in the block.
+     * Finds both entities of the food in the block.
      */
     private static Collection<Entity> findEntities(Block block) {
         String tag = BlockPositionUtils.toTag(block);
         return block.getWorld().getNearbyEntities(block.getLocation().add(0.5, 0.5, 0.5), 0.5, 0.5, 0.5,
-                entity -> tag.equals(entity.getPersistentDataContainer().get(PIE_KEY, PersistentDataType.STRING)));
+                entity -> tag.equals(entity.getPersistentDataContainer().get(FOOD_KEY, PersistentDataType.STRING)));
     }
 }

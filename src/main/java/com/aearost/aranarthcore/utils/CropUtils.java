@@ -806,8 +806,8 @@ public class CropUtils {
     }
 
     /**
-     * Brings edible produce made before its eat speed changed up to the current speed, so old and new stacks still
-     * stack with each other.
+     * Brings edible produce made before its eat speed or food values changed up to date, such as Pineapples from before
+     * they were made more filling, so old and new stacks still stack with each other.
      *
      * @param item The item.
      */
@@ -817,7 +817,12 @@ public class CropUtils {
             return;
         }
 
-        setEatSeconds(item, produce.getFood().seconds());
+        ProduceType.Food food = produce.getFood();
+        FoodProperties current = item.getData(DataComponentTypes.FOOD);
+        if (Objects.isNull(current) || current.nutrition() != food.nutrition() || current.saturation() != food.saturation()) {
+            item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(food.nutrition()).saturation(food.saturation()).build());
+        }
+        setEatSeconds(item, food.seconds());
     }
 
     private static void setEatSeconds(ItemStack item, float seconds) {

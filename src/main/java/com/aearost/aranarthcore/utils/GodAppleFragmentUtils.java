@@ -103,14 +103,24 @@ public class GodAppleFragmentUtils {
                 return;
             }
 
-            double absorption = player.getAbsorptionAmount();
-            PotionEffect current = player.getPotionEffect(PotionEffectType.ABSORPTION);
-            if (Objects.isNull(current) || current.getAmplifier() == 0 && !current.isInfinite() && current.getDuration() < ABSORPTION_TICKS) {
-                // Adding the effect fills the absorption to its full two hearts, so it is set back down below
-                player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, ABSORPTION_TICKS, 0));
-            }
-            // The absorption is capped by the server at the most the player's Absorption effect allows
-            player.setAbsorptionAmount(absorption + ABSORPTION_PER_FRAGMENT);
+            giveAbsorption(player);
         });
+    }
+
+    /**
+     * Gives the player the half a heart of absorption of one God Apple Fragment, up to the most absorption their
+     * Absorption effect allows.
+     *
+     * @param player The player.
+     */
+    public static void giveAbsorption(Player player) {
+        double absorption = player.getAbsorptionAmount();
+        PotionEffect current = player.getPotionEffect(PotionEffectType.ABSORPTION);
+        if (Objects.isNull(current) || current.getAmplifier() == 0 && !current.isInfinite() && current.getDuration() < ABSORPTION_TICKS) {
+            // Adding the effect fills the absorption to its full two hearts, so it is set back down below
+            player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, ABSORPTION_TICKS, 0));
+        }
+        // The absorption is capped by the server at the most the player's Absorption effect allows
+        player.setAbsorptionAmount(absorption + ABSORPTION_PER_FRAGMENT);
     }
 }

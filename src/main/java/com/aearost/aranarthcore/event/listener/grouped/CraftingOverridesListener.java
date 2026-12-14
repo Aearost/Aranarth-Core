@@ -12,12 +12,14 @@ import com.aearost.aranarthcore.event.crafting.CraftingOverridesSugarcaneBlock;
 import com.aearost.aranarthcore.items.InvisibleItemFrame;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
+import com.aearost.aranarthcore.recipes.RecipePlate;
 import com.aearost.aranarthcore.recipes.produce.RecipeFruitSapling;
 import com.aearost.aranarthcore.recipes.produce.RecipeProduce;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CustomItemUtils;
 import com.aearost.aranarthcore.utils.CustomItemUtils.Station;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.PlateUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.destroystokyo.paper.event.inventory.PrepareResultEvent;
 import io.papermc.paper.event.player.CartographyItemEvent;
@@ -74,6 +76,11 @@ public class CraftingOverridesListener implements Listener {
     @EventHandler
     public void preCraftItem(PrepareItemCraftEvent e) {
         ItemStack[] matrix = e.getInventory().getMatrix();
+        // An Unglazed Plate is dyed, or dyed and given a sherd's motif, by its own recipes, whose result depends on the grid
+        if (RecipePlate.isCustomizeRecipe(e.getRecipe())) {
+            e.getInventory().setResult(PlateUtils.getCraftResult(matrix));
+            return;
+        }
         // Any matched recipe consumes both items, such as two Wrenches placed diagonally matching Shears
         if (Objects.nonNull(e.getRecipe())) {
             ItemStack repairResult = getCustomRepairResult(matrix);
@@ -154,6 +161,12 @@ public class CraftingOverridesListener implements Listener {
     public void onCraftItem(CraftItemEvent e) {
         HumanEntity player = e.getWhoClicked();
         ItemStack result = e.getRecipe().getResult();
+        if (RecipePlate.isCustomizeRecipe(e.getRecipe())) {
+            if (Objects.isNull(PlateUtils.getCraftResult(e.getInventory().getMatrix()))) {
+                e.setCancelled(true);
+            }
+            return;
+        }
         // Repairing two of the same custom item is handled in preCraftItem
         if (Objects.nonNull(getCustomRepairResult(e.getInventory().getMatrix()))) {
             return;

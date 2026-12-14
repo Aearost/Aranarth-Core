@@ -67,4 +67,12 @@ public class CustomKeys {
     public static final NamespacedKey RELIC_KNIVES = new NamespacedKey(AranarthCore.getInstance(), "relic_knives");
     public static final NamespacedKey RELIC_KNIFE_REFILL = new NamespacedKey(AranarthCore.getInstance(), "relic_knife_refill");
     public static final NamespacedKey RELIC_TWIN = new NamespacedKey(AranarthCore.getInstance(), "relic_twin");
+    /** Marks a Plate, holding whether it is "glazed" or "unglazed". */
+    public static final NamespacedKey PLATE = new NamespacedKey(AranarthCore.getInstance(), "plate");
+    /** The dye colour of a Plate, as the lower case DyeColor name. */
+    public static final NamespacedKey PLATE_DYE = new NamespacedKey(AranarthCore.getInstance(), "plate_dye");
+    /** The Pottery Sherd motif of a Plate, as the sherd's name without "_pottery_sherd". */
+    public static final NamespacedKey PLATE_SHERD = new NamespacedKey(AranarthCore.getInstance(), "plate_sherd");
+    /** Marks a Plate painted all over in its dye colour, made with 2 dyes, instead of only its rim. */
+    public static final NamespacedKey PLATE_SOLID = new NamespacedKey(AranarthCore.getInstance(), "plate_solid");
 }

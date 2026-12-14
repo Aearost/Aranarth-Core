@@ -306,13 +306,14 @@ public class PricklyPearUtils {
         location.setDirection(out);
         location.setYaw(location.getYaw() + ThreadLocalRandom.current().nextInt(-20, 21));
         location.setPitch(0);
-        block.getWorld().spawn(location, ItemDisplay.class, display -> {
+        ItemDisplay spawned = block.getWorld().spawn(location, ItemDisplay.class, display -> {
             display.setItemStack(getPearItem());
             display.setTransformation(getPearTransformation());
             display.setBillboard(Display.Billboard.FIXED);
             display.setPersistent(true);
             display.getPersistentDataContainer().set(PEAR_KEY, PersistentDataType.STRING, BlockPositionUtils.toTag(block));
         });
+        DisplayCapUtils.track(spawned);
     }
 
     /**
@@ -387,6 +388,7 @@ public class PricklyPearUtils {
         }
         Location location = picked.getLocation();
         picked.remove();
+        DisplayCapUtils.queueRefresh(cactus.getChunk());
         FruitUtils.playPickSound(cactus);
         // Players in Creative mode get nothing, as items dropped there could be picked up again in Survival
         if (player.getGameMode() == GameMode.CREATIVE) {
@@ -425,6 +427,7 @@ public class PricklyPearUtils {
                 dropPear(pear);
             }
         }
+        DisplayCapUtils.queueRefresh(cactus.getChunk());
     }
 
     private static void dropPear(ItemDisplay pear) {

@@ -1,8 +1,10 @@
 package com.aearost.aranarthcore.event.listener.grouped;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.PlacedFoodType;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.PlacedFoodUtils;
+import com.aearost.aranarthcore.utils.PlateUtils;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -25,6 +27,7 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.LeavesDecayEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -36,10 +39,10 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Handles placing, eating and breaking Pumpkin Pies set down in the world, breaks a pie that loses the block under it,
- * and lets players feast on placed cakes at full hunger.
+ * Handles placing, eating and breaking foods and Plates set down in the world, breaks any that lose the block under them,
+ * throws glazed Plates like a frisbee, and lets players feast on placed cakes at full hunger.
  *
- * <p>Its own listener, as a placed pie needs entity attacks and many block changes that no central dispatcher routes,
+ * <p>Its own listener, as placed food needs entity attacks and many block changes that no central dispatcher routes,
  * and its clicks must run after every protection listener has had its say.
  */
 public class PlacedFoodListener implements Listener {
@@ -49,8 +52,23 @@ public class PlacedFoodListener implements Listener {
     }
 
     /**
-     * Eats a slice of a placed cake at full hunger, or places a held Pumpkin Pie on the clicked block when it fits
-     * there instead of eating it.
+     * Throws a glazed Plate held while right-clicking the air.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onInteractAir(PlayerInteractEvent e) {
+        if (e.getAction() != Action.RIGHT_CLICK_AIR || e.getHand() != EquipmentSlot.HAND || !PlateUtils.isGlazed(e.getItem())) {
+            return;
+        }
+
+        e.setCancelled(true);
+        PlateUtils.throwPlate(e.getPlayer(), EquipmentSlot.HAND);
+    }
+
+    /**
+     * Eats a slice of a placed cake at full hunger, or places a held glazed Plate or ground food on the clicked block when
+     * it fits there, instead of eating the food.
      *
      * @param e The event.
      */
@@ -76,15 +94,23 @@ public class PlacedFoodListener implements Listener {
         }
 
         ItemStack item = e.getItem();
-        if (Objects.isNull(item) || item.getType() != Material.PUMPKIN_PIE) {
+        boolean plate = PlateUtils.isGlazed(item);
+        PlacedFoodType type = PlacedFoodType.of(item);
+        if (!plate && (Objects.isNull(type) || type.getPlacement() != PlacedFoodType.Placement.GROUND)) {
             return;
         }
         // The click opens or uses the block instead, unless sneaking skips the block
         if (clicked.getType().isInteractable() && !sneaking) {
             return;
         }
+        // Carrots and Potatoes are planted in farmland as usual
+        if (clicked.getType() == Material.FARMLAND) {
+            return;
+        }
 
-        if (PlacedFoodUtils.place(player, clicked, e.getBlockFace(), e.getHand())) {
+        boolean placed = plate ? PlateUtils.place(player, clicked, e.getBlockFace(), e.getHand())
+                : PlacedFoodUtils.place(player, clicked, e.getBlockFace(), e.getHand(), type);
+        if (placed) {
             e.setCancelled(true);
         }
     }
@@ -101,64 +127,88 @@ public class PlacedFoodListener implements Listener {
     }
 
     /**
-     * Takes a bite out of a placed pie that a player right-clicked.
+     * Takes a bite out of a placed food, or uses a placed Plate, that a player right-clicked.
      *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onInteractEntity(PlayerInteractEntityEvent e) {
-        if (!(e.getRightClicked() instanceof Interaction interaction) || !PlacedFoodUtils.isPie(interaction)) {
+        if (!(e.getRightClicked() instanceof Interaction interaction)) {
+            return;
+        }
+        boolean food = PlacedFoodUtils.isPlacedFood(interaction);
+        if (!food && !PlateUtils.isPlacedPlate(interaction)) {
             return;
         }
 
         e.setCancelled(true);
         // One click is one bite, so only the main hand's half of the click counts
-        if (e.getHand() == EquipmentSlot.HAND) {
+        if (e.getHand() != EquipmentSlot.HAND) {
+            return;
+        }
+        if (food) {
             PlacedFoodUtils.eat(e.getPlayer(), interaction);
+        } else {
+            PlateUtils.interact(e.getPlayer(), interaction);
         }
     }
 
     /**
-     * Breaks a placed pie that a player punched.
+     * Breaks a placed food or Plate that a player punched.
      *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onAttack(PrePlayerAttackEntityEvent e) {
-        if (!(e.getAttacked() instanceof Interaction interaction) || !PlacedFoodUtils.isPie(interaction)) {
+        if (!(e.getAttacked() instanceof Interaction interaction)) {
             return;
         }
 
-        e.setCancelled(true);
-        PlacedFoodUtils.punch(e.getPlayer(), interaction);
+        if (PlacedFoodUtils.isPlacedFood(interaction)) {
+            e.setCancelled(true);
+            PlacedFoodUtils.punch(e.getPlayer(), interaction);
+        } else if (PlateUtils.isPlacedPlate(interaction)) {
+            e.setCancelled(true);
+            PlateUtils.punch(e.getPlayer(), interaction);
+        }
     }
 
     /**
-     * Keeps a block from being placed inside a placed pie.
+     * Shatters a thrown Plate on whatever it hit.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onProjectileHit(ProjectileHitEvent e) {
+        PlateUtils.shatter(e);
+    }
+
+    /**
+     * Keeps a block from being placed inside placed food or a Plate.
      *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
-        if (PlacedFoodUtils.hasPie(e.getBlockPlaced())) {
+        if (PlacedFoodUtils.isOccupied(e.getBlockPlaced())) {
             e.setCancelled(true);
         }
     }
 
     /**
-     * Keeps water and lava from being poured into a placed pie.
+     * Keeps water and lava from being poured into placed food or a Plate.
      *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBucketEmpty(PlayerBucketEmptyEvent e) {
-        if (PlacedFoodUtils.hasPie(e.getBlock())) {
+        if (PlacedFoodUtils.isOccupied(e.getBlock())) {
             e.setCancelled(true);
         }
     }
 
     /**
-     * Breaks a pie whose block underneath was broken.
+     * Breaks placed food or a Plate whose block underneath was broken.
      *
      * @param e The event.
      */
@@ -168,7 +218,7 @@ public class PlacedFoodListener implements Listener {
     }
 
     /**
-     * Breaks a pie whose block underneath burned away.
+     * Breaks placed food or a Plate whose block underneath burned away.
      *
      * @param e The event.
      */
@@ -178,7 +228,7 @@ public class PlacedFoodListener implements Listener {
     }
 
     /**
-     * Breaks a pie whose block underneath faded, such as melting ice.
+     * Breaks placed food or a Plate whose block underneath faded, such as melting ice.
      *
      * @param e The event.
      */
@@ -188,7 +238,7 @@ public class PlacedFoodListener implements Listener {
     }
 
     /**
-     * Breaks a pie whose leaves underneath decayed.
+     * Breaks placed food or a Plate whose leaves underneath decayed.
      *
      * @param e The event.
      */
@@ -198,7 +248,7 @@ public class PlacedFoodListener implements Listener {
     }
 
     /**
-     * Breaks a pie whose block underneath started falling, or was changed by a mob such as an Enderman.
+     * Breaks placed food or a Plate whose block underneath started falling, or was changed by a mob such as an Enderman.
      *
      * @param e The event.
      */
@@ -208,7 +258,7 @@ public class PlacedFoodListener implements Listener {
     }
 
     /**
-     * Breaks a pie caught in an explosion, or whose block underneath was blown up.
+     * Breaks placed food caught in an explosion, or whose block underneath was blown up.
      *
      * @param e The event.
      */
@@ -218,7 +268,7 @@ public class PlacedFoodListener implements Listener {
     }
 
     /**
-     * Breaks a pie caught in a block explosion, or whose block underneath was blown up.
+     * Breaks placed food caught in a block explosion, or whose block underneath was blown up.
      *
      * @param e The event.
      */
@@ -228,7 +278,7 @@ public class PlacedFoodListener implements Listener {
     }
 
     /**
-     * Breaks a pie that a piston pushed a block into, or whose block underneath was pushed away.
+     * Breaks placed food that a piston pushed a block into, or whose block underneath was pushed away.
      *
      * @param e The event.
      */
@@ -239,7 +289,7 @@ public class PlacedFoodListener implements Listener {
     }
 
     /**
-     * Breaks a pie whose block underneath was pulled away by a sticky piston.
+     * Breaks placed food or a Plate whose block underneath was pulled away by a sticky piston.
      *
      * @param e The event.
      */
@@ -272,11 +322,11 @@ public class PlacedFoodListener implements Listener {
     }
 
     /**
-     * Checks the pie in the changed block, or resting on it, once the change has happened. Most blocks have neither,
-     * so nothing is scheduled for them.
+     * Checks the food or Plate in the changed block, or resting on it, once the change has happened. Most blocks have
+     * neither, so nothing is scheduled for them.
      */
     private static void check(Block block) {
-        if (PlacedFoodUtils.hasPie(block) || PlacedFoodUtils.hasPie(block.getRelative(BlockFace.UP))) {
+        if (PlacedFoodUtils.isOccupied(block) || PlacedFoodUtils.isOccupied(block.getRelative(BlockFace.UP))) {
             PlacedFoodUtils.checkLater(block);
         }
     }
