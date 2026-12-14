@@ -13,6 +13,7 @@ World & Events
 [+] Added placeable pumpkin pie, eaten in slices like a cake
 [+] Cakes can now be eaten as a held item, restoring as much as all of their slices
 [+] Pumpkin Pies and Cakes can now be feasted on at full hunger, whether held or placed
+[+] Added placeable potions that can be drank or destroyed to apply their effects
 
 Bending & Abilities
 [+] Implemented the SandRide ability for sandbenders

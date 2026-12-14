@@ -235,10 +235,10 @@ plates:
     # Damage dealt to a player or mob it hits (4 = 2 hearts)
     damage: 4.0
     knockback: 0.6
-    # Blocks travelled per tick (1.0 = 20 blocks per second)
-    speed: 1.0
+    # Blocks travelled per tick (2.0 = 40 blocks per second)
+    speed: 2.0
     # Blocks travelled before it loses its momentum and drops
-    range: 18
+    range: 27
     # Sideways drift added each tick, as if caught by the wind
     curve: 0.012
-    cooldown-ticks: 20
+    cooldown-ticks: 10

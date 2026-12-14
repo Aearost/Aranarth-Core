@@ -20,7 +20,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
@@ -117,10 +116,10 @@ public class PlateUtils {
     private static final int BREAK_PARTICLES = 12;
     private static final double DEFAULT_FRISBEE_DAMAGE = 4.0;
     private static final double DEFAULT_FRISBEE_KNOCKBACK = 0.6;
-    private static final double DEFAULT_FRISBEE_SPEED = 1.0;
-    private static final double DEFAULT_FRISBEE_RANGE = 18;
+    private static final double DEFAULT_FRISBEE_SPEED = 2.0;
+    private static final double DEFAULT_FRISBEE_RANGE = 27;
     private static final double DEFAULT_FRISBEE_CURVE = 0.012;
-    private static final int DEFAULT_FRISBEE_COOLDOWN = 20;
+    private static final int DEFAULT_FRISBEE_COOLDOWN = 10;
     /** How much speed a frisbee keeps once it has flown its range, after which it drops. */
     private static final double SPENT_SPEED = 0.25;
     private static final float SPIN_PER_TICK = 0.7F; // Radians
@@ -562,8 +561,8 @@ public class PlateUtils {
     }
 
     /**
-     * Breaks the Plate in the block. Every whole food on it drops, but the Plate itself only drops when a player breaks it
-     * with a Silk Touch tool. Players in Creative mode get nothing, and nothing placed in Creative mode ever drops.
+     * Breaks the Plate in the block, dropping the Plate and every whole food on it. Players in Creative mode get nothing,
+     * and nothing placed in Creative mode ever drops.
      *
      * @param block The block.
      * @param player The player breaking it, or null if it broke on its own.
@@ -577,7 +576,6 @@ public class PlateUtils {
         boolean creativeBreaker = Objects.nonNull(player) && player.getGameMode() == GameMode.CREATIVE;
         Location center = interaction.getLocation().add(0, FOOD_HEIGHT, 0);
         ItemStack plate = getPlate(interaction);
-        boolean silkTouch = Objects.nonNull(player) && player.getInventory().getItemInMainHand().getEnchantmentLevel(Enchantment.SILK_TOUCH) > 0;
         List<byte[]> foods = getFoods(interaction);
         List<Boolean> creativeFlags = getCreativeFlags(interaction);
         List<Integer> bites = getFoodBites(interaction);
@@ -594,7 +592,7 @@ public class PlateUtils {
                 block.getWorld().dropItemNaturally(center, ItemStack.deserializeBytes(foods.get(i)));
             }
         }
-        if (silkTouch && !creativePlate) {
+        if (!creativePlate) {
             block.getWorld().dropItemNaturally(center, plate);
         }
     }

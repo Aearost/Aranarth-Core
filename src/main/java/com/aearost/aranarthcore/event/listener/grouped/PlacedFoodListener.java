@@ -5,11 +5,14 @@ import com.aearost.aranarthcore.enums.PlacedFoodType;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.PlacedFoodUtils;
 import com.aearost.aranarthcore.utils.PlateUtils;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.PotionContents;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
@@ -37,6 +40,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionType;
 
 import java.util.List;
 import java.util.Objects;
@@ -74,7 +78,8 @@ public class PlacedFoodListener implements Listener {
 
     /**
      * Eats a slice of a placed cake at full hunger, or places a held glazed Plate or ground food on the clicked block when
-     * it fits there, instead of eating the food.
+     * it fits there, instead of eating the food. Potions and brews are only placed while sneaking, so a plain click still
+     * drinks or throws them.
      *
      * @param e The event.
      */
@@ -103,6 +108,14 @@ public class PlacedFoodListener implements Listener {
         boolean plate = PlateUtils.isGlazed(item);
         PlacedFoodType type = PlacedFoodType.of(item);
         if (!plate && (Objects.isNull(type) || type.getPlacement() != PlacedFoodType.Placement.GROUND)) {
+            return;
+        }
+        if (Objects.nonNull(type) && type.isPotion() && !sneaking) {
+            return;
+        }
+        // A Water Bottle used on dirt turns it to mud as usual, even while sneaking
+        if (type == PlacedFoodType.POTION && isWater(item) && Tag.CONVERTIBLE_TO_MUD.isTagged(clicked.getType())
+                && e.getBlockFace() != BlockFace.DOWN) {
             return;
         }
         // The click opens or uses the block instead, unless sneaking skips the block
@@ -137,6 +150,11 @@ public class PlacedFoodListener implements Listener {
         int reach = (int) Math.ceil(Objects.isNull(range) ? DEFAULT_REACH : range.getValue());
         Block target = player.getTargetBlockExact(reach, FluidCollisionMode.SOURCE_ONLY);
         return Objects.nonNull(target) && target.getType() == Material.WATER;
+    }
+
+    private static boolean isWater(ItemStack item) {
+        PotionContents contents = item.getData(DataComponentTypes.POTION_CONTENTS);
+        return Objects.nonNull(contents) && contents.potion() == PotionType.WATER;
     }
 
     private static boolean isHoldingAnything(Player player) {

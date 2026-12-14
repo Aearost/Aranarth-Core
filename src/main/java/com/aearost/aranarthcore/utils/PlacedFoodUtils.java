@@ -2,8 +2,11 @@ package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.PlacedFoodType;
+import com.dre.brewery.BPlayer;
+import com.dre.brewery.Brew;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Consumable;
+import io.papermc.paper.datacomponent.item.PotionContents;
 import io.papermc.paper.datacomponent.item.SuspiciousStewEffects;
 import io.papermc.paper.datacomponent.item.consumable.ConsumeEffect;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
@@ -30,7 +33,10 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.LingeringPotion;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.SplashPotion;
+import org.bukkit.entity.ThrownPotion;
 import org.bukkit.event.entity.EntityPlaceEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
@@ -64,6 +70,10 @@ import java.util.concurrent.ThreadLocalRandom;
  *
  * <p>Small single-bite foods such as Golden Apples pile up: right-clicking a pile with the same food adds one, and each
  * bite eats one off the top. The pile keeps one copy of the item and how many there are.
+ *
+ * <p>Potions and brews are drunk in one sip with the full effect of drinking them from the hand, and show the colour of
+ * their liquid, read from the item, through the model's tint. Splash and Lingering Potions shatter into their effect
+ * when broken.
  */
 public class PlacedFoodUtils {
 
@@ -79,6 +89,8 @@ public class PlacedFoodUtils {
     private static final NamespacedKey CREATIVE_KEY = new NamespacedKey("aranarthcore", "placed_food_creative");
     /** How many foods are in a pile, kept on its interaction entity. Missing means a single food. */
     private static final NamespacedKey PILE_KEY = new NamespacedKey("aranarthcore", "placed_food_count");
+    /** Marks the stand-in entity of a build check, which is never spawned, so entity limits are not applied to it. */
+    private static final NamespacedKey BUILD_CHECK_KEY = new NamespacedKey("aranarthcore", "placed_food_build_check");
     private static final float FLAT_WIDTH = 0.5F;
     private static final float FLAT_HEIGHT = 0.125F;
     /** The size of a flat food lying on the ground. */
@@ -152,7 +164,7 @@ public class PlacedFoodUtils {
             displayLocation.setYaw(yaw);
             displayLocation.setPitch(0);
             display = target.getWorld().spawn(displayLocation, ItemDisplay.class, spawned -> {
-                spawned.setItemStack(getModelItem(type, 0, 1));
+                spawned.setItemStack(getModelItem(type, 0, 1, placed));
                 spawned.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
                 setupDisplay(spawned, FOOD_KEY, target);
             });
@@ -259,9 +271,21 @@ public class PlacedFoodUtils {
      */
     public static boolean canBuild(Player player, Block block) {
         Interaction check = block.getWorld().createEntity(block.getLocation().add(0.5, 0, 0.5), Interaction.class);
+        check.getPersistentDataContainer().set(BUILD_CHECK_KEY, PersistentDataType.BOOLEAN, true);
         EntityPlaceEvent event = new EntityPlaceEvent(check, player, block.getRelative(BlockFace.DOWN), BlockFace.UP, EquipmentSlot.HAND);
         Bukkit.getPluginManager().callEvent(event);
         return !event.isCancelled();
+    }
+
+    /**
+     * Determines if the entity of an EntityPlaceEvent is only the stand-in of a build check, which changes nothing that
+     * is already there, so limits on how many entities may be placed must not refuse it.
+     *
+     * @param entity The entity being placed.
+     * @return True if the entity is a build check's stand-in.
+     */
+    public static boolean isBuildCheck(Entity entity) {
+        return entity.getPersistentDataContainer().has(BUILD_CHECK_KEY);
     }
 
     /**
@@ -325,14 +349,14 @@ public class PlacedFoodUtils {
                 return;
             }
             interaction.getPersistentDataContainer().set(PILE_KEY, PersistentDataType.INTEGER, count);
-            updateModel(block, type, 0, count);
+            updateModel(block, type, 0, count, item);
             return;
         }
 
         bites++;
         if (bites >= type.getBites() && type.keepsLeftoverPlaced()) {
             interaction.getPersistentDataContainer().set(BITES_KEY, PersistentDataType.INTEGER, bites);
-            showLeftover(block, type);
+            showLeftover(block, type, item);
             return;
         }
         if (bites >= type.getBites()) {
@@ -340,7 +364,7 @@ public class PlacedFoodUtils {
             return;
         }
         interaction.getPersistentDataContainer().set(BITES_KEY, PersistentDataType.INTEGER, bites);
-        updateModel(block, type, bites, 1);
+        updateModel(block, type, bites, 1, item);
     }
 
     /**
@@ -370,7 +394,7 @@ public class PlacedFoodUtils {
 
         count++;
         interaction.getPersistentDataContainer().set(PILE_KEY, PersistentDataType.INTEGER, count);
-        updateModel(block, type, 0, count);
+        updateModel(block, type, 0, count, held);
         if (!creative) {
             held.setAmount(held.getAmount() - 1);
         }
@@ -384,13 +408,13 @@ public class PlacedFoodUtils {
      * Shows the empty container a food leaves in place once it is eaten up, such as the Glass Bottle of a Honey Bottle. A
      * food that was placed while it still lay flat shows the container's item lying flat instead.
      */
-    private static void showLeftover(Block block, PlacedFoodType type) {
+    private static void showLeftover(Block block, PlacedFoodType type, ItemStack food) {
         ItemDisplay display = findDisplay(block);
         if (Objects.isNull(display)) {
             return;
         }
         if (display.getItemDisplayTransform() == ItemDisplay.ItemDisplayTransform.NONE) {
-            display.setItemStack(getModelItem(type, type.getBites(), 1));
+            display.setItemStack(getModelItem(type, type.getBites(), 1, food));
         } else {
             display.setItemStack(new ItemStack(type.getLeftover()));
         }
@@ -400,11 +424,11 @@ public class PlacedFoodUtils {
      * Shows the 3D model of the food's current bite stage or pile size. Flat foods look the same at every stage, and so
      * does food placed while it still lay flat, as its display is turned to lie on the ground.
      */
-    private static void updateModel(Block block, PlacedFoodType type, int bites, int count) {
+    private static void updateModel(Block block, PlacedFoodType type, int bites, int count, ItemStack food) {
         ItemDisplay display = findDisplay(block);
         if (Objects.nonNull(display) && type.getModel() == PlacedFoodType.Model.SHOW
                 && display.getItemDisplayTransform() == ItemDisplay.ItemDisplayTransform.NONE) {
-            display.setItemStack(getModelItem(type, bites, count));
+            display.setItemStack(getModelItem(type, bites, count, food));
         }
     }
 
@@ -467,7 +491,8 @@ public class PlacedFoodUtils {
     /**
      * Gives the player one bite of a placed food, with the bite's share of the food's effects, such as a Golden Apple's
      * Absorption or a Chorus Fruit's teleport. Effects of a food eaten over several bites last a matching share of their
-     * time, so all of the bites together give what eating the item would.
+     * time, so all of the bites together give what eating the item would. A brew is drunk through BreweryX, so its
+     * alcohol, quality effects and drunkenness apply as they do from the hand.
      *
      * @param player The player eating it.
      * @param type The food's type.
@@ -476,6 +501,13 @@ public class PlacedFoodUtils {
      * @return True if the bite was eaten, or false if another plugin or protection stopped it.
      */
     public static boolean feed(Player player, PlacedFoodType type, ItemStack item, int bite) {
+        // Stunned players cannot eat or drink from the hand either
+        if (SparUtils.isStunned(player)) {
+            return false;
+        }
+        if (type == PlacedFoodType.BREW && !drinkBrew(player, item)) {
+            return false;
+        }
         if (!feed(player, type.getBiteNutrition(bite), type.getBiteSaturation(), item)) {
             return false;
         }
@@ -490,6 +522,11 @@ public class PlacedFoodUtils {
      * @return True if the food was eaten, or false if another plugin or protection stopped it.
      */
     private static boolean feed(Player player, int nutrition, float saturation, ItemStack food) {
+        // A drink without food, such as a potion, leaves the hunger bar alone
+        if (nutrition == 0 && saturation == 0) {
+            player.swingHand(EquipmentSlot.HAND);
+            return true;
+        }
         int foodLevel = Math.min(MAX_FOOD_LEVEL, player.getFoodLevel() + nutrition);
         FoodLevelChangeEvent event = new FoodLevelChangeEvent(player, foodLevel, food.asOne());
         Bukkit.getPluginManager().callEvent(event);
@@ -506,6 +543,19 @@ public class PlacedFoodUtils {
     }
 
     /**
+     * Drinks a brew through BreweryX, as drinking it from the hand does.
+     *
+     * @return True if it was drunk, or false if BreweryX or a listener of its drink event stopped it.
+     */
+    private static boolean drinkBrew(Player player, ItemStack item) {
+        if (!Bukkit.getPluginManager().isPluginEnabled("BreweryX")) {
+            return false;
+        }
+        Brew brew = Brew.get(item);
+        return Objects.isNull(brew) || BPlayer.drink(brew, player, item.getItemMeta(), null);
+    }
+
+    /**
      * Applies the effects the food gives when eaten from the hand, read from the item itself, so custom and vanilla
      * foods behave alike.
      */
@@ -513,6 +563,9 @@ public class PlacedFoodUtils {
         if (type == PlacedFoodType.GOD_APPLE_FRAGMENT) {
             GodAppleFragmentUtils.giveAbsorption(player);
             return;
+        }
+        if (type == PlacedFoodType.POTION || type == PlacedFoodType.BREW) {
+            applyPotionContents(player, item);
         }
 
         int bites = type.getBites();
@@ -543,6 +596,27 @@ public class PlacedFoodUtils {
         if (Objects.nonNull(stew)) {
             for (SuspiciousEffectEntry entry : stew.effects()) {
                 player.addPotionEffect(new PotionEffect(entry.effect(), Math.max(1, entry.duration() / bites), 0));
+            }
+        }
+    }
+
+    /**
+     * Applies every effect of a potion or brew at its full time, its base potion's and its custom ones, as drinking it
+     * from the hand does.
+     */
+    private static void applyPotionContents(Player player, ItemStack item) {
+        PotionContents contents = item.getData(DataComponentTypes.POTION_CONTENTS);
+        if (Objects.isNull(contents)) {
+            return;
+        }
+
+        Float durationScale = item.getData(DataComponentTypes.POTION_DURATION_SCALE);
+        float scale = Objects.isNull(durationScale) ? 1F : durationScale;
+        for (PotionEffect effect : contents.allEffects()) {
+            if (effect.getType().isInstant() || effect.isInfinite()) {
+                player.addPotionEffect(effect);
+            } else {
+                player.addPotionEffect(effect.withDuration(Math.max(1, Math.round(effect.getDuration() * scale))));
             }
         }
     }
@@ -615,7 +689,7 @@ public class PlacedFoodUtils {
         }
 
         // Players in Creative mode get nothing, as items dropped there could be picked up again in Survival
-        breakFood(block, player.getGameMode() != GameMode.CREATIVE);
+        breakFood(block, player.getGameMode() != GameMode.CREATIVE, player);
     }
 
     /**
@@ -637,7 +711,7 @@ public class PlacedFoodUtils {
             return;
         }
         if (Objects.nonNull(findInteraction(block))) {
-            breakFood(block, true);
+            breakFood(block, true, null);
         }
         PlateUtils.breakIfPlaced(block);
     }
@@ -664,9 +738,12 @@ public class PlacedFoodUtils {
 
     /**
      * Removes the food in the block, giving back the exact item that was placed if it was never bitten into, or else only
-     * its container, when drops are allowed and it was not placed in Creative mode.
+     * its container, when drops are allowed and it was not placed in Creative mode. A Splash or Lingering Potion shatters
+     * into its effect instead, unless a player in Creative mode clears it away.
+     *
+     * @param breaker The player breaking it, or null if it broke on its own.
      */
-    private static void breakFood(Block block, boolean drop) {
+    private static void breakFood(Block block, boolean drop, Player breaker) {
         Interaction interaction = findInteraction(block);
         if (Objects.isNull(interaction)) {
             return;
@@ -674,6 +751,16 @@ public class PlacedFoodUtils {
 
         Location center = interaction.getLocation().add(0, interaction.getInteractionHeight() / 2, 0);
         PlacedFoodType type = getType(interaction);
+        if (type.shattersIntoEffect()) {
+            ItemStack potion = getItem(interaction);
+            remove(block);
+            if (drop) {
+                shatter(center, potion, breaker);
+            } else {
+                block.getWorld().playSound(center, Sound.BLOCK_GLASS_BREAK, SoundCategory.BLOCKS, GLASS_BREAK_VOLUME, 1F);
+            }
+            return;
+        }
         int bites = getBites(interaction);
         boolean empty = bites >= type.getBites();
         boolean creative = isCreativePlaced(interaction);
@@ -695,6 +782,21 @@ public class PlacedFoodUtils {
         } else if (Objects.nonNull(type.getLeftover())) {
             block.getWorld().dropItemNaturally(center, new ItemStack(type.getLeftover()));
         }
+    }
+
+    /**
+     * Shatters a Splash or Lingering Potion where it stood, as if it had been thrown there.
+     */
+    private static void shatter(Location location, ItemStack potion, Player breaker) {
+        Class<? extends ThrownPotion> kind = potion.getType() == Material.LINGERING_POTION ? LingeringPotion.class : SplashPotion.class;
+        ThrownPotion thrown = location.getWorld().spawn(location, kind, spawned -> spawned.setItem(potion));
+        // Set once it is spawned, so the launch is not taken as a throw from the breaker's hand, which refills it from their
+        // potion pouch and pays Alchemists
+        if (Objects.nonNull(breaker)) {
+            thrown.setShooter(breaker);
+        }
+        thrown.splash();
+        thrown.remove();
     }
 
     private static void remove(Block block) {
@@ -734,12 +836,17 @@ public class PlacedFoodUtils {
 
     /**
      * Provides the item a food with a 3D model shows after the given number of bites, or for a food that piles up, with the
-     * given number in the pile. The food's own item is used, so an Enchanted Golden Apple keeps its glint.
+     * given number in the pile. The food's own item is used, so an Enchanted Golden Apple keeps its glint, and a potion's
+     * contents are copied, so the model's liquid takes the potion's own colour.
      */
-    private static ItemStack getModelItem(PlacedFoodType type, int bites, int count) {
+    private static ItemStack getModelItem(PlacedFoodType type, int bites, int count, ItemStack food) {
         ItemStack item = new ItemStack(type.getMaterial());
         String stage = type.getMaxPile() > 1 ? "stack_" + count : String.valueOf(bites);
         item.setData(DataComponentTypes.ITEM_MODEL, new NamespacedKey("aranarthcore", "placed_" + type.getId() + "_" + stage));
+        PotionContents contents = food.getData(DataComponentTypes.POTION_CONTENTS);
+        if (Objects.nonNull(contents)) {
+            item.setData(DataComponentTypes.POTION_CONTENTS, contents);
+        }
         return item;
     }
 

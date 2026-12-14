@@ -4,6 +4,8 @@ import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.CustomItemUtils;
+import com.dre.brewery.Brew;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
@@ -14,7 +16,10 @@ import java.util.Objects;
 /**
  * Represents every food that can be set down in the world, either on the ground or on a Plate, with how many bites it
  * takes and how much food it gives in total. Foods left out, such as Rotten Flesh, can never be placed. An empty Glass
- * Bottle can be set down too, as a placed food with no bites that is already empty.
+ * Bottle or Bowl can be set down too, as a placed food with no bites that is already empty.
+ *
+ * <p>Potions and BreweryX brews are drinks: one sip, no food, and every effect read from the item itself. Splash and
+ * Lingering Potions are only shown, and shatter into their effect when broken.
  */
 public enum PlacedFoodType {
 
@@ -30,6 +35,11 @@ public enum PlacedFoodType {
     RABBIT_STEW(Material.RABBIT_STEW, Placement.GROUND, 3, 10, 12F, Model.SHOW, Material.BOWL),
     HONEY_BOTTLE(Material.HONEY_BOTTLE, Placement.GROUND, 1, 6, 1.2F, Model.SHOW, Material.GLASS_BOTTLE),
     GLASS_BOTTLE(Material.GLASS_BOTTLE, Placement.GROUND, 0, 0, 0F, Model.SHOW, Material.GLASS_BOTTLE),
+    BOWL(Material.BOWL, Placement.GROUND, 0, 0, 0F, Model.SHOW, Material.BOWL),
+    POTION(Material.POTION, Placement.GROUND, 1, 0, 0F, Model.SHOW, Material.GLASS_BOTTLE),
+    BREW(Material.POTION, Placement.GROUND, 1, 0, 0F, Model.SHOW, Material.GLASS_BOTTLE),
+    SPLASH_POTION(Material.SPLASH_POTION, Placement.GROUND, 0, 0, 0F, Model.SHOW, null),
+    LINGERING_POTION(Material.LINGERING_POTION, Placement.GROUND, 0, 0, 0F, Model.SHOW, null),
     GOLDEN_CARROT(Material.GOLDEN_CARROT, Placement.GROUND, 1, 6, 14.4F, Model.SHOW, null),
     CARROT(Material.CARROT, Placement.GROUND, 1, 3, 3.6F, Model.FLAT, null),
     POTATO(Material.POTATO, Placement.GROUND, 1, 1, 0.6F, Model.FLAT, null),
@@ -136,7 +146,8 @@ public enum PlacedFoodType {
 
     /**
      * Provides the placed food type of the item. Produce and custom foods are matched by their identity, and any other
-     * custom item is never a placed food, even when it is made from a food such as a Cooked Porkchop.
+     * custom item is never a placed food, even when it is made from a food such as a Cooked Porkchop. A potion holding a
+     * BreweryX brew is a brew.
      *
      * @param item The item.
      * @return The placed food type, or null if the item cannot be placed.
@@ -147,7 +158,14 @@ public enum PlacedFoodType {
         }
         ProduceType produceType = Produce.getType(item);
         NamespacedKey identity = CustomItemUtils.getIdentityKey(item);
+        if (item.getType() == Material.POTION && isBrew(item)) {
+            return Objects.isNull(identity) ? BREW : null;
+        }
         for (PlacedFoodType type : values()) {
+            // A brew is only ever found above, as it shares its material with every potion
+            if (type == BREW) {
+                continue;
+            }
             if (Objects.nonNull(produceType)) {
                 if (type.produce == produceType) {
                     return type;
@@ -161,6 +179,13 @@ public enum PlacedFoodType {
             }
         }
         return null;
+    }
+
+    /**
+     * Determines if the potion holds a BreweryX brew. Without BreweryX, nothing is a brew.
+     */
+    private static boolean isBrew(ItemStack item) {
+        return Bukkit.getPluginManager().isPluginEnabled("BreweryX") && Brew.isBrew(item);
     }
 
     /**
@@ -223,7 +248,8 @@ public enum PlacedFoodType {
      */
     public boolean fitsOnPlate() {
         return switch (this) {
-            case PUMPKIN_PIE, MUSHROOM_STEW, BEETROOT_SOUP, SUSPICIOUS_STEW, RABBIT_STEW, COCONUT, HONEY_GLAZED_HAM, GLASS_BOTTLE -> false;
+            case PUMPKIN_PIE, MUSHROOM_STEW, BEETROOT_SOUP, SUSPICIOUS_STEW, RABBIT_STEW, COCONUT, HONEY_GLAZED_HAM, GLASS_BOTTLE, BOWL, POTION,
+                 BREW, SPLASH_POTION, LINGERING_POTION -> false;
             default -> true;
         };
     }
@@ -257,7 +283,26 @@ public enum PlacedFoodType {
      * @return True if the food is glass.
      */
     public boolean isGlass() {
-        return this == HONEY_BOTTLE || this == GLASS_BOTTLE;
+        return this == HONEY_BOTTLE || this == GLASS_BOTTLE || isPotion();
+    }
+
+    /**
+     * Determines if the food is a potion or a brew, which is only placed while sneaking, so a plain click still drinks or
+     * throws it as usual.
+     *
+     * @return True if the food is a potion or a brew.
+     */
+    public boolean isPotion() {
+        return this == POTION || this == BREW || shattersIntoEffect();
+    }
+
+    /**
+     * Determines if the food is a Splash or Lingering Potion, which cannot be drunk and releases its effect when broken.
+     *
+     * @return True if the food shatters into its effect.
+     */
+    public boolean shattersIntoEffect() {
+        return this == SPLASH_POTION || this == LINGERING_POTION;
     }
 
     /**
@@ -267,9 +312,9 @@ public enum PlacedFoodType {
      */
     public float getModelWidth() {
         return switch (this) {
-            case HONEY_BOTTLE, GLASS_BOTTLE -> 6;
+            case HONEY_BOTTLE, GLASS_BOTTLE, POTION, BREW, SPLASH_POTION, LINGERING_POTION -> 6;
             case COCONUT, PINEAPPLE, CABBAGE -> 8;
-            case MUSHROOM_STEW, BEETROOT_SOUP, SUSPICIOUS_STEW, RABBIT_STEW -> 10;
+            case MUSHROOM_STEW, BEETROOT_SOUP, SUSPICIOUS_STEW, RABBIT_STEW, BOWL -> 10;
             case GOLDEN_APPLE, ENCHANTED_GOLDEN_APPLE, BREAD, LETTUCE -> 12;
             case HONEY_GLAZED_HAM -> 16;
             default -> 14;
@@ -285,10 +330,10 @@ public enum PlacedFoodType {
         return switch (this) {
             case GOLDEN_CARROT -> 3;
             case BREAD, LETTUCE -> 5;
-            case MUSHROOM_STEW, BEETROOT_SOUP, SUSPICIOUS_STEW, RABBIT_STEW, HONEY_GLAZED_HAM -> 6;
+            case MUSHROOM_STEW, BEETROOT_SOUP, SUSPICIOUS_STEW, RABBIT_STEW, HONEY_GLAZED_HAM, BOWL -> 6;
             case GOLDEN_APPLE, ENCHANTED_GOLDEN_APPLE, COCONUT, CABBAGE -> 8;
             case BAKED_POTATO -> 9;
-            case HONEY_BOTTLE, GLASS_BOTTLE -> 8;
+            case HONEY_BOTTLE, GLASS_BOTTLE, POTION, BREW, SPLASH_POTION, LINGERING_POTION -> 8;
             case PINEAPPLE -> 16;
             default -> 4;
         } / PIXELS_PER_BLOCK;
