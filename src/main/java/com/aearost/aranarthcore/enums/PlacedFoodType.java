@@ -13,25 +13,27 @@ import java.util.Objects;
 
 /**
  * Represents every food that can be set down in the world, either on the ground or on a Plate, with how many bites it
- * takes and how much food it gives in total. Foods left out, such as Rotten Flesh, can never be placed.
+ * takes and how much food it gives in total. Foods left out, such as Rotten Flesh, can never be placed. An empty Glass
+ * Bottle can be set down too, as a placed food with no bites that is already empty.
  */
 public enum PlacedFoodType {
 
     APPLE(Material.APPLE, Placement.GROUND, 1, 4, 2.4F, Model.FLAT, null),
-    GOLDEN_APPLE(Material.GOLDEN_APPLE, Placement.GROUND, 1, 4, 9.6F, Model.PENDING, null),
-    ENCHANTED_GOLDEN_APPLE(Material.ENCHANTED_GOLDEN_APPLE, Placement.GROUND, 1, 4, 9.6F, Model.PENDING, null),
+    GOLDEN_APPLE(Material.GOLDEN_APPLE, Placement.GROUND, 1, 4, 9.6F, Model.SHOW, null),
+    ENCHANTED_GOLDEN_APPLE(Material.ENCHANTED_GOLDEN_APPLE, Placement.GROUND, 1, 4, 9.6F, Model.SHOW, null),
     CHORUS_FRUIT(Material.CHORUS_FRUIT, Placement.PLATE, 1, 4, 2.4F, Model.FLAT, null),
-    BREAD(Material.BREAD, Placement.GROUND, 3, 5, 6F, Model.PENDING, null),
+    BREAD(Material.BREAD, Placement.GROUND, 3, 5, 6F, Model.SHOW, null),
     PUMPKIN_PIE(Material.PUMPKIN_PIE, Placement.GROUND, 4, 8, 4.8F, Model.SHOW, null),
-    MUSHROOM_STEW(Material.MUSHROOM_STEW, Placement.GROUND, 2, 6, 7.2F, Model.PENDING, Material.BOWL),
-    BEETROOT_SOUP(Material.BEETROOT_SOUP, Placement.GROUND, 2, 6, 7.2F, Model.PENDING, Material.BOWL),
-    SUSPICIOUS_STEW(Material.SUSPICIOUS_STEW, Placement.GROUND, 2, 6, 7.2F, Model.PENDING, Material.BOWL),
-    RABBIT_STEW(Material.RABBIT_STEW, Placement.GROUND, 3, 10, 12F, Model.PENDING, Material.BOWL),
-    HONEY_BOTTLE(Material.HONEY_BOTTLE, Placement.GROUND, 1, 6, 1.2F, Model.PENDING, Material.GLASS_BOTTLE),
-    GOLDEN_CARROT(Material.GOLDEN_CARROT, Placement.GROUND, 1, 6, 14.4F, Model.PENDING, null),
+    MUSHROOM_STEW(Material.MUSHROOM_STEW, Placement.GROUND, 2, 6, 7.2F, Model.SHOW, Material.BOWL),
+    BEETROOT_SOUP(Material.BEETROOT_SOUP, Placement.GROUND, 2, 6, 7.2F, Model.SHOW, Material.BOWL),
+    SUSPICIOUS_STEW(Material.SUSPICIOUS_STEW, Placement.GROUND, 2, 6, 7.2F, Model.SHOW, Material.BOWL),
+    RABBIT_STEW(Material.RABBIT_STEW, Placement.GROUND, 3, 10, 12F, Model.SHOW, Material.BOWL),
+    HONEY_BOTTLE(Material.HONEY_BOTTLE, Placement.GROUND, 1, 6, 1.2F, Model.SHOW, Material.GLASS_BOTTLE),
+    GLASS_BOTTLE(Material.GLASS_BOTTLE, Placement.GROUND, 0, 0, 0F, Model.SHOW, Material.GLASS_BOTTLE),
+    GOLDEN_CARROT(Material.GOLDEN_CARROT, Placement.GROUND, 1, 6, 14.4F, Model.SHOW, null),
     CARROT(Material.CARROT, Placement.GROUND, 1, 3, 3.6F, Model.FLAT, null),
     POTATO(Material.POTATO, Placement.GROUND, 1, 1, 0.6F, Model.FLAT, null),
-    BAKED_POTATO(Material.BAKED_POTATO, Placement.GROUND, 1, 5, 6F, Model.PENDING, null),
+    BAKED_POTATO(Material.BAKED_POTATO, Placement.GROUND, 1, 5, 6F, Model.SHOW, null),
     BEETROOT(Material.BEETROOT, Placement.GROUND, 1, 1, 1.2F, Model.FLAT, null),
     COOKIE(Material.COOKIE, Placement.PLATE, 1, 2, 0.4F, Model.FLAT, null),
     MELON_SLICE(Material.MELON_SLICE, Placement.PLATE, 1, 2, 1.2F, Model.FLAT, null),
@@ -53,13 +55,13 @@ public enum PlacedFoodType {
     SALMON(Material.SALMON, Placement.PLATE, 1, 2, 0.4F, Model.FLAT, null),
     COOKED_SALMON(Material.COOKED_SALMON, Placement.PLATE, 1, 6, 9.6F, Model.FLAT, null),
     TROPICAL_FISH(Material.TROPICAL_FISH, Placement.PLATE, 1, 1, 0.2F, Model.FLAT, null),
-    HONEY_GLAZED_HAM(CustomKeys.HONEY_GLAZED_HAM, Material.COOKED_PORKCHOP, Placement.GROUND, 1, 8, 12.8F, Model.PENDING),
+    HONEY_GLAZED_HAM(CustomKeys.HONEY_GLAZED_HAM, Material.COOKED_PORKCHOP, Placement.GROUND, 1, 8, 12.8F, Model.SHOW),
     GOD_APPLE_FRAGMENT(CustomKeys.GOD_APPLE_FRAGMENT, Material.GOLD_NUGGET, Placement.PLATE, 1, 2, 0.4F, Model.FLAT),
     GREEN_APPLE(ProduceType.GREEN_APPLE, Placement.GROUND, 1, 4, 2.4F, Model.FLAT),
     PEAR(ProduceType.PEAR, Placement.GROUND, 1, 4, 2.8F, Model.FLAT),
     CHERRY(ProduceType.CHERRY, Placement.PLATE, 1, 1, 0.4F, Model.FLAT),
     DATE(ProduceType.DATE, Placement.PLATE, 1, 2, 1.6F, Model.FLAT),
-    COCONUT(ProduceType.COCONUT, Placement.GROUND, 2, 6, 4.8F, Model.PENDING),
+    COCONUT(ProduceType.COCONUT, Placement.GROUND, 2, 6, 4.8F, Model.SHOW),
     BANANA(ProduceType.BANANA, Placement.GROUND, 1, 4, 3F, Model.FLAT),
     LEMON(ProduceType.LEMON, Placement.GROUND, 1, 3, 2.4F, Model.FLAT),
     ORANGE(ProduceType.ORANGE, Placement.GROUND, 1, 3, 2.4F, Model.FLAT),
@@ -78,22 +80,24 @@ public enum PlacedFoodType {
     RASPBERRY(ProduceType.RASPBERRY, Placement.PLATE, 1, 2, 0.4F, Model.FLAT),
     BLACKBERRY(ProduceType.BLACKBERRY, Placement.PLATE, 1, 2, 0.6F, Model.FLAT),
     STRAWBERRY(ProduceType.STRAWBERRY, Placement.PLATE, 1, 2, 1.2F, Model.FLAT),
-    PINEAPPLE(ProduceType.PINEAPPLE, Placement.GROUND, 2, 8, 9.6F, Model.PENDING),
-    CORN(ProduceType.CORN, Placement.GROUND, 1, 3, 2.4F, Model.PENDING),
+    PINEAPPLE(ProduceType.PINEAPPLE, Placement.GROUND, 2, 8, 9.6F, Model.SHOW),
+    CORN(ProduceType.CORN, Placement.GROUND, 1, 3, 2.4F, Model.FLAT),
     TOMATO(ProduceType.TOMATO, Placement.GROUND, 1, 3, 1.8F, Model.FLAT),
     GREEN_GRAPES(ProduceType.GREEN_GRAPES, Placement.PLATE, 1, 2, 0.6F, Model.FLAT),
     RED_GRAPES(ProduceType.RED_GRAPES, Placement.PLATE, 1, 2, 0.6F, Model.FLAT),
-    GREEN_BELL_PEPPER(ProduceType.GREEN_BELL_PEPPER, Placement.GROUND, 1, 3, 1.8F, Model.PENDING),
-    YELLOW_BELL_PEPPER(ProduceType.YELLOW_BELL_PEPPER, Placement.GROUND, 1, 3, 1.8F, Model.PENDING),
-    ORANGE_BELL_PEPPER(ProduceType.ORANGE_BELL_PEPPER, Placement.GROUND, 1, 3, 1.8F, Model.PENDING),
-    RED_BELL_PEPPER(ProduceType.RED_BELL_PEPPER, Placement.GROUND, 1, 3, 1.8F, Model.PENDING),
-    CABBAGE(ProduceType.CABBAGE, Placement.GROUND, 1, 3, 2.4F, Model.PENDING),
-    LETTUCE(ProduceType.LETTUCE, Placement.GROUND, 1, 2, 1.2F, Model.PENDING),
+    GREEN_BELL_PEPPER(ProduceType.GREEN_BELL_PEPPER, Placement.GROUND, 1, 3, 1.8F, Model.FLAT),
+    YELLOW_BELL_PEPPER(ProduceType.YELLOW_BELL_PEPPER, Placement.GROUND, 1, 3, 1.8F, Model.FLAT),
+    ORANGE_BELL_PEPPER(ProduceType.ORANGE_BELL_PEPPER, Placement.GROUND, 1, 3, 1.8F, Model.FLAT),
+    RED_BELL_PEPPER(ProduceType.RED_BELL_PEPPER, Placement.GROUND, 1, 3, 1.8F, Model.FLAT),
+    CABBAGE(ProduceType.CABBAGE, Placement.GROUND, 1, 3, 2.4F, Model.SHOW),
+    LETTUCE(ProduceType.LETTUCE, Placement.GROUND, 1, 2, 1.2F, Model.SHOW),
     SWEET_POTATO(ProduceType.SWEET_POTATO, Placement.GROUND, 1, 1, 0.6F, Model.FLAT),
     CANTALOUPE_SLICE(ProduceType.CANTALOUPE_SLICE, Placement.PLATE, 1, 2, 1.2F, Model.FLAT),
     KIWI(ProduceType.KIWI, Placement.GROUND, 1, 3, 1.8F, Model.FLAT),
     PRICKLY_PEAR(ProduceType.PRICKLY_PEAR, Placement.GROUND, 1, 4, 2.8F, Model.FLAT),
     ROASTED_ACORN(ProduceType.ROASTED_ACORN, Placement.PLATE, 1, 2, 1.6F, Model.FLAT);
+
+    private static final float PIXELS_PER_BLOCK = 16F;
 
     private final Material material;
     private final ProduceType produce;
@@ -195,6 +199,9 @@ public enum PlacedFoodType {
      * @return The hunger.
      */
     public int getBiteNutrition(int bite) {
+        if (bites == 0) {
+            return 0;
+        }
         int base = nutrition / bites;
         return base + (bite < nutrition - base * bites ? 1 : 0);
     }
@@ -205,7 +212,7 @@ public enum PlacedFoodType {
      * @return The saturation.
      */
     public float getBiteSaturation() {
-        return saturation / bites;
+        return bites == 0 ? 0 : saturation / bites;
     }
 
     /**
@@ -216,9 +223,75 @@ public enum PlacedFoodType {
      */
     public boolean fitsOnPlate() {
         return switch (this) {
-            case PUMPKIN_PIE, MUSHROOM_STEW, BEETROOT_SOUP, SUSPICIOUS_STEW, RABBIT_STEW, COCONUT, HONEY_GLAZED_HAM -> false;
+            case PUMPKIN_PIE, MUSHROOM_STEW, BEETROOT_SOUP, SUSPICIOUS_STEW, RABBIT_STEW, COCONUT, HONEY_GLAZED_HAM, GLASS_BOTTLE -> false;
             default -> true;
         };
+    }
+
+    /**
+     * Provides how many of the food can be piled up in one spot on the ground. Only small single-bite foods with a 3D
+     * model pile up; every other food sits alone.
+     *
+     * @return The most that fit in one pile, 1 for foods that never pile up.
+     */
+    public int getMaxPile() {
+        return switch (this) {
+            case GOLDEN_APPLE, ENCHANTED_GOLDEN_APPLE, GOLDEN_CARROT, BAKED_POTATO -> 3;
+            default -> 1;
+        };
+    }
+
+    /**
+     * Determines if the food's empty container stays where it was placed once the food is eaten up, as the Glass Bottle
+     * of a Honey Bottle does, instead of dropping as an item. Punching it gives the container back.
+     *
+     * @return True if the container stays placed.
+     */
+    public boolean keepsLeftoverPlaced() {
+        return this == HONEY_BOTTLE || this == GLASS_BOTTLE;
+    }
+
+    /**
+     * Determines if the food is a glass container, which shatters with a glass sound when broken.
+     *
+     * @return True if the food is glass.
+     */
+    public boolean isGlass() {
+        return this == HONEY_BOTTLE || this == GLASS_BOTTLE;
+    }
+
+    /**
+     * Provides the width of the clickable box around the food's 3D model, wide enough for its biggest stage or pile.
+     *
+     * @return The width in blocks.
+     */
+    public float getModelWidth() {
+        return switch (this) {
+            case HONEY_BOTTLE, GLASS_BOTTLE -> 6;
+            case COCONUT, PINEAPPLE, CABBAGE -> 8;
+            case MUSHROOM_STEW, BEETROOT_SOUP, SUSPICIOUS_STEW, RABBIT_STEW -> 10;
+            case GOLDEN_APPLE, ENCHANTED_GOLDEN_APPLE, BREAD, LETTUCE -> 12;
+            case HONEY_GLAZED_HAM -> 16;
+            default -> 14;
+        } / PIXELS_PER_BLOCK;
+    }
+
+    /**
+     * Provides the height of the clickable box around the food's 3D model, tall enough for its biggest stage or pile.
+     *
+     * @return The height in blocks.
+     */
+    public float getModelHeight() {
+        return switch (this) {
+            case GOLDEN_CARROT -> 3;
+            case BREAD, LETTUCE -> 5;
+            case MUSHROOM_STEW, BEETROOT_SOUP, SUSPICIOUS_STEW, RABBIT_STEW, HONEY_GLAZED_HAM -> 6;
+            case GOLDEN_APPLE, ENCHANTED_GOLDEN_APPLE, COCONUT, CABBAGE -> 8;
+            case BAKED_POTATO -> 9;
+            case HONEY_BOTTLE, GLASS_BOTTLE -> 8;
+            case PINEAPPLE -> 16;
+            default -> 4;
+        } / PIXELS_PER_BLOCK;
     }
 
     public Material getMaterial() {
@@ -262,9 +335,10 @@ public enum PlacedFoodType {
     public enum Model {
         /** The food's own item, lying flat. */
         FLAT,
-        /** A 3D model per bite stage, {@code aranarthcore:placed_<id>_<bites taken>}. */
-        SHOW,
-        /** Will get a 3D model per bite stage, and lies flat like {@link #FLAT} until those models are made. */
-        PENDING
+        /**
+         * A 3D model per bite stage, {@code aranarthcore:placed_<id>_<bites taken>}, or per pile size for foods that pile
+         * up, {@code aranarthcore:placed_<id>_stack_<count>}.
+         */
+        SHOW
     }
 }

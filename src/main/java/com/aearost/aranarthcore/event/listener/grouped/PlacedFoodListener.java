@@ -7,8 +7,11 @@ import com.aearost.aranarthcore.utils.PlacedFoodUtils;
 import com.aearost.aranarthcore.utils.PlateUtils;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Interaction;
@@ -46,6 +49,9 @@ import java.util.Objects;
  * and its clicks must run after every protection listener has had its say.
  */
 public class PlacedFoodListener implements Listener {
+
+    /** How far a player reaches when the reach attribute is missing, as in vanilla Survival. */
+    private static final double DEFAULT_REACH = 4.5;
 
     public PlacedFoodListener(AranarthCore plugin) {
         Bukkit.getPluginManager().registerEvents(this, plugin);
@@ -107,6 +113,10 @@ public class PlacedFoodListener implements Listener {
         if (clicked.getType() == Material.FARMLAND) {
             return;
         }
+        // A Glass Bottle aimed at water fills up as usual, even when the block behind the water was clicked
+        if (type == PlacedFoodType.GLASS_BOTTLE && isAimingAtWater(player)) {
+            return;
+        }
 
         boolean placed = plate ? PlateUtils.place(player, clicked, e.getBlockFace(), e.getHand())
                 : PlacedFoodUtils.place(player, clicked, e.getBlockFace(), e.getHand(), type);
@@ -122,12 +132,20 @@ public class PlacedFoodListener implements Listener {
         return player.getFoodLevel() >= 20 && (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE);
     }
 
+    private static boolean isAimingAtWater(Player player) {
+        AttributeInstance range = player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE);
+        int reach = (int) Math.ceil(Objects.isNull(range) ? DEFAULT_REACH : range.getValue());
+        Block target = player.getTargetBlockExact(reach, FluidCollisionMode.SOURCE_ONLY);
+        return Objects.nonNull(target) && target.getType() == Material.WATER;
+    }
+
     private static boolean isHoldingAnything(Player player) {
         return !player.getInventory().getItemInMainHand().isEmpty() || !player.getInventory().getItemInOffHand().isEmpty();
     }
 
     /**
-     * Takes a bite out of a placed food, or uses a placed Plate, that a player right-clicked.
+     * Takes a bite out of a placed food, adds to a pile of the same food, or uses a placed Plate, that a player
+     * right-clicked.
      *
      * @param e The event.
      */
@@ -147,7 +165,9 @@ public class PlacedFoodListener implements Listener {
             return;
         }
         if (food) {
-            PlacedFoodUtils.eat(e.getPlayer(), interaction);
+            if (!PlacedFoodUtils.addToPile(e.getPlayer(), interaction, EquipmentSlot.HAND)) {
+                PlacedFoodUtils.eat(e.getPlayer(), interaction);
+            }
         } else {
             PlateUtils.interact(e.getPlayer(), interaction);
         }

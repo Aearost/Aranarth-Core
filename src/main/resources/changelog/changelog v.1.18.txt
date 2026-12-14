@@ -31,6 +31,9 @@ Dominion
 [+] Added /d add <player> <dominion> for admins in admin mode to add a player directly to a Dominion
 
 Aranarthium, Items & Crafting
+[+] Most food items can now be placed on the ground and eaten a bite at a time, keeping its effects
+[+] Added Plates which are customizable, dyed with pottery sherds and glazed in a furnace, holding food or used as a throwable projectile
+[+] Added 3D models for many food items, including honey glazed ham, pineapples, bread, and more
 [+] Aquatic Aranarthium now buffs Bloodbending, empowering abilities used on targets hit by a Trident
 [+] Ardent Aranarthium now buffs Metalbending, adding a Shrapnel functionality to Swords and reducing cooldowns and increased damage for Metal abilities
 [+] Dwarven Aranarthium now buffs Lavabending, adding an auto-smelt functionality, and buffing lavabending through Axe and Mace smashes
@@ -52,9 +55,7 @@ Aranarthium, Items & Crafting
 [~] Adjusted Mai's Knives' damage scaling as it was too high
 [~] Mai's Knives can now charge a throw to deal 2.5x damage instead
 [+] God Apple Fragments are now edible, restoring a little hunger and giving half a heart of absorption
-[+] Most food items can now be placed on the ground and eaten a bite at a time, keeping its effects #220
-[+] Added Plates which are customizable, dyed with pottery sherds and glazed in a furnace, holding food or used as a throwable projectile
-[~] Prickly Pear and placed food displays now have a view range and per-chunk cap to keep large farms smooth
+[~] Placed food displays now have a view range and per-chunk cap to keep large farms smooth
 [~] Pineapples now restore 8 hunger and 9.6 saturation
 
 Economy, Jobs & Quests

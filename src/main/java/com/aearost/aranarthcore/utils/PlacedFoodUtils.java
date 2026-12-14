@@ -60,6 +60,9 @@ import java.util.concurrent.ThreadLocalRandom;
  * the block the food sits in. The interaction also holds the food's type, the exact item that was placed and how many
  * bites were taken, so nothing is kept in memory. The tag and bite keys date from when only Pumpkin Pies could be
  * placed, so an interaction without a type is a Pumpkin Pie.
+ *
+ * <p>Small single-bite foods such as Golden Apples pile up: right-clicking a pile with the same food adds one, and each
+ * bite eats one off the top. The pile keeps one copy of the item and how many there are.
  */
 public class PlacedFoodUtils {
 
@@ -73,8 +76,8 @@ public class PlacedFoodUtils {
     private static final NamespacedKey ITEM_KEY = new NamespacedKey("aranarthcore", "placed_food_item");
     /** Marks food placed by a player in Creative mode, which never drops anything, as it was never taken from them. */
     private static final NamespacedKey CREATIVE_KEY = new NamespacedKey("aranarthcore", "placed_food_creative");
-    private static final float SHOW_WIDTH = 0.875F; // 14 pixels
-    private static final float SHOW_HEIGHT = 0.25F; // 4 pixels
+    /** How many foods are in a pile, kept on its interaction entity. Missing means a single food. */
+    private static final NamespacedKey PILE_KEY = new NamespacedKey("aranarthcore", "placed_food_count");
     private static final float FLAT_WIDTH = 0.5F;
     private static final float FLAT_HEIGHT = 0.125F;
     /** The size of a flat food lying on the ground. */
@@ -82,6 +85,7 @@ public class PlacedFoodUtils {
     /** How high a flat food lies above the block under it, so it does not flicker into the block. */
     private static final double FLAT_LIFT = 0.02;
     private static final int BITE_PARTICLES = 8;
+    private static final float GLASS_BREAK_VOLUME = 0.7F;
     private static final int MAX_FOOD_LEVEL = 20;
     private static final int CAKE_SLICE_NUTRITION = 2;
     private static final float CAKE_SLICE_SATURATION = 0.4F;
@@ -114,8 +118,8 @@ public class PlacedFoodUtils {
         boolean show = type.getModel() == PlacedFoodType.Model.SHOW;
         Location location = target.getLocation().add(0.5, 0, 0.5);
         Interaction interaction = target.getWorld().createEntity(location, Interaction.class);
-        interaction.setInteractionWidth(show ? SHOW_WIDTH : FLAT_WIDTH);
-        interaction.setInteractionHeight(show ? SHOW_HEIGHT : FLAT_HEIGHT);
+        interaction.setInteractionWidth(show ? type.getModelWidth() : FLAT_WIDTH);
+        interaction.setInteractionHeight(show ? type.getModelHeight() : FLAT_HEIGHT);
         interaction.setResponsive(true);
         interaction.setPersistent(true);
         PersistentDataContainer container = interaction.getPersistentDataContainer();
@@ -147,7 +151,7 @@ public class PlacedFoodUtils {
             displayLocation.setYaw(yaw);
             displayLocation.setPitch(0);
             display = target.getWorld().spawn(displayLocation, ItemDisplay.class, spawned -> {
-                spawned.setItemStack(getStageItem(type, 0));
+                spawned.setItemStack(getModelItem(type, 0, 1));
                 spawned.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
                 setupDisplay(spawned, FOOD_KEY, target);
             });
@@ -291,7 +295,7 @@ public class PlacedFoodUtils {
 
     /**
      * Takes a bite out of a placed food, giving the player its share of the food and its effects. The last bite removes
-     * the food, leaving its Bowl or Glass Bottle behind. A player whose hunger bar is full can still feast on it, which
+     * the food and drops its Bowl, while a Honey Bottle's empty Glass Bottle stays placed. A player whose hunger bar is full can still feast on it, which
      * only fills their saturation.
      *
      * @param player The player eating it.
@@ -305,14 +309,31 @@ public class PlacedFoodUtils {
         PlacedFoodType type = getType(interaction);
         ItemStack item = getItem(interaction);
         int bites = getBites(interaction);
-        if (!feed(player, type, item, bites)) {
+        // An empty container left in place has nothing left to eat
+        if (bites >= type.getBites() || !feed(player, type, item, bites)) {
             return;
         }
 
         playBite(interaction.getLocation().add(0, interaction.getInteractionHeight() / 2, 0), item);
         markUsed(player);
 
+        if (type.getMaxPile() > 1) {
+            int count = getPileCount(interaction) - 1;
+            if (count <= 0) {
+                remove(block);
+                return;
+            }
+            interaction.getPersistentDataContainer().set(PILE_KEY, PersistentDataType.INTEGER, count);
+            updateModel(block, type, 0, count);
+            return;
+        }
+
         bites++;
+        if (bites >= type.getBites() && type.keepsLeftoverPlaced()) {
+            interaction.getPersistentDataContainer().set(BITES_KEY, PersistentDataType.INTEGER, bites);
+            showLeftover(block, type);
+            return;
+        }
         if (bites >= type.getBites()) {
             Location location = interaction.getLocation();
             boolean creative = isCreativePlaced(interaction);
@@ -321,9 +342,71 @@ public class PlacedFoodUtils {
             return;
         }
         interaction.getPersistentDataContainer().set(BITES_KEY, PersistentDataType.INTEGER, bites);
+        updateModel(block, type, bites, 1);
+    }
+
+    /**
+     * Adds the food in the player's hand to a pile of the same food. Nothing happens when the pile is full, the player may
+     * not build there, or the held food is not exactly the same as the pile's, such as a renamed Golden Apple, so a pile
+     * always gives back what went into it. Food from Creative mode and from Survival mode never share a pile, as only
+     * one of them drops when broken.
+     *
+     * @param player The player adding to the pile.
+     * @param interaction The pile's interaction entity.
+     * @param hand The hand holding the food.
+     * @return True if the held food is the pile's food, whether or not it was added, so the click does nothing else.
+     */
+    public static boolean addToPile(Player player, Interaction interaction, EquipmentSlot hand) {
+        PlacedFoodType type = getType(interaction);
+        ItemStack held = player.getInventory().getItem(hand);
+        if (type.getMaxPile() <= 1 || PlacedFoodType.of(held) != type) {
+            return false;
+        }
+        Block block = getBlock(interaction);
+        int count = getPileCount(interaction);
+        boolean creative = player.getGameMode() == GameMode.CREATIVE;
+        if (Objects.isNull(block) || count >= type.getMaxPile() || creative != isCreativePlaced(interaction)
+                || !held.isSimilar(getItem(interaction)) || !canBuild(player, block)) {
+            return true;
+        }
+
+        count++;
+        interaction.getPersistentDataContainer().set(PILE_KEY, PersistentDataType.INTEGER, count);
+        updateModel(block, type, 0, count);
+        if (!creative) {
+            held.setAmount(held.getAmount() - 1);
+        }
+        player.swingHand(hand);
+        block.getWorld().playSound(interaction.getLocation(), Sound.BLOCK_WOOL_PLACE, SoundCategory.BLOCKS, 1F, 0.8F);
+        markUsed(player);
+        return true;
+    }
+
+    /**
+     * Shows the empty container a food leaves in place once it is eaten up, such as the Glass Bottle of a Honey Bottle. A
+     * food that was placed while it still lay flat shows the container's item lying flat instead.
+     */
+    private static void showLeftover(Block block, PlacedFoodType type) {
         ItemDisplay display = findDisplay(block);
-        if (Objects.nonNull(display) && type.getModel() == PlacedFoodType.Model.SHOW) {
-            display.setItemStack(getStageItem(type, bites));
+        if (Objects.isNull(display)) {
+            return;
+        }
+        if (display.getItemDisplayTransform() == ItemDisplay.ItemDisplayTransform.NONE) {
+            display.setItemStack(getModelItem(type, type.getBites(), 1));
+        } else {
+            display.setItemStack(new ItemStack(type.getLeftover()));
+        }
+    }
+
+    /**
+     * Shows the 3D model of the food's current bite stage or pile size. Flat foods look the same at every stage, and so
+     * does food placed while it still lay flat, as its display is turned to lie on the ground.
+     */
+    private static void updateModel(Block block, PlacedFoodType type, int bites, int count) {
+        ItemDisplay display = findDisplay(block);
+        if (Objects.nonNull(display) && type.getModel() == PlacedFoodType.Model.SHOW
+                && display.getItemDisplayTransform() == ItemDisplay.ItemDisplayTransform.NONE) {
+            display.setItemStack(getModelItem(type, bites, count));
         }
     }
 
@@ -580,13 +663,26 @@ public class PlacedFoodUtils {
         }
 
         Location center = interaction.getLocation().add(0, interaction.getInteractionHeight() / 2, 0);
-        boolean whole = getBites(interaction) == 0;
+        PlacedFoodType type = getType(interaction);
+        int bites = getBites(interaction);
+        boolean empty = bites >= type.getBites();
         boolean creative = isCreativePlaced(interaction);
-        ItemStack item = getItem(interaction);
+        ItemStack item = empty ? new ItemStack(type.getLeftover()) : getItem(interaction);
+        int count = getPileCount(interaction);
         remove(block);
-        block.getWorld().playSound(center, Sound.BLOCK_WOOL_BREAK, SoundCategory.BLOCKS, 1F, 0.8F);
+        if (type.isGlass()) {
+            block.getWorld().playSound(center, Sound.BLOCK_GLASS_BREAK, SoundCategory.BLOCKS, GLASS_BREAK_VOLUME, 1F);
+        } else {
+            block.getWorld().playSound(center, Sound.BLOCK_WOOL_BREAK, SoundCategory.BLOCKS, 1F, 0.8F);
+        }
         block.getWorld().spawnParticle(Particle.ITEM, center, BITE_PARTICLES, 0.2, 0.05, 0.2, 0.05, item);
-        if (drop && whole && !creative) {
+        if (!drop || creative) {
+            return;
+        }
+        // An untouched food comes back whole, and an empty container left in place comes back empty
+        if (bites == 0) {
+            block.getWorld().dropItemNaturally(center, item.asQuantity(count));
+        } else if (empty) {
             block.getWorld().dropItemNaturally(center, item);
         }
     }
@@ -600,6 +696,10 @@ public class PlacedFoodUtils {
 
     private static int getBites(Interaction interaction) {
         return interaction.getPersistentDataContainer().getOrDefault(BITES_KEY, PersistentDataType.INTEGER, 0);
+    }
+
+    private static int getPileCount(Interaction interaction) {
+        return interaction.getPersistentDataContainer().getOrDefault(PILE_KEY, PersistentDataType.INTEGER, 1);
     }
 
     private static boolean isCreativePlaced(Interaction interaction) {
@@ -623,11 +723,13 @@ public class PlacedFoodUtils {
     }
 
     /**
-     * Provides the item a food with a 3D model shows after the given number of bites.
+     * Provides the item a food with a 3D model shows after the given number of bites, or for a food that piles up, with the
+     * given number in the pile. The food's own item is used, so an Enchanted Golden Apple keeps its glint.
      */
-    private static ItemStack getStageItem(PlacedFoodType type, int bites) {
+    private static ItemStack getModelItem(PlacedFoodType type, int bites, int count) {
         ItemStack item = new ItemStack(type.getMaterial());
-        item.setData(DataComponentTypes.ITEM_MODEL, new NamespacedKey("aranarthcore", "placed_" + type.getId() + "_" + bites));
+        String stage = type.getMaxPile() > 1 ? "stack_" + count : String.valueOf(bites);
+        item.setData(DataComponentTypes.ITEM_MODEL, new NamespacedKey("aranarthcore", "placed_" + type.getId() + "_" + stage));
         return item;
     }
 
