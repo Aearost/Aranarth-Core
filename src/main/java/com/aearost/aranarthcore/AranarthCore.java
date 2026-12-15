@@ -353,6 +353,7 @@ import com.aearost.aranarthcore.recipes.RecipeMushroomStem;
 import com.aearost.aranarthcore.recipes.RecipeMushroomStew;
 import com.aearost.aranarthcore.recipes.RecipePaleMossBlock;
 import com.aearost.aranarthcore.recipes.RecipePaleMossCarpet;
+import com.aearost.aranarthcore.recipes.RecipeDrinkware;
 import com.aearost.aranarthcore.recipes.RecipePlate;
 import com.aearost.aranarthcore.recipes.RecipeQuartzBlockUncraft;
 import com.aearost.aranarthcore.recipes.RecipeQuiver;
@@ -1644,6 +1645,7 @@ public class AranarthCore extends JavaPlugin {
         new RecipeFruitSapling(this);
         new RecipeRoastedAcorn(this);
         new RecipePlate(this);
+        new RecipeDrinkware(this);
         new RecipeDeepslateA(this);
         new RecipeDeepslateB(this);
         new RecipeHorseArmorIron(this);

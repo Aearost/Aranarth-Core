@@ -78,6 +78,8 @@ public class PlateUtils {
     private static final NamespacedKey FOOD_BITES_KEY = new NamespacedKey("aranarthcore", "plate_food_bites");
     /** Marks the display of a food on a Plate, apart from the Plate's own display. */
     private static final NamespacedKey SLOT_KEY = new NamespacedKey("aranarthcore", "plate_slot");
+    /** The way the foods on a Plate are turned, picked by whoever put the first one on it. */
+    private static final NamespacedKey FOOD_YAW_KEY = new NamespacedKey("aranarthcore", "plate_food_yaw");
     /** Marks a thrown Plate's projectile and spinning display. */
     private static final NamespacedKey FRISBEE_KEY = new NamespacedKey("aranarthcore", "plate_frisbee");
     private static final String SHERD_SUFFIX = "_POTTERY_SHERD";
@@ -371,7 +373,8 @@ public class PlateUtils {
         }
         target.getWorld().addEntity(interaction);
         Location displayLocation = target.getLocation().add(0.5, 0.5, 0.5);
-        displayLocation.setYaw(Math.round((player.getYaw() + 180) / 90) * 90F);
+        // An item display shows its model turned half way round, so the player's own facing turns the Plate towards them
+        displayLocation.setYaw(Math.round(player.getYaw() / 90) * 90F);
         displayLocation.setPitch(0);
         ItemDisplay display = target.getWorld().spawn(displayLocation, ItemDisplay.class, spawned -> {
             spawned.setItemStack(getPlacedItem(placed));
@@ -404,6 +407,11 @@ public class PlateUtils {
         }
 
         ItemStack hand = player.getInventory().getItemInMainHand();
+        // A cup clicked onto a Plate stands in the corner looked at
+        if (DrinkwareUtils.isDrinkware(hand)) {
+            DrinkwareUtils.placeBesidePlate(player, block, EquipmentSlot.HAND);
+            return;
+        }
         if (hand.isEmpty()) {
             if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
                 takeBack(player, interaction, block);
@@ -426,6 +434,10 @@ public class PlateUtils {
         }
 
         boolean creative = player.getGameMode() == GameMode.CREATIVE;
+        // The first food faces the player who puts it on, and the rest are turned from it
+        if (foods.isEmpty()) {
+            interaction.getPersistentDataContainer().set(FOOD_YAW_KEY, PersistentDataType.FLOAT, Math.round((player.getYaw() + 180) / 90) * 90F);
+        }
         foods.add(hand.asOne().serializeAsBytes());
         List<Boolean> creativeFlags = getCreativeFlags(interaction);
         creativeFlags.add(creative);
@@ -483,16 +495,12 @@ public class PlateUtils {
      * Finds the food the player looks at, by where their line of sight meets the top of the Plate.
      */
     private static int getLookedAtSlot(Player player, Interaction interaction, int count) {
-        Location eye = player.getEyeLocation();
-        Vector look = eye.getDirection();
-        Location center = interaction.getLocation();
-        double plateY = center.getY() + FOOD_HEIGHT;
-        if (Math.abs(look.getY()) < 1.0E-4) {
+        double[] point = getLookedAtPoint(player, interaction.getLocation(), FOOD_HEIGHT);
+        if (Objects.isNull(point)) {
             return count - 1;
         }
-        double distance = (plateY - eye.getY()) / look.getY();
-        double x = eye.getX() + look.getX() * distance - center.getX();
-        double z = eye.getZ() + look.getZ() * distance - center.getZ();
+        double x = point[0];
+        double z = point[1];
         int best = count - 1;
         double bestDistance = Double.MAX_VALUE;
         double[][] layout = LAYOUTS[count - 1];
@@ -504,6 +512,24 @@ public class PlateUtils {
             }
         }
         return best;
+    }
+
+    /**
+     * Finds where the player's line of sight meets a flat surface, such as the top of a Plate.
+     *
+     * @param player The player.
+     * @param center The middle of the surface.
+     * @param height How far above the middle the surface lies, in blocks.
+     * @return The x and z offsets from the middle, or null if the player looks level and never meets it.
+     */
+    public static double[] getLookedAtPoint(Player player, Location center, double height) {
+        Location eye = player.getEyeLocation();
+        Vector look = eye.getDirection();
+        if (Math.abs(look.getY()) < 1.0E-4) {
+            return null;
+        }
+        double distance = (center.getY() + height - eye.getY()) / look.getY();
+        return new double[]{eye.getX() + look.getX() * distance - center.getX(), eye.getZ() + look.getZ() * distance - center.getZ()};
     }
 
     /**
@@ -598,6 +624,28 @@ public class PlateUtils {
     }
 
     /**
+     * Slides the Plate in the block, with every food on it, so its middle lies the given distance from the middle of the
+     * block, such as away from a cup standing in a corner. Nothing happens if no Plate is there.
+     *
+     * @param block The block.
+     * @param offsetX How far east the Plate's middle lies from the block's, in blocks.
+     * @param offsetZ How far south the Plate's middle lies from the block's, in blocks.
+     */
+    public static void slide(Block block, double offsetX, double offsetZ) {
+        Interaction interaction = findInteraction(block);
+        if (Objects.isNull(interaction)) {
+            return;
+        }
+
+        Location target = block.getLocation().add(0.5 + offsetX, 0, 0.5 + offsetZ);
+        double moveX = target.getX() - interaction.getX();
+        double moveZ = target.getZ() - interaction.getZ();
+        for (Entity entity : findEntities(block)) {
+            entity.teleport(entity.getLocation().add(moveX, 0, moveZ));
+        }
+    }
+
+    /**
      * Shows the foods on a Plate where they lie for their count: 1 centred, 2 in halves, 3 in a triangle, 4 in quarters.
      */
     private static void layout(Block block, Interaction interaction) {
@@ -611,9 +659,10 @@ public class PlateUtils {
         if (!foods.isEmpty()) {
             double[][] layout = LAYOUTS[foods.size() - 1];
             float scale = FOOD_SCALES[foods.size() - 1];
+            float yaw = interaction.getPersistentDataContainer().getOrDefault(FOOD_YAW_KEY, PersistentDataType.FLOAT, 0F);
             for (int i = 0; i < foods.size(); i++) {
                 Location location = interaction.getLocation().add(layout[i][0], FOOD_HEIGHT, layout[i][1]);
-                ItemDisplay display = PlacedFoodUtils.spawnFlatDisplay(location, ItemStack.deserializeBytes(foods.get(i)), scale, i * 90F,
+                ItemDisplay display = PlacedFoodUtils.spawnFlatDisplay(location, ItemStack.deserializeBytes(foods.get(i)), scale, yaw + i * 90F,
                         PLATE_KEY, block);
                 display.getPersistentDataContainer().set(SLOT_KEY, PersistentDataType.INTEGER, i);
                 DisplayCapUtils.track(display);

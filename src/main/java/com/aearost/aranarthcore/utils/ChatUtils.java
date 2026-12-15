@@ -31,6 +31,7 @@ import java.util.Deque;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
@@ -544,6 +545,23 @@ public class ChatUtils {
      */
     public static String removeSpecialCharacters(String value) {
         return value.replaceAll("[^\\p{L}0-9 &§#]", "");
+    }
+
+    /**
+     * Joins the words of an underscored name into one capitalized word, as /ac give names items, such as
+     * {@code light_blue} or {@code LIGHT_BLUE} into {@code LightBlue}.
+     *
+     * @param name The underscored name.
+     * @return The joined name.
+     */
+    public static String toPascalCase(String name) {
+        StringBuilder joined = new StringBuilder();
+        for (String part : name.toLowerCase(Locale.ROOT).split("_")) {
+            if (!part.isEmpty()) {
+                joined.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+            }
+        }
+        return joined.toString();
     }
 
     /**

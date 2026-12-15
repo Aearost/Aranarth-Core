@@ -25,6 +25,7 @@ import static com.aearost.aranarthcore.objects.CustomKeys.CHORUS_DIAMOND;
 import static com.aearost.aranarthcore.objects.CustomKeys.CLUSTER;
 import static com.aearost.aranarthcore.objects.CustomKeys.COUPON_DISCOUNT;
 import static com.aearost.aranarthcore.objects.CustomKeys.CRATE_KEY;
+import static com.aearost.aranarthcore.objects.CustomKeys.DRINKWARE;
 import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_IMBUED_XP;
 import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_TYPE;
 import static com.aearost.aranarthcore.objects.CustomKeys.FRUIT_SAPLING;
@@ -95,6 +96,8 @@ public class CustomItemUtils {
         USAGES.put(PRODUCE, EnumSet.noneOf(Station.class));
         // Plates are only customized by their own recipes (see CraftingOverridesListener) and glazed in a furnace (see isAllowed)
         USAGES.put(PLATE, EnumSet.noneOf(Station.class));
+        // Cups are only filled by their own recipe (see CraftingOverridesListener)
+        USAGES.put(DRINKWARE, EnumSet.noneOf(Station.class));
         // Fruit saplings work like any other sapling, such as furnace fuel
         USAGES.put(FRUIT_SAPLING, EnumSet.allOf(Station.class));
     }

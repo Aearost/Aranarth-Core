@@ -20,6 +20,9 @@ import java.util.Objects;
  *
  * <p>Potions and BreweryX brews are drinks: one sip, no food, and every effect read from the item itself. Splash and
  * Lingering Potions are only shown, and shatter into their effect when broken.
+ *
+ * <p>Drinking cups such as a Wine Glass are one type, whose cup, drink and placement are handled by {@link
+ * com.aearost.aranarthcore.utils.DrinkwareUtils}.
  */
 public enum PlacedFoodType {
 
@@ -67,6 +70,7 @@ public enum PlacedFoodType {
     TROPICAL_FISH(Material.TROPICAL_FISH, Placement.PLATE, 1, 1, 0.2F, Model.FLAT, null),
     HONEY_GLAZED_HAM(CustomKeys.HONEY_GLAZED_HAM, Material.COOKED_PORKCHOP, Placement.GROUND, 1, 8, 12.8F, Model.SHOW),
     GOD_APPLE_FRAGMENT(CustomKeys.GOD_APPLE_FRAGMENT, Material.GOLD_NUGGET, Placement.PLATE, 1, 2, 0.4F, Model.FLAT),
+    DRINKWARE(CustomKeys.DRINKWARE, Material.PAPER, Placement.GROUND, 1, 0, 0F, Model.SHOW),
     GREEN_APPLE(ProduceType.GREEN_APPLE, Placement.GROUND, 1, 4, 2.4F, Model.FLAT),
     PEAR(ProduceType.PEAR, Placement.GROUND, 1, 4, 2.8F, Model.FLAT),
     CHERRY(ProduceType.CHERRY, Placement.PLATE, 1, 1, 0.4F, Model.FLAT),
@@ -249,7 +253,7 @@ public enum PlacedFoodType {
     public boolean fitsOnPlate() {
         return switch (this) {
             case PUMPKIN_PIE, MUSHROOM_STEW, BEETROOT_SOUP, SUSPICIOUS_STEW, RABBIT_STEW, COCONUT, HONEY_GLAZED_HAM, GLASS_BOTTLE, BOWL, POTION,
-                 BREW, SPLASH_POTION, LINGERING_POTION -> false;
+                 BREW, SPLASH_POTION, LINGERING_POTION, DRINKWARE -> false;
             default -> true;
         };
     }
@@ -287,8 +291,7 @@ public enum PlacedFoodType {
     }
 
     /**
-     * Determines if the food is a potion or a brew, which is only placed while sneaking, so a plain click still drinks or
-     * throws it as usual.
+     * Determines if the food is a potion or a brew, including Splash and Lingering Potions.
      *
      * @return True if the food is a potion or a brew.
      */

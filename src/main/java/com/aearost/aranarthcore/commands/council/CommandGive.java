@@ -1,7 +1,10 @@
 package com.aearost.aranarthcore.commands.council;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.DrinkwareType;
 import com.aearost.aranarthcore.items.AranarthItem;
+import com.aearost.aranarthcore.items.Drinkware;
+import com.aearost.aranarthcore.items.Plate;
 import com.aearost.aranarthcore.items.essence.Essence;
 import com.aearost.aranarthcore.items.essence.EssenceBlank;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
@@ -38,6 +41,8 @@ import static com.aearost.aranarthcore.objects.CustomKeys.COUPON_DISCOUNT;
  * Dynamically fetches the associated Item object based on the input.
  */
 public class CommandGive {
+
+    private static final String PLATE_OTHER_USAGE = "ac give <player> PlateOther <colour>[Full] [SHERD]";
 
     /**
      * @param sender The user that entered the command.
@@ -99,9 +104,15 @@ public class CommandGive {
                 }
 
                 boolean isKey = args[2].startsWith("Key");
-                Object instance = createItemInstance(args[2]);
+                boolean isPlateOther = args[2].equals(Plate.GIVE_OTHER);
+                if (isPlateOther && args.length < 4) {
+                    sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.invalid_syntax", "usage", PLATE_OTHER_USAGE)));
+                    return;
+                }
+                Object instance = isPlateOther ? Plate.fromGiveStyle(args[3], args.length >= 5 ? args[4] : null) : createItemInstance(args[2]);
                 if (Objects.isNull(instance)) {
-                    sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "give.no_such_item")));
+                    sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, isPlateOther ? "general.invalid_syntax" : "give.no_such_item",
+                            "usage", PLATE_OTHER_USAGE)));
                     return;
                 }
 
@@ -122,7 +133,7 @@ public class CommandGive {
                                 return;
                             }
                         }
-                    } else if (args.length >= 4) {
+                    } else if (args.length >= 4 && !isPlateOther) {
                         try {
                             quantity = Integer.parseInt(args[3]);
                             if (quantity <= 0 || quantity > item.getMaxStackSize()) {
@@ -338,17 +349,22 @@ public class CommandGive {
             }
             item = createCoupon(args[2].equals("Coupon10") ? 10 : 30);
         } else {
-            Object instance = createItemInstance(args[2]);
+            boolean isPlateOther = args[2].equals(Plate.GIVE_OTHER);
+            Object instance = isPlateOther
+                    ? (args.length >= 4 ? Plate.fromGiveStyle(args[3], args.length >= 5 ? args[4] : null) : null)
+                    : createItemInstance(args[2]);
             if (instance instanceof AranarthItem aranarthItem) {
                 item = aranarthItem.getItem();
             } else if (instance instanceof Essence essence) {
                 item = essence.getItem();
             } else {
-                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "give.no_such_item")));
+                sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, isPlateOther ? "general.invalid_syntax" : "give.no_such_item",
+                        "usage", PLATE_OTHER_USAGE)));
                 return true;
             }
 
-            if (args.length >= 4) {
+            // A dyed Plate's arguments are its colour and motif, and it always comes as one
+            if (args.length >= 4 && !isPlateOther) {
                 boolean isBlankEssence = instance instanceof EssenceBlank;
                 try {
                     if (isBlankEssence) {
@@ -411,6 +427,15 @@ public class CommandGive {
         CustomTrees.Variant fruitSapling = FruitSapling.fromGiveName(className);
         if (Objects.nonNull(fruitSapling)) {
             return new FruitSapling(fruitSapling);
+        }
+        // Plates and cups are one class each, picked by style or type, and given empty
+        Plate plate = Plate.fromGiveName(className);
+        if (Objects.nonNull(plate)) {
+            return plate;
+        }
+        DrinkwareType cup = DrinkwareType.fromGiveName(className);
+        if (Objects.nonNull(cup)) {
+            return new Drinkware(cup, null);
         }
         String fullPathName;
         if (className.startsWith("Aranarthium")) {

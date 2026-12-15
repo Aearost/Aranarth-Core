@@ -1,7 +1,9 @@
 package com.aearost.aranarthcore.gui;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.DrinkwareType;
 import com.aearost.aranarthcore.items.ChorusDiamond;
+import com.aearost.aranarthcore.items.Drinkware;
 import com.aearost.aranarthcore.items.GodAppleFragment;
 import com.aearost.aranarthcore.items.HoneyGlazedHam;
 import com.aearost.aranarthcore.items.InvisibleItemFrame;
@@ -335,6 +337,11 @@ public class GuiCreativeItems {
         }
         for (DyeColor dye : DyeColor.values()) {
             list.add(new Plate(true, dye, null, true).getItem());
+        }
+
+        // Cups are only given empty, filled with a drink by pouring or crafting
+        for (DrinkwareType type : DrinkwareType.values()) {
+            list.add(new Drinkware(type, null).getItem());
         }
 
         // Fruit, berries, crops, seeds and nuts

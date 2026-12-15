@@ -107,6 +107,8 @@ public class PlacedFoodUtils {
 
     /** Player UUID - the tick they last placed or ate placed food, so the off hand does not act on the same click. */
     private static final Map<UUID, Integer> lastUseTicks = new HashMap<>();
+    /** The tick each player last punched placed food or a Plate, so the punch does not also set off mcMMO's Berserk. */
+    private static final Map<UUID, Integer> lastPunchTicks = new HashMap<>();
 
     /**
      * Places the food in the player's hand against the clicked block, if it fits there and the player may build there.
@@ -120,6 +122,9 @@ public class PlacedFoodUtils {
      * @return True if the food was placed.
      */
     public static boolean place(Player player, Block clicked, BlockFace face, EquipmentSlot hand, PlacedFoodType type) {
+        if (type == PlacedFoodType.DRINKWARE) {
+            return DrinkwareUtils.place(player, clicked, face, hand);
+        }
         Block target = isOpenSpace(clicked) ? clicked : clicked.getRelative(face);
         if (!isOpenSpace(target) || !isSupported(target) || isOccupied(target)) {
             return false;
@@ -133,16 +138,7 @@ public class PlacedFoodUtils {
         Interaction interaction = target.getWorld().createEntity(location, Interaction.class);
         interaction.setInteractionWidth(show ? type.getModelWidth() : FLAT_WIDTH);
         interaction.setInteractionHeight(show ? type.getModelHeight() : FLAT_HEIGHT);
-        interaction.setResponsive(true);
-        interaction.setPersistent(true);
-        PersistentDataContainer container = interaction.getPersistentDataContainer();
-        container.set(FOOD_KEY, PersistentDataType.STRING, BlockPositionUtils.toTag(target));
-        container.set(BITES_KEY, PersistentDataType.INTEGER, 0);
-        container.set(TYPE_KEY, PersistentDataType.STRING, type.getId());
-        container.set(ITEM_KEY, PersistentDataType.BYTE_ARRAY, placed.serializeAsBytes());
-        if (creative) {
-            container.set(CREATIVE_KEY, PersistentDataType.BOOLEAN, true);
-        }
+        tag(interaction, target, type, placed, creative);
         // Every Dominion, plot, shop island, spawn and visitor rule already guards entities being placed
         EntityPlaceEvent event = new EntityPlaceEvent(interaction, player, clicked, face, hand);
         Bukkit.getPluginManager().callEvent(event);
@@ -183,7 +179,31 @@ public class PlacedFoodUtils {
     }
 
     /**
-     * Spawns an item display showing a food lying flat, as on a campfire.
+     * Sets up a placed food's interaction entity: clickable, saved with the world, and tagged with its block, its type
+     * and the exact item that was placed.
+     *
+     * @param interaction The interaction entity, not yet added to the world.
+     * @param block The block the food sits in.
+     * @param type The food's type.
+     * @param placed The exact item that was placed.
+     * @param creative True if it was placed in Creative mode, so it never drops.
+     */
+    public static void tag(Interaction interaction, Block block, PlacedFoodType type, ItemStack placed, boolean creative) {
+        interaction.setResponsive(true);
+        interaction.setPersistent(true);
+        PersistentDataContainer container = interaction.getPersistentDataContainer();
+        container.set(FOOD_KEY, PersistentDataType.STRING, BlockPositionUtils.toTag(block));
+        container.set(BITES_KEY, PersistentDataType.INTEGER, 0);
+        container.set(TYPE_KEY, PersistentDataType.STRING, type.getId());
+        container.set(ITEM_KEY, PersistentDataType.BYTE_ARRAY, placed.serializeAsBytes());
+        if (creative) {
+            container.set(CREATIVE_KEY, PersistentDataType.BOOLEAN, true);
+        }
+    }
+
+    /**
+     * Spawns an item display showing a food lying flat, as on a campfire, face up and the right way round as in the
+     * inventory, its top pointing the way of the given yaw.
      *
      * @param location Where the middle of the food lies.
      * @param item The food.
@@ -198,13 +218,20 @@ public class PlacedFoodUtils {
             spawned.setItemStack(item.asOne());
             spawned.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
             Quaternionf rotation = new Quaternionf(new AxisAngle4f((float) Math.toRadians(-yaw), 0, 1, 0))
-                    .mul(new Quaternionf(new AxisAngle4f((float) Math.toRadians(90), 1, 0, 0)));
+                    .mul(new Quaternionf(new AxisAngle4f((float) Math.toRadians(-90), 1, 0, 0)));
             spawned.setTransformation(new Transformation(new Vector3f(), rotation, new Vector3f(scale, scale, scale), new Quaternionf()));
             setupDisplay(spawned, key, block);
         });
     }
 
-    private static void setupDisplay(ItemDisplay display, NamespacedKey key, Block block) {
+    /**
+     * Sets up a placed food's item display: fixed in place, saved with the world, and tagged with its block.
+     *
+     * @param display The display.
+     * @param key The key tagging the display with its block.
+     * @param block The block it belongs to.
+     */
+    public static void setupDisplay(ItemDisplay display, NamespacedKey key, Block block) {
         display.setBillboard(Display.Billboard.FIXED);
         display.setPersistent(true);
         display.getPersistentDataContainer().set(key, PersistentDataType.STRING, BlockPositionUtils.toTag(block));
@@ -231,12 +258,34 @@ public class PlacedFoodUtils {
     }
 
     /**
+     * Remembers that the player punched placed food or a Plate, whether or not it broke.
+     *
+     * @param player The player.
+     */
+    public static void markPunched(Player player) {
+        lastPunchTicks.put(player.getUniqueId(), Bukkit.getCurrentTick());
+    }
+
+    /**
+     * Determines if the player punched placed food or a Plate this tick or the one before. The arm swing that follows a
+     * punch can reach the server a tick after the punch itself.
+     *
+     * @param player The player.
+     * @return True if the player just punched placed food or a Plate.
+     */
+    public static boolean punchedRecently(Player player) {
+        Integer tick = lastPunchTicks.get(player.getUniqueId());
+        return Objects.nonNull(tick) && Bukkit.getCurrentTick() - tick <= 1;
+    }
+
+    /**
      * Forgets a player who left the server.
      *
      * @param player The player.
      */
     public static void forget(Player player) {
         lastUseTicks.remove(player.getUniqueId());
+        lastPunchTicks.remove(player.getUniqueId());
     }
 
     /**
@@ -332,6 +381,10 @@ public class PlacedFoodUtils {
             return;
         }
         PlacedFoodType type = getType(interaction);
+        if (type == PlacedFoodType.DRINKWARE) {
+            DrinkwareUtils.use(player, interaction, block);
+            return;
+        }
         ItemStack item = getItem(interaction);
         int bites = getBites(interaction);
         // An empty container left in place has nothing left to eat
@@ -751,6 +804,10 @@ public class PlacedFoodUtils {
 
         Location center = interaction.getLocation().add(0, interaction.getInteractionHeight() / 2, 0);
         PlacedFoodType type = getType(interaction);
+        if (type == PlacedFoodType.DRINKWARE) {
+            DrinkwareUtils.breakCup(block, interaction, drop);
+            return;
+        }
         if (type.shattersIntoEffect()) {
             ItemStack potion = getItem(interaction);
             remove(block);
@@ -799,7 +856,12 @@ public class PlacedFoodUtils {
         thrown.remove();
     }
 
-    private static void remove(Block block) {
+    /**
+     * Removes every entity of the placed food in the block, dropping nothing.
+     *
+     * @param block The block.
+     */
+    public static void remove(Block block) {
         for (Entity entity : findEntities(block)) {
             entity.remove();
         }
@@ -814,7 +876,13 @@ public class PlacedFoodUtils {
         return interaction.getPersistentDataContainer().getOrDefault(PILE_KEY, PersistentDataType.INTEGER, 1);
     }
 
-    private static boolean isCreativePlaced(Interaction interaction) {
+    /**
+     * Determines if the placed food was placed in Creative mode, so it never drops.
+     *
+     * @param interaction The food's interaction entity.
+     * @return True if it was placed in Creative mode.
+     */
+    public static boolean isCreativePlaced(Interaction interaction) {
         return interaction.getPersistentDataContainer().has(CREATIVE_KEY);
     }
 
@@ -828,8 +896,11 @@ public class PlacedFoodUtils {
 
     /**
      * Provides the exact item that was placed, or a plain item of its type for pies placed before items were kept.
+     *
+     * @param interaction The food's interaction entity.
+     * @return The item.
      */
-    private static ItemStack getItem(Interaction interaction) {
+    public static ItemStack getItem(Interaction interaction) {
         byte[] bytes = interaction.getPersistentDataContainer().get(ITEM_KEY, PersistentDataType.BYTE_ARRAY);
         return Objects.isNull(bytes) ? new ItemStack(getType(interaction).getMaterial()) : ItemStack.deserializeBytes(bytes);
     }
@@ -858,7 +929,13 @@ public class PlacedFoodUtils {
         return BlockPositionUtils.fromTag(entity.getWorld(), container.get(FOOD_KEY, PersistentDataType.STRING));
     }
 
-    private static Interaction findInteraction(Block block) {
+    /**
+     * Finds the interaction entity of the placed food in the block.
+     *
+     * @param block The block.
+     * @return The interaction, or null if no food sits there.
+     */
+    public static Interaction findInteraction(Block block) {
         for (Entity entity : findEntities(block)) {
             if (entity instanceof Interaction interaction) {
                 return interaction;
@@ -867,7 +944,13 @@ public class PlacedFoodUtils {
         return null;
     }
 
-    private static ItemDisplay findDisplay(Block block) {
+    /**
+     * Finds the item display of the placed food in the block.
+     *
+     * @param block The block.
+     * @return The display, or null if no food sits there.
+     */
+    public static ItemDisplay findDisplay(Block block) {
         for (Entity entity : findEntities(block)) {
             if (entity instanceof ItemDisplay display) {
                 return display;

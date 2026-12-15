@@ -12,12 +12,14 @@ import com.aearost.aranarthcore.event.crafting.CraftingOverridesSugarcaneBlock;
 import com.aearost.aranarthcore.items.InvisibleItemFrame;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
+import com.aearost.aranarthcore.recipes.RecipeDrinkware;
 import com.aearost.aranarthcore.recipes.RecipePlate;
 import com.aearost.aranarthcore.recipes.produce.RecipeFruitSapling;
 import com.aearost.aranarthcore.recipes.produce.RecipeProduce;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CustomItemUtils;
 import com.aearost.aranarthcore.utils.CustomItemUtils.Station;
+import com.aearost.aranarthcore.utils.DrinkwareUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PlateUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
@@ -31,6 +33,7 @@ import org.bukkit.block.Crafter;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.CrafterCraftEvent;
@@ -79,6 +82,15 @@ public class CraftingOverridesListener implements Listener {
         // An Unglazed Plate is dyed, or dyed and given a sherd's motif, by its own recipes, whose result depends on the grid
         if (RecipePlate.isCustomizeRecipe(e.getRecipe())) {
             e.getInventory().setResult(PlateUtils.getCraftResult(matrix));
+            return;
+        }
+        // A cup is filled with a potion or brew by its own recipe, whose result depends on the grid
+        if (RecipeDrinkware.isFillRecipe(e.getRecipe())) {
+            e.getInventory().setResult(DrinkwareUtils.getFillResult(matrix));
+            return;
+        }
+        // A Coconut is split into two Coconut Shell Cups, before a single piece of produce matches its base's recipes
+        if (RecipeDrinkware.isCoconutRecipe(e.getRecipe())) {
             return;
         }
         // Any matched recipe consumes both items, such as two Wrenches placed diagonally matching Shears
@@ -167,6 +179,15 @@ public class CraftingOverridesListener implements Listener {
             }
             return;
         }
+        if (RecipeDrinkware.isFillRecipe(e.getRecipe())) {
+            if (Objects.isNull(DrinkwareUtils.getFillResult(e.getInventory().getMatrix()))) {
+                e.setCancelled(true);
+            }
+            return;
+        }
+        if (RecipeDrinkware.isCoconutRecipe(e.getRecipe())) {
+            return;
+        }
         // Repairing two of the same custom item is handled in preCraftItem
         if (Objects.nonNull(getCustomRepairResult(e.getInventory().getMatrix()))) {
             return;
@@ -248,6 +269,18 @@ public class CraftingOverridesListener implements Listener {
                     break;
                 }
             }
+        }
+    }
+
+    /**
+     * Gives back the Glass Bottle of a potion or brew poured into a cup in a crafting grid, once the craft went through.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFillCup(CraftItemEvent e) {
+        if (RecipeDrinkware.isFillRecipe(e.getRecipe())) {
+            DrinkwareUtils.giveBackBottle(e.getWhoClicked());
         }
     }
 

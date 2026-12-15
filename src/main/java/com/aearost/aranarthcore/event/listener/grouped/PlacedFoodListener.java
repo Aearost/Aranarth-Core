@@ -3,8 +3,11 @@ package com.aearost.aranarthcore.event.listener.grouped;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.PlacedFoodType;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.DrinkwareUtils;
 import com.aearost.aranarthcore.utils.PlacedFoodUtils;
 import com.aearost.aranarthcore.utils.PlateUtils;
+import com.gmail.nossr50.datatypes.skills.SuperAbilityType;
+import com.gmail.nossr50.events.skills.abilities.McMMOPlayerAbilityActivateEvent;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.PotionContents;
 import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
@@ -37,6 +40,7 @@ import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -46,8 +50,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Handles placing, eating and breaking foods and Plates set down in the world, breaks any that lose the block under them,
- * throws glazed Plates like a frisbee, and lets players feast on placed cakes at full hunger.
+ * Handles placing, eating and breaking foods, Plates and cups set down in the world, breaks any that lose the block under
+ * them, throws glazed Plates like a frisbee, lets players feast on placed cakes at full hunger, and drinks full cups held in
+ * hand.
  *
  * <p>Its own listener, as placed food needs entity attacks and many block changes that no central dispatcher routes,
  * and its clicks must run after every protection listener has had its say.
@@ -78,8 +83,8 @@ public class PlacedFoodListener implements Listener {
 
     /**
      * Eats a slice of a placed cake at full hunger, or places a held glazed Plate or ground food on the clicked block when
-     * it fits there, instead of eating the food. Potions and brews are only placed while sneaking, so a plain click still
-     * drinks or throws them.
+     * it fits there, instead of eating the food. Potions and brews are placed by a plain click like cups, and drunk by
+     * clicking the air. Splash and Lingering Potions are only placed while sneaking, so a plain click still throws them.
      *
      * @param e The event.
      */
@@ -110,7 +115,7 @@ public class PlacedFoodListener implements Listener {
         if (!plate && (Objects.isNull(type) || type.getPlacement() != PlacedFoodType.Placement.GROUND)) {
             return;
         }
-        if (Objects.nonNull(type) && type.isPotion() && !sneaking) {
+        if (Objects.nonNull(type) && type.shattersIntoEffect() && !sneaking) {
             return;
         }
         // A Water Bottle used on dirt turns it to mud as usual, even while sneaking
@@ -192,6 +197,18 @@ public class PlacedFoodListener implements Listener {
     }
 
     /**
+     * Drinks a full cup held in hand, giving its drink's effect and leaving the empty cup.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onConsume(PlayerItemConsumeEvent e) {
+        if (DrinkwareUtils.isFull(e.getItem())) {
+            DrinkwareUtils.drinkFromHand(e);
+        }
+    }
+
+    /**
      * Breaks a placed food or Plate that a player punched.
      *
      * @param e The event.
@@ -204,10 +221,30 @@ public class PlacedFoodListener implements Listener {
 
         if (PlacedFoodUtils.isPlacedFood(interaction)) {
             e.setCancelled(true);
+            PlacedFoodUtils.markPunched(e.getPlayer());
             PlacedFoodUtils.punch(e.getPlayer(), interaction);
         } else if (PlateUtils.isPlacedPlate(interaction)) {
             e.setCancelled(true);
+            PlacedFoodUtils.markPunched(e.getPlayer());
             PlateUtils.punch(e.getPlayer(), interaction);
+        }
+    }
+
+    /**
+     * Stops mcMMO's Berserk from starting when a player punches placed food, a Plate or a cup, or swings while holding a
+     * cup, as none of them are blocks or mobs Berserk is meant for.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onAbilityActivate(McMMOPlayerAbilityActivateEvent e) {
+        if (e.getAbility() != SuperAbilityType.BERSERK) {
+            return;
+        }
+
+        Player player = e.getPlayer();
+        if (PlacedFoodUtils.punchedRecently(player) || DrinkwareUtils.isDrinkware(player.getInventory().getItemInMainHand())) {
+            e.setCancelled(true);
         }
     }
 

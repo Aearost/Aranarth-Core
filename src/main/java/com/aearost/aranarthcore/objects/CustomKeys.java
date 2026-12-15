@@ -75,4 +75,8 @@ public class CustomKeys {
     public static final NamespacedKey PLATE_SHERD = new NamespacedKey(AranarthCore.getInstance(), "plate_sherd");
     /** Marks a Plate painted all over in its dye colour, made with 2 dyes, instead of only its rim. */
     public static final NamespacedKey PLATE_SOLID = new NamespacedKey(AranarthCore.getInstance(), "plate_solid");
+    /** Marks a drinking cup such as a Wine Glass, holding its type id, such as "wine_glass". */
+    public static final NamespacedKey DRINKWARE = new NamespacedKey(AranarthCore.getInstance(), "drinkware");
+    /** The exact potion or brew a full cup holds. Missing on an empty cup. */
+    public static final NamespacedKey DRINKWARE_DRINK = new NamespacedKey(AranarthCore.getInstance(), "drinkware_drink");
 }

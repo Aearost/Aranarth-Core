@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.items.produce;
 
+import com.aearost.aranarthcore.utils.ChatUtils;
 import org.bukkit.Material;
 
 import java.util.ArrayList;
@@ -223,11 +224,7 @@ public enum ProduceType {
             default -> {
             }
         }
-        StringBuilder name = new StringBuilder();
-        for (String part : id.split("_")) {
-            name.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
-        }
-        return name.toString();
+        return ChatUtils.toPascalCase(id);
     }
 
     /**
