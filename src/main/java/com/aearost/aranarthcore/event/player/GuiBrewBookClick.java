@@ -4,14 +4,11 @@ import com.aearost.aranarthcore.gui.GuiBrewBook;
 import com.aearost.aranarthcore.gui.GuiBrewShop;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
-import com.aearost.aranarthcore.utils.ChatUtils;
-import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.BookMeta;
 
 import java.util.Objects;
 
@@ -67,12 +64,11 @@ public class GuiBrewBookClick {
             return;
         }
 
-        // Brewing Guide book
+        // Brewing Guide, which opens the brewing chapters of the Food and Drinks guide
         if (slot == 49 && clicked.getType() == Material.BOOK) {
             player.playSound(player.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1.0f, 1.0f);
             player.closeInventory();
-            player.getInventory().addItem(createBrewingGuide(player));
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "brew.guide_received")));
+            player.performCommand("aranarth food brewing");
             return;
         }
 
@@ -82,24 +78,6 @@ public class GuiBrewBookClick {
             new GuiBrewShop(player, 0).openGui();
             return;
         }
-    }
-
-    private ItemStack createBrewingGuide(Player player) {
-        ItemStack book = new ItemStack(Material.WRITTEN_BOOK);
-        BookMeta meta = (BookMeta) book.getItemMeta();
-        meta.setTitle(Lang.getFor(player, "book.brew_title_name"));
-        meta.setAuthor("Aranarth");
-
-        meta.addPage(Lang.getFor(player, "book.brew_title"));
-        meta.addPage(Lang.getFor(player, "book.brew_overview"));
-        meta.addPage(Lang.getFor(player, "book.brew_cauldron"));
-        meta.addPage(Lang.getFor(player, "book.brew_stand"));
-        meta.addPage(Lang.getFor(player, "book.brew_small_barrel"));
-        meta.addPage(Lang.getFor(player, "book.brew_large_barrel"));
-        meta.addPage(Lang.getFor(player, "book.brew_quality"));
-
-        book.setItemMeta(meta);
-        return book;
     }
 
     private int getCurrentPage(Player player) {

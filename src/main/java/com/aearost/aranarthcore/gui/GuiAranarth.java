@@ -33,8 +33,9 @@ public class GuiAranarth {
     public static final int SLOT_MECHANICS = 30;
     public static final int SLOT_WORLDS = 32;
     public static final int SLOT_RECIPES = 34;
-    public static final int SLOT_FARMING = 39;
-    public static final int SLOT_RELICS = 41;
+    public static final int SLOT_FARMING = 38;
+    public static final int SLOT_RELICS = 40;
+    public static final int SLOT_FOOD = 42;
 
     private final Player player;
     private final Inventory gui;
@@ -179,6 +180,14 @@ public class GuiAranarth {
                 List.of(
                         ChatUtils.translateToColor(Lang.getFor(player, "gui.aranarth.relics_lore1")),
                         ChatUtils.translateToColor(Lang.getFor(player, "gui.aranarth.relics_lore2"))
+                )
+        ));
+        inv.setItem(SLOT_FOOD, buildItem(
+                Material.APPLE,
+                Lang.getFor(player, "gui.aranarth.food_name"),
+                List.of(
+                        Lang.getFor(player, "gui.aranarth.food_lore1"),
+                        Lang.getFor(player, "gui.aranarth.food_lore2")
                 )
         ));
 

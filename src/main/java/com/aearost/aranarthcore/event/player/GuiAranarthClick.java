@@ -81,6 +81,10 @@ public class GuiAranarthClick {
                 player.closeInventory();
                 player.performCommand("aranarth relics");
             }
+            case GuiAranarth.SLOT_FOOD -> {
+                player.closeInventory();
+                player.performCommand("aranarth food");
+            }
         }
     }
 }

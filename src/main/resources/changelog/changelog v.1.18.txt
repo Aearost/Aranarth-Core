@@ -102,3 +102,6 @@ Miscellaneous
 [+] /ac admin now bypasses armor stand switching and locking, fruit picking, custom crops, shulker dumping, container locking, area tilling/breaking, EarthTunnel/Collapse near Dominions, and spawn item restrictions
 [~] Renamed the Farming and Trees guide to Herbalism, now found under /aranarth herbalism
 [+] Added a Placed Foods page to the Herbalism guide
+[+] Added a Food and Drinks guide under /aranarth food
+[~] Moved the Placed Foods and Plates pages out of Herbalism and the Brew Book page out of Mechanic
+[~] Made the /brewbook Brewing Guide button now open the new brewing guide

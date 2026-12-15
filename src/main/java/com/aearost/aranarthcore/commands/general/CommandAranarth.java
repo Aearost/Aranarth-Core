@@ -1,10 +1,14 @@
 package com.aearost.aranarthcore.commands.general;
 
 import com.aearost.aranarthcore.abilities.airbending.soundbending.SoundAbility;
+import com.aearost.aranarthcore.enums.DrinkwareType;
 import com.aearost.aranarthcore.enums.Month;
+import com.aearost.aranarthcore.enums.PlacedFoodType;
 import com.aearost.aranarthcore.gui.GuiAranarth;
 import com.aearost.aranarthcore.gui.GuiRecipes;
 import com.aearost.aranarthcore.gui.GuiTrees;
+import com.aearost.aranarthcore.items.GodAppleFragment;
+import com.aearost.aranarthcore.items.HoneyGlazedHam;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
 import com.aearost.aranarthcore.items.produce.FruitSeason;
 import com.aearost.aranarthcore.trees.CustomTrees;
@@ -20,6 +24,7 @@ import com.projectkorra.projectkorra.Element;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.command.Command;
@@ -94,20 +99,34 @@ public class CommandAranarth implements CommandExecutor {
             "goathorns", "navigation", "voting",
             "boosts", "voicechat", "language",
             "toggles", "sounds",
-            "heads", "brewbook"
+            "heads"
     );
 
     static final List<String> HERBALISM_SECTIONS = List.of(
             "intro", "bigtrees", "treetypes",
             "raretrees", "fruittrees", "crops",
             "growing", "harvesting", "seasons",
-            "foraging", "autoplant", "croptrample",
-            "placedfood", "plates"
+            "foraging", "autoplant", "croptrample"
     );
 
     static final List<String> RELICS_SECTIONS = List.of(
             "intro", "ownership", "fans", "knives", "glider",
             "sword", "gauntlet", "hooks", "mask"
+    );
+
+    static final List<String> FOOD_SECTIONS = List.of(
+            "intro", "placedfood", "foodshapes",
+            "plates", "cups", "filling",
+            "cupplacing", "potions", "brewing",
+            "cooking", "distilling", "aging",
+            "quality", "alcohol", "recipes"
+    );
+
+    /** Chapters that moved to another topic, by "topic chapter", so that their old links still open. */
+    private static final Map<String, String> MOVED_CHAPTERS = Map.of(
+            "herbalism placedfood", "food placedfood",
+            "herbalism plates", "food plates",
+            "mechanics brewbook", "food recipes"
     );
 
     /**
@@ -184,22 +203,9 @@ public class CommandAranarth implements CommandExecutor {
             }
             case "rules" -> sendRules(player);
             case "aranarthium", "essences", "dominions", "bending", "ranks", "economy", "perks", "mechanics",
-                 "worlds", "herbalism", "relics" -> {
-                String topic = args[0].toLowerCase();
-                if (args.length == 1) {
-                    sendSectionMenu(player, topic);
-                } else {
-                    sendSectionChapter(player, topic, args[1].toLowerCase());
-                }
-            }
+                 "worlds", "herbalism", "relics", "food" -> openTopic(player, args[0].toLowerCase(), args);
             // The Farming and Trees guide was renamed to Herbalism, so its old links still open
-            case "farmingtrees" -> {
-                if (args.length == 1) {
-                    sendSectionMenu(player, "herbalism");
-                } else {
-                    sendSectionChapter(player, "herbalism", args[1].toLowerCase());
-                }
-            }
+            case "farmingtrees" -> openTopic(player, "herbalism", args);
             // The Creative guide became part of the Worlds guide, so its old chapters still open
             case "creative" -> {
                 if (args.length == 1) {
@@ -216,6 +222,29 @@ public class CommandAranarth implements CommandExecutor {
                     Lang.getFor(player, "guide.invalid_topic", "topic", args[0])));
         }
         return true;
+    }
+
+    /**
+     * Opens a topic's menu, or the chapter named in the arguments, following chapters that moved to another topic.
+     *
+     * @param player The player reading the guide.
+     * @param topic The guide topic.
+     * @param args The arguments of the command, whose second one is the chapter if there is one.
+     */
+    private void openTopic(Player player, String topic, String[] args) {
+        if (args.length == 1) {
+            sendSectionMenu(player, topic);
+            return;
+        }
+
+        String section = args[1].toLowerCase();
+        String moved = MOVED_CHAPTERS.get(topic + " " + section);
+        if (Objects.nonNull(moved)) {
+            String[] target = moved.split(" ");
+            sendSectionChapter(player, target[0], target[1]);
+            return;
+        }
+        sendSectionChapter(player, topic, section);
     }
 
     private void sendMainMenu(Player player) {
@@ -374,6 +403,7 @@ public class CommandAranarth implements CommandExecutor {
             case "worlds" -> WORLDS_SECTIONS;
             case "herbalism" -> HERBALISM_SECTIONS;
             case "relics" -> RELICS_SECTIONS;
+            case "food" -> FOOD_SECTIONS;
             default -> List.of();
         };
     }
@@ -389,9 +419,10 @@ public class CommandAranarth implements CommandExecutor {
             case "ranks" -> new int[]{3, 3};
             case "worlds" -> new int[]{3, 3, 3, 2};
             case "economy" -> new int[]{2, 2, 2, 2};
-            case "mechanics" -> new int[]{3, 3, 3, 3, 3, 2, 2};
-            case "herbalism" -> new int[]{3, 3, 3, 2, 2};
+            case "mechanics" -> new int[]{3, 3, 3, 3, 3, 3};
+            case "herbalism" -> new int[]{3, 3, 3, 3};
             case "relics" -> new int[]{2, 3, 2, 2};
+            case "food" -> new int[]{3, 3, 3, 3, 3};
             default -> new int[]{3, 3, 3};
         };
     }
@@ -460,6 +491,16 @@ public class CommandAranarth implements CommandExecutor {
             sendMultilineIndented(player, Lang.getFor(player, "farmingtrees.section_fruittrees_content"));
             player.sendMessage(Component.empty());
             sendFruitSaplings(player);
+        } else if (topic.equals("food") && section.equals("foodshapes")) {
+            sendMultilineIndented(player, Lang.getFor(player, "food.section_foodshapes_content1"));
+            player.sendMessage(Component.empty());
+            sendFoodShapes(player);
+            player.sendMessage(Component.empty());
+            sendMultilineIndented(player, Lang.getFor(player, "food.section_foodshapes_content2"));
+        } else if (topic.equals("food") && section.equals("cups")) {
+            sendMultilineIndented(player, Lang.getFor(player, "food.section_cups_content"));
+            player.sendMessage(Component.empty());
+            sendCupRecipes(player);
         } else if (topic.equals("bending") || topic.equals("ranks")) {
             sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content", getElementColors()));
         } else if (topic.equals("relics")) {
@@ -574,14 +615,39 @@ public class CommandAranarth implements CommandExecutor {
      * @param hoverText The hover text of each button.
      */
     private void sendSaplingButtons(Player player, Map<String, List<CustomTrees.Variant>> bySapling, SaplingHover hoverText) {
-        int gap = getPixelWidth("   ");
-        TextComponent.Builder row = Component.text();
-        int width = 0;
+        List<GuideButton> buttons = new ArrayList<>();
         for (Map.Entry<String, List<CustomTrees.Variant>> entry : bySapling.entrySet()) {
             String sapling = Lang.getFor(player, "trees.sapling_" + entry.getKey());
             String label = "&8[" + sapling + "&8]";
-            int labelWidth = getPixelWidth(label);
-            if (width > 0 && width + gap + labelWidth > SAPLING_ROW_WIDTH) {
+            buttons.add(new GuideButton(HEX_SERIALIZER.deserialize(ChatUtils.translateToColor(label))
+                    .hoverEvent(HoverEvent.showText(HEX_SERIALIZER.deserialize(
+                            ChatUtils.translateToColor(hoverText.build(player, sapling, entry.getValue()))))), getPixelWidth(label)));
+        }
+        sendButtonRows(player, buttons);
+    }
+
+    /**
+     * A button of a chapter, with its width in pixels of the chat font.
+     *
+     * @param component The button.
+     * @param width The width of its label.
+     */
+    private record GuideButton(Component component, int width) {
+
+    }
+
+    /**
+     * Sends the buttons as centred rows, starting a new row whenever the next button would not fit.
+     *
+     * @param player The player reading the guide.
+     * @param buttons The buttons, in order.
+     */
+    private void sendButtonRows(Player player, List<GuideButton> buttons) {
+        int gap = getPixelWidth("   ");
+        TextComponent.Builder row = Component.text();
+        int width = 0;
+        for (GuideButton button : buttons) {
+            if (width > 0 && width + gap + button.width() > SAPLING_ROW_WIDTH) {
                 player.sendMessage(centre(row.build(), width));
                 row = Component.text();
                 width = 0;
@@ -590,14 +656,99 @@ public class CommandAranarth implements CommandExecutor {
                 row.append(Component.text("   "));
                 width += gap;
             }
-            row.append(HEX_SERIALIZER.deserialize(ChatUtils.translateToColor(label))
-                    .hoverEvent(HoverEvent.showText(HEX_SERIALIZER.deserialize(
-                            ChatUtils.translateToColor(hoverText.build(player, sapling, entry.getValue()))))));
-            width += labelWidth;
+            row.append(button.component());
+            width += button.width();
         }
         if (width > 0) {
             player.sendMessage(centre(row.build(), width));
         }
+    }
+
+    /**
+     * Sends a button for the foods with 3D models, the flat foods and the foods that only go on a Plate, each listing
+     * its foods when hovered over.
+     *
+     * @param player The player reading the guide.
+     */
+    private void sendFoodShapes(Player player) {
+        List<PlacedFoodType> models = new ArrayList<>();
+        List<PlacedFoodType> flat = new ArrayList<>();
+        List<PlacedFoodType> plateOnly = new ArrayList<>();
+        for (PlacedFoodType type : PlacedFoodType.values()) {
+            if (type.getPlacement() == PlacedFoodType.Placement.PLATE) {
+                plateOnly.add(type);
+            } else if (type.getModel() == PlacedFoodType.Model.SHOW) {
+                models.add(type);
+            } else {
+                flat.add(type);
+            }
+        }
+
+        List<GuideButton> buttons = new ArrayList<>();
+        buttons.add(buildFoodShapeButton(player, "food.shapes_model", models));
+        buttons.add(buildFoodShapeButton(player, "food.shapes_flat", flat));
+        buttons.add(buildFoodShapeButton(player, "food.shapes_plate", plateOnly));
+        sendButtonRows(player, buttons);
+    }
+
+    /**
+     * Builds a [Group] button that lists the group's foods when hovered over.
+     *
+     * @param player The player reading the guide.
+     * @param key The lang key of the group's name.
+     * @param types The foods of the group.
+     * @return The button.
+     */
+    private GuideButton buildFoodShapeButton(Player player, String key, List<PlacedFoodType> types) {
+        String name = Lang.getFor(player, key);
+        String label = "&8[" + name + "&8]";
+        TextComponent.Builder hover = Component.text().append(legacy(name.replaceFirst("^(&[0-9a-f])", "$1&l")));
+        for (PlacedFoodType type : types) {
+            hover.append(Component.newline()).append(legacy("&7- ")).append(getFoodName(player, type).color(NamedTextColor.GRAY));
+        }
+        return new GuideButton(legacy(label).hoverEvent(HoverEvent.showText(hover.build())), getPixelWidth(label));
+    }
+
+    /**
+     * Provides the name of a placeable food in the player's language.
+     *
+     * @param player The player reading the guide.
+     * @param type The food.
+     * @return The name, which for a vanilla food is translated by the player's client.
+     */
+    private Component getFoodName(Player player, PlacedFoodType type) {
+        if (Objects.nonNull(type.getProduce())) {
+            return legacy(ChatUtils.stripColorFormatting(Lang.getFor(player, type.getProduce().getLangKey())));
+        }
+        return switch (type) {
+            case BREW -> legacy(Lang.getFor(player, "food.shape_brews"));
+            case DRINKWARE -> legacy(Lang.getFor(player, "food.shape_cups"));
+            case HONEY_GLAZED_HAM -> legacy(ChatUtils.stripColorFormatting(new HoneyGlazedHam().getName()));
+            case GOD_APPLE_FRAGMENT -> legacy(ChatUtils.stripColorFormatting(new GodAppleFragment().getName()));
+            default -> Component.translatable(type.getMaterial().translationKey());
+        };
+    }
+
+    /**
+     * Sends a button for each cup, which opens the recipe guide on that cup when clicked.
+     *
+     * @param player The player reading the guide.
+     */
+    private void sendCupRecipes(Player player) {
+        List<GuideButton> buttons = new ArrayList<>();
+        for (DrinkwareType type : DrinkwareType.values()) {
+            String name = ChatUtils.stripColorFormatting(Lang.getFor(player, "drinkware.name_" + type.getId()));
+            String label = "&8[&c" + name + "&8]";
+            // The recipe guide is searched by the server's own item names
+            String search = ChatUtils.stripColorFormatting(Lang.getDefault("drinkware.name_" + type.getId()));
+            buttons.add(new GuideButton(ChatUtils.clickableCommand(legacy(label), ChatUtils.translateToColor(Lang.getFor(player, "food.cup_hover")),
+                    "/aranarth recipes " + search, false), getPixelWidth(label)));
+        }
+        sendButtonRows(player, buttons);
+    }
+
+    private static Component legacy(String text) {
+        return LegacyComponentSerializer.legacySection().deserialize(ChatUtils.translateToColor(text));
     }
 
     /**

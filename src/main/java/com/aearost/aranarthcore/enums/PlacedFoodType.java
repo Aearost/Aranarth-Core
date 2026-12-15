@@ -350,6 +350,10 @@ public enum PlacedFoodType {
         return placement;
     }
 
+    public ProduceType getProduce() {
+        return produce;
+    }
+
     public int getBites() {
         return bites;
     }
