@@ -53,6 +53,18 @@ public class DominionUtils {
     /** What a region guest, someone added to a region without being in the Dominion, may do in that region. */
     public static final Set<DominionPermission> REGION_GUEST_PERMISSIONS = Set.of(DominionPermission.DOOR, DominionPermission.TRAPDOOR,
             DominionPermission.FENCE_GATE, DominionPermission.BUTTON, DominionPermission.LEVER, DominionPermission.PRESSURE_PLATE);
+    /** Share of a resource drop's listed amount that a claim gives, by category. Categories not listed give the full amount. */
+    private static final Map<DominionResourceCategory, Double> RESOURCE_CATEGORY_MULTIPLIERS = Map.of(
+            DominionResourceCategory.WOODS, 0.25,
+            DominionResourceCategory.STONES, 0.25,
+            DominionResourceCategory.DIRTS, 0.25,
+            DominionResourceCategory.BRICKS, 0.25,
+            DominionResourceCategory.NATURAL_BLOCKS, 0.5,
+            DominionResourceCategory.MISC_BLOCKS, 0.5,
+            DominionResourceCategory.ORES, 0.25,
+            DominionResourceCategory.FOOD, 0.5);
+    /** Materials whose resource drop multiplier overrides the one of their category. */
+    private static final Map<Material, Double> RESOURCE_MATERIAL_MULTIPLIERS = Map.of(Material.LEAF_LITTER, 0.25);
     private static final List<Dominion> dominions = new ArrayList<>();
     private static final Map<UUID, Dominion> dominionById = new HashMap<>();
     private static final Map<String, Dominion> chunkKeyToDominion = new HashMap<>();
@@ -1957,7 +1969,7 @@ public class DominionUtils {
                  MANGROVE_ROOTS, MUDDY_MANGROVE_ROOTS,
                  OAK_LEAVES, SPRUCE_LEAVES, BIRCH_LEAVES, JUNGLE_LEAVES, ACACIA_LEAVES, DARK_OAK_LEAVES,
                  MANGROVE_LEAVES, CHERRY_LEAVES, PALE_OAK_LEAVES, NETHER_WART_BLOCK, WARPED_WART_BLOCK,
-                 RED_POPLAR_LEAVES, ORANGE_POPLAR_LEAVES, YELLOW_POPLAR_LEAVES, RED_SHRUB,
+                 RED_POPLAR_LEAVES, ORANGE_POPLAR_LEAVES, YELLOW_POPLAR_LEAVES, RED_SHRUB, SHELF_MUSHROOM,
                  MOSS_CARPET, PALE_MOSS_BLOCK, PALE_HANGING_MOSS, LEAF_LITTER,
                  RESIN_CLUMP, PINK_PETALS, WILDFLOWERS,
                  RED_MUSHROOM, BROWN_MUSHROOM, RED_MUSHROOM_BLOCK, BROWN_MUSHROOM_BLOCK, MUSHROOM_STEM,
@@ -2872,9 +2884,58 @@ public class DominionUtils {
             simulations.add(endCity);
         }
 
-        addLeavesForLogs(guaranteed);
+        // Scaled before the leaves are added so that leaves follow the already scaled log amounts
+        List<ResourceDrop> scaledGuaranteed = scaleDrops(guaranteed);
+        addLeavesForLogs(scaledGuaranteed);
+        List<SimulationGroup> scaledSimulations = new ArrayList<>();
+        for (SimulationGroup simulation : simulations) {
+            scaledSimulations.add(new SimulationGroup(simulation.name, simulation.odds, scaleDrops(simulation.drops)));
+        }
 
-        return new BiomeTable(guaranteed, simulations, rares, varieties);
+        return new BiomeTable(scaledGuaranteed, scaledSimulations, scaleDrops(rares), varieties);
+    }
+
+    /**
+     * Provides copies of the drops with their amounts scaled by their resource multiplier.
+     *
+     * @param drops The drops as listed in the biome table.
+     * @return The scaled drops.
+     */
+    private static List<ResourceDrop> scaleDrops(List<ResourceDrop> drops) {
+        List<ResourceDrop> scaled = new ArrayList<>();
+        for (ResourceDrop drop : drops) {
+            ItemStack item = scaleResourceAmount(drop.item.clone());
+            int maxAmount = drop.maxAmount > 0 ? Math.max(item.getAmount(), scaleAmount(drop.item.getType(), drop.maxAmount)) : 0;
+            scaled.add(new ResourceDrop(item, maxAmount, drop.subChanceOdds, drop.lore, drop.previewOnly));
+        }
+        return scaled;
+    }
+
+    /**
+     * Scales the item's amount by its resource multiplier.
+     *
+     * @param item The item as listed in the biome table.
+     * @return The same item, with its amount scaled.
+     */
+    private static ItemStack scaleResourceAmount(ItemStack item) {
+        item.setAmount(scaleAmount(item.getType(), item.getAmount()));
+        return item;
+    }
+
+    /**
+     * Scales a listed resource amount by the material's multiplier, rounded and never below 1.
+     *
+     * @param material The material of the drop.
+     * @param amount The amount listed in the biome table.
+     * @return The scaled amount.
+     */
+    private static int scaleAmount(Material material, int amount) {
+        Double multiplier = RESOURCE_MATERIAL_MULTIPLIERS.get(material);
+        if (Objects.isNull(multiplier)) {
+            DominionResourceCategory category = getCategoryForMaterial(material);
+            multiplier = Objects.isNull(category) ? 1.0 : RESOURCE_CATEGORY_MULTIPLIERS.getOrDefault(category, 1.0);
+        }
+        return Math.max(1, (int) Math.round(amount * multiplier));
     }
 
     /**
@@ -3005,95 +3066,95 @@ public class DominionUtils {
         if (biome == Biome.WARM_OCEAN) {
             int coralType = random.nextInt(5);
             if (coralType == 0) {
-                items.add(new ItemStack(Material.TUBE_CORAL_BLOCK, 8));
-                items.add(new ItemStack(Material.TUBE_CORAL, 4));
-                items.add(new ItemStack(Material.TUBE_CORAL_FAN, 4));
+                items.add(scaleResourceAmount(new ItemStack(Material.TUBE_CORAL_BLOCK, 8)));
+                items.add(scaleResourceAmount(new ItemStack(Material.TUBE_CORAL, 4)));
+                items.add(scaleResourceAmount(new ItemStack(Material.TUBE_CORAL_FAN, 4)));
             } else if (coralType == 1) {
-                items.add(new ItemStack(Material.BRAIN_CORAL_BLOCK, 8));
-                items.add(new ItemStack(Material.BRAIN_CORAL, 4));
-                items.add(new ItemStack(Material.BRAIN_CORAL_FAN, 4));
+                items.add(scaleResourceAmount(new ItemStack(Material.BRAIN_CORAL_BLOCK, 8)));
+                items.add(scaleResourceAmount(new ItemStack(Material.BRAIN_CORAL, 4)));
+                items.add(scaleResourceAmount(new ItemStack(Material.BRAIN_CORAL_FAN, 4)));
             } else if (coralType == 2) {
-                items.add(new ItemStack(Material.BUBBLE_CORAL_BLOCK, 8));
-                items.add(new ItemStack(Material.BUBBLE_CORAL, 4));
-                items.add(new ItemStack(Material.BUBBLE_CORAL_FAN, 4));
+                items.add(scaleResourceAmount(new ItemStack(Material.BUBBLE_CORAL_BLOCK, 8)));
+                items.add(scaleResourceAmount(new ItemStack(Material.BUBBLE_CORAL, 4)));
+                items.add(scaleResourceAmount(new ItemStack(Material.BUBBLE_CORAL_FAN, 4)));
             } else if (coralType == 3) {
-                items.add(new ItemStack(Material.FIRE_CORAL_BLOCK, 8));
-                items.add(new ItemStack(Material.FIRE_CORAL, 4));
-                items.add(new ItemStack(Material.FIRE_CORAL_FAN, 4));
+                items.add(scaleResourceAmount(new ItemStack(Material.FIRE_CORAL_BLOCK, 8)));
+                items.add(scaleResourceAmount(new ItemStack(Material.FIRE_CORAL, 4)));
+                items.add(scaleResourceAmount(new ItemStack(Material.FIRE_CORAL_FAN, 4)));
             } else {
-                items.add(new ItemStack(Material.HORN_CORAL_BLOCK, 8));
-                items.add(new ItemStack(Material.HORN_CORAL, 4));
-                items.add(new ItemStack(Material.HORN_CORAL_FAN, 4));
+                items.add(scaleResourceAmount(new ItemStack(Material.HORN_CORAL_BLOCK, 8)));
+                items.add(scaleResourceAmount(new ItemStack(Material.HORN_CORAL, 4)));
+                items.add(scaleResourceAmount(new ItemStack(Material.HORN_CORAL_FAN, 4)));
             }
         } else if (biome == Biome.PLAINS || biome == Biome.SUNFLOWER_PLAINS) {
             int flowerNum = random.nextInt(3);
             if (flowerNum == 0) {
-                items.add(new ItemStack(Material.POPPY, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.POPPY, 8)));
             } else if (flowerNum == 1) {
-                items.add(new ItemStack(Material.OXEYE_DAISY, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.OXEYE_DAISY, 8)));
             } else {
-                items.add(new ItemStack(Material.CORNFLOWER, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.CORNFLOWER, 8)));
             }
         } else if (biome == Biome.FLOWER_FOREST) {
             int flowerNum = random.nextInt(14);
             if (flowerNum == 0) {
-                items.add(new ItemStack(Material.DANDELION, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.DANDELION, 8)));
             } else if (flowerNum == 1) {
-                items.add(new ItemStack(Material.POPPY, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.POPPY, 8)));
             } else if (flowerNum == 2) {
-                items.add(new ItemStack(Material.WHITE_TULIP, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.WHITE_TULIP, 8)));
             } else if (flowerNum == 3) {
-                items.add(new ItemStack(Material.PINK_TULIP, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.PINK_TULIP, 8)));
             } else if (flowerNum == 4) {
-                items.add(new ItemStack(Material.ORANGE_TULIP, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.ORANGE_TULIP, 8)));
             } else if (flowerNum == 5) {
-                items.add(new ItemStack(Material.RED_TULIP, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.RED_TULIP, 8)));
             } else if (flowerNum == 6) {
-                items.add(new ItemStack(Material.ALLIUM, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.ALLIUM, 8)));
             } else if (flowerNum == 7) {
-                items.add(new ItemStack(Material.AZURE_BLUET, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.AZURE_BLUET, 8)));
             } else if (flowerNum == 8) {
-                items.add(new ItemStack(Material.OXEYE_DAISY, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.OXEYE_DAISY, 8)));
             } else if (flowerNum == 9) {
-                items.add(new ItemStack(Material.LILY_OF_THE_VALLEY, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.LILY_OF_THE_VALLEY, 8)));
             } else if (flowerNum == 10) {
-                items.add(new ItemStack(Material.CORNFLOWER, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.CORNFLOWER, 8)));
             } else if (flowerNum == 11) {
-                items.add(new ItemStack(Material.LILAC, 4));
+                items.add(scaleResourceAmount(new ItemStack(Material.LILAC, 4)));
             } else if (flowerNum == 12) {
-                items.add(new ItemStack(Material.PEONY, 4));
+                items.add(scaleResourceAmount(new ItemStack(Material.PEONY, 4)));
             } else {
-                items.add(new ItemStack(Material.ROSE_BUSH, 4));
+                items.add(scaleResourceAmount(new ItemStack(Material.ROSE_BUSH, 4)));
             }
         } else if (biome == Biome.BADLANDS || biome == Biome.ERODED_BADLANDS) {
             int terracottaVariant = random.nextInt(6);
             if (terracottaVariant == 0) {
-                items.add(new ItemStack(Material.RED_TERRACOTTA, 16));
+                items.add(scaleResourceAmount(new ItemStack(Material.RED_TERRACOTTA, 16)));
             } else if (terracottaVariant == 1) {
-                items.add(new ItemStack(Material.ORANGE_TERRACOTTA, 16));
+                items.add(scaleResourceAmount(new ItemStack(Material.ORANGE_TERRACOTTA, 16)));
             } else if (terracottaVariant == 2) {
-                items.add(new ItemStack(Material.YELLOW_TERRACOTTA, 16));
+                items.add(scaleResourceAmount(new ItemStack(Material.YELLOW_TERRACOTTA, 16)));
             } else if (terracottaVariant == 3) {
-                items.add(new ItemStack(Material.BROWN_TERRACOTTA, 16));
+                items.add(scaleResourceAmount(new ItemStack(Material.BROWN_TERRACOTTA, 16)));
             } else if (terracottaVariant == 4) {
-                items.add(new ItemStack(Material.LIGHT_GRAY_TERRACOTTA, 16));
+                items.add(scaleResourceAmount(new ItemStack(Material.LIGHT_GRAY_TERRACOTTA, 16)));
             } else {
-                items.add(new ItemStack(Material.WHITE_TERRACOTTA, 16));
+                items.add(scaleResourceAmount(new ItemStack(Material.WHITE_TERRACOTTA, 16)));
             }
         } else if (biome == Biome.WOODED_BADLANDS) {
             int terracottaVariant = random.nextInt(6);
             if (terracottaVariant == 0) {
-                items.add(new ItemStack(Material.RED_TERRACOTTA, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.RED_TERRACOTTA, 8)));
             } else if (terracottaVariant == 1) {
-                items.add(new ItemStack(Material.ORANGE_TERRACOTTA, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.ORANGE_TERRACOTTA, 8)));
             } else if (terracottaVariant == 2) {
-                items.add(new ItemStack(Material.YELLOW_TERRACOTTA, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.YELLOW_TERRACOTTA, 8)));
             } else if (terracottaVariant == 3) {
-                items.add(new ItemStack(Material.BROWN_TERRACOTTA, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.BROWN_TERRACOTTA, 8)));
             } else if (terracottaVariant == 4) {
-                items.add(new ItemStack(Material.LIGHT_GRAY_TERRACOTTA, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.LIGHT_GRAY_TERRACOTTA, 8)));
             } else {
-                items.add(new ItemStack(Material.WHITE_TERRACOTTA, 8));
+                items.add(scaleResourceAmount(new ItemStack(Material.WHITE_TERRACOTTA, 8)));
             }
         }
 

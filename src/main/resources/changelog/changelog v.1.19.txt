@@ -10,6 +10,7 @@ Bending & Abilities
 [~] SandRing and WaterRing now aim at close targets properly, end when sneak is released, and fire twice as fast
 
 Dominion
+[~] Dominion resource claims now give 1/4 yields to most drops, with the exception of Natural Blocks, Miscellaneous Blocks, and Food
 
 Aranarthium, Items & Crafting
 [~] Decreased the speed that berries are eaten at
