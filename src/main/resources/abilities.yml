@@ -963,6 +963,8 @@ MagmaWave:
   HitRadius: 3.5
   # Radius searched around the player for a lava source
   SourceRange: 3
+  # Blocks kept clear of lava around the caster: the wave never forms inside this space and Sneak holds it just outside, following the caster's aim
+  SelfClearance: 2.5
 
 DwarvenArmor:
   # Time taken off the wearer's Lava cooldowns by each mace smash attack or axe critical hit, in milliseconds

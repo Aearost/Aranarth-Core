@@ -8,6 +8,7 @@ World & Events
 
 Bending & Abilities
 [~] SandRing and WaterRing now aim at close targets properly, end when sneak is released, and fire twice as fast
+[~] MagmaWave can no longer hit or trap its user
 
 Dominion
 [~] Dominion resource claims now give 1/4 yields to most drops, with the exception of Natural Blocks, Miscellaneous Blocks, and Food

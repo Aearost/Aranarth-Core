@@ -44,9 +44,12 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
 
     private double speed;
     private static final double STEER_LERP = 0.35;
+    /** Share of the gap to the hold point closed each tick while the wave is held. */
+    private static final double HOLD_FOLLOW_LERP = 0.5;
     private double hitRadius;
-    private static final double PULLBACK_STOP_DIST = 2.5;
     private double range;
+    /** Space kept free of wave blocks around the caster's body, measured from the body to block centers. */
+    private double selfClearance;
     private long duration;
 
     private static final Particle.DustOptions SELECT_DUST =
@@ -83,6 +86,7 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
         hitRadius = AbilityConfig.getDouble("MagmaWave.HitRadius");
         range = AbilityConfig.getDouble("MagmaWave.Range");
         duration = AbilityConfig.getLong("MagmaWave.Duration");
+        selfClearance = AbilityConfig.getDouble("MagmaWave.SelfClearance");
 
         Block source = pendingSources.remove(player.getUniqueId());
         cancelPendingSourceTask(player.getUniqueId());
@@ -122,25 +126,17 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
             return;
         }
 
-        // Steering the wave
-        Vector targetDir;
-        if (player.isSneaking()) {
-            Vector toPlayer = player.getEyeLocation().toVector().subtract(waveCenter.toVector());
-            if (toPlayer.lengthSquared() <= PULLBACK_STOP_DIST * PULLBACK_STOP_DIST) {
-                finishAbility();
-                return;
-            }
-            targetDir = toPlayer.normalize();
-        } else {
-            targetDir = player.getEyeLocation().getDirection().clone().normalize();
-        }
-
+        // Steering the wave, which always faces where the caster is looking
+        Vector lookDir = player.getEyeLocation().getDirection().clone().normalize();
         steerDir = steerDir.clone()
-                .add(targetDir.clone().subtract(steerDir).multiply(STEER_LERP))
+                .add(lookDir.clone().subtract(steerDir).multiply(STEER_LERP))
                 .normalize();
 
-        // Advance the wave centre
-        waveCenter = waveCenter.clone().add(steerDir.clone().multiply(speed));
+        if (player.isSneaking()) {
+            holdInFrontOfCaster(lookDir);
+        } else {
+            waveCenter = waveCenter.clone().add(steerDir.clone().multiply(speed));
+        }
 
         // Applies the height limit
         int groundY = groundYBelow(waveCenter);
@@ -211,6 +207,9 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
             sideAxis = new Vector(-horizFwd.getZ(), 0, horizFwd.getX());
         }
 
+        Location casterFeet = player.getLocation();
+        double casterHeight = player.getHeight();
+
         // Sample the ellipsoidal volume
         for (double fl = -hl; fl <= hl; fl += SAMPLE_STEP) {
             for (double fs = -hw; fs <= hw; fs += SAMPLE_STEP) {
@@ -225,12 +224,70 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
                             .add(sideAxis.clone().multiply(fs)) // Horizontal width
                             .add(0, fh, 0); // Vertical height (world Y)
 
-                    addIfOpen(pos.getBlock(), blocks);
+                    Block block = pos.getBlock();
+                    if (isWithinCasterClearance(block, casterFeet, casterHeight)) {
+                        continue;
+                    }
+                    addIfOpen(block, blocks);
                 }
             }
         }
 
         return blocks;
+    }
+
+    /**
+     * Pulls a recalled wave to a point in front of the caster and keeps it there, following their aim as they look
+     * around. The wave reaches {@code HALF_LENGTH} ahead of its center, so the center is held that far plus the self
+     * clearance away from the caster's eyes.
+     *
+     * @param lookDir The normalized direction the caster is looking.
+     */
+    private void holdInFrontOfCaster(Vector lookDir) {
+        Location eye = player.getEyeLocation();
+        if (!eye.getWorld().equals(waveCenter.getWorld())) {
+            return;
+        }
+
+        double holdDistance = HALF_LENGTH + selfClearance;
+        Vector holdPoint = eye.toVector().add(lookDir.clone().multiply(holdDistance));
+        Vector toHoldPoint = holdPoint.clone().subtract(waveCenter.toVector());
+        double gap = toHoldPoint.length();
+        if (gap < 0.001) {
+            return;
+        }
+
+        // Travels back at normal speed, but snaps along quickly once held so it keeps up with the caster's aim
+        double step = Math.min(gap, Math.max(speed, gap * HOLD_FOLLOW_LERP));
+        waveCenter = waveCenter.clone().add(toHoldPoint.multiply(step / gap));
+    }
+
+    /**
+     * Checks whether a block's center lies within the self clearance of the caster's body, so the wave can never
+     * form on or right next to the caster and trap them in their own lava.
+     *
+     * @param block The block to check.
+     * @param casterFeet The caster's feet location.
+     * @param casterHeight The caster's hitbox height.
+     * @return True if the block is too close to the caster to become part of the wave.
+     */
+    private boolean isWithinCasterClearance(Block block, Location casterFeet, double casterHeight) {
+        if (!block.getWorld().equals(casterFeet.getWorld())) {
+            return false;
+        }
+
+        double dx = block.getX() + 0.5 - casterFeet.getX();
+        double dz = block.getZ() + 0.5 - casterFeet.getZ();
+        double blockCenterY = block.getY() + 0.5;
+        double bodyTopY = casterFeet.getY() + casterHeight;
+        // Vertical gap to the body segment between feet and head, 0 when level with it
+        double dy = 0;
+        if (blockCenterY < casterFeet.getY()) {
+            dy = casterFeet.getY() - blockCenterY;
+        } else if (blockCenterY > bodyTopY) {
+            dy = blockCenterY - bodyTopY;
+        }
+        return dx * dx + dy * dy + dz * dz <= selfClearance * selfClearance;
     }
 
     private static double sq(double v) {
