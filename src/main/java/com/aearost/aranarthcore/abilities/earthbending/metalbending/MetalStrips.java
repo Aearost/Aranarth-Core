@@ -8,7 +8,6 @@ import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.MetalAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.DamageHandler;
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -20,7 +19,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.event.player.PlayerAttemptPickupItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -31,7 +29,6 @@ import org.bukkit.util.Vector;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -61,24 +58,9 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
             Material.NETHERITE_INGOT, new Particle.DustOptions(Color.fromRGB(60, 50, 60), 0.7f)
     );
 
-    private static final Set<Material> METAL_MATERIALS = Set.of(
-            Material.IRON_INGOT,
-            Material.IRON_NUGGET,
-            Material.GOLD_INGOT,
-            Material.GOLD_NUGGET,
-            Material.COPPER_INGOT,
-            Material.RAW_IRON,
-            Material.RAW_GOLD,
-            Material.RAW_COPPER,
-            Material.NETHERITE_INGOT,
-            Material.QUARTZ
-    );
-
     private static final Set<UUID> pendingLeftClicks = new HashSet<>();
 
     private static final Map<UUID, List<Item>> trackedStrips = new HashMap<>();
-
-    private static final Map<UUID, BukkitTask> recallTasks = new HashMap<>();
 
     private static final Map<UUID, BurstData> activeBursts = new HashMap<>();
 
@@ -180,6 +162,26 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         }
     }
 
+    /**
+     * Provides the damage multiplier of a fired metal, with iron dealing the configured damage.
+     *
+     * @param metal The fired metal.
+     * @return The multiplier, or 1 for a metal MetalStrips cannot fire.
+     */
+    public static double getMetalDamageMultiplier(Material metal) {
+        return METAL_DAMAGE_MULTIPLIERS.getOrDefault(metal, 1.0);
+    }
+
+    /**
+     * Provides the trail dust of a fired metal.
+     *
+     * @param metal The fired metal.
+     * @return The metal's dust, or iron's for a metal MetalStrips cannot fire.
+     */
+    public static Particle.DustOptions getMetalDust(Material metal) {
+        return METAL_PARTICLES.getOrDefault(metal, METAL_PARTICLES.get(Material.IRON_INGOT));
+    }
+
     private static void endBurst(Player player, UUID uuid) {
         BurstData burst = activeBursts.remove(uuid);
         if (Objects.nonNull(burst) && Objects.nonNull(burst.lastInstance)) {
@@ -209,25 +211,25 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         );
         this.firedItem.setPickupDelay(Integer.MAX_VALUE); // Not able to be picked up by others
         this.firedItem.setCanMobPickup(false);
-        this.firedItem.setCanPlayerPickup(false); // Only the owner can pick it up via recall
+        this.firedItem.setCanPlayerPickup(false); // Only the owner can pull it back with MagneticField
         this.firedItem.setGravity(false);
         this.firedItem.setVelocity(this.direction.clone().multiply(speed));
 
-        // Tag the item so the recall system can verify it belongs to this player
+        // Tag the item so MagneticField can verify it belongs to this player
         this.firedItem.getPersistentDataContainer().set(
                 getStripOwnerKey(),
                 PersistentDataType.STRING,
                 player.getUniqueId().toString()
         );
 
-        // Store the material so recall can return the correct item
+        // Store the material so MagneticField can return the correct item
         this.firedItem.getPersistentDataContainer().set(
                 getStripMaterialKey(),
                 PersistentDataType.STRING,
                 this.metalMaterial.name()
         );
 
-        // Register for potential recall
+        // Track it so a pickup can untrack it
         trackedStrips.computeIfAbsent(player.getUniqueId(), k -> new ArrayList<>()).add(this.firedItem);
 
         World world = eyeLoc.getWorld();
@@ -262,6 +264,14 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
             // Range exceeded - arc forward and down
             if (this.distanceTraveled > this.range) {
                 this.firedItem.setVelocity(this.direction.clone().multiply(0.25).setY(-0.15));
+                landItem();
+                this.remove();
+                return;
+            }
+
+            // Another bender's Repel field turns the strip aside - it drops where it was deflected
+            if (MagneticField.tryDeflect(checkPos, player.getUniqueId())) {
+                this.firedItem.setVelocity(new Vector(0, -0.15, 0));
                 landItem();
                 this.remove();
                 return;
@@ -343,145 +353,6 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         }
     }
 
-    public static void startRecall(Player player) {
-        if (recallTasks.containsKey(player.getUniqueId())) {
-            return;
-        }
-
-        double recallRange = AbilityConfig.getDouble("MetalStrips.RecallRange");
-        double recallSpeed = AbilityConfig.getDouble("MetalStrips.RecallSpeed");
-        double pickupRadius = AbilityConfig.getDouble("MetalStrips.PickupRadius");
-
-        BukkitTask task = new BukkitRunnable() {
-            @Override
-            public void run() {
-                if (!player.isOnline() || player.isDead() || !player.isSneaking()) {
-                    stopRecall(player);
-                    return;
-                }
-
-                Location playerAnchor = player.getLocation().add(0, 1.0, 0);
-
-                // Recall own fired strips (returns the correct metal type)
-                List<Item> strips = trackedStrips.get(player.getUniqueId());
-                if (Objects.nonNull(strips) && !strips.isEmpty()) {
-                    Iterator<Item> iter = strips.iterator();
-                    while (iter.hasNext()) {
-                        Item item = iter.next();
-
-                        if (item.isDead() || !item.isValid()) {
-                            iter.remove();
-                            continue;
-                        }
-
-                        double distSq = item.getLocation().distanceSquared(playerAnchor);
-
-                        if (distSq > recallRange * recallRange) {
-                            continue;
-                        }
-
-                        // Within pickup radius, return the correct material
-                        if (distSq <= pickupRadius * pickupRadius) {
-                            Material returnMaterial = getStoredMaterial(item);
-                            HashMap<Integer, ItemStack> overflow =
-                                    player.getInventory().addItem(new ItemStack(returnMaterial, 1));
-                            if (!overflow.isEmpty()) {
-                                player.getWorld().dropItemNaturally(
-                                        player.getLocation(), new ItemStack(returnMaterial, 1));
-                            }
-                            item.remove();
-                            iter.remove();
-                            continue;
-                        }
-
-                        Particle.DustOptions particle = getParticleForItem(item);
-                        Vector toPlayer = playerAnchor.toVector()
-                                .subtract(item.getLocation().toVector())
-                                .normalize()
-                                .multiply(recallSpeed);
-                        item.setGravity(false);
-                        item.setVelocity(toPlayer);
-                        AranarthBendingUtils.spawnParticle(
-                                item.getWorld(),
-                                Particle.DUST, item.getLocation(), 1, 0.05, 0.05, 0.05, 0, particle);
-                    }
-                }
-
-                // Pull nearby ambient metal items
-                for (Entity entity : player.getWorld().getNearbyEntities(
-                        playerAnchor, recallRange, recallRange, recallRange)) {
-                    if (!(entity instanceof Item item)) {
-                        continue;
-                    }
-                    if (!METAL_MATERIALS.contains(item.getItemStack().getType())) {
-                        continue;
-                    }
-                    // Skip items belonging to any player's MetalStrips
-                    if (item.getPersistentDataContainer().has(
-                            getStripOwnerKey(), PersistentDataType.STRING)) {
-                        continue;
-                    }
-                    // Only pull items the player could pick up by hand, so ability projectiles (such as
-                    // MetalShots) never become real items and protected land cannot be drained
-                    if (!canRecallAmbientItem(player, item)) {
-                        continue;
-                    }
-
-                    double distSq = item.getLocation().distanceSquared(playerAnchor);
-                    if (distSq > recallRange * recallRange) {
-                        continue;
-                    }
-
-                    // Within pickup radius, add the item's actual stack to inventory
-                    if (distSq <= pickupRadius * pickupRadius) {
-                        // Let other plugins and protections refuse the pickup like a normal one
-                        PlayerAttemptPickupItemEvent attemptEvent =
-                                new PlayerAttemptPickupItemEvent(player, item, 0);
-                        Bukkit.getPluginManager().callEvent(attemptEvent);
-                        if (attemptEvent.isCancelled()) {
-                            continue;
-                        }
-                        ItemStack stack = item.getItemStack().clone();
-                        HashMap<Integer, ItemStack> overflow =
-                                player.getInventory().addItem(stack);
-                        overflow.values().forEach(leftover ->
-                                player.getWorld().dropItemNaturally(player.getLocation(), leftover));
-                        item.remove();
-                        continue;
-                    }
-
-                    Vector toPlayer = playerAnchor.toVector()
-                            .subtract(item.getLocation().toVector())
-                            .normalize()
-                            .multiply(recallSpeed);
-                    item.setVelocity(toPlayer);
-                    AranarthBendingUtils.spawnParticle(
-                            item.getWorld(),
-                            Particle.DUST, item.getLocation(), 1, 0.05, 0.05, 0.05, 0,
-                            METAL_PARTICLES.get(Material.IRON_INGOT));
-                }
-            }
-        }.runTaskTimer(AranarthCore.getInstance(), 0L, 1L);
-
-        recallTasks.put(player.getUniqueId(), task);
-    }
-
-    public static void stopRecall(Player player) {
-        BukkitTask task = recallTasks.remove(player.getUniqueId());
-        if (Objects.nonNull(task)) {
-            task.cancel();
-        }
-        // Restore gravity on tracked strips - don't touch velocity so recall momentum arcs them naturally
-        List<Item> strips = trackedStrips.get(player.getUniqueId());
-        if (Objects.nonNull(strips)) {
-            for (Item item : strips) {
-                if (!item.isDead() && item.isValid()) {
-                    item.setGravity(true);
-                }
-            }
-        }
-    }
-
     /**
      * Returns the first supported fireable metal found by scanning inventory slots in order.
      */
@@ -524,27 +395,6 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         } catch (IllegalArgumentException e) {
             return Material.IRON_INGOT;
         }
-    }
-
-    /**
-     * Returns the trail particle for a fired strip item based on its stored material.
-     */
-    private static Particle.DustOptions getParticleForItem(Item item) {
-        Material mat = getStoredMaterial(item);
-        return METAL_PARTICLES.getOrDefault(mat, METAL_PARTICLES.get(Material.IRON_INGOT));
-    }
-
-    /**
-     * Returns true if a dropped metal item may be recalled by the player.
-     */
-    private static boolean canRecallAmbientItem(Player player, Item item) {
-        if (!item.canPlayerPickup() || item.getPickupDelay() == Integer.MAX_VALUE) {
-            return false;
-        }
-        if (Objects.nonNull(item.getOwner()) && !item.getOwner().equals(player.getUniqueId())) {
-            return false;
-        }
-        return AranarthBendingUtils.canBendBlock(player, item.getLocation().getBlock());
     }
 
     public static NamespacedKey getStripOwnerKey() {
@@ -643,7 +493,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
         return "Rapidly fire metal ingots from your inventory as harmful projectiles, "
                 + "requiring one ingot per shot, and striking hit targets. "
                 + "Different metals deal different damage: Quartz/Copper (0.5x), Iron (1x), Gold (1.5x), Netherite (3x). "
-                + "Hold sneak to recall all nearby ingots you have fired back into your hand.\n"
-                + ChatUtils.translateToColor("&fUsage: Left-click (Launch) | Hold Sneak (Pull)");
+                + "Use the MagneticField passive in Pull mode to bring your fired ingots back.\n"
+                + ChatUtils.translateToColor("&fUsage: Left-click (Launch)");
     }
 }

@@ -47,7 +47,6 @@ public class SleepMessageBlocker implements Listener {
 
                 // Look for sleeping messages
                 if (text.contains("sleep") || text.contains("Sleeping")) {
-                    AranarthCore.getInstance().getLogger().info("Canceling message");
                     event.setCancelled(true);
                 }
             }

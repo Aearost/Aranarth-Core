@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.event.player;
 import com.aearost.aranarthcore.gui.GuiTeleport;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -16,6 +17,11 @@ import java.util.Objects;
 public class HomepadStep {
 
     public void execute(PlayerMoveEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isVisitor(e.getPlayer())) {
+            return;
+        }
+
         Player player = e.getPlayer();
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         boolean isStandingOnHomePad = aranarthPlayer.isStandingOnHomePad();

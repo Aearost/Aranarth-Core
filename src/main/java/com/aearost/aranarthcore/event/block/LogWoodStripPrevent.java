@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.event.block;
 
+import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Material;
@@ -19,7 +20,7 @@ public class LogWoodStripPrevent {
         if (e.getHand() == EquipmentSlot.HAND) {
             if (isHoldingAxe(e.getPlayer())) {
                 if (isStrippable(e.getClickedBlock())) {
-                    if (!e.getPlayer().isSneaking()) {
+                    if (!AranarthUtils.isPhysicallySneaking(e.getPlayer().getUniqueId())) {
                         e.setCancelled(true);
                         e.getPlayer().sendMessage(ChatUtils.chatMessage(Lang.getFor(e.getPlayer(), "log.must_sneak_strip")));
                     }

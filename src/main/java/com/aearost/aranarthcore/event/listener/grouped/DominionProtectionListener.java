@@ -13,6 +13,8 @@ import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MountUtils;
 import com.aearost.aranarthcore.utils.OutpostUtils;
+import com.aearost.aranarthcore.utils.PlacedFoodUtils;
+import com.aearost.aranarthcore.utils.PlateUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -181,8 +183,10 @@ public class DominionProtectionListener implements Listener {
     }
 
     /**
-     * Prevents players from interacting with armor stands in another Dominion.
-     * Placing an armor stand is handled by onPlaceEntity (EntityPlaceEvent) as BUILD.
+     * Prevents players from interacting with armor stands, villagers, animals, placed food and other entities in another
+     * Dominion. Placing an armor stand is handled by onPlaceEntity (EntityPlaceEvent) as BUILD.
+     *
+     * @param e The event.
      */
     @EventHandler
     public void onInteractEntity(PlayerInteractEntityEvent e) {
@@ -211,6 +215,11 @@ public class DominionProtectionListener implements Listener {
                 return;
             }
             if (applyLogic(e.getPlayer(), null, e.getRightClicked(), DominionPermission.MISC_INTERACT)) {
+                e.setCancelled(true);
+            }
+        } else if (PlacedFoodUtils.isPlacedFood(e.getRightClicked()) || PlateUtils.isPlacedPlate(e.getRightClicked())) {
+            // Eating it, piling more onto it and using a Plate; changing it also needs building rights
+            if (applyLogic(e.getPlayer(), null, e.getRightClicked(), DominionPermission.PLACED_FOOD)) {
                 e.setCancelled(true);
             }
         } else if (!type.isAlive()) {
@@ -895,15 +904,21 @@ public class DominionProtectionListener implements Listener {
             Chunk targetChunk = Objects.nonNull(block) ? block.getChunk() : entity.getLocation().getChunk();
             String chunkKey = targetChunk.getWorld().getName() + ":" + targetChunk.getX() + ":" + targetChunk.getZ();
             String regionName = dominion.getRegionChunkNames().get(chunkKey);
+            UUID playerUuid = player.getUniqueId();
+            Set<UUID> regionOwners = Objects.nonNull(regionName) ? dominion.getRegionMembers().get(regionName) : null;
+            boolean isInRegion = Objects.nonNull(regionOwners) && regionOwners.contains(playerUuid);
+            boolean isMember = dominion.getMembers().contains(playerUuid);
+            // A region guest is not in the Dominion, such as an SMP visitor, and can only use its doors, buttons and the like
+            if (isInRegion && !isMember && DominionUtils.REGION_GUEST_PERMISSIONS.contains(permission)) {
+                return false;
+            }
             if (Objects.nonNull(regionName) && !dominion.isRegionPublic(regionName)) {
-                Set<UUID> regionOwners = dominion.getRegionMembers().get(regionName);
-                UUID playerUuid = player.getUniqueId();
                 if (playerUuid.equals(dominion.getLeader())
-                        || (Objects.nonNull(regionOwners) && regionOwners.contains(playerUuid))
+                        || (isInRegion && isMember)
                         || DominionUtils.hasPermission(player, dominion, DominionPermission.MANAGE_REGIONS)) {
                     return false; // Region owner, leader, or bypass permission
                 }
-                if (dominion.getMembers().contains(playerUuid)) {
+                if (isMember) {
                     // Dominion member who does not own this region and lacks bypass, deny them
                     long now = System.currentTimeMillis();
                     Long last = lastDenyMessageTime.get(playerUuid);

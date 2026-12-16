@@ -54,7 +54,7 @@ public class SitListener implements Listener {
         }
 
         Block block = e.getClickedBlock();
-        if (Objects.isNull(block) || player.isSneaking() || !player.getInventory().getItemInMainHand().getType().isAir()) {
+        if (Objects.isNull(block) || AranarthUtils.isPhysicallySneaking(player.getUniqueId()) || !player.getInventory().getItemInMainHand().getType().isAir()) {
             return;
         }
         if (!player.hasPermission("aranarth.sit") || !SitUtils.isSittableBlock(block)) {

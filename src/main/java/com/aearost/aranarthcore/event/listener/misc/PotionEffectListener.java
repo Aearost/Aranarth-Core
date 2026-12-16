@@ -1,15 +1,19 @@
 package com.aearost.aranarthcore.event.listener.misc;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.abilities.airbending.spiritual.PastLives;
+import com.aearost.aranarthcore.abilities.avatar.PastLives;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
+import com.aearost.aranarthcore.utils.AquaticArmorUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.AranarthiumUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.FaeArmorUtils;
+import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.MusicInstrument;
@@ -20,27 +24,23 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.AreaEffectCloudApplyEvent;
-import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent.Action;
 import org.bukkit.event.entity.EntityPotionEffectEvent.Cause;
+import org.bukkit.event.entity.EntityPotionEffectEvent;
+import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.event.entity.LingeringPotionSplashEvent;
 import org.bukkit.event.entity.PotionSplashEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionEffectTypeCategory;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class PotionEffectListener implements Listener {
 
-    private final AranarthCore plugin;
-    private static final Map<UUID, UUID> faeThrowerByTarget = new HashMap<>();
-
     public PotionEffectListener(AranarthCore plugin) {
-        this.plugin = plugin;
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
@@ -49,18 +49,8 @@ public class PotionEffectListener implements Listener {
      */
     @EventHandler
     public void onPotionSplash(PotionSplashEvent e) {
-        if (!(e.getEntity().getShooter() instanceof Player thrower)) {
-            return;
-        }
-        if (!AranarthUtils.isWearingArmorType(thrower, "fae")) {
-            return;
-        }
-        UUID throwerUUID = thrower.getUniqueId();
-        for (LivingEntity affected : e.getAffectedEntities()) {
-            faeThrowerByTarget.put(affected.getUniqueId(), throwerUUID);
-        }
-        Bukkit.getScheduler().runTaskLater(plugin, () ->
-                e.getAffectedEntities().forEach(en -> faeThrowerByTarget.remove(en.getUniqueId())), 1L);
+        FaeArmorUtils.markSplashHeals(e);
+        FaeArmorUtils.recordSplashThrower(e);
     }
 
     /**
@@ -69,19 +59,29 @@ public class PotionEffectListener implements Listener {
      */
     @EventHandler
     public void onAreaEffectCloud(AreaEffectCloudApplyEvent e) {
-        UUID ownerUUID = e.getEntity().getOwnerUniqueId();
-        if (Objects.isNull(ownerUUID)) {
-            return;
-        }
-        Player owner = Bukkit.getPlayer(ownerUUID);
-        if (Objects.isNull(owner) || !AranarthUtils.isWearingArmorType(owner, "fae")) {
-            return;
-        }
-        for (LivingEntity affected : e.getAffectedEntities()) {
-            faeThrowerByTarget.put(affected.getUniqueId(), ownerUUID);
-        }
-        Bukkit.getScheduler().runTaskLater(plugin, () ->
-                e.getAffectedEntities().forEach(en -> faeThrowerByTarget.remove(en.getUniqueId())), 1L);
+        FaeArmorUtils.markCloudHeals(e);
+        FaeArmorUtils.recordCloudOwner(e);
+    }
+
+    /**
+     * Carries a Fae Aranarthium Healer's splash lingering potion over to the cloud it leaves.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onLingeringPotionSplash(LingeringPotionSplashEvent e) {
+        FaeArmorUtils.markHealerCloud(e);
+    }
+
+    /**
+     * Boosts heals from Fae Aranarthium's Healer's splash potions and from HealingWaters cast by a Fae wearer.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onRegainHealth(EntityRegainHealthEvent e) {
+        FaeArmorUtils.applySplashBoost(e);
+        FaeArmorUtils.applyHealingWatersBoost(e);
     }
 
     /**
@@ -99,7 +99,7 @@ public class PotionEffectListener implements Listener {
         if (e.getAction() == Action.ADDED && e.getCause() == Cause.PLUGIN) {
             if (e.getEntity() instanceof Player player) {
                 // Prevent heat stroke effect during Ardorvor
-                if (AranarthUtils.isWearingArmorType(player, "scorched") && AranarthUtils.getMonth() == Month.ARDORVOR) {
+                if (ScorchedArmorUtils.isWearer(player) && AranarthUtils.getMonth() == Month.ARDORVOR) {
                     boolean isHeatStroke = newEffect.getType() == PotionEffectType.WEAKNESS || newEffect.getType() == PotionEffectType.MINING_FATIGUE;
                     if (e.getCause() == Cause.PLUGIN && isHeatStroke) {
                         e.setCancelled(true);
@@ -148,7 +148,7 @@ public class PotionEffectListener implements Listener {
             // Do not apply mining fatigue from Elder guardians to exempt players
             if (e.getEntity() instanceof Player player) {
                 if (newEffect.getType() == PotionEffectType.MINING_FATIGUE && e.getCause() == Cause.ATTACK) {
-                    if (AranarthUtils.isWearingArmorType(player, "aquatic")) {
+                    if (AquaticArmorUtils.isWearer(player)) {
                         e.setCancelled(true);
                         player.removePotionEffect(PotionEffectType.MINING_FATIGUE);
                         return;
@@ -198,7 +198,7 @@ public class PotionEffectListener implements Listener {
 
             if (e.getCause() == Cause.PLUGIN && DateUtils.isWinterMonth(AranarthUtils.getMonth())) {
                 if (e.getEntity() instanceof Player player) {
-                    if (AranarthUtils.isWearingArmorType(player, "scorched")) {
+                    if (ScorchedArmorUtils.isWearer(player)) {
                         // If it is the slowness applied by winter months
                         boolean applyingWithoutExistingSlowness = Objects.isNull(oldEffect)
                                 && Objects.nonNull(newEffect)
@@ -230,7 +230,7 @@ public class PotionEffectListener implements Listener {
             }
 
             // Determine whether the Fae Aranarthium elevated cap applies
-            boolean effectiveFae = resolveEffectiveFae(e, entity, newEffect);
+            boolean effectiveFae = FaeArmorUtils.hasElevatedCap(e, entity, newEffect);
             if (e.isCancelled()) {
                 return;
             }
@@ -308,67 +308,13 @@ public class PotionEffectListener implements Listener {
     }
 
     /**
-     * Determines whether the Fae Aranarthium elevated cap applies for this effect application.
-     *
-     * @param e The event.
-     * @param entity The entity receiving the effect.
-     * @param newEffect The effect being applied, or null.
-     * @return True if the Fae Aranarthium elevated cap should be applied.
-     */
-    private boolean resolveEffectiveFae(EntityPotionEffectEvent e, LivingEntity entity, PotionEffect newEffect) {
-        Cause cause = e.getCause();
-
-        if (cause == Cause.POTION_SPLASH || cause == Cause.AREA_EFFECT_CLOUD) {
-            UUID throwerUUID = faeThrowerByTarget.get(entity.getUniqueId());
-            if (Objects.isNull(throwerUUID)) {
-                return false;
-            }
-            Player faePlayer = Bukkit.getPlayer(throwerUUID);
-            if (Objects.isNull(faePlayer) || !AranarthUtils.isWearingArmorType(faePlayer, "fae")) {
-                return false;
-            }
-            if (Objects.isNull(newEffect)) {
-                return false;
-            }
-
-            PotionEffectTypeCategory category = newEffect.getType().getCategory();
-            if (category == PotionEffectTypeCategory.BENEFICIAL) {
-                if (entity instanceof Player targetPlayer) {
-                    if (DominionUtils.isNegativelyAligned(faePlayer, targetPlayer)) {
-                        e.setCancelled(true);
-                        return false;
-                    }
-                    return DominionUtils.isPositivelyAligned(faePlayer, targetPlayer);
-                }
-                // Mobs are always negatively-aligned - cancel beneficial effects
-                e.setCancelled(true);
-                return false;
-            } else if (category == PotionEffectTypeCategory.HARMFUL) {
-                if (entity instanceof Player targetPlayer) {
-                    if (DominionUtils.isPositivelyAligned(faePlayer, targetPlayer)) {
-                        e.setCancelled(true);
-                        return false;
-                    }
-                    return DominionUtils.isNegativelyAligned(faePlayer, targetPlayer);
-                }
-                // Mobs are always negatively-aligned - apply Fae harmful boost
-                return true;
-            }
-            return false;
-        }
-
-        // For direct application(i.e drinking potion, beacons, etc)
-        return entity instanceof Player p && AranarthUtils.isWearingArmorType(p, "fae");
-    }
-
-    /**
      * Provides the new amplified stacking the old and new potion effect of the same type.
      *
      * @param oldEffect The old effect.
      * @param newEffect The new effect being applied.
      * @return The new amplifier of the new effect to be used.
      */
-    private int getStackedAmplifier(PotionEffect oldEffect, PotionEffect newEffect) {
+    public static int getStackedAmplifier(PotionEffect oldEffect, PotionEffect newEffect) {
         int stackedAmplifier = 0;
         int oldAmplifier = Objects.isNull(oldEffect) ? 0 : oldEffect.getAmplifier();
         int newAmplifier = Objects.isNull(newEffect) ? 0 : newEffect.getAmplifier();
@@ -469,7 +415,7 @@ public class PotionEffectListener implements Listener {
      * @param cappedAmp The stacked amplifier after the cap was applied.
      * @return The duration to use for the new effect application.
      */
-    private int getExtendedDuration(PotionEffect oldEffect, PotionEffect newEffect, int uncappedAmp, int cappedAmp) {
+    public static int getExtendedDuration(PotionEffect oldEffect, PotionEffect newEffect, int uncappedAmp, int cappedAmp) {
         if (cappedAmp >= uncappedAmp) {
             return newEffect.getDuration();
         }
@@ -505,7 +451,7 @@ public class PotionEffectListener implements Listener {
      * @return The amplifier after it has been capped accordingly.
      */
     public static int determineEffectAmplifierRestriction(int calculatedAmplifier, PotionEffectType type, LivingEntity entity) {
-        boolean wearingFae = entity instanceof Player p && AranarthUtils.isWearingArmorType(p, "fae");
+        boolean wearingFae = entity instanceof Player p && AranarthiumUtils.isWearingArmorType(p, "fae");
         return determineEffectAmplifierRestriction(calculatedAmplifier, type, wearingFae);
     }
 

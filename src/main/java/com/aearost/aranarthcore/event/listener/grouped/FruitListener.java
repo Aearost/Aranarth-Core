@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.FruitUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -65,6 +66,11 @@ public class FruitListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGH)
     public void onPick(PlayerInteractEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isBlockedInteraction(e)) {
+            return;
+        }
+
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getHand() != EquipmentSlot.HAND || Objects.isNull(e.getClickedBlock())) {
             return;
         }
@@ -75,7 +81,7 @@ public class FruitListener implements Listener {
         Player player = e.getPlayer();
         e.setCancelled(true);
         Dominion dominion = DominionUtils.getDominionOfChunk(block.getChunk());
-        if (Objects.nonNull(dominion) && !DominionUtils.hasPermission(player, dominion, DominionPermission.MISC_INTERACT)) {
+        if (Objects.nonNull(dominion) && !DominionUtils.hasPermissionOrAdmin(player, dominion, DominionPermission.MISC_INTERACT)) {
             return;
         }
         if (FruitUtils.harvest(block, player, 0, false)) {

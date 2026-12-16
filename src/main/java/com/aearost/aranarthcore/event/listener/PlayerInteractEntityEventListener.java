@@ -9,18 +9,22 @@ import com.aearost.aranarthcore.event.mob.VillagerCamelPickup;
 import com.aearost.aranarthcore.event.mob.VillagerInventoryViewClick;
 import com.aearost.aranarthcore.event.mob.VillagerTradeOverrides;
 import com.aearost.aranarthcore.event.player.DefenderInteract;
+import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
 import com.aearost.aranarthcore.event.player.QuestNpcInteract;
 import com.aearost.aranarthcore.gui.GuiPetFood;
+import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
+import com.aearost.aranarthcore.utils.PastryUtils;
 import com.aearost.aranarthcore.utils.PetInventoryUtils;
 import com.aearost.aranarthcore.utils.ProduceTradeUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.Camel;
@@ -54,6 +58,11 @@ public class PlayerInteractEntityEventListener implements Listener {
      */
     @EventHandler
     public void onPlayerInteract(PlayerInteractEntityEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isVisitor(e.getPlayer())) {
+            return;
+        }
+
         // A relic twin can never be given to an entity, such as an item frame or an allay
         if (RelicTwinUtils.isOffHandTwinUse(e.getPlayer(), e.getHand())) {
             e.setCancelled(true);
@@ -75,6 +84,8 @@ public class PlayerInteractEntityEventListener implements Listener {
         if (MaskRelicUtils.handleInteractEntity(e)) {
             return;
         }
+        // Checked a tick later, so it only replenishes if the mob actually took the last item
+        new PlayerAutoReplenishSlot().execute(e);
         if (Objects.nonNull(e.getRightClicked())) {
             if (DefenderUtils.isDefender(e.getRightClicked().getUniqueId())) {
                 new DefenderInteract().execute(e);
@@ -83,7 +94,7 @@ public class PlayerInteractEntityEventListener implements Listener {
 
             // Sneak + right-click on an owned pet opens its food inventory
             if (e.getHand() == EquipmentSlot.HAND
-                    && e.getPlayer().isSneaking()
+                    && AranarthUtils.isPhysicallySneaking(e.getPlayer().getUniqueId())
                     && PetInventoryUtils.isPetType(e.getRightClicked())
                     && PetInventoryUtils.isOwnedBy(e.getRightClicked(), e.getPlayer().getUniqueId())) {
                 new GuiPetFood(e.getPlayer(), e.getRightClicked()).openGui();
@@ -98,6 +109,7 @@ public class PlayerInteractEntityEventListener implements Listener {
                 }
                 new VillagerTradeOverrides().execute(e);
                 ProduceTradeUtils.ensureFarmerTrades((Villager) e.getRightClicked());
+                PastryUtils.ensureFarmerTrades((Villager) e.getRightClicked());
                 ProduceTradeUtils.refreshProduceTrades((Villager) e.getRightClicked());
                 new VillagerInventoryViewClick().execute(e);
                 new VillagerCamelPickup().execute(e);

@@ -65,9 +65,9 @@ public class GuiAranarthClick {
                 player.closeInventory();
                 player.performCommand("aranarth mechanics");
             }
-            case GuiAranarth.SLOT_CREATIVE -> {
+            case GuiAranarth.SLOT_WORLDS -> {
                 player.closeInventory();
-                player.performCommand("aranarth creative");
+                player.performCommand("aranarth worlds");
             }
             case GuiAranarth.SLOT_RECIPES -> {
                 player.closeInventory();
@@ -75,11 +75,15 @@ public class GuiAranarthClick {
             }
             case GuiAranarth.SLOT_FARMING -> {
                 player.closeInventory();
-                player.performCommand("aranarth farmingtrees");
+                player.performCommand("aranarth herbalism");
             }
             case GuiAranarth.SLOT_RELICS -> {
                 player.closeInventory();
                 player.performCommand("aranarth relics");
+            }
+            case GuiAranarth.SLOT_FOOD -> {
+                player.closeInventory();
+                player.performCommand("aranarth food");
             }
         }
     }

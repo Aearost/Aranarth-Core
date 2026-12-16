@@ -206,7 +206,7 @@ public class HookSwordsRelicUtils {
         Player player = e.getPlayer();
         Block clicked = e.getClickedBlock();
         if (e.getAction() == Action.LEFT_CLICK_BLOCK) {
-            if (!player.isSneaking() && Objects.nonNull(clicked) && canUsePowers(player)
+            if (!AranarthUtils.isPhysicallySneaking(player.getUniqueId()) && Objects.nonNull(clicked) && canUsePowers(player)
                     && hook(player, EquipmentSlot.OFF_HAND, clicked, e.getBlockFace(), e.getInteractionPoint())) {
                 e.setCancelled(true);
             }
@@ -215,7 +215,7 @@ public class HookSwordsRelicUtils {
         if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) {
             return;
         }
-        if (Objects.nonNull(clicked) && clicked.getType().isInteractable() && !player.isSneaking()) {
+        if (Objects.nonNull(clicked) && clicked.getType().isInteractable() && !AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             return;
         }
         if (!isHolding(player)) {
@@ -228,7 +228,7 @@ public class HookSwordsRelicUtils {
             return;
         }
 
-        if (player.isSneaking()) {
+        if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             e.setCancelled(true);
             LivingEntity target = findPullTarget(player);
             if (Objects.nonNull(target)) {
@@ -286,7 +286,7 @@ public class HookSwordsRelicUtils {
             return false;
         }
 
-        if (player.isSneaking()) {
+        if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             if (!isPullable(player, target)) {
                 return false;
             }
@@ -877,12 +877,12 @@ public class HookSwordsRelicUtils {
         }
         Input input = player.getCurrentInput();
         boolean isMoving = input.isForward() || input.isBackward() || input.isLeft() || input.isRight() || input.isJump();
-        if ((!isMoving && !player.isSneaking()) || !isTouchingTree(player)) {
+        if ((!isMoving && !AranarthUtils.isPhysicallySneaking(player.getUniqueId())) || !isTouchingTree(player)) {
             return;
         }
 
         Vector velocity = player.getVelocity();
-        if (player.isSneaking()) {
+        if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             velocity.setY(Math.max(velocity.getY(), 0));
         } else {
             velocity.setY(Math.max(velocity.getY(), RelicConfig.getDouble("HookSwords.Climb.Speed")));

@@ -4,7 +4,6 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.commands.council.CommandUser;
 import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.enums.QuestTrigger;
-import com.aearost.aranarthcore.event.player.AfkCancelByInteract;
 import com.aearost.aranarthcore.event.player.GuiDominionResourcesClick;
 import com.aearost.aranarthcore.gui.GuiBlacklistEditor;
 import com.aearost.aranarthcore.gui.GuiBrewBook;
@@ -23,6 +22,7 @@ import com.aearost.aranarthcore.objects.ChatPrefix;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.Trade;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DiscordUtils;
@@ -90,9 +90,13 @@ public class PlayerChatListener implements Listener {
         String message = e.getMessage();
 
         // Remove a leading period when the message starts with "./" followed by a letter (e.g. "./calendar" - "/calendar")
+        boolean isCommandMessage = false;
         if (message.length() >= 3 && message.charAt(0) == '.' && message.charAt(1) == '/' && Character.isLetter(message.charAt(2))) {
             message = message.substring(1);
+            isCommandMessage = true;
         }
+        // The command is captured before emojis are translated so clicking it types exactly what was sent
+        String typedCommand = message.strip();
 
         // If a Council member is typing a reason in /ac user, handle it first
         if (CommandUser.isAwaitingInput(player.getUniqueId())) {
@@ -371,7 +375,7 @@ public class PlayerChatListener implements Listener {
 
         // Automatically un-afk the player or reset their AFK timer if they type a message
         // Done on the main thread as chat is async and the AFK sampler runs sync
-        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> new AfkCancelByInteract().execute(player));
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> AfkUtils.registerActivity(player));
 
         if (ChatUtils.isPlayerMuted(player)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.muted")));
@@ -404,6 +408,12 @@ public class PlayerChatListener implements Listener {
         } else {
             messageComponent = buildMessageComponent(player, aranarthPlayer, message, "", canUseInteractiveChat,
                     keywordsUsed, createdSnapshotIds);
+        }
+
+        // A message that is only a command can be clicked to type that command into the chat box
+        if (isCommandMessage) {
+            messageComponent = ChatUtils.clickableCommand(messageComponent,
+                    ChatUtils.translateToColor("&7Click to type &e" + ChatUtils.stripColorFormatting(typedCommand)), typedCommand, true);
         }
 
         if (aranarthPlayer.isInCouncilChat()) {
@@ -455,8 +465,7 @@ public class PlayerChatListener implements Listener {
         }
         // Fall back to standard gradient or plain message building.
         if (ap.isGradientChatEnabled() && !ap.getGradientChatColors().isEmpty()) {
-            Component gradient = ChatUtils.buildGradientMessageWithUrls(
-                    ap.getGradientChatColors(), ChatUtils.stripColorFormatting(rawSegment), ap.isGradientChatBold());
+            Component gradient = ChatUtils.buildGradientMessageWithUrls(player, ap.getGradientChatColors(), rawSegment, ap.isGradientChatBold());
             if (Objects.nonNull(gradient)) {
                 return gradient;
             }
@@ -555,9 +564,7 @@ public class PlayerChatListener implements Listener {
         }
 
         if (ap.isGradientChatEnabled() && !ap.getGradientChatColors().isEmpty()) {
-            String stripped = ChatUtils.stripColorFormatting(rawSegment);
-            Component gradComp = ChatUtils.buildGradientMessageWithUrls(
-                    ap.getGradientChatColors(), stripped, ap.isGradientChatBold());
+            Component gradComp = ChatUtils.buildGradientMessageWithUrls(player, ap.getGradientChatColors(), rawSegment, ap.isGradientChatBold());
             if (Objects.nonNull(gradComp)) {
                 return gradComp;
             }
@@ -570,7 +577,7 @@ public class PlayerChatListener implements Listener {
 
     private String applySegmentFormatting(Player player, String segment) {
         if (player.hasPermission("aranarth.chat.hex")) {
-            return ChatUtils.translateToColor(segment);
+            return ChatUtils.translateHexPlayerColor(player, segment, "aranarth.chat.gradient");
         } else if (player.hasPermission("aranarth.chat.color")) {
             String result = ChatUtils.playerColorChat(segment);
             return Objects.nonNull(result) ? result : segment;

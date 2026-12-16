@@ -9,12 +9,15 @@ import com.aearost.aranarthcore.event.player.CombatLog;
 import com.aearost.aranarthcore.event.player.FaunivorExtraAttackDamage;
 import com.aearost.aranarthcore.event.player.InvisibilityBreakOnDamage;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
@@ -33,6 +36,11 @@ public class EntityDamageByEntityEventListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onEntityDamageEntity(EntityDamageByEntityEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.involvesVisitor(e)) {
+            return;
+        }
+
         if (!e.getDamager().getWorld().getName().equalsIgnoreCase("arena")) {
             if (e.getEntity() instanceof Villager villager) {
                 new BabyZombiePreventVillagerDamage().execute(e);
@@ -59,8 +67,18 @@ public class EntityDamageByEntityEventListener implements Listener {
      */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onEntityDamageEntityEarly(EntityDamageByEntityEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.involvesVisitor(e)) {
+            return;
+        }
+
         // A target stunned by the Equalist Gauntlet cannot attack, which no other handler needs to see
         GauntletRelicUtils.handleStunnedAttack(e);
+        if (e.isCancelled()) {
+            return;
+        }
+        // Bees never sting an Elven wearer
+        ElvenArmorUtils.preventBeeSting(e);
         if (e.isCancelled()) {
             return;
         }
@@ -91,5 +109,6 @@ public class EntityDamageByEntityEventListener implements Listener {
         GauntletRelicUtils.handleHit(e);
         RelicPairSwingUtils.handleHitMonitor(e);
         MaskRelicUtils.handleHitMonitor(e);
+        DwarvenArmorUtils.applySmithsStrikes(e);
     }
 }

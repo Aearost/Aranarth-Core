@@ -215,3 +215,30 @@ waterfalls:
   geyser-water-blocks: 2
   # The burst_impulse value of the geyser_base particle (strength of the spray)
   geyser-burst-impulse: 1.0
+
+# Item displays of custom crops, Prickly Pears, placed foods and Plates. Read whenever a display is spawned or its chunk loads.
+displays:
+  # How far away these displays are drawn, in blocks
+  view-range: 32
+  # The most of these displays drawn in one chunk. Past this, extra crop displays are hidden, never removed, so crops
+  # keep growing and harvesting as usual
+  visible-per-chunk: 128
+
+# Foods set down on the ground or on Plates.
+placed-food:
+  # The most placed foods in one chunk. A Plate counts 1, plus 1 per food on it
+  chunk-cap: 64
+
+# Glazed Plates thrown like a frisbee by right-clicking the air.
+plates:
+  frisbee:
+    # Damage dealt to a player or mob it hits (4 = 2 hearts)
+    damage: 4.0
+    knockback: 0.6
+    # Blocks travelled per tick (2.0 = 40 blocks per second)
+    speed: 2.0
+    # Blocks travelled before it loses its momentum and drops
+    range: 27
+    # Sideways drift added each tick, as if caught by the wind
+    curve: 0.012
+    cooldown-ticks: 10

@@ -25,6 +25,7 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import com.projectkorra.projectkorra.util.TempBlock;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -102,6 +103,8 @@ public class BlockBreakEventListener implements Listener {
                 new EyeblossomBreak().execute(e);
             } else {
                 if (e.getBlock().getType().name().endsWith("_ORE") || e.getBlock().getType() == Material.ANCIENT_DEBRIS) {
+                    // Marked before the extra drops spawn, so they are smelted along with the vanilla ones
+                    DwarvenArmorUtils.markAutosmelt(e);
                     new OreClusterDrops().execute(e);
                     new OreExtraDrops().execute(e);
                 }

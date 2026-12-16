@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.items;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.GodAppleFragmentUtils;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
@@ -35,6 +36,7 @@ public class GodAppleFragment implements AranarthItem {
             meta.setLore(lore);
             item.setItemMeta(meta);
         }
+        GodAppleFragmentUtils.makeEdible(item);
         return item;
     }
 

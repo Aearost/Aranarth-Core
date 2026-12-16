@@ -9,8 +9,6 @@ import com.aearost.aranarthcore.enums.TabGroup;
 import com.aearost.aranarthcore.enums.Weather;
 import com.aearost.aranarthcore.enums.WorldEvent;
 import com.aearost.aranarthcore.event.listener.misc.InvisibilityListener;
-import com.aearost.aranarthcore.event.listener.misc.PotionEffectListener;
-import com.aearost.aranarthcore.event.player.AfkCancelByInteract;
 import com.aearost.aranarthcore.items.SugarcaneBlock;
 import com.aearost.aranarthcore.items.arrow.ArrowAmethyst;
 import com.aearost.aranarthcore.items.arrow.ArrowDiamond;
@@ -31,7 +29,6 @@ import com.aearost.aranarthcore.items.arrow.ArrowTide;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.NetworkPlayer;
 import com.aearost.aranarthcore.network.NetworkTabManager;
-import com.aearost.aranarthcore.objects.AfkLocation;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.AranarthVote;
 import com.aearost.aranarthcore.objects.Avatar;
@@ -50,7 +47,6 @@ import com.gmail.nossr50.util.skills.SkillTools;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.projectkorra.projectkorra.BendingPlayer;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -59,7 +55,6 @@ import org.bukkit.BanList;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
-import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.MusicInstrument;
@@ -73,9 +68,7 @@ import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.ban.ProfileBanList;
-import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
-import org.bukkit.block.BlockFace;
 import org.bukkit.block.Chest;
 import org.bukkit.block.DoubleChest;
 import org.bukkit.block.ShulkerBox;
@@ -83,7 +76,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
-import org.bukkit.entity.ExperienceOrb;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -115,7 +107,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -143,11 +134,6 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_TYPE;
 public class AranarthUtils {
 
     private static final int ARENA_SPAWN_RADIUS = 250;
-    public static final Map<UUID, Boolean> playerInFaeBiome = new HashMap<>();
-    public static final Map<UUID, Boolean> playerUnderground = new HashMap<>();
-    public static final Map<UUID, Boolean> playerWasOnGround = new HashMap<>();
-    public static final Map<UUID, Location> playerLastFlowerLocation = new HashMap<>();
-    public static final Set<UUID> elvenCanDoubleJump = new HashSet<>();
     private static final HashMap<UUID, AranarthPlayer> players = new HashMap<>();
     private static final HashMap<Location, Integer> dragonHeads = new HashMap<>();
     private static final HashMap<UUID, BannerMeta> playerBanners = new HashMap<>();
@@ -160,11 +146,6 @@ public class AranarthUtils {
     private static final List<CrateType> cratesInUse = new ArrayList<>();
     private static final Set<UUID> physicallySneaking = new HashSet<>();
     private static final HashMap<UUID, Location> shopLocations = new LinkedHashMap<>();
-    private static final Set<Material> VALID_TRAIL_SOIL = EnumSet.of(
-            Material.GRASS_BLOCK, Material.DIRT, Material.COARSE_DIRT,
-            Material.PODZOL, Material.ROOTED_DIRT, Material.MUD,
-            Material.MUDDY_MANGROVE_ROOTS, Material.MYCELIUM
-    );
     private static final HashMap<UUID, int[]> shopIslandCenters = new HashMap<>();
     private static final Set<UUID> customTabViewers = new HashSet<>();
     private static final PrimarySkillType[][] MCMMO_CATEGORIES = {
@@ -866,142 +847,6 @@ public class AranarthUtils {
     }
 
     /**
-     * Cycles through online players and verifies if they are wearing a full set of Aranarthium armor.
-     */
-    public static void applyArmourEffects() {
-        for (AranarthPlayer aranarthPlayer : players.values()) {
-            if (Objects.nonNull(aranarthPlayer.getUsername())) {
-                Player player = Bukkit.getPlayer(aranarthPlayer.getUsername());
-                if (Objects.nonNull(player)) {
-                    ItemStack[] armor = player.getInventory().getArmorContents();
-                    if (Objects.nonNull(armor[0]) && Objects.nonNull(armor[1]) && Objects.nonNull(armor[2]) && Objects.nonNull(armor[3])) {
-                        verifyAndApplyAranarthiumArmourEffects(player);
-                    }
-                    applyAranarthiumScale(player);
-                }
-            }
-        }
-    }
-
-    /**
-     * Ensures that the given player is wearing a full set of Aranarthium Armour and applies its effects.
-     *
-     * @param player The player being verified.
-     */
-    private static void verifyAndApplyAranarthiumArmourEffects(Player player) {
-        if (isWearingArmorType(player, "aquatic")) {
-            BendingPlayer bPlayer = BendingPlayer.getBendingPlayer(player);
-            boolean waterArmsBound = Objects.nonNull(bPlayer) && bPlayer.getAbilities().containsValue("WaterArms");
-            if (waterArmsBound) {
-                player.removePotionEffect(PotionEffectType.DOLPHINS_GRACE);
-            } else {
-                player.addPotionEffect(new PotionEffect(PotionEffectType.DOLPHINS_GRACE, 320, 0));
-            }
-            player.addPotionEffect(new PotionEffect(PotionEffectType.CONDUIT_POWER, 320, 0));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
-            boolean isRaining = AranarthUtils.getWeather() == Weather.RAIN || AranarthUtils.getWeather() == Weather.THUNDER;
-            boolean isInOceanBiome = isAquaticBiome(player.getLocation().getBlock().getBiome());
-            if (isRaining || player.isInWater() || isInOceanBiome) {
-                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 320, 2));
-                player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 320, 1));
-            }
-        } else if (isWearingArmorType(player, "ardent")) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 320, 2));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 320, 1));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
-        } else if (isWearingArmorType(player, "dwarven")) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, 320, 0));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
-        } else if (isWearingArmorType(player, "elven")) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 320, 2));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 320, 1));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 9));
-        } else if (isWearingArmorType(player, "scorched")) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, 320, 0));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 320, 0));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
-            if (player.getWorld().getName().endsWith("_nether")) {
-                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 320, 2));
-                player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 320, 1));
-            }
-        } else if (isWearingArmorType(player, "soulbound")) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
-        } else if (isWearingArmorType(player, "echo")) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
-        } else if (isWearingArmorType(player, "fae")) {
-            player.addPotionEffect(new PotionEffect(PotionEffectType.HEALTH_BOOST, 320, 4));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 320, 0));
-            player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 320, 0));
-            Biome biome = player.getLocation().getBlock().getBiome();
-            boolean isNight = player.getWorld().getTime() >= 13000 && player.getWorld().getTime() <= 23000;
-            if (DateUtils.isFaeBiome(biome)) {
-                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 320, 2));
-                player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 320, 1));
-                if (isNight) {
-                    PotionEffect existingRegen = player.getPotionEffect(PotionEffectType.REGENERATION);
-                    int regenAmp = (Objects.nonNull(existingRegen)) ? existingRegen.getAmplifier() + 1 : 0;
-                    regenAmp = PotionEffectListener.determineEffectAmplifierRestriction(regenAmp, PotionEffectType.REGENERATION, player);
-                    player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 320, regenAmp), true);
-                }
-            } else if (DateUtils.isMushroomFieldsBiome(biome)) {
-                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 320, 4));
-                player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 320, 2));
-                if (isNight) {
-                    PotionEffect existingRegen = player.getPotionEffect(PotionEffectType.REGENERATION);
-                    int regenAmp = (Objects.nonNull(existingRegen)) ? existingRegen.getAmplifier() + 1 : 0;
-                    regenAmp = PotionEffectListener.determineEffectAmplifierRestriction(regenAmp, PotionEffectType.REGENERATION, player);
-                    player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 320, regenAmp), true);
-                }
-            }
-        }
-    }
-
-    /**
-     * Pulls nearby XP orbs towards players wearing a full set of Soulbound Aranarthium armour.
-     */
-    public static void applySoulboundXpMagnet() {
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.isDead() || player.getGameMode() == GameMode.SPECTATOR) {
-                continue;
-            }
-            if (!isWearingArmorType(player, "soulbound")) {
-                continue;
-            }
-
-            Location target = player.getLocation().add(0, 0.5, 0);
-            for (Entity entity : player.getNearbyEntities(5, 5, 5)) {
-                if (!(entity instanceof ExperienceOrb orb) || !orb.isValid()) {
-                    continue;
-                }
-                double distance = orb.getLocation().distance(target);
-                if (distance > 6 || distance < 1) {
-                    continue;
-                }
-                // Prevents pulling orbs through walls
-                if (!player.hasLineOfSight(orb)) {
-                    continue;
-                }
-                orb.setVelocity(target.toVector().subtract(orb.getLocation().toVector()).normalize().multiply(0.8));
-            }
-        }
-    }
-
-    /**
-     * Returns true if the given biome is any ocean or river biome.
-     *
-     * @param biome The biome to check.
-     * @return Whether the biome is an ocean biome.
-     */
-    private static boolean isAquaticBiome(Biome biome) {
-        return biome == Biome.OCEAN || biome == Biome.DEEP_OCEAN
-                || biome == Biome.COLD_OCEAN || biome == Biome.DEEP_COLD_OCEAN
-                || biome == Biome.FROZEN_OCEAN || biome == Biome.DEEP_FROZEN_OCEAN
-                || biome == Biome.LUKEWARM_OCEAN || biome == Biome.DEEP_LUKEWARM_OCEAN
-                || biome == Biome.WARM_OCEAN
-                || biome == Biome.RIVER || biome == Biome.FROZEN_RIVER;
-    }
-
-    /**
      * Unequips any armour with the Curse of Binding after a death where the inventory was kept (i.e Soulbound or the arena).
      *
      * @param player The player who respawned.
@@ -1028,68 +873,6 @@ public class AranarthUtils {
             }
         }
         return true;
-    }
-
-    /**
-     * Verifies if the input armor type is fully equipped by the player. A worn Blue Spirit Mask counts as the helmet of
-     * every set while its powers apply.
-     *
-     * @param player The player being verified.
-     * @param type The armor type to be verified.
-     * @return Confirmation whether the specified type is fully equipped.
-     */
-    public static boolean isWearingArmorType(Player player, String type) {
-        PlayerInventory inventory = player.getInventory();
-        ItemStack helmet = inventory.getHelmet();
-        boolean isHelmetOfSet = type.equals(AranarthiumEffectsUtils.getPieceType(helmet))
-                || MaskRelicUtils.isWearer(player);
-        return isHelmetOfSet && type.equals(AranarthiumEffectsUtils.getPieceType(inventory.getChestplate()))
-                && type.equals(AranarthiumEffectsUtils.getPieceType(inventory.getLeggings()))
-                && type.equals(AranarthiumEffectsUtils.getPieceType(inventory.getBoots()));
-    }
-
-    /**
-     * Applies or resets the player's scale and step height based on their Aranarthium set and size toggle.
-     */
-    public static void applyAranarthiumScale(Player player) {
-        AranarthPlayer ap = getPlayer(player.getUniqueId());
-        if (Objects.nonNull(ap) && ap.isSizeScaleEnabled() && ap.getCombatLogTime().isEmpty()) {
-            if (isWearingArmorType(player, "dwarven")) {
-                setPlayerScale(player, 0.75, 0.6);
-                return;
-            } else if (isWearingArmorType(player, "elven")) {
-                setPlayerScale(player, 1.25, 1.0);
-                return;
-            } else if (isWearingArmorType(player, "fae")) {
-                setPlayerScale(player, 0.25, 0.6);
-                return;
-            }
-        }
-        resetAranarthiumScale(player);
-    }
-
-    public static void resetAranarthiumScale(Player player) {
-        setPlayerScale(player, 1.0, 0.6);
-    }
-
-    private static void setPlayerScale(Player player, double scale, double stepHeight) {
-        AttributeInstance scaleAttr = player.getAttribute(Attribute.SCALE);
-        if (Objects.nonNull(scaleAttr)) {
-            scaleAttr.setBaseValue(scale);
-        }
-        AttributeInstance stepAttr = player.getAttribute(Attribute.STEP_HEIGHT);
-        if (Objects.nonNull(stepAttr)) {
-            stepAttr.setBaseValue(stepHeight);
-        }
-    }
-
-    /**
-     * Returns true if the given block is a valid spot for the Fae Aranarthium flower trail -
-     * i.e. the block itself is air and sits on valid soil.
-     */
-    public static boolean isValidTrailSpot(Block feetBlock) {
-        Block ground = feetBlock.getRelative(BlockFace.DOWN);
-        return VALID_TRAIL_SOIL.contains(ground.getType()) && feetBlock.getType() == Material.AIR;
     }
 
     /**
@@ -3334,8 +3117,8 @@ public class AranarthUtils {
         }
 
         for (ItemStack blacklistedItem : blacklistedItems) {
-            // Dropped berries are given a faster eat speed, so they no longer match a blacklisted stack that was not
-            if (blacklistedItem.isSimilar(item) || CropUtils.isSameSeasonalItem(item, blacklistedItem) || CropUtils.isSameBerry(item, blacklistedItem)) {
+            // Dropped berries and fruit are given a faster eat speed, so they no longer match a blacklisted stack that was not
+            if (blacklistedItem.isSimilar(item) || CropUtils.isSameSeasonalItem(item, blacklistedItem) || CropUtils.isSameSpedUpFood(item, blacklistedItem)) {
                 return aranarthPlayer.getBlacklistingMethod();
             }
         }
@@ -4409,8 +4192,8 @@ public class AranarthUtils {
                 ChatPrefix prefix = ChatPrefix.of(player);
                 String suffix = "";
                 AranarthPlayer aranarthPlayer = getPlayer(uuid);
-                if (isAfk(aranarthPlayer)) {
-                    suffix += " &7[AFK]";
+                if (AfkUtils.isAfk(aranarthPlayer)) {
+                    suffix += AfkUtils.getTabTag(aranarthPlayer.getAfkReason());
                 }
                 int ping = player.getPing();
                 if (ping <= 150) {
@@ -4824,96 +4607,6 @@ public class AranarthUtils {
     }
 
     /**
-     * Toggles the player's AFK status.
-     *
-     * @param uuid The UUID of the player.
-     * @param isEnablingAfk Whether the player is enabling their AFK status.
-     */
-    public static void toggleAfkStatus(UUID uuid, boolean isEnablingAfk) {
-        Player player = Bukkit.getPlayer(uuid);
-        AranarthPlayer aranarthPlayer = getPlayer(uuid);
-        if (isEnablingAfk) {
-            if (Objects.isNull(aranarthPlayer.getAfkLocation())) {
-                AfkLocation afkLocation = new AfkLocation(player.getLocation(), getAfkSecondsAmount());
-                aranarthPlayer.setAfkLocation(afkLocation);
-            }
-            aranarthPlayer.setAfkStartTime(System.currentTimeMillis());
-
-            String nickname = aranarthPlayer.getNickname();
-            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-                if (onlinePlayer.getUniqueId().equals(player.getUniqueId())) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "afk.now_afk")));
-                } else if (!isVanishedFrom(onlinePlayer, uuid)) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "afk.player_now_afk", "name", nickname)));
-                }
-            }
-            AranarthCore.getInstance().getLogger().info(
-                    ChatUtils.translateToColor(ChatUtils.stripColorFormatting(aranarthPlayer.getNickname()) + " is now AFK"));
-            if (NetworkManager.isActive()) {
-                NetworkManager.getInstance().publishAfkStatus(uuid, aranarthPlayer.getNickname(), true);
-            }
-        } else {
-            if (Objects.isNull(aranarthPlayer.getAfkLocation())) {
-                return;
-            }
-            // They reached the timeout but were never announced as AFK, so only reset their timer
-            if (!isAfk(aranarthPlayer)) {
-                aranarthPlayer.setAfkLocation(null);
-                setPlayer(uuid, aranarthPlayer);
-                return;
-            }
-            aranarthPlayer.setAfkLocation(null);
-            aranarthPlayer.setAfkStartTime(0);
-            String nickname = aranarthPlayer.getNickname();
-            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-                if (onlinePlayer.getUniqueId().equals(player.getUniqueId())) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "afk.no_longer_afk")));
-                } else if (!isVanishedFrom(onlinePlayer, uuid)) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "afk.player_no_longer_afk", "name", nickname)));
-                }
-            }
-            AranarthCore.getInstance().getLogger().info(
-                    ChatUtils.translateToColor(ChatUtils.stripColorFormatting(aranarthPlayer.getNickname()) + " is no longer AFK"));
-            if (NetworkManager.isActive()) {
-                NetworkManager.getInstance().publishAfkStatus(uuid, aranarthPlayer.getNickname(), false);
-            }
-        }
-        AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-    }
-
-    /**
-     * Updates all players' current AFK Locations.
-     */
-    public static void updateAfkLocations() {
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            // A key held through a long ride or walk only fires an input event when it is first pressed
-            Input input = player.getCurrentInput();
-            if (input.isForward() || input.isBackward() || input.isLeft() || input.isRight()) {
-                new AfkCancelByInteract().execute(player);
-            }
-            AranarthPlayer aranarthPlayer = getPlayer(player.getUniqueId());
-            AfkLocation afkLocation = aranarthPlayer.getAfkLocation();
-            if (Objects.isNull(afkLocation)) {
-                afkLocation = new AfkLocation(player.getLocation(), 0);
-                aranarthPlayer.setAfkLocation(afkLocation);
-                setPlayer(player.getUniqueId(), aranarthPlayer);
-            } else if (afkLocation.getSeconds() < getAfkSecondsAmount()) {
-                // Only real input resets the timer, so being pushed around by water, mobs or pistons still counts as AFK
-                afkLocation.setSeconds(afkLocation.getSeconds() + 5);
-                aranarthPlayer.setAfkLocation(afkLocation);
-                setPlayer(player.getUniqueId(), aranarthPlayer);
-            } else if (aranarthPlayer.getAfkStartTime() == 0) {
-                // Auto-afk after the timeout, even if the timeout is not a multiple of 5
-                toggleAfkStatus(player.getUniqueId(), true);
-                // Prevents further calls
-                afkLocation.setSeconds(AranarthUtils.getAfkSecondsAmount() + 5);
-                aranarthPlayer.setAfkLocation(afkLocation);
-                setPlayer(player.getUniqueId(), aranarthPlayer);
-            }
-        }
-    }
-
-    /**
      * Increases the amount of drops from a mob in an EntityDeathEvent.
      *
      * @param e The event.
@@ -5006,25 +4699,6 @@ public class AranarthUtils {
     public static int getAvailableVotePoints(UUID uuid) {
         int totalPoints = getVotePoints(uuid);
         return totalPoints - AranarthUtils.getPlayer(uuid).getVotePointsSpent();
-    }
-
-    /**
-     * Provides the number of seconds that a player is AFK to automatically be placed in the AFK status.
-     *
-     * @return The number of seconds that a player is AFK to automatically be placed in the AFK status.
-     */
-    public static int getAfkSecondsAmount() {
-        return AranarthCore.getInstance().getConfig().getInt("players.afk-timeout-seconds", 300);
-    }
-
-    /**
-     * Determines whether the player has actually been placed in the AFK status, rather than just reaching the timeout.
-     *
-     * @param aranarthPlayer The player.
-     * @return Whether the player is currently AFK.
-     */
-    public static boolean isAfk(AranarthPlayer aranarthPlayer) {
-        return Objects.nonNull(aranarthPlayer) && aranarthPlayer.getAfkStartTime() != 0;
     }
 
     /**

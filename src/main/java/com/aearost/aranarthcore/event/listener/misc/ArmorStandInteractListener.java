@@ -3,11 +3,13 @@ package com.aearost.aranarthcore.event.listener.misc;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
+import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -113,6 +115,11 @@ public class ArmorStandInteractListener implements Listener {
      */
     @EventHandler
     public void onArmorStandClick(PlayerInteractAtEntityEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isVisitor(e.getPlayer())) {
+            return;
+        }
+
         if (!(e.getRightClicked() instanceof ArmorStand armorStand)) {
             return;
         }
@@ -123,7 +130,7 @@ public class ArmorStandInteractListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        if (player.isSneaking()) {
+        if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             return;
         }
 
@@ -136,7 +143,7 @@ public class ArmorStandInteractListener implements Listener {
                 return;
             }
             Dominion dominion = DominionUtils.getDominionOfChunk(armorStand.getLocation().getChunk());
-            if (Objects.nonNull(dominion) && !DominionUtils.hasPermission(player, dominion, DominionPermission.ARMOR_STAND)) {
+            if (Objects.nonNull(dominion) && !DominionUtils.hasPermissionOrAdmin(player, dominion, DominionPermission.ARMOR_STAND)) {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_in", "name", dominion.getName())));
                 e.setCancelled(true);
                 return;

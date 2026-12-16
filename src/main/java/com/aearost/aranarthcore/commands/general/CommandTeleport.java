@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.commands.general;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.NetworkPlayer;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -75,6 +76,7 @@ public class CommandTeleport implements CommandExecutor {
                         target.sendMessage(ChatUtils.buildTpAcceptDenyPrompt(target));
                         AranarthUtils.playTeleportSound(player);
                         AranarthUtils.playTeleportSound(target);
+                        AfkUtils.warnIfTargetAfk(player, targetUUID);
                     } else if (NetworkManager.isActive()) {
                         // Target is on another server
                         NetworkPlayer remoteTarget = NetworkManager.getInstance().getRemotePlayer(targetUUID);
@@ -94,6 +96,7 @@ public class CommandTeleport implements CommandExecutor {
                                 targetUUID,
                                 false);
                         AranarthUtils.playTeleportSound(player);
+                        AfkUtils.warnIfTargetAfk(player, targetUUID);
                     } else {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.offline", "name", args[0])));
                     }

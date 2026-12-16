@@ -702,7 +702,7 @@ public class Burial extends SandAbility implements AddonAbility {
     @Override
     public String getDescription() {
         return "Rapidly shift the sand beneath a target, and drag them underneath the surface, " +
-                "sealing the target underground temporarily and dealing suffocation damage.\n" +
+                "sealing the target underground temporarily and dealing suffocation damage that may blind them.\n" +
                 ChatUtils.translateToColor("&fUsage: Sneak (Hold) + Left-Click");
     }
 }

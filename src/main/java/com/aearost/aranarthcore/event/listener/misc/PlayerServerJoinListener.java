@@ -22,6 +22,7 @@ import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.GodAppleFragmentUtils;
 import com.aearost.aranarthcore.utils.ItemUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.LoginStreakUtils;
@@ -31,6 +32,7 @@ import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PunishmentUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.projectkorra.projectkorra.BendingPlayer;
@@ -95,31 +97,6 @@ public class PlayerServerJoinListener implements Listener {
         }
         AranarthCore.getInstance().getLogger().info("[Join] Refused connection for " + e.getName() + ": banned");
         e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_BANNED, kickMessage);
-    }
-
-    /**
-     * Only original players may be on the SMP.
-     */
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void onPreLogin(AsyncPlayerPreLoginEvent e) {
-        if (e.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) {
-            return;
-        }
-        if (!AranarthCore.isSmpServer()) {
-            return;
-        }
-        UUID uuid = e.getUniqueId();
-        if (AranarthUtils.isOriginalPlayer(uuid)) {
-            return;
-        }
-        // Fails closed when the network is down, as this is the SMP's only whitelist
-        if (NetworkManager.isActive() && Objects.nonNull(NetworkManager.getInstance().getPendingTeleport(uuid))) {
-            return;
-        }
-        AranarthCore.getInstance().getLogger().info("[Join] Refused SMP connection for " + e.getName()
-                + ": not an original player and no transfer is pending.");
-        e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_WHITELIST,
-                ChatUtils.translateToColor(Lang.getFor(uuid, "access.smp_restricted")));
     }
 
     /**
@@ -313,6 +290,8 @@ public class PlayerServerJoinListener implements Listener {
         AranarthUtils.migrateInventoryEssences(player.getInventory());
         // Give old Aranarthium pieces (including worn ones) their set's new worn look.
         AranarthiumAppearanceUtils.migrateInventory(player.getInventory());
+        // Make God Apple Fragments from before they could be eaten edible
+        GodAppleFragmentUtils.migrateInventory(player.getInventory());
 
         // Clear any stale BendingPlayer data PK may have cached from a previous session on
         // this server. Without this, players who switch to SMP, change element, then return
@@ -442,6 +421,7 @@ public class PlayerServerJoinListener implements Listener {
             AranarthPlayer apForNetwork = AranarthUtils.getPlayer(player.getUniqueId());
             NetworkManager.getInstance().publishPlayerJoin(player.getUniqueId(), apForNetwork);
         }
+        SmpVisitorUtils.sendWelcome(player);
 
         if (isCrossServerTransfer && !isSurvivalFallbackLanding) {
             e.setJoinMessage(null);

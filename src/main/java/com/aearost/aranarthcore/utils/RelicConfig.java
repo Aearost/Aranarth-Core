@@ -98,6 +98,11 @@ public class RelicConfig {
         return config.getStringList(path);
     }
 
+    public static List<Double> getDoubleList(String path) {
+        checkPath(path);
+        return config.getDoubleList(path);
+    }
+
     /**
      * Logs a single warning for a path that exists in neither the server's relics.yml nor the bundled copy.
      */

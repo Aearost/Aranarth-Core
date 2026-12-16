@@ -24,7 +24,7 @@ appa
 momo
 bumi
 pakku
-tylee
+ty lee
 mai
 raava
 vaatu
@@ -52,6 +52,10 @@ meelo
 amon
 hiroshi
 tarlok
+eska
+desna
+zhu li
+tonraq
 
 # Bending arts
 air
@@ -221,3 +225,15 @@ umbravor
 glacivor
 frigorvor
 obscurvor
+
+# More Avatar characters
+pavi
+nisha
+karthik
+jae
+agam
+daemin
+naga
+geet
+kayoko
+ruhi

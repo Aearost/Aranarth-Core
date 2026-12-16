@@ -635,7 +635,9 @@ public class QuestUtils {
         return switch (check) {
             case "xp_elytra" -> Objects.nonNull(player) && player.getStatistic(Statistic.AVIATE_ONE_CM) > 0;
             case "xp_mount", "ge_mount" -> Objects.nonNull(player) && Objects.nonNull(MountUtils.getElementForPlayer(player));
-            case "bu_dominion", "ge_homekill", "ge_food" -> Objects.nonNull(dominion);
+            case "bu_dominion", "ge_food" -> Objects.nonNull(dominion);
+            // Kills only count on the main Dominion land, so the outpost flags do not matter here
+            case "ge_homekill" -> Objects.nonNull(dominion) && dominion.isMobSpawningEnabled();
             case "bu_outpost" -> Objects.nonNull(dominion) && !OutpostUtils.getDominionOutposts(dominion.getId()).isEmpty();
             case "ge_resource" -> Objects.nonNull(player) && Objects.nonNull(dominion)
                     && DominionUtils.hasPermission(player, dominion, DominionPermission.RESOURCES);
@@ -781,7 +783,7 @@ public class QuestUtils {
         UUID uuid = player.getUniqueId();
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
         // Quests pause while the player is AFK
-        if (Objects.isNull(aranarthPlayer) || AranarthUtils.isAfk(aranarthPlayer)) {
+        if (Objects.isNull(aranarthPlayer) || AfkUtils.isAfk(aranarthPlayer)) {
             return;
         }
         // Quests only ever progress in the survival worlds, and never in creative or spectator mode

@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.BrewRecipeUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -29,6 +30,11 @@ public class BrewRecipeUnlockListener implements Listener {
 
     @EventHandler
     public void onInteract(PlayerInteractEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isBlockedInteraction(e)) {
+            return;
+        }
+
         if (e.getHand() != EquipmentSlot.HAND) {
             return;
         }

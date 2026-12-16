@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.event.listener.grouped;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.abilities.BendingRing;
 import com.aearost.aranarthcore.abilities.airbending.combo.AirCrush;
 import com.aearost.aranarthcore.abilities.airbending.combo.AirSnipe;
 import com.aearost.aranarthcore.abilities.airbending.combo.JetStream;
@@ -14,25 +15,28 @@ import com.aearost.aranarthcore.abilities.airbending.spiritual.AngeredSpirits;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralProjection;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralShot;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.EnergyBurst;
-import com.aearost.aranarthcore.abilities.airbending.spiritual.LightOfRaava;
-import com.aearost.aranarthcore.abilities.airbending.spiritual.PastLives;
+import com.aearost.aranarthcore.abilities.avatar.LightOfRaava;
+import com.aearost.aranarthcore.abilities.avatar.PastLives;
 import com.aearost.aranarthcore.abilities.chiblocking.DaggerThrow;
 import com.aearost.aranarthcore.abilities.chiblocking.DaggerVolley;
 import com.aearost.aranarthcore.abilities.chiblocking.HighJump;
 import com.aearost.aranarthcore.abilities.earthbending.Tremorsense;
 import com.aearost.aranarthcore.abilities.earthbending.combo.CableSlash;
 import com.aearost.aranarthcore.abilities.earthbending.combo.EarthRush;
+import com.aearost.aranarthcore.abilities.earthbending.combo.SandRing;
 import com.aearost.aranarthcore.abilities.earthbending.lavabending.Eruption;
 import com.aearost.aranarthcore.abilities.earthbending.lavabending.MagmaGlaives;
 import com.aearost.aranarthcore.abilities.earthbending.lavabending.MagmaWave;
 import com.aearost.aranarthcore.abilities.earthbending.lavabending.combo.MoltenBlast;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.CableThrash;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.CableWhip;
+import com.aearost.aranarthcore.abilities.earthbending.metalbending.MagneticField;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalBlade;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalShots;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalShred;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalStrips;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.Burial;
+import com.aearost.aranarthcore.abilities.earthbending.sandbending.SandRide;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.SandWave;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.Sandstorm;
 import com.aearost.aranarthcore.abilities.firebending.Illumination;
@@ -53,6 +57,7 @@ import com.aearost.aranarthcore.abilities.waterbending.bloodbending.Disalignment
 import com.aearost.aranarthcore.abilities.waterbending.bloodbending.LifeRip;
 import com.aearost.aranarthcore.abilities.waterbending.combo.IceDiscs;
 import com.aearost.aranarthcore.abilities.waterbending.combo.IceShards;
+import com.aearost.aranarthcore.abilities.waterbending.combo.WaterRing;
 import com.aearost.aranarthcore.abilities.waterbending.healing.CorruptingHelix;
 import com.aearost.aranarthcore.abilities.waterbending.healing.HealingHelix;
 import com.aearost.aranarthcore.abilities.waterbending.healing.MendingWaters;
@@ -75,16 +80,23 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.ComboAliasUtils;
+import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
+import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
+import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import com.aearost.aranarthcore.utils.WorldBendingUtils;
 import com.gmail.nossr50.api.ExperienceAPI;
 import com.gmail.nossr50.api.exceptions.McMMOPlayerNotFoundException;
@@ -113,6 +125,7 @@ import com.projectkorra.projectkorra.airbending.Suffocate;
 import com.projectkorra.projectkorra.avatar.AvatarState;
 import com.projectkorra.projectkorra.configuration.ConfigManager;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
+import com.projectkorra.projectkorra.event.AbilityEndEvent;
 import com.projectkorra.projectkorra.event.AbilityProgressEvent;
 import com.projectkorra.projectkorra.event.AbilityRecalculateAttributeEvent;
 import com.projectkorra.projectkorra.event.AbilityStartEvent;
@@ -227,7 +240,8 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
-     * Handles applying the per-world bending overrides from world-bending.yml when an ability's attributes are calculated.
+     * Handles applying the per-world bending overrides from world-bending.yml, then the relic and Aranarthium attribute
+     * buffs, when an ability's attributes are calculated.
      *
      * @param e The event.
      */
@@ -235,6 +249,8 @@ public class AranarthCoreBendingListener implements Listener {
     public void onAbilityRecalculateAttribute(AbilityRecalculateAttributeEvent e) {
         WorldBendingUtils.applyOverride(e);
         FansRelicUtils.applyAttributeBuff(e);
+        ScorchedArmorUtils.applyNetherPressure(e);
+        SoulboundArmorUtils.applyNightReach(e);
     }
 
     /**
@@ -298,6 +314,86 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
+     * Handles raising the damage of an Ardent wearer's Metal ability with Spiked strikes while they are at low health.
+     *
+     * @param e The event.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onArdentSpikedStrikes(AbilityDamageEntityEvent e) {
+        ArdentArmorUtils.applySpikedStrikes(e);
+    }
+
+    /**
+     * Handles shortening an Ardent wearer's other Metal cooldowns with Momentum when a Metal ability lands a hit.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onArdentMomentum(AbilityDamageEntityEvent e) {
+        ArdentArmorUtils.applyMomentum(e);
+    }
+
+    /**
+     * Handles giving a Dwarven wearer Fire Resistance with Heat-forged when they start a Lava ability.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDwarvenHeatForged(AbilityStartEvent e) {
+        DwarvenArmorUtils.applyHeatForged(e);
+    }
+
+    /**
+     * Handles sprouting grass and flowers with an Elven wearer's Trail of bloom where a Plant ability hits.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onElvenTrailOfBloom(AbilityDamageEntityEvent e) {
+        ElvenArmorUtils.applyTrailOfBloom(e);
+    }
+
+    /**
+     * Handles cancelling the damage a Scorched wearer's own Combustion ability deals to them with Blast-proof.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onScorchedBlastProof(AbilityDamageEntityEvent e) {
+        ScorchedArmorUtils.applyBlastProof(e);
+    }
+
+    /**
+     * Handles putting out a Scorched wearer whose own Combustion ability has ended, as Blast-proof never lets it burn them.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onScorchedBlastProofEnd(AbilityEndEvent e) {
+        ScorchedArmorUtils.extinguishBlastProofCaster(e);
+    }
+
+    /**
+     * Handles the chance of a sandbending ability blinding what it hits.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSandAbilityBlind(AbilityDamageEntityEvent e) {
+        AranarthBendingUtils.applySandBlindness(e);
+    }
+
+    /**
+     * Handles the chance of a lightningbending ability electrocuting what it hits.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onLightningAbilityStun(AbilityDamageEntityEvent e) {
+        AranarthBendingUtils.applyLightningStun(e);
+    }
+
+    /**
      * Handles applying the per-world cooldown overrides to cooldowns that abilities add before they start.
      *
      * @param e The event.
@@ -341,6 +437,8 @@ public class AranarthCoreBendingListener implements Listener {
         new ArrayList<>(CoreAbility.getAbilities(MetalShots.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(IceDiscs.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(IceShards.class)).forEach(CoreAbility::remove);
+        new ArrayList<>(CoreAbility.getAbilities(SandRing.class)).forEach(CoreAbility::remove);
+        new ArrayList<>(CoreAbility.getAbilities(WaterRing.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(PetalStorm.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(JetFumes.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(DaggerVolley.class)).forEach(CoreAbility::remove);
@@ -760,6 +858,50 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
+     * Applies combo aliases to the click PK just recorded, so FrostBreath can stand in for IceBreath in combos.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onInteractComboAlias(PlayerInteractEvent e) {
+        ComboAliasUtils.applyAliases(e.getPlayer());
+    }
+
+    /**
+     * Handles starting or dropping an Ardent wearer's Shrapnel charge when they toggle sneak.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onArdentShrapnelSneak(PlayerToggleSneakEvent e) {
+        ArdentArmorUtils.handleShrapnelSneak(e.getPlayer(), e.isSneaking());
+    }
+
+    /**
+     * Handles raising MagneticField with a double-tap of sneak while looking up, and lowering it when sneak is released.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMagneticFieldSneak(PlayerToggleSneakEvent e) {
+        if (e.isSneaking()) {
+            MagneticField.handleSneakPress(e.getPlayer());
+        } else {
+            MagneticField.handleSneakRelease(e.getPlayer());
+        }
+    }
+
+    /**
+     * Applies combo aliases to the sneak PK just recorded, so FrostBreath can stand in for IceBreath in combos.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onSneakComboAlias(PlayerToggleSneakEvent e) {
+        ComboAliasUtils.applyAliases(e.getPlayer());
+    }
+
+    /**
      * Clears stale AirBlast origins when a player enters a restricted zone.
      * Without this, particles persist if the player sourced outside and walked in.
      */
@@ -790,6 +932,16 @@ public class AranarthCoreBendingListener implements Listener {
             e.setCancelled(true);
             if (e.isSneaking()) {
                 jetStream.onSneakPress();
+            }
+            return;
+        }
+
+        // Tapping sneak mid-ride ends SandRide, cancelled so the press cannot start anything else
+        SandRide sandRide = SandRide.getActiveInstance(player.getUniqueId());
+        if (Objects.nonNull(sandRide)) {
+            e.setCancelled(true);
+            if (e.isSneaking()) {
+                sandRide.remove();
             }
             return;
         }
@@ -886,6 +1038,12 @@ public class AranarthCoreBendingListener implements Listener {
         }
 
         if (e.isSneaking() && player.getGameMode() == GameMode.SURVIVAL) {
+            // Elven Ingrained starts Regrowth from a slot with no ability bound, while Regrowth is bound to another. It runs
+            // before the weapon check, which always fails when nothing is bound to the selected slot
+            if (Objects.isNull(ability)) {
+                Regrowth.startIngrained(player);
+                return;
+            }
             if (!bendingPlayer.canCurrentlyBendWithWeapons()) {
                 return;
             }
@@ -1045,6 +1203,8 @@ public class AranarthCoreBendingListener implements Listener {
                                 SandWave.setPendingSource(player.getUniqueId(), target);
                             }
                         }
+                    } else if (abilityName.equalsIgnoreCase("sandride")) {
+                        SandRide.selectSource(player);
                     }
                 } else if (ability instanceof LavaAbility) {
                     if (abilityName.equalsIgnoreCase("magmaglaives")) {
@@ -1085,8 +1245,6 @@ public class AranarthCoreBendingListener implements Listener {
                     if (!MetalShred.hasActiveInstance(player.getUniqueId())) {
                         new MetalShred(player);
                     }
-                } else if (abilityName.equalsIgnoreCase("metalstrips")) {
-                    MetalStrips.startRecall(player);
                 } else if (abilityName.equalsIgnoreCase("metalshots")) {
                     MetalShots existing = MetalShots.getActiveInstance(player.getUniqueId());
                     if (Objects.nonNull(existing)) {
@@ -1155,6 +1313,23 @@ public class AranarthCoreBendingListener implements Listener {
         Player player = e.getPlayer();
 
         if (BloodGrip.isControlled(player.getUniqueId())) {
+            return;
+        }
+
+        // SandRide: left-clicking mid-ride ends it
+        SandRide sandRide = SandRide.getActiveInstance(player.getUniqueId());
+        if (Objects.nonNull(sandRide)) {
+            sandRide.remove();
+            return;
+        }
+
+        // MagneticField: left-clicking while looking down with the field up swaps Pull and Repel
+        if (MagneticField.handleLeftClick(player)) {
+            return;
+        }
+
+        // Ardent Shrapnel only fires from a slot with no ability bound, so it never competes with a bound ability
+        if (ArdentArmorUtils.handleShrapnelClick(player)) {
             return;
         }
 
@@ -1291,6 +1466,13 @@ public class AranarthCoreBendingListener implements Listener {
         SapStrike sapStrike = SapStrike.getActiveInstance(player.getUniqueId());
         if (Objects.nonNull(sapStrike)) {
             sapStrike.onLeftClick();
+            return;
+        }
+
+        // SandRing and WaterRing: left-click fires a shot out of the ring
+        BendingRing bendingRing = getActiveBendingRing(player.getUniqueId());
+        if (Objects.nonNull(bendingRing)) {
+            bendingRing.fire();
             return;
         }
 
@@ -1468,6 +1650,17 @@ public class AranarthCoreBendingListener implements Listener {
             }
         }
 
+        // SandRide: left-click raises the wave from a previously sneaked source and starts the ride
+        if (SandRide.hasPendingSource(player.getUniqueId())) {
+            BendingPlayer bpSandRide = BendingPlayer.getBendingPlayer(player);
+            if (Objects.nonNull(bpSandRide) && bpSandRide.getBoundAbilityName().equalsIgnoreCase("sandride")) {
+                Block sourceBlock = SandRide.getPendingSource(player.getUniqueId());
+                SandRide.clearPendingSource(player.getUniqueId());
+                new SandRide(player, sourceBlock);
+                return;
+            }
+        }
+
         // MendingWaters: left-click fires a water projectile while the ability is active
         MendingWaters mendingWaters = MendingWaters.getActiveInstance(player.getUniqueId());
         if (Objects.nonNull(mendingWaters)) {
@@ -1511,7 +1704,9 @@ public class AranarthCoreBendingListener implements Listener {
         // Regrowth (crop growth)
         if (!Regrowth.hasActiveInstance(player.getUniqueId())) {
             BendingPlayer bpRegrowth = BendingPlayer.getBendingPlayer(player);
-            if (Objects.nonNull(bpRegrowth) && bpRegrowth.getBoundAbilityName().equalsIgnoreCase("regrowth")) {
+            // Elven Ingrained also selects the source from a slot with no ability bound
+            if (Objects.nonNull(bpRegrowth) && (bpRegrowth.getBoundAbilityName().equalsIgnoreCase("regrowth")
+                    || ElvenArmorUtils.canUseIngrained(player))) {
                 Block sourceBlock = player.getTargetBlockExact(6, FluidCollisionMode.ALWAYS);
                 if (Objects.nonNull(sourceBlock)) {
                     Regrowth.trySelectSource(player, sourceBlock);
@@ -1543,6 +1738,10 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
         if (IceDiscs.hasActiveInstance(player.getUniqueId())) {
+            e.setCancelled(true);
+            return;
+        }
+        if (Objects.nonNull(getActiveBendingRing(player.getUniqueId()))) {
             e.setCancelled(true);
             return;
         }
@@ -1603,7 +1802,9 @@ public class AranarthCoreBendingListener implements Listener {
                 return;
             }
         }
-        if (Regrowth.hasActiveInstance(player.getUniqueId())) {
+        // An Ingrained Regrowth runs from a slot with no ability bound, so the held item keeps working
+        Regrowth regrowth = Regrowth.getActiveInstance(player.getUniqueId());
+        if (Objects.nonNull(regrowth) && !regrowth.isIngrained()) {
             e.setCancelled(true);
             return;
         }
@@ -1731,6 +1932,10 @@ public class AranarthCoreBendingListener implements Listener {
         if (Objects.nonNull(iceDiscs)) {
             iceDiscs.cancelWithCooldown();
         }
+        BendingRing bendingRingSlot = getActiveBendingRing(e.getPlayer().getUniqueId());
+        if (Objects.nonNull(bendingRingSlot)) {
+            bendingRingSlot.onSlotChange(e.getNewSlot());
+        }
         NoxiousFumes noxiousFumes = NoxiousFumes.getActiveInstance(e.getPlayer().getUniqueId());
         if (Objects.nonNull(noxiousFumes)) {
             noxiousFumes.endChanneling();
@@ -1849,6 +2054,11 @@ public class AranarthCoreBendingListener implements Listener {
             lifeRip.remove();
         }
         SandWave.clearPendingSource(e.getPlayer().getUniqueId());
+        SandRide.clearPendingSource(e.getPlayer().getUniqueId());
+        SandRide sandRideSlot = SandRide.getActiveInstance(e.getPlayer().getUniqueId());
+        if (Objects.nonNull(sandRideSlot)) {
+            sandRideSlot.remove();
+        }
         HealingHelix.clearPendingSource(e.getPlayer().getUniqueId());
         CorruptingHelix.clearPendingSource(e.getPlayer().getUniqueId());
 
@@ -2056,6 +2266,49 @@ public class AranarthCoreBendingListener implements Listener {
         e.setCancelled(true);
         // Some abilities apply their cooldown before starting, and the ability could not have started while already on cooldown
         ability.getBendingPlayer().removeCooldown(ability.getName());
+    }
+
+    /**
+     * Handles blocking the abilities used as inputs of SandRing and WaterRing while the ring is out, so firing the ring
+     * or holding sneak does not also start SandBlast, Sandstorm, IceSpike or Torrent.
+     *
+     * @param e The event.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onBendingRingInputAbilityStart(AbilityStartEvent e) {
+        if (!(e.getAbility() instanceof CoreAbility ability) || ability instanceof SandRing || ability instanceof WaterRing) {
+            return;
+        }
+        Player player = ability.getPlayer();
+        if (Objects.isNull(player)) {
+            return;
+        }
+        BendingRing bendingRing = getActiveBendingRing(player.getUniqueId());
+        if (Objects.isNull(bendingRing) || !bendingRing.isBlockedAbility(ability.getName())) {
+            return;
+        }
+
+        e.setCancelled(true);
+        // Some abilities apply their cooldown before starting, and the ability could not have started while already on cooldown
+        ability.getBendingPlayer().removeCooldown(ability.getName());
+    }
+
+    /**
+     * Provides the ring of the player's active SandRing or WaterRing.
+     *
+     * @param uuid The player's UUID.
+     * @return The ring, or null if the player has neither active.
+     */
+    private static BendingRing getActiveBendingRing(UUID uuid) {
+        SandRing sandRing = SandRing.getActiveInstance(uuid);
+        if (Objects.nonNull(sandRing)) {
+            return sandRing.getRing();
+        }
+        WaterRing waterRing = WaterRing.getActiveInstance(uuid);
+        if (Objects.nonNull(waterRing)) {
+            return waterRing.getRing();
+        }
+        return null;
     }
 
     /**
@@ -2277,6 +2530,11 @@ public class AranarthCoreBendingListener implements Listener {
      */
     @EventHandler
     public void onInteract(PlayerInteractEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isBlockedInteraction(e)) {
+            return;
+        }
+
         Player player = e.getPlayer();
 
         if (AstralProjection.isProjecting(player.getUniqueId())) {
@@ -2323,7 +2581,9 @@ public class AranarthCoreBendingListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        if (Regrowth.hasActiveInstance(player.getUniqueId())) {
+        // An Ingrained Regrowth runs from a slot with no ability bound, so the held item keeps working
+        Regrowth regrowth = Regrowth.getActiveInstance(player.getUniqueId());
+        if (Objects.nonNull(regrowth) && !regrowth.isIngrained()) {
             e.setCancelled(true);
             return;
         }
@@ -2443,6 +2703,7 @@ public class AranarthCoreBendingListener implements Listener {
             pastLivesDeath.endAbility(true);
         }
         SandWave.clearPendingSource(player.getUniqueId());
+        SandRide.clearPlayer(player.getUniqueId());
         MagmaWave.clearPendingSource(player.getUniqueId());
         HealingHelix.clearPendingSource(player.getUniqueId());
         CorruptingHelix.clearPendingSource(player.getUniqueId());
@@ -2488,6 +2749,7 @@ public class AranarthCoreBendingListener implements Listener {
             pastLivesQuit.endAbility(false);
         }
         SandWave.clearPendingSource(player.getUniqueId());
+        SandRide.clearPlayer(player.getUniqueId());
         MagmaWave.clearPendingSource(player.getUniqueId());
         HealingHelix.clearPendingSource(player.getUniqueId());
         CorruptingHelix.clearPendingSource(player.getUniqueId());
@@ -2495,12 +2757,14 @@ public class AranarthCoreBendingListener implements Listener {
         ElectricStrike.clearPendingCharge(player.getUniqueId());
         DaggerVolley.resetStage(player.getUniqueId());
         EnergyBurst.clearFallTracking(player.getUniqueId());
+        ArdentArmorUtils.clearShrapnel(player);
+        MagneticField.clearSneakTaps(player);
     }
 
     /**
      * Enforces owner-only pickup for iron ingots fired by MetalStrips. Any player other than the
      * caster who tagged the item is prevented from collecting it. When the owner steps on their
-     * own ingot, it is removed from the MetalStrips tracking map so it is no longer subject to recall.
+     * own ingot, it is removed from the MetalStrips tracking map.
      */
     @EventHandler(ignoreCancelled = true)
     public void onPickupMetalStrip(EntityPickupItemEvent e) {
@@ -2756,6 +3020,11 @@ public class AranarthCoreBendingListener implements Listener {
      */
     @EventHandler
     public void onFangInteract(PlayerInteractEntityEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isVisitor(e.getPlayer())) {
+            return;
+        }
+
         // Resolve the clicked entity to the main EnderDragon - the player often
         // clicks a body part (head, wing, tail) which is a ComplexEntityPart, not the dragon itself.
         EnderDragon dragon;

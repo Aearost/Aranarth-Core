@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.commands.general;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.NetworkPlayer;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.EmojiUtils;
@@ -75,6 +76,7 @@ public class CommandMessage implements CommandExecutor {
                             return true;
                         }
                         ChatUtils.sendPrivateMessage(player, target, args, false);
+                        AfkUtils.warnIfTargetAfk(player, targetUuid);
                         return true;
                     }
 
@@ -100,7 +102,7 @@ public class CommandMessage implements CommandExecutor {
                             // Format message text
                             String formattedMsg;
                             if (player.hasPermission("aranarth.chat.hex")) {
-                                formattedMsg = ChatUtils.translateToColor(assembledMsg);
+                                formattedMsg = ChatUtils.translateHexPlayerColor(player, assembledMsg, "aranarth.chat.gradient");
                             } else if (player.hasPermission("aranarth.chat.color")) {
                                 formattedMsg = ChatUtils.playerColorChat(assembledMsg);
                             } else {
@@ -128,6 +130,7 @@ public class CommandMessage implements CommandExecutor {
                             // Publish to other server
                             NetworkManager.getInstance().publishDirectMessage(
                                     player.getUniqueId(), senderNickname, targetUuid, formattedMsg);
+                            AfkUtils.warnIfTargetAfk(player, targetUuid);
                             return true;
                         }
                     }

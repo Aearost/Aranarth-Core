@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.gui.GuiToggle;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Perk;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.AranarthiumUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.GateUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -348,7 +349,7 @@ public class GuiToggleClick {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.enabled", "feature", "Aranarthium size scaling")));
                 }
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                AranarthUtils.applyAranarthiumScale(player);
+                AranarthiumUtils.applyAranarthiumScale(player);
                 refreshSlot(player, slot,
                         GuiToggle.buildToggleItem(player, Material.POPPED_CHORUS_FRUIT, "&f&lAranarthium Size Scale", aranarthPlayer.isSizeScaleEnabled()));
             }

@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.enums.Pronouns;
 import com.aearost.aranarthcore.objects.Avatar;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
@@ -623,7 +624,7 @@ public class NetworkTabManager {
         display += name;
 
         if (np.isAfk()) {
-            display += " &7[AFK]";
+            display += AfkUtils.getTabTag(np.getAfkReason());
         }
 
         // Ping tag - omitted until the first ping update arrives from the remote server

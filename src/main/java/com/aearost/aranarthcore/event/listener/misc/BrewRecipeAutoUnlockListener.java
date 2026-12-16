@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.items.brew.BrewRecipe;
 import com.aearost.aranarthcore.utils.BrewRecipeUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.dre.brewery.Brew;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -50,6 +51,11 @@ public class BrewRecipeAutoUnlockListener implements Listener {
 
     @EventHandler
     public void onItemPickup(EntityPickupItemEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (e.getEntity() instanceof Player visitor && SmpVisitorUtils.isVisitor(visitor)) {
+            return;
+        }
+
         if (!(e.getEntity() instanceof Player player)) {
             return;
         }

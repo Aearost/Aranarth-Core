@@ -24,6 +24,12 @@ Illumination:
 
 # ==================== Fire - Lightning ====================
 
+# Every lightningbending hit, including other plugins' lightning abilities, may electrocute (stun) the target.
+# An ability's own StunChance/StunDuration override these defaults. Durations are in milliseconds.
+LightningStun:
+  DefaultChance: 0.2
+  DefaultDuration: 1000
+
 Discharge:
   Damage: 5.0
   Cooldown: 5000
@@ -124,6 +130,8 @@ Barrage:
   Cooldown: 6000
   Range: 20.0
   AoeRadius: 2.0
+  # Radius of blocks destroyed by each burst's explosion
+  BlockDamageRadius: 1.5
   Bursts: 3
   BurstInterval: 500
   # Blocks travelled per tick
@@ -154,6 +162,8 @@ NoxiousFumes:
   PuffLifespan: 7000
   PuffRadius: 3.0
   SourceCheckRadius: 6.0
+  # How long smoke from a burning entity takes to be pulled into the hand after its flame burns out, before firing
+  EntityPullDuration: 1000
   # Max number of fire/lava sources pulled from during the day and night
   MaxSourcesDay: 5
   MaxSourcesNight: 1
@@ -176,6 +186,18 @@ JetFumes:
   BaseEffectDurationTicks: 20
   # Cooldown applied to FireJet once the flight ends
   FireJetCooldown: 7000
+
+ScorchedArmor:
+  # Blocks added to the blast radius of Combustion abilities cast in the Nether, block damage included
+  NetherBlastRadiusBonus: 1.0
+  # Range multiplier of Combustion abilities cast in the Nether
+  NetherRangeMultiplier: 1.25
+  # Speed multiplier of the projectiles, smoke and JetFumes flight of Combustion abilities cast in the Nether
+  NetherSpeedMultiplier: 1.33
+  # Damage multiplier of Combustion abilities cast in the Nether, applied before the rank multiplier
+  NetherDamageMultiplier: 1.33
+  # Milliseconds added to how long the smoke clouds of Combustion abilities cast in the Nether linger
+  ThickSmokeBonus: 2000
 
 # ==================== Air - AirBlast ====================
 
@@ -252,6 +274,14 @@ SoundDebuff:
   SlownessDurationTicks: 60
   DarknessDurationTicks: 40
 
+EchoArmor:
+  # How long Amplification is held at its full multiplier after each sound heard while it is charged, in milliseconds
+  ResonanceDuration: 5000
+  # Time taken off the wearer's Sound cooldowns (except Amplification) for each sound heard, in milliseconds
+  EchoingCooldownsReduction: 500
+  # Shortest time between two Echoing cooldowns reductions, in milliseconds
+  EchoingCooldownsInterval: 500
+
 # ==================== Air - Spiritual ====================
 
 AngeredSpirits:
@@ -277,6 +307,12 @@ AstralProjection:
   AuraCooldown: 8000
   ScreamCooldown: 3000
   PossessCooldown: 12000
+  # Radius of the Aura sub-ability around the spirit
+  AuraRadius: 5.0
+  # Radius of the Scream sub-ability around the spirit
+  ScreamRadius: 4.0
+  # How far away the Possess sub-ability can seize a player
+  PossessRange: 8.0
 
 AstralShot:
   Damage: 7.0
@@ -332,6 +368,14 @@ PastLives:
   KurukLowHpFraction: 0.5
   # Aang - cooldown applied when the form ends
   AangEndCooldown: 10000
+
+SoulboundArmor:
+  # Duration multiplier of the negative effects from Spiritual abilities, Possess's movement scramble included
+  CurseDurationMultiplier: 2.0
+  # Range and area radius multiplier of Spiritual abilities cast at night (always night in the End)
+  NightRangeMultiplier: 1.33
+  # Durability each XP point repairs on a wearer's Mending items, compared to vanilla Mending
+  MendingMultiplier: 2.0
 
 # ==================== Air - Combos ====================
 
@@ -552,6 +596,20 @@ VineWhip:
   FullExtendDuration: 750
   HoldDuration: 500
 
+ElvenArmor:
+  # Hits of one Plant ability cast that send out a Regrowth pulse; each pulse sprouts fewer plants than the last
+  BloomTrailMaxHits: 5
+  # Chance of each soil block in the first hit's pulse sprouting a plant, scaled down for each later hit
+  BloomPulseChance: 0.15
+  # How far the pulse sweeps out from the target, in blocks
+  BloomPulseRadius: 3.0
+  # Damage multiplier of a charged spear hit landed after a Double Jump, applied after the Elven spear bonus
+  VaultingLanceMultiplier: 1.5
+  # Longest time after a Double Jump that Vaulting lance stays armed, unless the wearer lands first, in milliseconds
+  VaultingLanceWindow: 3000
+  # Chance of one extra honey bottle or honeycomb when harvesting a full hive
+  HoneyBonusChance: 0.25
+
 # ==================== Water - Healing ====================
 
 CorruptingHelix:
@@ -594,6 +652,28 @@ MendingWaters:
   # Blocks travelled per tick
   Speed: 1.5
   HitRadius: 0.8
+
+FaeArmor:
+  # Duration multiplier of the effects a Healing ability passes on from a potion, so a potion is never worth more as a source than drunk
+  PotionInfusedDurationMultiplier: 0.5
+  # Milliseconds HealingHelix or CorruptingHelix must be held on its target before the potion is passed on
+  PotionInfusedFocusTime: 1000
+  # Heal multiplier of Healing abilities cast in a Fae biome, applied after the rank multiplier
+  GroveHealMultiplier: 1.3
+  # Duration multiplier of the Absorption and Regeneration from Healing abilities cast in a Fae biome
+  LastingCareMultiplier: 1.3
+  # Share of the HP restored to someone else that the healer also receives in a Fae biome
+  MutualMendingShare: 0.25
+  # How long the potion effect copied onto a healed target lasts, in ticks
+  SharedBlessingDuration: 200
+  # How far flowers or mushrooms may be from a wearer standing still in a Fae biome, in blocks
+  FairyRingRadius: 3
+  # How long a wearer must stand still before the Fairy ring gives Regeneration, in milliseconds
+  FairyRingStillTime: 3000
+  # How long each Fairy ring Regeneration lasts before it is renewed, in ticks
+  FairyRingDuration: 100
+  # Heal multiplier of Instant Health splash and lingering potions thrown by a wearer standing in a Fae biome
+  SplashHealMultiplier: 1.5
 
 # ==================== Water - Blood ====================
 
@@ -641,6 +721,16 @@ LifeRip:
   # Max health gained by the caster per drain, up to CasterMaxGainCap in total
   CasterMaxHealthGain: 2.0
   CasterMaxGainCap: 20.0
+
+# Aquatic Aranarthium boosts to every Blood ability
+AquaticArmor:
+  # How long a trident hit marks the target, so the wearer's next Blood ability on them skips its charge-up
+  BleedingTideMarkDuration: 8000
+  # Share of the cooldown refunded when the target breaks free or dies before the ability ends
+  EbbRefund: 0.5
+  # Slowness left on a target once a Blood ability releases them
+  SlowToRecoverTicks: 60
+  SlowToRecoverAmplifier: 0
 
 # ==================== Water - Combos ====================
 
@@ -694,6 +784,25 @@ PetalStorm:
   # How far the smaller petals scatter from the line
   WispSpread: 0.3
 
+WaterRing:
+  # 2 damage = 1 heart, per shot
+  Damage: 2.0
+  Cooldown: 9000
+  MaxShots: 6
+  # Time for the ring to form, which is two full rotations. The ring keeps spinning at this speed once formed
+  FormDuration: 2000
+  # How long the formed ring lasts before it falls apart
+  Duration: 12000
+  # Least time between two shots
+  ShotInterval: 125
+  # How far the water source can be when the combo is finished
+  SelectRange: 8.0
+  Radius: 1.5
+  Range: 20.0
+  # Blocks travelled per tick
+  Speed: 4
+  HitRadius: 1.0
+
 # ==================== Earth ====================
 
 Tremorsense:
@@ -724,6 +833,23 @@ CableWhip:
   ReadyDuration: 5000
   Whips: 3
   HitRadius: 0.8
+
+MagneticField:
+  # Distance metal items are pulled from in Pull mode
+  PullRange: 32.0
+  # Blocks per tick
+  PullSpeed: 1.2
+  # Pulled items within this distance go straight into the inventory
+  PickupRadius: 1.5
+  RepelRange: 5.0
+  # Blocks per tick that repelled items and falling blocks are pushed at
+  RepelSpeed: 0.5
+  # Blocks per tick that repelled mobs and players carrying metal are pushed at
+  RepelEntitySpeed: 0.3
+  # Most time between the two sneak taps that raise the field, in milliseconds
+  DoubleTapWindow: 400
+  # Degrees above the horizon to look to raise the field, and below it to left-click for the mode swap
+  LookAngle: 60.0
 
 MetalBlade:
   Damage: 5.0
@@ -764,9 +890,40 @@ MetalStrips:
   # Shots that can be fired in one burst, within BurstWindowTicks (20 ticks = 1 second)
   BurstShots: 8
   BurstWindowTicks: 50
-  RecallRange: 32.0
-  RecallSpeed: 1.2
-  PickupRadius: 1.5
+
+# Ardent Aranarthium boosts to every Metal ability, and its Shrapnel technique
+ArdentArmor:
+  # Sneak time before Shrapnel can be fired with a left-click, in milliseconds
+  ShrapnelChargeTime: 1000
+  ShrapnelCooldown: 1000
+  # Nuggets an ingot bursts into, at most 9 so a shot never drops more metal than it used
+  ShrapnelNuggets: 9
+  # Damage of each iron nugget, copper deals 0.5x and gold 1.5x like MetalStrips (1 damage = half a heart)
+  ShrapnelNuggetDamage: 0.5
+  # Angle of the burst cone from the ingot's path, in degrees
+  ShrapnelSpread: 12.0
+  # Distance the ingot flies before it bursts, unless it hits something first
+  ShrapnelSplitDistance: 6.0
+  # Distance each nugget flies after the burst
+  ShrapnelRange: 10.0
+  # Speeds in blocks per tick
+  ShrapnelIngotSpeed: 1.5
+  ShrapnelNuggetSpeed: 1.2
+  # Shrapnel bolt: iron shards a wearer's crossbow bolt bursts into where it lands, for every wearer
+  ShrapnelBoltShards: 3
+  # Damage of each shard (1 damage = half a heart)
+  ShrapnelBoltShardDamage: 2.0
+  # Angle of the shard cone from the bolt's path, in degrees
+  ShrapnelBoltSpread: 25.0
+  # Distance each shard flies after the burst
+  ShrapnelBoltRange: 5.0
+  # Speed in blocks per tick
+  ShrapnelBoltShardSpeed: 1.2
+  # Share of max health the wearer must be below for Spiked strikes
+  SpikedStrikesHealthThreshold: 0.5
+  SpikedStrikesMultiplier: 1.25
+  # Time taken off the wearer's other Metal cooldowns on the first hit of each Metal ability, in milliseconds
+  MomentumReduction: 500
 
 # ==================== Earth - Lava ====================
 
@@ -807,7 +964,19 @@ MagmaWave:
   # Radius searched around the player for a lava source
   SourceRange: 3
 
+DwarvenArmor:
+  # Time taken off the wearer's Lava cooldowns by each mace smash attack or axe critical hit, in milliseconds
+  SmithsStrikesReduction: 2000
+  # Fire Resistance from using a Lava ability, during which the wearer cannot catch fire, in milliseconds
+  HeatForgedDuration: 5000
+
 # ==================== Earth - Sand ====================
+
+# Every sandbending hit, including other plugins' sand abilities, may blind the target with Blindness I.
+# An ability's own BlindChance/BlindDuration override these defaults. Durations are in milliseconds.
+SandBlindness:
+  DefaultChance: 0.2
+  DefaultDuration: 1500
 
 Burial:
   # Damage dealt every DamageInterval while buried
@@ -818,6 +987,9 @@ Burial:
   Duration: 3000
   # Blocks travelled per second
   Speed: 16.0
+  # Chance per damage tick to blind the target
+  BlindChance: 0.2
+  BlindDuration: 1000
 
 Sandstorm:
   # Damage starts at BaseDamage and increases by DamageIncrement each DamageInterval, up to MaxDamagePerInterval
@@ -831,6 +1003,25 @@ Sandstorm:
   MaxCastingDuration: 10000
   SelectSourceRange: 5.0
   SlownessUpgradeInterval: 1500
+  # Chance per damage tick to blind each entity in the storm
+  BlindChance: 0.1
+  BlindDuration: 1000
+
+SandRide:
+  Cooldown: 5000
+  # Blocks travelled per tick
+  Speed: 1.2
+  # How high the rider's feet sit above the ground at rest
+  RideHeight: 1.5
+  # Most blocks the wave can lift the rider above its rest height
+  MaxRise: 6.0
+  # Blocks the rider must travel to rise 1 block, which also limits how steep an incline the wave can climb
+  BlocksPerRise: 2.0
+  # Blocks of height lost per block travelled while looking straight down, or while gliding down a drop
+  DescentRate: 1.0
+  # How far the ground may fall away below the wave's maximum height before the ride ends
+  MaxDrop: 2.0
+  SelectSourceRange: 5.0
 
 SandWave:
   Damage: 6.0
@@ -840,6 +1031,8 @@ SandWave:
   Knockback: 1.5
   # Time for the wave to travel its full range
   Duration: 1500
+  BlindChance: 0.8
+  BlindDuration: 2500
 
 # ==================== Earth - Combos ====================
 
@@ -876,6 +1069,25 @@ MoltenBlast:
   # Solid blocks the ball can pass through before stopping
   MaxBlocksThrough: 2
   SplatterRadius: 7.0
+
+SandRing:
+  # 2 damage = 1 heart, per shot
+  Damage: 2.0
+  Cooldown: 9000
+  MaxShots: 6
+  # Time for the ring to form, which is two full rotations. The ring keeps spinning at this speed once formed
+  FormDuration: 2000
+  # How long the formed ring lasts before it falls apart
+  Duration: 12000
+  # Least time between two shots
+  ShotInterval: 125
+  # How far the sand source can be when the combo is finished
+  SelectRange: 8.0
+  Radius: 1.5
+  Range: 20.0
+  # Blocks travelled per tick
+  Speed: 4
+  HitRadius: 1.0
 
 # ==================== Chi ====================
 

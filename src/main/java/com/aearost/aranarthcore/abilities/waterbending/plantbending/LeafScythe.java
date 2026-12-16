@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.gmail.nossr50.datatypes.player.McMMOPlayer;
@@ -345,7 +346,6 @@ public class LeafScythe extends PlantAbility implements AddonAbility {
         }
 
         boolean hasHarvestBoost = AranarthUtils.getServerBoosts().containsKey(Boost.HARVEST);
-        boolean hasElvenArmor = AranarthUtils.isWearingArmorType(player, "elven");
 
         for (ItemStack drop : drops) {
             int amount = drop.getAmount();
@@ -353,14 +353,12 @@ public class LeafScythe extends PlantAbility implements AddonAbility {
                 if (hasHarvestBoost && ThreadLocalRandom.current().nextBoolean()) {
                     amount += 1;
                 }
-                if (hasElvenArmor && ThreadLocalRandom.current().nextBoolean()) {
-                    amount += 1;
-                }
+                amount += ElvenArmorUtils.getHarvestBonus(player);
             }
             double scaled = amount * multiplier;
             int base = (int) scaled;
             double frac = scaled - base;
-            drop.setAmount(Math.max(1, base + (ThreadLocalRandom.current().nextDouble() < frac ? 1 : 0)));
+            drop.setAmount(CropUtils.capVanillaHarvest(drop.getType(), Math.max(1, base + (ThreadLocalRandom.current().nextDouble() < frac ? 1 : 0))));
         }
 
         // Auto-replant

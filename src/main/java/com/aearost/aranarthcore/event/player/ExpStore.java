@@ -27,7 +27,7 @@ public class ExpStore {
         Player player = e.getPlayer();
         if (e.getHand() == EquipmentSlot.HAND) {
             if (player.getInventory().getItemInMainHand().getType() == Material.GLASS_BOTTLE) {
-                if (player.isSneaking()) {
+                if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
                     int amountToReduce = getBottleCost(player);
                     int totalExp = getTotalExp(player);
 

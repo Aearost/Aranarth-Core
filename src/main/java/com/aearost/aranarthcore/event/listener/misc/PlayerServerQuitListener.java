@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.database.DatabaseManager;
 import com.aearost.aranarthcore.enums.SpecialDay;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
@@ -26,6 +27,7 @@ import com.aearost.aranarthcore.utils.RandomizerUtils;
 import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.aearost.aranarthcore.utils.TabLayoutUtils;
 import com.aearost.aranarthcore.utils.TradeManager;
 import com.aearost.aranarthcore.voice.VoiceChatManager;
@@ -75,6 +77,7 @@ public class PlayerServerQuitListener implements Listener {
         Player player = e.getPlayer();
         AranarthCore.getInstance().getFireParticleListener().clearPlayer(player.getUniqueId());
         DateUtils.clearOutdoorExposure(player.getUniqueId());
+        SmpVisitorUtils.clearPlayer(player.getUniqueId());
 
         // Cancel any active trade when a player disconnects
         TradeManager.handleQuit(player);
@@ -89,7 +92,7 @@ public class PlayerServerQuitListener implements Listener {
         GauntletRelicUtils.handleQuit(player);
         RelicPairSwingUtils.handleQuit(player);
         KnivesRelicUtils.handleQuit(player);
-        RandomizerUtils.clearAwaitingPresetName(player.getUniqueId());
+        RandomizerUtils.handleQuit(player.getUniqueId());
         // Anyone still editing this player's ender chest would be changing a copy that was already saved
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             if (!viewer.equals(player) && viewer.getOpenInventory().getTopInventory().equals(player.getEnderChest())) {
@@ -181,8 +184,7 @@ public class PlayerServerQuitListener implements Listener {
         PersistenceUtils.saveLoginStreaks();
         PermissionUtils.clearPlayerAttachments(player.getUniqueId());
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        aranarthPlayer.setAfkLocation(null);
-        aranarthPlayer.setAfkStartTime(0);
+        AfkUtils.clearAfkState(aranarthPlayer);
         // The inventory was already handed to the other server, so dying here would drop a second copy of it
         if (!isCrossServerTransfer && !isNonAuthoritative && !aranarthPlayer.getCombatLogTime().isEmpty()) {
             player.setHealth(0);

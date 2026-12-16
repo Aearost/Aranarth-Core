@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.event.player;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.gui.GuiDominionFood;
+import com.aearost.aranarthcore.items.pastry.Pastry;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
@@ -114,7 +115,8 @@ public class GuiDominionFoodClick {
      * @return Confirmation if the item is an eligible food item.
      */
     public boolean isEligibleFoodItem(ItemStack item) {
-        if (Objects.nonNull(Produce.getType(item))) {
+        // Produce and pastries share their base with vanilla foods, such as every pastry being a Pumpkin Pie underneath
+        if (Objects.nonNull(Produce.getType(item)) || Objects.nonNull(Pastry.getType(item))) {
             return false;
         }
         Material type = item.getType();

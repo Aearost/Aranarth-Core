@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.event.player;
 
+import com.aearost.aranarthcore.utils.AfkUtils;
 import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -25,6 +26,6 @@ public class AfkCancelByMove {
         if (!hasTurned && !isPressingMovement) {
             return;
         }
-        new AfkCancelByInteract().execute(e.getPlayer());
+        AfkUtils.registerActivity(e.getPlayer());
     }
 }

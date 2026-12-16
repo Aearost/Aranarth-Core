@@ -33,7 +33,7 @@ public class GuiSoundsClick {
         int slot = e.getSlot();
 
         switch (slot) {
-            case 31 -> {
+            case 40 -> {
                 player.closeInventory();
                 player.playSound(player, Sound.UI_BUTTON_CLICK, 1F, 0.8F);
             }
@@ -162,6 +162,13 @@ public class GuiSoundsClick {
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "sounds.volume_set", "type", "Voice chat", "volume", vol)));
                 refreshGui(player, slot, Material.GOAT_HORN, "&f&lVoice Chat", vol);
+            }
+            case 27 -> {
+                int volume = adjustVolume(aranarthPlayer.getRelicSoundVolume(), e.isLeftClick(), e.isShiftClick());
+                aranarthPlayer.setRelicSoundVolume(volume);
+                AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "sounds.volume_set", "type", "Relic", "volume", volume)));
+                refreshGui(player, slot, Material.TARGET, "&f&lRelic", volume);
             }
         }
     }

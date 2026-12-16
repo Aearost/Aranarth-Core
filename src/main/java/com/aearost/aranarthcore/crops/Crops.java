@@ -3,8 +3,10 @@ package com.aearost.aranarthcore.crops;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BlockPositionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.DisplayCapUtils;
 import com.aearost.aranarthcore.utils.FruitUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MobHeadUtils;
@@ -86,17 +88,6 @@ public class Crops {
     public static final NamespacedKey DISPLAY_KEY = new NamespacedKey("aranarthcore", "crop_display");
     private static final Map<UUID, Map<Long, Long>> INDEX = new HashMap<>();
     private static final Map<UUID, Set<Long>> BASES = new HashMap<>();
-
-    private static long pack(int x, int y, int z) {
-        return ((long) (x & 0x3FFFFFF) << 38) | ((long) (z & 0x3FFFFFF) << 12) | (y & 0xFFF);
-    }
-
-    private static Block unpack(World world, long key) {
-        int x = (int) (key >> 38);
-        int z = (int) (key << 26 >> 38);
-        int y = (int) (key << 52 >> 52);
-        return world.getBlockAt(x, y, z);
-    }
 
     private static NamespacedKey getKey(Block base) {
         return new NamespacedKey("aranarthcore", KEY_PREFIX + (base.getX() & 15) + "_" + base.getY() + "_" + (base.getZ() & 15));
@@ -235,7 +226,7 @@ public class Crops {
      */
     public static boolean isCropBlock(Block block) {
         Map<Long, Long> index = INDEX.get(block.getWorld().getUID());
-        return Objects.nonNull(index) && index.containsKey(pack(block.getX(), block.getY(), block.getZ()));
+        return Objects.nonNull(index) && index.containsKey(BlockPositionUtils.pack(block));
     }
 
     /**
@@ -246,17 +237,17 @@ public class Crops {
         if (Objects.isNull(index)) {
             return null;
         }
-        Long base = index.get(pack(block.getX(), block.getY(), block.getZ()));
-        return Objects.isNull(base) ? null : unpack(block.getWorld(), base);
+        Long base = index.get(BlockPositionUtils.pack(block));
+        return Objects.isNull(base) ? null : BlockPositionUtils.unpack(block.getWorld(), base);
     }
 
     private static void index(Block base, CropLayout layout) {
         UUID world = base.getWorld().getUID();
-        long baseKey = pack(base.getX(), base.getY(), base.getZ());
+        long baseKey = BlockPositionUtils.pack(base);
         Map<Long, Long> index = INDEX.computeIfAbsent(world, k -> new HashMap<>());
         index.values().removeIf(v -> v == baseKey);
         for (CropLayout.Offset offset : layout.getOffsets()) {
-            index.put(pack(base.getX() + offset.x(), base.getY() + offset.y(), base.getZ() + offset.z()), baseKey);
+            index.put(BlockPositionUtils.pack(base.getX() + offset.x(), base.getY() + offset.y(), base.getZ() + offset.z()), baseKey);
         }
         index.put(baseKey, baseKey);
         BASES.computeIfAbsent(world, k -> new HashSet<>()).add(baseKey);
@@ -264,7 +255,7 @@ public class Crops {
 
     private static void unindex(Block base) {
         UUID world = base.getWorld().getUID();
-        long baseKey = pack(base.getX(), base.getY(), base.getZ());
+        long baseKey = BlockPositionUtils.pack(base);
         Map<Long, Long> index = INDEX.get(world);
         if (Objects.nonNull(index)) {
             index.values().removeIf(v -> v == baseKey);
@@ -307,7 +298,7 @@ public class Crops {
             return;
         }
         for (Long key : new ArrayList<>(bases)) {
-            Block base = unpack(chunk.getWorld(), key);
+            Block base = BlockPositionUtils.unpack(chunk.getWorld(), key);
             if (base.getX() >> 4 == chunk.getX() && base.getZ() >> 4 == chunk.getZ()) {
                 unindex(base);
             }
@@ -518,18 +509,15 @@ public class Crops {
     private static void spawnDisplay(Block base, CropLayout.Display display) {
         Location location = base.getLocation().add(display.at());
         location.setYaw(display.yaw());
-        base.getWorld().spawn(location, ItemDisplay.class, entity -> {
+        ItemDisplay spawned = base.getWorld().spawn(location, ItemDisplay.class, entity -> {
             entity.setItemStack(display.item());
             entity.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(),
                     new Vector3f(display.scale(), display.scale(), display.scale()), new AxisAngle4f()));
             entity.setBillboard(display.faceViewer() ? Display.Billboard.VERTICAL : Display.Billboard.FIXED);
             entity.setPersistent(true);
-            entity.getPersistentDataContainer().set(DISPLAY_KEY, PersistentDataType.STRING, displayTag(base));
+            entity.getPersistentDataContainer().set(DISPLAY_KEY, PersistentDataType.STRING, BlockPositionUtils.toTag(base));
         });
-    }
-
-    private static String displayTag(Block base) {
-        return base.getX() + "," + base.getY() + "," + base.getZ();
+        DisplayCapUtils.track(spawned);
     }
 
     /**
@@ -541,6 +529,8 @@ public class Crops {
         for (ItemDisplay display : findDisplays(base, vine)) {
             display.remove();
         }
+        // Displays hidden by the chunk's cap may show again
+        DisplayCapUtils.queueRefresh(base.getChunk());
     }
 
     /**
@@ -549,7 +539,7 @@ public class Crops {
      * @param vine Whether it is a vine, whose fruit can hang anywhere on its trellis, so a much wider area is searched.
      */
     private static List<ItemDisplay> findDisplays(Block base, boolean vine) {
-        String tag = displayTag(base);
+        String tag = BlockPositionUtils.toTag(base);
         Location center = base.getLocation().add(0.5, vine ? 7 : 1, 0.5);
         double reach = vine ? TRELLIS_REACH + 3 : 3.5;
         List<ItemDisplay> displays = new ArrayList<>();
@@ -577,6 +567,7 @@ public class Crops {
                 missing.remove(match);
             } else {
                 entity.remove();
+                DisplayCapUtils.queueRefresh(base.getChunk());
             }
         }
         for (CropLayout.Display display : missing) {
@@ -616,7 +607,7 @@ public class Crops {
                 continue;
             }
             for (Long key : new ArrayList<>(entry.getValue())) {
-                Block base = unpack(world, key);
+                Block base = BlockPositionUtils.unpack(world, key);
                 if (!world.isChunkLoaded(base.getX() >> 4, base.getZ() >> 4)) {
                     continue;
                 }
@@ -724,9 +715,13 @@ public class Crops {
         // A vine broken with no fruit on it gives none, where the season or a boost would otherwise round it up to 1
         int shown = baseYield(crop, layout);
         int amount = shown <= 0 ? 0 : FruitUtils.scaleYield(shown, player, type.getSeason());
+        // A vine broken whole gives at most what picking each of its fruit would
+        amount = Math.min(type.isVine() ? shown * type.getMaxHarvest() : type.getMaxHarvest(), amount);
         int seeds = type.getMode() == CropType.HarvestMode.REPLANT && Objects.nonNull(type.getSeeds()) ? 1 + ThreadLocalRandom.current().nextInt(2) : 0;
         // Sneaking while harvesting plants it again straight away, paid for with one of what it was planted from
-        boolean replant = type.getMode() == CropType.HarvestMode.REPLANT && Objects.nonNull(player) && player.isSneaking();
+        // Physical sneak state, as a bending-disabled Dominion cancels the sneak press
+        boolean replant = type.getMode() == CropType.HarvestMode.REPLANT && Objects.nonNull(player)
+                && AranarthUtils.isPhysicallySneaking(player.getUniqueId());
         if (replant && !creative) {
             if (seeds > 0 && type.getSeeds() == type.getPlant()) {
                 seeds--;
@@ -804,12 +799,27 @@ public class Crops {
         return switch (type) {
             // Each ear of corn is a candle
             case CORN -> 2 + new Random(crop.seed()).nextInt(3);
-            // A berry bush gives one berry for each it shows: a few when picked early, many when left to fill out
-            case BLUEBERRY, RASPBERRY, BLACKBERRY, STRAWBERRY -> Math.max(1, layout.getDisplays().size());
+            case BLUEBERRY, RASPBERRY, BLACKBERRY, STRAWBERRY -> berryYield(crop, layout.getDisplays().size());
             // A vine broken whole gives one for each bunch or kiwi on it
             case GREEN_GRAPES, RED_GRAPES, KIWI -> layout.getDisplays().size();
             default -> type.getYieldMin() + r.nextInt(type.getYieldMax() - type.getYieldMin() + 1);
         };
+    }
+
+    /**
+     * Provides how many berries a bush gives before any bonus, the same as a vanilla sweet berry bush: 1 to 2 when picked
+     * early, and 2 to 3 when full, the fuller looking bushes giving 3.
+     *
+     * @param crop The berry bush.
+     * @param shown How many berries the bush shows.
+     * @return The berries it gives.
+     */
+    private static int berryYield(Crop crop, int shown) {
+        CropType type = crop.type();
+        if (crop.stage() < type.getRipeStage()) {
+            return Math.max(1, Math.min(2, shown));
+        }
+        return shown > (type.getYieldMin() + type.getYieldMax()) / 2 ? 3 : 2;
     }
 
     /**
@@ -1210,7 +1220,7 @@ public class Crops {
         leaf.slots().set(pick, now + fruitWait(crop, speed(crop)));
         boolean creative = Objects.nonNull(player) && player.getGameMode() == GameMode.CREATIVE;
         if (!creative) {
-            drop(block, crop.type().getYield(), FruitUtils.scaleYield(1, player, crop.type().getSeason()));
+            drop(block, crop.type().getYield(), Math.min(crop.type().getMaxHarvest(), FruitUtils.scaleYield(1, player, crop.type().getSeason())));
             if (Objects.nonNull(player)) {
                 FruitUtils.reward(player, 10, 0.20, questKey(crop.type()));
             }
@@ -1304,7 +1314,7 @@ public class Crops {
             return;
         }
         for (Long key : new ArrayList<>(bases)) {
-            Block base = unpack(fence.getWorld(), key);
+            Block base = BlockPositionUtils.unpack(fence.getWorld(), key);
             int dy = fence.getY() - base.getY();
             if (Math.abs(fence.getX() - base.getX()) > TRELLIS_REACH + 2 || Math.abs(fence.getZ() - base.getZ()) > TRELLIS_REACH + 2
                     || dy < -1 || dy > TRELLIS_HEIGHT + 1) {
@@ -1434,7 +1444,7 @@ public class Crops {
             }
             if (!creative) {
                 int amount = type.getYieldMin() + r.nextInt(type.getYieldMax() - type.getYieldMin() + 1);
-                drop(base.getRelative(0, bush, 0), type.getYield(), FruitUtils.scaleYield(amount, player, type.getSeason()));
+                drop(base.getRelative(0, bush, 0), type.getYield(), Math.min(type.getMaxHarvest(), FruitUtils.scaleYield(amount, player, type.getSeason())));
                 if (Objects.nonNull(player)) {
                     FruitUtils.reward(player, 15, 0.30, questKey(type));
                 }
@@ -1604,7 +1614,7 @@ public class Crops {
         if (!creative) {
             ProduceType yield = type == CropType.BELL_PEPPER ? CropLayout.pepperColour(piece.stage()) : type.getYield();
             Block at = type == CropType.BELL_PEPPER ? base.getLocation().add(pieceSpot(crop, pick)).getBlock() : block;
-            drop(at, yield, FruitUtils.scaleYield(1, player, type.getSeason()));
+            drop(at, yield, Math.min(type.getMaxHarvest(), FruitUtils.scaleYield(1, player, type.getSeason())));
             if (Objects.nonNull(player)) {
                 FruitUtils.reward(player, 10, 0.20, questKey(type));
             }
@@ -1647,7 +1657,7 @@ public class Crops {
             }
             if (!creative) {
                 ProduceType yield = type == CropType.BELL_PEPPER ? CropLayout.pepperColour(piece.stage()) : type.getYield();
-                drop(base, yield, FruitUtils.scaleYield(1, player, type.getSeason()));
+                drop(base, yield, Math.min(type.getMaxHarvest(), FruitUtils.scaleYield(1, player, type.getSeason())));
                 if (Objects.nonNull(player)) {
                     FruitUtils.reward(player, 10, 0.20, questKey(type));
                 }
@@ -1672,12 +1682,6 @@ public class Crops {
     }
 
     private static void drop(Block base, ProduceType type, int amount) {
-        if (amount <= 0) {
-            return;
-        }
-        ItemStack item = new Produce(type).getItem();
-        item.setAmount(Math.min(item.getMaxStackSize(), amount));
-        CropUtils.updateSeedLore(item, base.getWorld());
-        base.getWorld().dropItemNaturally(base.getLocation().add(0.5, 0.5, 0.5), item);
+        CropUtils.dropProduce(base.getLocation().add(0.5, 0.5, 0.5), type, amount);
     }
 }

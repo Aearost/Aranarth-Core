@@ -147,7 +147,7 @@ public class ContainerInteract {
         Dominion chunkDominion = DominionUtils.getDominionOfChunk(block.getChunk());
         if (!AranarthUtils.isSurvivalWorld(block.getWorld().getName()) || AranarthUtils.isSpawnLocation(block.getLocation())) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "lock.cannot_here")));
-        } else if (Objects.nonNull(chunkDominion) && !DominionUtils.hasPermission(player, chunkDominion, DominionPermission.LOCK_CONTAINER)) {
+        } else if (Objects.nonNull(chunkDominion) && !DominionUtils.hasPermissionOrAdmin(player, chunkDominion, DominionPermission.LOCK_CONTAINER)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "lock.no_permission_lock_dominion")));
         } else if (Objects.nonNull(container)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "lock.locked")));

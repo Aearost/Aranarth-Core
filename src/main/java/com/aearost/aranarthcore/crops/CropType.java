@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.crops;
 
 import com.aearost.aranarthcore.items.produce.ProduceType;
+import com.aearost.aranarthcore.utils.CropUtils;
 import org.bukkit.Material;
 
 /**
@@ -140,8 +141,21 @@ public enum CropType {
     }
 
     /**
-     * Determines if it is a berry bush, which shows its berries as tiny heads on the outside of a sweet berry bush.
+     * Provides the most a single harvest can give with every bonus and in its best month. For a vine or a crop picked
+     * piece by piece, it is the most each fruit or piece can give.
+     *
+     * @return The most a single harvest can give.
      */
+    public int getMaxHarvest() {
+        if (isBerryBush()) {
+            return CropUtils.MAX_BERRY_HARVEST;
+        }
+        if (this == CABBAGE || this == LETTUCE || this == PINEAPPLE) {
+            return CropUtils.SINGLE_ITEM_MAX_HARVEST;
+        }
+        return CropUtils.getMaxHarvest(isVine() || hasPieces() ? 1 : yieldMax, season);
+    }
+
     public boolean isBerryBush() {
         return this == BLUEBERRY || this == RASPBERRY || this == BLACKBERRY || this == STRAWBERRY;
     }
@@ -253,6 +267,9 @@ public enum CropType {
      * Provides the vanilla crop whose seasons a produce item follows: the crop it plants, or the crop it comes from.
      */
     public static Material seasonFor(ProduceType produce) {
+        if (produce == ProduceType.PRICKLY_PEAR) {
+            return Material.CACTUS;
+        }
         for (CropType type : values()) {
             if (type.plant == produce || type.yield == produce || type.seeds == produce) {
                 return type.season;

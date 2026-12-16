@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.enchantments.Enchantment;
@@ -30,9 +31,15 @@ public class ArmorStandSwitchListener implements Listener {
 
     @EventHandler
     public void execute(PlayerInteractAtEntityEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isVisitor(e.getPlayer())) {
+            return;
+        }
+
         if (e.getRightClicked() instanceof ArmorStand armorStand) {
             Player player = e.getPlayer();
-            if (player.getWorld().getName().equals("spawn") || AranarthUtils.isArenaSpawnLocation(e.getRightClicked().getLocation())) {
+            boolean isInAdminMode = AranarthUtils.getPlayer(player.getUniqueId()).isInAdminMode();
+            if (!isInAdminMode && (player.getWorld().getName().equals("spawn") || AranarthUtils.isArenaSpawnLocation(e.getRightClicked().getLocation()))) {
                 e.setCancelled(true);
                 return;
             }
@@ -40,14 +47,14 @@ public class ArmorStandSwitchListener implements Listener {
             Dominion dominion = DominionUtils.getDominionOfChunk(e.getRightClicked().getLocation().getChunk());
             // Do not proceed if the player lacks ARMOR_STAND permission in this dominion
             if (Objects.nonNull(dominion)) {
-                if (!DominionUtils.hasPermission(player, dominion, DominionPermission.ARMOR_STAND)) {
+                if (!DominionUtils.hasPermissionOrAdmin(player, dominion, DominionPermission.ARMOR_STAND)) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_in", "name", dominion.getName())));
                     e.setCancelled(true);
                     return;
                 }
             }
 
-            if (e.getPlayer().isSneaking()) {
+            if (AranarthUtils.isPhysicallySneaking(e.getPlayer().getUniqueId())) {
                 if (Objects.nonNull(armorStand.getEquipment())) {
                     // Block swap if player is wearing any armor with Curse of Binding
                     for (ItemStack piece : player.getInventory().getArmorContents()) {

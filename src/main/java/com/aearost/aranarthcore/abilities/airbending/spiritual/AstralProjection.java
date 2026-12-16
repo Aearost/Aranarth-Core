@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import com.projectkorra.projectkorra.Element;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.MultiAbility;
@@ -67,6 +68,12 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
     private int duration;
     @Attribute(Attribute.CHARGE_DURATION)
     private int chargeDuration;
+    @Attribute("AuraRadius")
+    private double auraRadius;
+    @Attribute("ScreamRadius")
+    private double screamRadius;
+    @Attribute("PossessRange")
+    private double possessRange;
 
     private boolean isCharged;
     private Mannequin mannequin;
@@ -101,6 +108,9 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
         auraCooldown = AbilityConfig.getLong("AstralProjection.AuraCooldown");
         screamCooldown = AbilityConfig.getLong("AstralProjection.ScreamCooldown");
         possessCooldown = AbilityConfig.getLong("AstralProjection.PossessCooldown");
+        auraRadius = AbilityConfig.getDouble("AstralProjection.AuraRadius");
+        screamRadius = AbilityConfig.getDouble("AstralProjection.ScreamRadius");
+        possessRange = AbilityConfig.getDouble("AstralProjection.PossessRange");
 
         start();
         // Set after start so a per-world MaxUses override is used
@@ -394,7 +404,7 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
     }
 
     /**
-     * Slot 0: Emit a disorienting aura (Slowness II + Nausea) in a 5-block radius.
+     * Slot 0: Emit a disorienting aura (Slowness II + Nausea) around the spirit.
      */
     public void activateAura() {
         if (!isAuraReady()) {
@@ -406,8 +416,8 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
             return;
         }
 
-        double radius = 5.0;
-        int durationTicks = 100; // 5 seconds
+        double radius = auraRadius;
+        int durationTicks = SoulboundArmorUtils.extendCurse(player, 100); // 5 seconds
         Location loc = player.getLocation();
 
         for (double angle = 0; angle < Math.PI * 2; angle += Math.PI / 16) {
@@ -444,7 +454,7 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
             return;
         }
 
-        double radius = 4.0;
+        double radius = screamRadius;
         double damage = 2.0;
         Location loc = player.getLocation();
 
@@ -476,7 +486,7 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
     }
 
     /**
-     * Slot 2: Possess a player in line of sight within 8 blocks, scrambling their movement.
+     * Slot 2: Possess a player in line of sight within the possess range, scrambling their movement.
      */
     public void activatePossess() {
         if (!isPossessReady()) {
@@ -494,7 +504,8 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
             return;
         }
 
-        victim.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 80, 1, false, true, true));
+        victim.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, SoulboundArmorUtils.extendCurse(player, 80), 1, false, true, true));
+        int scrambleTicks = SoulboundArmorUtils.extendCurse(player, 60);
         victim.sendMessage(ChatUtils.chatMessage(Lang.getFor(victim, "bending.astral_force_seizes")));
 
         new BukkitRunnable() {
@@ -503,7 +514,7 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
 
             @Override
             public void run() {
-                if (ticks >= 60 || !victim.isOnline() || victim.isDead()) {
+                if (ticks >= scrambleTicks || !victim.isOnline() || victim.isDead()) {
                     victim.sendMessage(ChatUtils.chatMessage(Lang.getFor(victim, "bending.astral_regain_control")));
                     cancel();
                     return;
@@ -522,12 +533,12 @@ public class AstralProjection extends SpiritualAbility implements AddonAbility, 
     }
 
     /**
-     * Finds a valid possession target: a Survival player the caster is roughly looking at within 8 blocks.
+     * Finds a valid possession target: a Survival player the caster is roughly looking at within the possess range.
      * Requires line of sight and the target to be within ~25 degrees of the look direction.
      */
     private Player findPossessTarget() {
         Vector lookDir = player.getLocation().getDirection().normalize();
-        for (Entity entity : player.getNearbyEntities(8, 8, 8)) {
+        for (Entity entity : player.getNearbyEntities(possessRange, possessRange, possessRange)) {
             if (!(entity instanceof Player candidate)) {
                 continue;
             }

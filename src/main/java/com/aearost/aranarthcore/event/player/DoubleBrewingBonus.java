@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.event.player;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -76,7 +77,7 @@ public class DoubleBrewingBonus {
 
         // 25% chance per qualifying condition (Strigavor month and/or Fae Aranarthium armor), stacking up to 50%
         boolean isStrigavor = AranarthUtils.getMonth() == Month.STRIGAVOR;
-        boolean wearingFae = AranarthUtils.isWearingArmorType(player, "fae");
+        boolean wearingFae = FaeArmorUtils.isWearer(player);
         if (!isStrigavor && !wearingFae) {
             return;
         }

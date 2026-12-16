@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.ExtendedColor;
 import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.enums.SpecialDay;
 import com.aearost.aranarthcore.network.NetworkManager;
@@ -27,8 +28,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
@@ -43,6 +46,9 @@ public class ChatUtils {
 
     private static final List<String> tips = new ArrayList<>();
     private static final Pattern URL_PATTERN = Pattern.compile("https?://[^\\s\u00A7]+");
+    /** Serializes Components to section-sign strings, keeping hex colors in the format Bukkit reads. */
+    private static final LegacyComponentSerializer HEX_SERIALIZER = LegacyComponentSerializer.builder()
+            .character(LegacyComponentSerializer.SECTION_CHAR).hexColors().useUnusualXRepeatedCharacterHexFormat().build();
     private static int tipIndex = 0;
 
     /**
@@ -90,14 +96,15 @@ public class ChatUtils {
     }
 
     /**
-     * Returns true if the token is a valid gradient color - either "#RRGGBB" or "&X" (0-9, a-f).
+     * Returns true if the token is a valid gradient color - either "#RRGGBB", "&X" (0-9, a-f) or an extended color
+     * code such as "&g".
      */
     public static boolean isValidGradientColor(String color) {
         if (color.startsWith("#") && color.length() == 7) {
             return color.substring(1).matches("[0-9A-Fa-f]+");
         }
         if (color.startsWith("&") && color.length() == 2) {
-            return COLOR_CODE_TO_HEX.containsKey(Character.toLowerCase(color.charAt(1)));
+            return ExtendedColor.isCode(color.charAt(1)) || COLOR_CODE_TO_HEX.containsKey(Character.toLowerCase(color.charAt(1)));
         }
         return false;
     }
@@ -106,7 +113,72 @@ public class ChatUtils {
         if (color.startsWith("#")) {
             return color.toUpperCase();
         }
+        // Extended codes are case-sensitive, so they are checked before the vanilla codes are lowercased
+        ExtendedColor extendedColor = ExtendedColor.fromCode(color.charAt(1));
+        if (Objects.nonNull(extendedColor)) {
+            return extendedColor.getHex();
+        }
         return COLOR_CODE_TO_HEX.get(Character.toLowerCase(color.charAt(1)));
+    }
+
+    /**
+     * Replaces every extended color code (such as {@code &g}) with its {@code &#RRGGBB} hex code, so the text can be
+     * stored and displayed like any other hex text. Links are left as typed, since their parameters often look like
+     * codes (such as {@code &t=30s}). Only call this for players with the gradient permission of the feature.
+     *
+     * @param msg The text as typed by the player.
+     * @return The text with the extended color codes replaced.
+     */
+    public static String expandExtendedColorCodes(String msg) {
+        if (Objects.isNull(msg) || !msg.contains("&")) {
+            return msg;
+        }
+
+        StringBuilder result = new StringBuilder();
+        Matcher urlMatcher = URL_PATTERN.matcher(msg);
+        int lastEnd = 0;
+        while (urlMatcher.find()) {
+            result.append(replaceExtendedColorCodes(msg.substring(lastEnd, urlMatcher.start())));
+            result.append(urlMatcher.group());
+            lastEnd = urlMatcher.end();
+        }
+        result.append(replaceExtendedColorCodes(msg.substring(lastEnd)));
+        return result.toString();
+    }
+
+    private static String replaceExtendedColorCodes(String text) {
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char current = text.charAt(i);
+            if (current == '&' && i + 1 < text.length()) {
+                ExtendedColor extendedColor = ExtendedColor.fromCode(text.charAt(i + 1));
+                if (Objects.nonNull(extendedColor)) {
+                    result.append('&').append(extendedColor.getHex());
+                    i++;
+                    continue;
+                }
+            }
+            result.append(current);
+        }
+        return result.toString();
+    }
+
+    /**
+     * Provides whether the text contains an extended color code (such as {@code &g}).
+     *
+     * @param msg The text as typed by the player.
+     * @return True if the text contains an extended color code.
+     */
+    public static boolean containsExtendedColorCode(String msg) {
+        if (Objects.isNull(msg)) {
+            return false;
+        }
+        for (int i = 0; i < msg.length() - 1; i++) {
+            if (msg.charAt(i) == '&' && ExtendedColor.isCode(msg.charAt(i + 1))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -129,6 +201,22 @@ public class ChatUtils {
     public static String translateToColor(String msg) {
         msg = checkForHex(msg);
         return ChatColor.translateAlternateColorCodes('&', msg);
+    }
+
+    /**
+     * Translates text typed by a player with hex chat. The extended color codes are only translated if the player has
+     * the gradient permission of that feature, otherwise they stay as typed.
+     *
+     * @param player The player that typed the text.
+     * @param msg The text as typed by the player.
+     * @param gradientPermission The gradient permission of the feature, such as {@code aranarth.chat.gradient}.
+     * @return The formatted text.
+     */
+    public static String translateHexPlayerColor(Player player, String msg, String gradientPermission) {
+        if (player.hasPermission(gradientPermission)) {
+            msg = expandExtendedColorCodes(msg);
+        }
+        return translateToColor(msg);
     }
 
     /**
@@ -274,7 +362,7 @@ public class ChatUtils {
                 // and leaves the & as a literal character, while the surrounding §X sequences
                 // set the correct color.
                 char colorChar = color.charAt(1);
-                String escape = ChatColor.getByChar(colorChar) + "";
+                String escape = ChatColor.of(colorTokenToHex(color)) + "";
                 formatted.append(escape).append("&").append(escape).append(colorChar);
             } else {
                 // Hex code display: insert escape between "#" and the hex digits so that
@@ -305,6 +393,17 @@ public class ChatUtils {
             String pattern = "&[0-9a-fk-or]";
             colorStripped = colorStripped.replaceAll(pattern, "");
         }
+
+        // Extended color codes are case-sensitive, unlike the basic ones above
+        StringBuilder extendedStripped = new StringBuilder();
+        for (int i = 0; i < colorStripped.length(); i++) {
+            if (colorStripped.charAt(i) == '&' && i + 1 < colorStripped.length() && ExtendedColor.isCode(colorStripped.charAt(i + 1))) {
+                i++;
+                continue;
+            }
+            extendedStripped.append(colorStripped.charAt(i));
+        }
+        colorStripped = extendedStripped.toString();
 
         // Removes any manually added hex codes (both new &#RRGGBB and old bare #RRGGBB formats)
         colorStripped = colorStripped.replaceAll("&#[a-fA-F0-9]{6}", "");
@@ -446,6 +545,23 @@ public class ChatUtils {
      */
     public static String removeSpecialCharacters(String value) {
         return value.replaceAll("[^\\p{L}0-9 &§#]", "");
+    }
+
+    /**
+     * Joins the words of an underscored name into one capitalized word, as /ac give names items, such as
+     * {@code light_blue} or {@code LIGHT_BLUE} into {@code LightBlue}.
+     *
+     * @param name The underscored name.
+     * @return The joined name.
+     */
+    public static String toPascalCase(String name) {
+        StringBuilder joined = new StringBuilder();
+        for (String part : name.toLowerCase(Locale.ROOT).split("_")) {
+            if (!part.isEmpty()) {
+                joined.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+            }
+        }
+        return joined.toString();
     }
 
     /**
@@ -591,9 +707,16 @@ public class ChatUtils {
             if (Objects.nonNull(gradientMsg)) {
                 return gradientMsg;
             }
+
+            // The message has color codes or a stray & or #, so the gradient is built around them
+            Component gradientComponent = buildGradientMessageWithUrls(player, aranarthPlayer.getGradientChatColors(), msg,
+                    aranarthPlayer.isGradientChatBold());
+            if (Objects.nonNull(gradientComponent)) {
+                return HEX_SERIALIZER.serialize(gradientComponent);
+            }
         }
         if (player.hasPermission("aranarth.chat.hex")) {
-            msg = ChatUtils.translateToColor(msg);
+            msg = translateHexPlayerColor(player, msg, "aranarth.chat.gradient");
         } else if (player.hasPermission("aranarth.chat.color")) {
             msg = ChatUtils.playerColorChat(msg);
         }
@@ -741,7 +864,7 @@ public class ChatUtils {
             // Formats to color if the player sending has the permissions (no gradient for private messages)
             String formattedMsg;
             if (player.hasPermission("aranarth.chat.hex")) {
-                formattedMsg = ChatUtils.translateToColor(assembledMsg);
+                formattedMsg = translateHexPlayerColor(player, assembledMsg, "aranarth.chat.gradient");
             } else if (player.hasPermission("aranarth.chat.color")) {
                 formattedMsg = ChatUtils.playerColorChat(assembledMsg);
             } else {
@@ -761,7 +884,7 @@ public class ChatUtils {
             // Formats to color if the player sending has the permissions (no gradient for private messages)
             String formattedMsg;
             if (player.hasPermission("aranarth.chat.hex")) {
-                formattedMsg = ChatUtils.translateToColor(assembledMsg);
+                formattedMsg = translateHexPlayerColor(player, assembledMsg, "aranarth.chat.gradient");
             } else if (player.hasPermission("aranarth.chat.color")) {
                 formattedMsg = ChatUtils.playerColorChat(assembledMsg);
             } else {
@@ -980,86 +1103,186 @@ public class ChatUtils {
     }
 
     /**
-     * Builds a gradient-colored chat message Component directly from the raw message, applying
-     * per-character gradient colors while making any URLs fully clickable with their own gradient
-     * colors integrated into the gradient flow of the surrounding text.
+     * Builds a gradient-colored chat message Component from the raw message, making any URLs clickable.
      *
+     * <p>Color codes the player is allowed to use override the gradient until the next {@code &r}, after which the
+     * gradient carries on. The gradient only spans the text it colors, so it flows over the overridden parts.
+     *
+     * @param player The player sending the message.
      * @param gradientColors Comma-separated hex color string.
-     * @param msg The raw (unformatted) message.
-     * @param isBold Whether to apply bold formatting.
-     * @return A Component with gradient coloring and embedded clickable URLs, or null if the
-     * gradient colors are invalid.
+     * @param msg The raw message as typed by the player.
+     * @param isBold Whether to apply bold formatting to the gradient text.
+     * @return A Component with gradient coloring and embedded clickable URLs, or null if the gradient colors are
+     * invalid.
      */
-    public static Component buildGradientMessageWithUrls(String gradientColors, String msg, boolean isBold) {
+    public static Component buildGradientMessageWithUrls(Player player, String gradientColors, String msg, boolean isBold) {
         String[] colors = gradientColors.split(",");
-        int numColors = colors.length;
-
-        for (String color : colors) {
-            if (!color.startsWith("#") || color.length() != 7 || !color.substring(1).matches("[0-9A-Fa-f]+")) {
+        // Saved colors can also be codes such as "&4" or "&g", so they are all converted to hex
+        for (int i = 0; i < colors.length; i++) {
+            if (!isValidGradientColor(colors[i])) {
                 return null;
             }
+            colors[i] = colorTokenToHex(colors[i]);
         }
 
-        // Precompute codepoints so emoji (surrogate pairs) are treated as one unit each
-        int[] codepoints = msg.codePoints().toArray();
-        int cpCount = codepoints.length;
-        if (cpCount == 0) {
-            return Component.empty();
-        }
-
-        Matcher urlMatcher = URL_PATTERN.matcher(msg);
-        List<int[]> urlRanges = new ArrayList<>();
-        List<String> urlStrings = new ArrayList<>();
-        while (urlMatcher.find()) {
-            urlRanges.add(new int[]{urlMatcher.start(), urlMatcher.end()});
-            urlStrings.add(urlMatcher.group());
-        }
-
-        String hoverText = translateToColor("&7Open the link in your browser");
-        Component hoverComponent = LegacyComponentSerializer.legacySection().deserialize(hoverText);
-
-        Component result = Component.empty();
-        int urlIdx = 0;
-        // charOff tracks position in msg (char-based, for URL boundary detection)
-        // cpOff tracks position in codepoints[] (one per visible unit, for gradient coloring)
-        int charOff = 0;
-        int cpOff = 0;
-
-        while (cpOff < cpCount) {
-            if (urlIdx < urlRanges.size() && charOff == urlRanges.get(urlIdx)[0]) {
-                // URLs are ASCII so char count == codepoint count within them
-                int urlCharEnd = urlRanges.get(urlIdx)[1];
-                Component urlComp = Component.empty();
-                while (charOff < urlCharEnd) {
-                    int cp = codepoints[cpOff];
-                    Component charComp = Component.text(new String(Character.toChars(cp)))
-                            .color(getGradientTextColor(colors, numColors, cpCount, cpOff));
-                    if (isBold) {
-                        charComp = charComp.decorate(TextDecoration.BOLD);
-                    }
-                    urlComp = urlComp.append(charComp);
-                    charOff += Character.charCount(cp);
-                    cpOff++;
-                }
-                urlComp = urlComp
-                        .hoverEvent(HoverEvent.showText(hoverComponent))
-                        .clickEvent(ClickEvent.openUrl(urlStrings.get(urlIdx)));
-                result = result.append(urlComp);
-                urlIdx++;
-            } else {
-                int cp = codepoints[cpOff];
-                Component charComp = Component.text(new String(Character.toChars(cp)))
-                        .color(getGradientTextColor(colors, numColors, cpCount, cpOff));
-                if (isBold) {
-                    charComp = charComp.decorate(TextDecoration.BOLD);
-                }
-                result = result.append(charComp);
-                charOff += Character.charCount(cp);
-                cpOff++;
+        List<GradientRun> runs = parseGradientRuns(player, msg);
+        int gradientLength = 0;
+        for (GradientRun run : runs) {
+            if (Objects.isNull(run.color())) {
+                gradientLength += run.text().codePointCount(0, run.text().length());
             }
         }
 
+        Component hoverComponent = LegacyComponentSerializer.legacySection().deserialize(translateToColor("&7Open the link in your browser"));
+        Component result = Component.empty();
+        int gradientIndex = 0;
+        for (GradientRun run : runs) {
+            Matcher urlMatcher = URL_PATTERN.matcher(run.text());
+            int lastEnd = 0;
+            while (urlMatcher.find()) {
+                if (urlMatcher.start() > lastEnd) {
+                    String textPart = run.text().substring(lastEnd, urlMatcher.start());
+                    result = result.append(buildGradientRunComponent(run, textPart, colors, gradientLength, gradientIndex, isBold));
+                    gradientIndex += gradientAdvance(run, textPart);
+                }
+                String url = urlMatcher.group();
+                Component urlComponent = buildGradientRunComponent(run, url, colors, gradientLength, gradientIndex, isBold)
+                        .hoverEvent(HoverEvent.showText(hoverComponent))
+                        .clickEvent(ClickEvent.openUrl(url));
+                result = result.append(urlComponent);
+                gradientIndex += gradientAdvance(run, url);
+                lastEnd = urlMatcher.end();
+            }
+            if (lastEnd < run.text().length()) {
+                String textPart = run.text().substring(lastEnd);
+                result = result.append(buildGradientRunComponent(run, textPart, colors, gradientLength, gradientIndex, isBold));
+                gradientIndex += gradientAdvance(run, textPart);
+            }
+        }
         return result;
+    }
+
+    /**
+     * Splits the raw message into runs of text that share the same color override and format codes. Codes the
+     * player has no permission for are stripped, and a run with no color override is colored by the gradient.
+     */
+    private static List<GradientRun> parseGradientRuns(Player player, String msg) {
+        List<GradientRun> runs = new ArrayList<>();
+        boolean canUseHex = player.hasPermission("aranarth.chat.hex");
+        boolean canUseExtendedColors = player.hasPermission("aranarth.chat.gradient");
+        if (!canUseHex && !player.hasPermission("aranarth.chat.color")) {
+            String stripped = stripColorFormatting(msg);
+            if (!stripped.isEmpty()) {
+                runs.add(new GradientRun(stripped, null, EnumSet.noneOf(TextDecoration.class)));
+            }
+            return runs;
+        }
+
+        StringBuilder text = new StringBuilder();
+        TextColor color = null;
+        EnumSet<TextDecoration> decorations = EnumSet.noneOf(TextDecoration.class);
+        Matcher urlMatcher = URL_PATTERN.matcher(msg);
+        int nextUrlStart = urlMatcher.find() ? urlMatcher.start() : -1;
+        int i = 0;
+        while (i < msg.length()) {
+            // Links are kept as typed, since their parameters often look like codes (such as &t=30s)
+            if (i == nextUrlStart) {
+                text.append(urlMatcher.group());
+                i = urlMatcher.end();
+                nextUrlStart = urlMatcher.find() ? urlMatcher.start() : -1;
+                continue;
+            }
+
+            char current = msg.charAt(i);
+            ExtendedColor extendedColor = current == '&' && i + 1 < msg.length() ? ExtendedColor.fromCode(msg.charAt(i + 1)) : null;
+            if (canUseExtendedColors && Objects.nonNull(extendedColor)) {
+                addGradientRun(runs, text, color, decorations);
+                color = TextColor.fromHexString(extendedColor.getHex());
+                decorations.clear();
+                i += 2;
+                continue;
+            }
+
+            // Both the &#RRGGBB format and the older bare #RRGGBB format, as with translateToColor
+            int hexStart = current == '&' ? i + 1 : i;
+            if (canUseHex && hexStart + 7 <= msg.length() && msg.charAt(hexStart) == '#'
+                    && msg.substring(hexStart + 1, hexStart + 7).matches("[0-9A-Fa-f]{6}")) {
+                addGradientRun(runs, text, color, decorations);
+                color = TextColor.fromHexString(msg.substring(hexStart, hexStart + 7));
+                decorations.clear();
+                i = hexStart + 7;
+                continue;
+            }
+
+            if (current == '&' && i + 1 < msg.length()) {
+                char code = Character.toLowerCase(msg.charAt(i + 1));
+                TextDecoration decoration = switch (code) {
+                    case 'k' -> TextDecoration.OBFUSCATED;
+                    case 'l' -> TextDecoration.BOLD;
+                    case 'm' -> TextDecoration.STRIKETHROUGH;
+                    case 'n' -> TextDecoration.UNDERLINED;
+                    case 'o' -> TextDecoration.ITALIC;
+                    default -> null;
+                };
+                if (COLOR_CODE_TO_HEX.containsKey(code) || code == 'r' || Objects.nonNull(decoration)) {
+                    addGradientRun(runs, text, color, decorations);
+                    if (Objects.nonNull(decoration)) {
+                        decorations.add(decoration);
+                    } else {
+                        // A color code resets the format codes before it, and &r hands the text back to the gradient
+                        color = code == 'r' ? null : TextColor.fromHexString(COLOR_CODE_TO_HEX.get(code));
+                        decorations.clear();
+                    }
+                    i += 2;
+                    continue;
+                }
+            }
+
+            text.append(current);
+            i++;
+        }
+        addGradientRun(runs, text, color, decorations);
+        return runs;
+    }
+
+    /**
+     * Adds the collected text as a run with the current color and format codes, then clears the collected text.
+     */
+    private static void addGradientRun(List<GradientRun> runs, StringBuilder text, TextColor color, EnumSet<TextDecoration> decorations) {
+        if (text.isEmpty()) {
+            return;
+        }
+        runs.add(new GradientRun(text.toString(), color, EnumSet.copyOf(decorations)));
+        text.setLength(0);
+    }
+
+    /**
+     * Builds the Component for a part of a run, either in the run's own color or one gradient color per character.
+     */
+    private static Component buildGradientRunComponent(GradientRun run, String text, String[] colors, int gradientLength, int gradientStart,
+            boolean isBold) {
+        TextDecoration[] decorations = run.decorations().toArray(new TextDecoration[0]);
+        if (Objects.nonNull(run.color())) {
+            return Component.text(text).color(run.color()).decorate(decorations);
+        }
+
+        // Code points so emoji (surrogate pairs) are treated as one unit each
+        int[] codepoints = text.codePoints().toArray();
+        Component result = Component.empty();
+        for (int i = 0; i < codepoints.length; i++) {
+            Component charComponent = Component.text(new String(Character.toChars(codepoints[i])))
+                    .color(getGradientTextColor(colors, colors.length, gradientLength, gradientStart + i))
+                    .decorate(decorations);
+            if (isBold) {
+                charComponent = charComponent.decorate(TextDecoration.BOLD);
+            }
+            result = result.append(charComponent);
+        }
+        return result;
+    }
+
+    private static int gradientAdvance(GradientRun run, String text) {
+        return Objects.isNull(run.color()) ? text.codePointCount(0, text.length()) : 0;
     }
 
     private static TextColor getGradientTextColor(String[] colors, int numColors, int msgLength, int charIndex) {
@@ -1276,5 +1499,15 @@ public class ChatUtils {
         }
         // Send message to logs
         AranarthCore.getInstance().getLogger().info(ChatUtils.stripColorFormatting(prefixReceive + assembledMsg));
+    }
+
+    /**
+     * Represents a part of a gradient chat message that shares the same color override and format codes.
+     *
+     * @param text The visible text, without codes.
+     * @param color The color typed by the player, or null when the text is colored by the gradient.
+     * @param decorations The format codes applied to the text.
+     */
+    private record GradientRun(String text, TextColor color, EnumSet<TextDecoration> decorations) {
     }
 }

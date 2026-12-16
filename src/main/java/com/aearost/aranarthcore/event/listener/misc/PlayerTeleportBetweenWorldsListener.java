@@ -8,17 +8,16 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CreativeSwapUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
-import org.bukkit.Location;
-import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
-import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.io.IOException;
@@ -157,28 +156,13 @@ public class PlayerTeleportBetweenWorldsListener implements Listener {
         }.runTaskLater(AranarthCore.getInstance(), 1L);
     }
 
+    /**
+     * Plays the Soulbound teleport sound to a wearer after they teleport.
+     *
+     * @param e The event.
+     */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSoulboundTeleport(PlayerTeleportEvent e) {
-        if (e.getCause() == TeleportCause.SPECTATE || e.getCause() == TeleportCause.DISMOUNT) {
-            return;
-        }
-        Player player = e.getPlayer();
-        if (!AranarthUtils.isWearingArmorType(player, "soulbound")) {
-            return;
-        }
-        int arVol = AranarthUtils.getPlayer(player.getUniqueId()).getAranarthiumSoundVolume();
-        if (arVol == 0) {
-            return;
-        }
-        Location dest = e.getTo();
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                if (player.isOnline()) {
-                    player.playSound(dest, Sound.ENTITY_ENDERMAN_TELEPORT, 0.7f * (arVol / 100f), 0.6f);
-                    player.playSound(dest, Sound.ENTITY_VEX_AMBIENT, 0.25f * (arVol / 100f), 0.5f);
-                }
-            }
-        }.runTaskLater(AranarthCore.getInstance(), 1L);
+        SoulboundArmorUtils.playTeleportSound(e);
     }
 }

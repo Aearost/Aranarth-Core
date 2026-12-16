@@ -41,8 +41,6 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
     private double radius;
     @Attribute(Attribute.DAMAGE)
     private double damage;
-    private double stunChance;
-    private long stunDuration;
 
     private boolean charged;
     private double chargeParticleAngle = 0;
@@ -57,8 +55,6 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
         this.chargeUp = AbilityConfig.getLong("LightningBurst.ChargeDuration");
         this.radius = AbilityConfig.getDouble("LightningBurst.Radius");
         this.damage = AbilityConfig.getDouble("LightningBurst.Damage");
-        this.stunChance = AbilityConfig.getDouble("LightningBurst.StunChance");
-        this.stunDuration = AbilityConfig.getLong("LightningBurst.StunDuration");
         this.charged = false;
 
         if (bPlayer.isAvatarState()) {
@@ -280,7 +276,6 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
                 for (Entity entity : GeneralMethods.getEntitiesAroundPoint(location, 2)) {
                     if (entity instanceof LivingEntity lent && entity.getEntityId() != player.getEntityId()) {
                         DamageHandler.damageEntity(lent, damage, LightningBurst.this);
-                        AranarthBendingUtils.applyElectrocution(lent, stunDuration, stunChance);
                     }
                 }
             }

@@ -26,7 +26,7 @@ settings:
   daily-bonus-epic-chance: [0.05, 0.08, 0.11, 0.14, 0.17, 0.20, 0.23, 0.26, 0.30]
   legendary-recipe-chance: 0.33
   pvp-victim-cooldown-minutes: 60
-  milk-cooldown-seconds: 10
+  milk-cooldown-seconds: 1
 
 quests:
   mi_stone:
@@ -472,6 +472,54 @@ quests:
       cookies:
         targets: ["COOKIE"]
         daily-amount: [0, 0, 0, 0, 0, 940, 1410, 2048, 3072]
+  fa_pastry:
+    jobs: [FARMER]
+    tier: STANDARD
+    family: kitchen
+    acts: ["c:pastry"]
+    trigger: CRAFT
+    level: 2
+    daily:
+      amount: [10, 12, 14, 17, 20, 22, 25, 28, 30]
+      reward: [300, 750, 1800, 3500, 6000, 9000, 13000, 18000, 25000]
+    variants:
+      pastries:
+        targets: ["PASTRY_*", "!PASTRY_PASTRY_DOUGH", "!PASTRY_PIE_CRUST", "!PASTRY_ACORN_COOKIE", "!PASTRY_COCONUT_MACARON"]
+      pies:
+        targets: ["PASTRY_*_PIE"]
+        daily-amount: [3, 4, 5, 6, 7, 8, 8, 9, 10]
+      cakes:
+        targets: ["PASTRY_*_CAKE", "PASTRY_STRAWBERRY_SHORTCAKE"]
+        daily-amount: [3, 4, 5, 6, 7, 8, 8, 9, 10]
+      tarts:
+        targets: ["PASTRY_*_TART", "PASTRY_APPLE_CRUMBLE", "PASTRY_PEACH_COBBLER"]
+        daily-amount: [3, 4, 5, 6, 7, 8, 8, 9, 10]
+      small:
+        targets: ["PASTRY_APPLE_TURNOVER", "PASTRY_MUSHROOM_PASTY", "PASTRY_HONEY_BUN", "PASTRY_DATE_ROLL", "PASTRY_*_MUFFIN", "PASTRY_STRAWBERRY_SCONE"]
+        daily-amount: [3, 4, 5, 6, 7, 8, 8, 9, 10]
+      cookies:
+        targets: ["PASTRY_ACORN_COOKIE", "PASTRY_COCONUT_MACARON"]
+        daily-amount: [30, 36, 42, 51, 60, 66, 75, 84, 90]
+      blossom_cakes:
+        targets: ["PASTRY_BLOSSOM_CAKE"]
+        month: FLORIVOR
+        daily-weight: 4
+        daily-amount: [2, 2, 3, 3, 4, 4, 5, 5, 6]
+      solaris_cakes:
+        targets: ["PASTRY_SOLARIS_CAKE"]
+        month: SOLARVOR
+        daily-weight: 4
+        daily-amount: [2, 2, 3, 3, 4, 4, 5, 5, 6]
+      spooky_pies:
+        targets: ["PASTRY_SPOOKY_PIE"]
+        month: STRIGAVOR
+        daily-weight: 4
+        daily-amount: [2, 2, 3, 3, 4, 4, 5, 5, 6]
+      lunaris_cakes:
+        targets: ["PASTRY_LUNARIS_CAKE"]
+        month: OBSCURVOR
+        daily-weight: 4
+        daily-amount: [2, 2, 3, 3, 4, 4, 5, 5, 6]
   ex_dirt:
     jobs: [EXCAVATOR]
     tier: EASY
@@ -1194,7 +1242,7 @@ quests:
       amount: [19, 25, 30, 40, 45, 60, 75, 90, 110]
       reward: [300, 750, 1800, 3500, 6000, 9000, 13000, 18000, 25000]
     weekly:
-      amount: [100, 150, 200, 250, 300, 350, 400, 450, 500]
+      amount: [35, 50, 65, 85, 100, 115, 135, 150, 165]
       reward: [1200, 2600, 5200, 11000, 20000, 30000, 44000, 69000, 110000]
     variants:
       healing:

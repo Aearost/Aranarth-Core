@@ -1,4 +1,4 @@
-package com.aearost.aranarthcore.abilities.airbending.spiritual;
+package com.aearost.aranarthcore.abilities.avatar;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.listener.misc.PotionEffectListener;

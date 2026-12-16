@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.network.NetworkPlayer;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
@@ -110,6 +111,19 @@ public class CommandInfo implements CommandExecutor {
             case "survival" -> Lang.getFor(sender, "info.in_survival");
             default -> Lang.getFor(sender, "info.on_server", "server", server);
         };
+    }
+
+    /**
+     * Sends the line saying the player is online, or AFK with their reason, along with where they are.
+     */
+    private static void sendOnlineStatus(CommandSender sender, boolean isAfk, String reason, String location) {
+        if (!isAfk) {
+            sender.sendMessage(ChatUtils.translateToColor(Lang.getFor(sender, "info.last_online_now", "location", location)));
+            return;
+        }
+
+        String message = Lang.getFor(sender, "info.last_online_afk", "location", location);
+        sender.sendMessage(ChatUtils.translateToColor(AfkUtils.withReason(sender, message, reason)));
     }
 
     /**
@@ -282,19 +296,14 @@ public class CommandInfo implements CommandExecutor {
                 boolean isVanished = AranarthUtils.isVanishedFrom(sender, uuid);
                 if (offlinePlayer.isOnline() && !isVanished) {
                     Player onlinePlayer = offlinePlayer.getPlayer();
-                    boolean isAfk = AranarthUtils.isAfk(AranarthUtils.getPlayer(onlinePlayer.getUniqueId()));
-                    if (isAfk) {
-                        sender.sendMessage(ChatUtils.translateToColor(
-                                Lang.getFor(sender, "info.last_online_afk", "location", getWorldName(sender, onlinePlayer.getWorld().getName()))));
-                    } else {
-                        sender.sendMessage(ChatUtils.translateToColor(
-                                Lang.getFor(sender, "info.last_online_now", "location", getWorldName(sender, onlinePlayer.getWorld().getName()))));
-                    }
+                    AranarthPlayer onlineAranarthPlayer = AranarthUtils.getPlayer(onlinePlayer.getUniqueId());
+                    sendOnlineStatus(sender, AfkUtils.isAfk(onlineAranarthPlayer), onlineAranarthPlayer.getAfkReason(),
+                            getWorldName(sender, onlinePlayer.getWorld().getName()));
                 } else if (NetworkManager.isActive()) {
                     NetworkPlayer networkPlayer = NetworkManager.getInstance().getRemotePlayer(uuid);
                     if (Objects.nonNull(networkPlayer) && !isVanished) {
-                        sender.sendMessage(ChatUtils.translateToColor(
-                                Lang.getFor(sender, "info.last_online_now", "location", getRemoteServerDisplay(sender, networkPlayer.getServer()))));
+                        sendOnlineStatus(sender, networkPlayer.isAfk(), networkPlayer.getAfkReason(),
+                                getRemoteServerDisplay(sender, networkPlayer.getServer()));
                     } else {
                         CommandSeen.getDisplayDate(sender, offlinePlayer, result ->
                                 sender.sendMessage(ChatUtils.translateToColor(Lang.getFor(sender, "info.last_online", "date", result))));
@@ -307,19 +316,14 @@ public class CommandInfo implements CommandExecutor {
         } else {
             if (offlinePlayer.isOnline()) {
                 Player onlinePlayer = offlinePlayer.getPlayer();
-                boolean isAfk = AranarthUtils.isAfk(AranarthUtils.getPlayer(onlinePlayer.getUniqueId()));
-                if (isAfk) {
-                    sender.sendMessage(ChatUtils.translateToColor(
-                            Lang.getFor(sender, "info.last_online_afk", "location", getWorldName(sender, onlinePlayer.getWorld().getName()))));
-                } else {
-                    sender.sendMessage(ChatUtils.translateToColor(
-                            Lang.getFor(sender, "info.last_online_now", "location", getWorldName(sender, onlinePlayer.getWorld().getName()))));
-                }
+                AranarthPlayer onlineAranarthPlayer = AranarthUtils.getPlayer(onlinePlayer.getUniqueId());
+                sendOnlineStatus(sender, AfkUtils.isAfk(onlineAranarthPlayer), onlineAranarthPlayer.getAfkReason(),
+                        getWorldName(sender, onlinePlayer.getWorld().getName()));
             } else if (NetworkManager.isActive()) {
                 NetworkPlayer networkPlayer = NetworkManager.getInstance().getRemotePlayer(uuid);
                 if (Objects.nonNull(networkPlayer)) {
-                    sender.sendMessage(ChatUtils.translateToColor(
-                            Lang.getFor(sender, "info.last_online_now", "location", getRemoteServerDisplay(sender, networkPlayer.getServer()))));
+                    sendOnlineStatus(sender, networkPlayer.isAfk(), networkPlayer.getAfkReason(),
+                            getRemoteServerDisplay(sender, networkPlayer.getServer()));
                 } else {
                     CommandSeen.getDisplayDate(sender, offlinePlayer, result ->
                             sender.sendMessage(ChatUtils.translateToColor(Lang.getFor(sender, "info.last_online", "date", result))));

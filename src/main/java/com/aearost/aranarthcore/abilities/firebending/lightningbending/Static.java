@@ -45,8 +45,6 @@ public class Static extends LightningAbility implements AddonAbility {
     private double speed;
     private double hitRadius;
     private double nonPlayerDamageMultiplier;
-    private double stunChance;
-    private long stunDuration;
 
     private Location shotLocation;
     private final Vector direction;
@@ -72,8 +70,6 @@ public class Static extends LightningAbility implements AddonAbility {
         speed = AbilityConfig.getDouble("Static.Speed");
         hitRadius = AbilityConfig.getDouble("Static.HitRadius");
         nonPlayerDamageMultiplier = AbilityConfig.getDouble("Static.NonPlayerDamageMultiplier");
-        stunChance = AbilityConfig.getDouble("Static.StunChance");
-        stunDuration = AbilityConfig.getLong("Static.StunDuration");
         shotLocation = player.getEyeLocation().clone();
         distanceTraveled = 0.0;
         stepIndex = 0;
@@ -180,7 +176,6 @@ public class Static extends LightningAbility implements AddonAbility {
     private void strikeEntity(LivingEntity target) {
         double actualDamage = (target instanceof Player) ? damage : damage * nonPlayerDamageMultiplier;
         DamageHandler.damageEntity(target, actualDamage, this);
-        AranarthBendingUtils.applyElectrocution(target, stunDuration, stunChance);
 
         for (int k = 0; k < 6; k++) {
             Particle.DustOptions dust = (k % 2 == 0)

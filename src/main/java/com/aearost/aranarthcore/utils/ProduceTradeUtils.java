@@ -84,6 +84,7 @@ public class ProduceTradeUtils {
         put(ProduceType.SWEET_POTATO, 12);
         put(ProduceType.CABBAGE, 8);
         put(ProduceType.PINEAPPLE, 3);
+        put(ProduceType.PRICKLY_PEAR, 12);
     }
 
     private static void put(ProduceType type, int amount) {

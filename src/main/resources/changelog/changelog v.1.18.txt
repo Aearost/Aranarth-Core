@@ -1,0 +1,112 @@
+AranarthCore v. 1.18
+
+World & Events
+[+] Spectral Arrows now break ice and glass like regular arrows
+[+] Blast Furnaces and Smokers now smelt 4x as fast as a regular furnace while getting 2x as many items out of each fuel
+[+] Prickly Pears now grow on the sides of cactus
+[+] Cactus, Cactus Flowers, and Prickly Pears no longer are destroyed when touching Cactus
+[+] Added placeable pumpkin pie, eaten in slices like a cake
+[+] Cakes can now be eaten as a held item, restoring as much as all of their slices
+[+] Pumpkin Pies and Cakes can now be feasted on at full hunger, whether held or placed
+[+] Added placeable potions that can be drank or destroyed to apply their effects
+[+] Added 36 different pastries baked from Pastry Dough and Pie Crusts, many having 3D models
+[+] Farmers earn pay and a new Bake Pastries quest from baking
+[+] Farmer villagers and the Wandering Farmer now sell pastries
+[~] Duplicate player deaths are now logged as a single line with the damage cause instead of a full stack trace
+[~] Seeds and produce in chests now show their seasonal lore when opened, fixing stacking issues
+[~] Berries are now eaten four times as fast, small fruits such as grapes and dates twice as fast, and all other produce at normal speed
+[~] Overhauled the speed that various foods can be eaten at, both vanilla and custom food items
+[~] Added seasonal caps to crops to limit overly high crop yields
+
+Bending & Abilities
+[+] Implemented the SandRide ability for sandbenders
+[+] Implemented the SandRing combo for sandbenders
+[+] Implemented the WaterRing combo for icebenders
+[+] Added support for aliases for combos
+[+] Sandbending abilities now all have a configurable chance to blind targets on hit
+[+] Lightning abilities now all have a configurable chance to stun targets on hit
+[+] You can now use FrostBreath instead of IceBreath for the IceDrill combo for Icebenders
+[+] ProjectAddons' Explode now gets Scorched's wider buffed Nether blasts
+[+] New bending abilities that are added will follow an Aranarthium set-interaction checklist
+[~] Fixed sneak actions not working in Dominions with bending disabled
+[~] Visitors in the SMP are no longer spammed with "Visitors cannot do that on the SMP" from Illumination and Tremorsense
+
+Dominion
+[+] Added /d add <player> <dominion> for admins in admin mode to add a player directly to a Dominion
+[+] Added a Placed Food Dominion permission controlling who can eat placed foods and use Plates
+[~] Centralized Dominion permission loading
+
+Aranarthium, Items & Crafting
+[+] Most food items can now be placed on the ground and eaten a bite at a time, keeping its effects
+[+] Added Plates which are customizable, dyed with pottery sherds and glazed in a furnace, holding food or used as a throwable projectile
+[+] Added 3D models for many food items, including honey glazed ham, pineapples, bread, and more
+[+] Added multiple placeable types of cups, goblets, and other cups to drink brews and potions from
+[+] Aquatic Aranarthium now buffs Bloodbending, empowering abilities used on targets hit by a Trident
+[+] Ardent Aranarthium now buffs Metalbending, adding a Shrapnel functionality to Swords and reducing cooldowns and increased damage for Metal abilities
+[+] Dwarven Aranarthium now buffs Lavabending, adding an auto-smelt functionality, and buffing lavabending through Axe and Mace smashes
+[+] Echo Aranarthium now buffs Soundbending further, with sounds holding a charged Amplification at full power and shortening Sound cooldowns
+[+] Elven Aranarthium now buffs Plantbending, activating Regrowth as a passive or by using Plant abilities, and a boosted spear strike
+[+] Fae Aranarthium now buffs Healing, allowing Healers to use potions as water bottles to transfer effects to targets, and significant healing and potion buffs in Fae biomes
+[+] Scorched Aranarthium now buffs Combustionbending, providing immunity to one's own Combustion abilities, and further buffing combustion abilities in the nether
+[+] Soulbound Aranarthium now buffs Spiritualbending, with Spiritual effects lasting 2x as long, abilities reaching further at night, and increased efficiency with Mending
+[+] Implemented a shared AranarthiumUtils, and separated each set into its distinct Utils class when applicable
+[+] Elven Aranarthium's Double Jump now works with various abilities bound
+[+] Ardent Aranarthium now also boosts Crossbows, with bolts bursting into iron Shrapnel shards
+[+] Relic mission progress is now shown in the hotbar every 10 seconds while progress is being made
+[+] Implemented the MagnetField passive for Metalbenders
+[+] God Apple Fragments are now edible, restoring a little hunger and giving half a heart of absorption
+[~] Relic unlock announcements now show the player's face in chat
+[~] Adjusted Mai's Knives' damage scaling as it was too high
+[~] Mai's Knives can now charge a throw to deal 2.5x damage instead
+[~] Placed food displays now have a view range and per-chunk cap to keep large farms smooth
+[~] Pineapples now restore 8 hunger and 9.6 saturation
+[-] Aranarthium set bonuses no longer apply in the Arena
+[-] Removed the Crossbow buff from Elven Aranarthium
+[-] You can no longer toggle your size while combat tagged
+[-] Disabled the MagnetShield ability from JedCore
+
+Economy, Jobs & Quests
+[+] Weekly Alchemist quests to brew a single type of potion now require at most 250 potions
+[~] The "Slay X Mobs on your Dominion Land" quest is no longer given when your Dominion has Mob Spawning disabled
+[~] Milking quests now count once per second per animal instead of every 10 seconds
+
+Chat, UI & Sounds
+[+] Added 22 new color codes as light/dark letter pairs for players with gradient permissions, plus /colors to view and copy every code
+[+] Added /colors to list and copy (click) any of the color codes
+[+] Sending a message, teleport request, trade invite or Dominion invite to an AFK player now lets you know they are AFK
+[+] Added AFK reasons with /afk <reason>, shown in the AFK broadcast, the tab list, /info and the "target is AFK" warning
+[+] Commands sent in chat with "./" can now be clicked to type them into your chat box
+[+] /particles with no args now shows your current particle percentage and how to change it
+[+] Every headshot now plays a sound to the shooter and the player hit, adjustable with the new Relic option in /sounds
+[+] Added the Seven Havens characters to the chat unscrambler
+[+] Added missing Legend of Korra characters to the chat unscrambler
+[~] Fixed some multi-word unscramble words showing without spaces, and allowed adding multi-word entries with /ac unscramble add
+
+Quality of Life
+[+] Logs, wood and bamboo blocks can now be cut directly into stairs, slabs, fences, doors and other wooden blocks in the Sawmill
+[+] Food can now be eaten with a full hunger bar, continuing to fill saturation up to the maximum
+[+] Color codes now interrupt gradient chat until &r, after which the gradient continues
+[+] Added a Boosts chapter to /aranarth mechanics explaining what each server boost does and how to get one
+[+] Randomizer patterns can now include dirt_path, requiring a dirt block and a shovel in your inventory/hotbar
+[+] Inventory Assist now auto-replenishes your slot when feeding the last item of a stack to a mob
+[+] /h can now be used as a shortcut for /home
+[~] Replaced the Creative section of /aranarth with a Worlds section covering Survival, the Resource World, the Arena, Creative and the SMP
+[-] Fireworks can no longer be selected from a Quiver without a Crossbow in your hotbar
+
+Cross-server & Technical
+[+] Non-OG players can now visit the SMP, with limited ability to interact with the world
+[+] Created base Claude skills to optimize commits, changelogs, announcements, release notes, and ability creation/cleanup
+[~] Centralized all AFK functionality into AfkUtils
+[~] Centralized God Apple Fragment logic in GodAppleFragmentUtils
+[~] Centralized block position keys, tags and seeded randoms in BlockPositionUtils
+[-] Removed leftover debugging logs that are no longer needed
+
+Miscellaneous
+[+] /ac admin now bypasses armor stand switching and locking, fruit picking, custom crops, shulker dumping, container locking, area tilling/breaking, EarthTunnel/Collapse near Dominions, and spawn item restrictions
+[+] Added a Placed Foods page to the Herbalism guide
+[+] Added a Food and Drinks guide under /aranarth food
+[~] Renamed the Farming and Trees guide to Herbalism, now found under /aranarth herbalism
+[~] Moved the Placed Foods and Plates pages out of Herbalism and the Brew Book page out of Mechanic
+[~] Made the /brewbook Brewing Guide button now open the new brewing guide
+[~] Made /ac give names for pastries start with their family so they sort together
+[~] Grouped pastries by family in the /creative items GUI

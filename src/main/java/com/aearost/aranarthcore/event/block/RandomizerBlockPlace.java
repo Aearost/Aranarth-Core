@@ -5,6 +5,8 @@ import com.aearost.aranarthcore.objects.RandomItem;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.RandomizerUtils;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -13,99 +15,123 @@ import org.bukkit.inventory.PlayerInventory;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Randomizes the player's block if it's in their list to randomize.
  */
 public class RandomizerBlockPlace {
 
+    private static final int OFF_HAND_SLOT = 40;
+
+    /**
+     * Swaps the next block of the player's pattern into their hand, and tills a placed stand-in block into a dirt path.
+     *
+     * @param e The event.
+     */
     public void execute(BlockPlaceEvent e) {
         Player player = e.getPlayer();
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        if (!aranarthPlayer.isRandomizing() || !RandomizerUtils.hasPattern(aranarthPlayer)) {
+            return;
+        }
+
         List<RandomItem> randomItemList = aranarthPlayer.getRandomItems();
-        if (Objects.nonNull(randomItemList) && !randomItemList.isEmpty()) {
-            if (aranarthPlayer.isRandomizing()) {
-                PlayerInventory inventory = player.getInventory();
-                ItemStack[] contents = inventory.getContents();
+        PlayerInventory inventory = player.getInventory();
+        int placedSlot = e.getHand() == EquipmentSlot.HAND ? inventory.getHeldItemSlot() : OFF_HAND_SLOT;
+        ItemStack placedItem = e.getItemInHand();
+        if (RandomizerUtils.consumeDirtPathStandIn(player, randomItemList, placedItem, placedSlot)) {
+            RandomizerUtils.tillIntoDirtPath(player, e.getBlockPlaced());
+        } else if (!isPatternItem(randomItemList, placedItem)) {
+            return;
+        }
 
-                int addedPercentageSum = 0;
-                int randomItemCount = 0;
-                boolean hasPlacedRandomItem = false;
+        ItemStack[] contents = inventory.getContents();
+        if (!hasAllItems(inventory, randomItemList, contents)) {
+            if (!aranarthPlayer.isMissingItemMessageSent()) {
+                aranarthPlayer.isMissingItemMessageSent(true);
+                AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "randomizer.missing_items")));
+            }
+            return;
+        }
 
-                // Verifies the player placed one of the random items
-                for (RandomItem randomItem : randomItemList) {
-                    if (e.getItemInHand().isSimilar(randomItem.getItem())) {
-                        hasPlacedRandomItem = true;
-                        break;
-                    }
-                }
-                if (hasPlacedRandomItem) {
-                    // Verifies the player has the full list of items
-                    for (RandomItem randomItem : randomItemList) {
-                        for (ItemStack content : contents) {
-                            if (Objects.nonNull(content)) {
-                                if (content.isSimilar(randomItem.getItem())) {
-                                    randomItemCount++;
-                                    // Avoid duplicates
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    if (randomItemCount == randomItemList.size()) {
-                        Random r = new Random();
-                        int selectedPercentage = r.nextInt(100) + 1;
-                        int lowerBracket = 0;
-                        int higherBracket = 0;
+        // Leaves the last block of the stack to auto-replenish
+        if (Objects.isNull(contents[placedSlot]) || contents[placedSlot].getAmount() <= 1) {
+            return;
+        }
 
-                        for (RandomItem randomItem : randomItemList) {
-                            higherBracket += randomItem.getPercentage();
+        RandomItem selectedItem = rollItem(randomItemList);
+        boolean isDirtPath = selectedItem.getItem().getType() == Material.DIRT_PATH;
+        int sourceSlot = isDirtPath ? RandomizerUtils.findDirtPathSourceSlot(contents) : findSlot(contents, selectedItem.getItem());
+        if (sourceSlot == -1) {
+            return;
+        }
 
-                            // The selected item
-                            if (selectedPercentage <= higherBracket) {
-                                // Find first stack of the selected item from randomItemList in the player's inventory
-                                for (int i = 0; i < contents.length; i++) {
-                                    if (Objects.nonNull(contents[i])) {
-                                        if (contents[i].isSimilar(randomItem.getItem())) {
-                                            int placedSlot = 0;
-                                            if (e.getHand() == EquipmentSlot.HAND) {
-                                                placedSlot = inventory.getHeldItemSlot();
-                                            } else {
-                                                placedSlot = 40; // Hardcoded value of off-hand slot
-                                            }
-                                            // Temporary backup and update quantity
-                                            ItemStack tempStack = contents[placedSlot].clone(); // 1 dirt
-                                            tempStack.setAmount(contents[placedSlot].getAmount() - 1); // 0 dirt
+        ItemStack remainingStack = contents[placedSlot].clone();
+        remainingStack.setAmount(contents[placedSlot].getAmount() - 1);
+        contents[placedSlot] = contents[sourceSlot].clone();
+        contents[sourceSlot] = remainingStack;
+        inventory.setContents(contents);
+        player.updateInventory();
+        if (isDirtPath) {
+            RandomizerUtils.setPendingDirtPathSlot(player.getUniqueId(), placedSlot);
+        }
 
-                                            // Exclude logic if and only if the placed item is the same as the random one
-                                            // Auto-replenish functionality should catch this
-                                            if (tempStack.getAmount() == 0) {
-                                                continue;
-                                            }
-                                            contents[placedSlot] = contents[i].clone();
-                                            contents[i] = tempStack;
-                                            player.getInventory().setContents(contents);
-                                            player.updateInventory();
-                                            if (aranarthPlayer.isMissingItemMessageSent()) {
-                                                aranarthPlayer.isMissingItemMessageSent(!aranarthPlayer.isMissingItemMessageSent());
-                                                AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                                            }
-                                            return;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        if (!aranarthPlayer.isMissingItemMessageSent()) {
-                            aranarthPlayer.isMissingItemMessageSent(!aranarthPlayer.isMissingItemMessageSent());
-                            AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "randomizer.missing_items")));
-                        }
-                    }
-                }
+        if (aranarthPlayer.isMissingItemMessageSent()) {
+            aranarthPlayer.isMissingItemMessageSent(false);
+            AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+        }
+    }
+
+    private boolean isPatternItem(List<RandomItem> randomItemList, ItemStack item) {
+        for (RandomItem randomItem : randomItemList) {
+            if (item.isSimilar(randomItem.getItem())) {
+                return true;
             }
         }
+        return false;
+    }
+
+    /**
+     * Verifies the player has every item of the pattern, where a dirt path needs a shovel in the hotbar and a block it can till.
+     *
+     * @param inventory The player's inventory.
+     * @param randomItemList The items of the pattern.
+     * @param contents The contents of the player's inventory.
+     * @return True if every item of the pattern is in the inventory.
+     */
+    private boolean hasAllItems(PlayerInventory inventory, List<RandomItem> randomItemList, ItemStack[] contents) {
+        for (RandomItem randomItem : randomItemList) {
+            if (randomItem.getItem().getType() == Material.DIRT_PATH) {
+                if (RandomizerUtils.getHotbarShovelSlot(inventory) == -1 || RandomizerUtils.findDirtPathSourceSlot(contents) == -1) {
+                    return false;
+                }
+            } else if (findSlot(contents, randomItem.getItem()) == -1) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private RandomItem rollItem(List<RandomItem> randomItemList) {
+        int selectedPercentage = ThreadLocalRandom.current().nextInt(100) + 1;
+        int higherBracket = 0;
+        for (RandomItem randomItem : randomItemList) {
+            higherBracket += randomItem.getPercentage();
+            if (selectedPercentage <= higherBracket) {
+                return randomItem;
+            }
+        }
+        return randomItemList.getLast();
+    }
+
+    private int findSlot(ItemStack[] contents, ItemStack item) {
+        for (int slot = 0; slot < contents.length; slot++) {
+            if (Objects.nonNull(contents[slot]) && contents[slot].isSimilar(item)) {
+                return slot;
+            }
+        }
+        return -1;
     }
 }

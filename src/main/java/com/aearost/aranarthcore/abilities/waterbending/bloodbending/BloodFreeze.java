@@ -2,7 +2,9 @@ package com.aearost.aranarthcore.abilities.waterbending.bloodbending;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
+import com.aearost.aranarthcore.utils.AquaticArmorUtils;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BloodbendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
@@ -74,12 +76,14 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
     private LivingEntity target;
     private int slownessLevel;
     private boolean decayStarted;
+    /** When the Aquatic Slow to recover effect on the released target runs out, in epoch milliseconds. */
+    private long slowToRecoverUntil;
     private final Set<Element> suppressedElements = new HashSet<>();
 
     public BloodFreeze(Player player) {
         super(player);
 
-        if (!bPlayer.canBend(this)) {
+        if (!bPlayer.canBend(this) || !BloodbendingUtils.canBloodbendNow(bPlayer)) {
             return;
         }
 
@@ -108,6 +112,11 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
 
         ACTIVE_INSTANCES.put(player.getUniqueId(), this);
         start();
+
+        // A Bleeding tide mark from this caster's Aquatic trident lets them skip the charge-up
+        if (isStarted() && AquaticArmorUtils.consumeMark(player, target)) {
+            chargeStartTime -= chargeDuration;
+        }
     }
 
     @Override
@@ -122,8 +131,14 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
             return;
         }
 
+        // Mirrors ProjectKorra's Bloodbending, which ends without a cooldown once night is over
+        if (!BloodbendingUtils.canBloodbendNow(bPlayer)) {
+            remove();
+            return;
+        }
+
         if (!target.isValid()) {
-            finishWithCooldown();
+            finishWithCooldown(true);
             return;
         }
 
@@ -200,7 +215,7 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
      */
     private void applyDamageTick() {
         if (!target.isValid()) {
-            finishWithCooldown();
+            finishWithCooldown(true);
             return;
         }
 
@@ -236,10 +251,12 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
                 level[0]--;
                 if (level[0] <= 0 || !target.isValid()) {
                     target.removePotionEffect(PotionEffectType.SLOWNESS);
+                    AquaticArmorUtils.reapplySlowToRecover(target, slowToRecoverUntil);
                     cancel();
                     return;
                 }
                 target.removePotionEffect(PotionEffectType.SLOWNESS);
+                AquaticArmorUtils.reapplySlowToRecover(target, slowToRecoverUntil);
                 target.addPotionEffect(new PotionEffect(
                         PotionEffectType.SLOWNESS,
                         level[0] * 20,
@@ -360,7 +377,16 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
     }
 
     private void finishWithCooldown() {
-        bPlayer.addCooldown(this);
+        finishWithCooldown(false);
+    }
+
+    /**
+     * Applies the cooldown and ends the ability, refunding part of the cooldown with Aquatic Ebb if the target broke free.
+     *
+     * @param brokeFree True if the target died or escaped before the ability finished on its own.
+     */
+    private void finishWithCooldown(boolean brokeFree) {
+        bPlayer.addCooldown(this, AquaticArmorUtils.getEbbCooldown(player, cooldown, brokeFree));
         remove();
     }
 
@@ -389,6 +415,9 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
 
     @Override
     public void remove() {
+        if (!isRemoved() && phase == Phase.CASTING) {
+            slowToRecoverUntil = AquaticArmorUtils.slowToRecover(player, target);
+        }
         releaseFrozenTarget();
         scheduleSlownessDecay();
         ACTIVE_INSTANCES.remove(player.getUniqueId());

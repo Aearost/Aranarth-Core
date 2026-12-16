@@ -1,9 +1,10 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.event.player.FaeMushroomStewBonus;
 import com.aearost.aranarthcore.event.player.HoneyGlazedHamEat;
 import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
+import com.aearost.aranarthcore.utils.FaeArmorUtils;
+import com.aearost.aranarthcore.utils.GodAppleFragmentUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.event.EventHandler;
@@ -28,6 +29,7 @@ public class PlayerItemConsumeEventListener implements Listener {
             new HoneyGlazedHamEat().execute(e);
         }
         new PlayerAutoReplenishSlot().execute(e, plugin);
-        new FaeMushroomStewBonus().execute(e);
+        FaeArmorUtils.applyStewBonus(e);
+        GodAppleFragmentUtils.handleConsume(e);
     }
 }

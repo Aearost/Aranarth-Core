@@ -7,7 +7,9 @@ import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.Consumable;
+import io.papermc.paper.datacomponent.item.FoodProperties;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -28,6 +30,16 @@ import java.util.Set;
  */
 public class CropUtils {
 
+    /** The most berries a single pick of a berry bush can give, with every bonus and the best month. */
+    public static final int MAX_BERRY_HARVEST = 32;
+    /** The most a crop that grows one item at a time, such as a Pumpkin or Cabbage, can give in a single harvest. */
+    public static final int SINGLE_ITEM_MAX_HARVEST = 3;
+    /** How many times its vanilla yield a crop can give at most in a single harvest, unless its best month gives more. */
+    private static final int MAX_HARVEST_SCALE = 4;
+    /** The hunger a whole Cake restores, the same as its 7 slices. */
+    private static final int CAKE_NUTRITION = 14;
+    /** The saturation a whole Cake gives, the same as its 7 slices. */
+    private static final float CAKE_SATURATION = 2.8F;
     public static final Set<Material> CROP_SEED_MATERIALS = EnumSet.of(
             Material.WHEAT_SEEDS,
             Material.BEETROOT_SEEDS,
@@ -90,6 +102,24 @@ public class CropUtils {
     }
 
     /**
+     * Drops produce at a spot, with the current month's seasonal lore, capped at one stack.
+     *
+     * @param location Where to drop it.
+     * @param type The produce.
+     * @param amount How many to drop, nothing if 0 or less.
+     */
+    public static void dropProduce(Location location, ProduceType type, int amount) {
+        if (amount <= 0) {
+            return;
+        }
+
+        ItemStack item = new Produce(type).getItem();
+        item.setAmount(Math.min(item.getMaxStackSize(), amount));
+        updateSeedLore(item, location.getWorld());
+        location.getWorld().dropItemNaturally(location, item);
+    }
+
+    /**
      * Displays the current month's crop grow speed and crop yield modifiers.
      *
      * @param item The item.
@@ -105,6 +135,7 @@ public class CropUtils {
         Material source;
         ProduceType produce = Produce.getType(item);
         if (Objects.nonNull(produce)) {
+            applyProduceEatSpeed(item);
             if (!produce.hasSeasonalLore()) {
                 return;
             }
@@ -619,6 +650,47 @@ public class CropUtils {
     }
 
     /**
+     * Provides the most a single harvest can give with every bonus and in the best month: four times its yield before any
+     * bonus, but never less than the best month gives on its own, so the seasonal peaks are kept.
+     *
+     * @param baseMax The most the crop gives before any bonus or seasonal multiplier.
+     * @param season The vanilla crop whose seasonal yield it follows.
+     * @return The most a single harvest can give.
+     */
+    public static int getMaxHarvest(int baseMax, Material season) {
+        double peak = 0;
+        for (Month month : Month.values()) {
+            peak = Math.max(peak, getCropYieldMultiplier(month, season));
+        }
+        return (int) Math.ceil(Math.max(MAX_HARVEST_SCALE, peak) * baseMax);
+    }
+
+    /**
+     * Caps the main drop of a vanilla crop harvest at the most a single harvest can give. Seeds are left alone.
+     *
+     * @param drop The material dropped.
+     * @param amount The amount after every bonus and the seasonal multiplier.
+     * @return The capped amount.
+     */
+    public static int capVanillaHarvest(Material drop, int amount) {
+        int max = switch (drop) {
+            case WHEAT -> getMaxHarvest(1, Material.WHEAT_SEEDS);
+            case BEETROOT -> getMaxHarvest(1, Material.BEETROOT_SEEDS);
+            case CARROT -> getMaxHarvest(5, Material.CARROT);
+            case POTATO -> getMaxHarvest(5, Material.POTATO);
+            case NETHER_WART -> getMaxHarvest(4, Material.NETHER_WART);
+            case CACTUS -> getMaxHarvest(1, Material.CACTUS);
+            case SUGAR_CANE -> getMaxHarvest(1, Material.SUGAR_CANE);
+            case COCOA_BEANS -> getMaxHarvest(3, Material.COCOA_BEANS);
+            case MELON_SLICE -> getMaxHarvest(7, Material.MELON_SEEDS);
+            case PUMPKIN -> SINGLE_ITEM_MAX_HARVEST;
+            case SWEET_BERRIES -> MAX_BERRY_HARVEST;
+            default -> Integer.MAX_VALUE;
+        };
+        return Math.min(max, amount);
+    }
+
+    /**
      * Determines if the item shows how the season changes its growth and yield.
      */
     public static boolean hasSeasonalLore(ItemStack item) {
@@ -652,25 +724,25 @@ public class CropUtils {
     }
 
     /**
-     * Determines if both items are the same vanilla sweet berries or glow berries, ignoring whether their eat speed was
+     * Determines if both items are the same vanilla berries, Apple, Melon Slice or Cookie, ignoring whether their eat speed was
      * already sped up.
      *
      * @param first The first item.
      * @param second The second item.
-     * @return True if both items are the same berries once their eat speed is matched.
+     * @return True if both items are the same food once their eat speed is matched.
      */
-    public static boolean isSameBerry(ItemStack first, ItemStack second) {
+    public static boolean isSameSpedUpFood(ItemStack first, ItemStack second) {
         if (Objects.isNull(first) || Objects.isNull(second) || first.getType() != second.getType()) {
             return false;
         }
-        if (first.getType() != Material.SWEET_BERRIES && first.getType() != Material.GLOW_BERRIES) {
+        if (getVanillaEatSeconds(first.getType()) == 0) {
             return false;
         }
 
         ItemStack firstClone = first.clone();
         ItemStack secondClone = second.clone();
-        applyBerryEatSpeed(firstClone);
-        applyBerryEatSpeed(secondClone);
+        applyVanillaEatSpeed(firstClone);
+        applyVanillaEatSpeed(secondClone);
         return firstClone.isSimilar(secondClone);
     }
 
@@ -685,24 +757,80 @@ public class CropUtils {
     }
 
     /**
-     * How long a berry takes to eat: half the time of vanilla food, like the new berries.
+     * Makes vanilla sweet berries and glow berries eaten as fast as every other berry, the vanilla Apple as fast as every
+     * other fruit, and the Melon Slice and Cookie as fast as every other small fruit. A Cake can be eaten whole, in the
+     * time any vanilla food takes, giving what eating each of its slices would. Stacks already sped up are left alone, so
+     * they keep stacking with each other.
+     *
+     * @param item The item.
      */
-    private static final float BERRY_EAT_SECONDS = 0.8F;
+    public static void applyVanillaEatSpeed(ItemStack item) {
+        if (Objects.isNull(item) || Objects.nonNull(Produce.getType(item))) {
+            return;
+        }
+        float seconds = getVanillaEatSeconds(item.getType());
+        if (seconds == 0) {
+            return;
+        }
+
+        setEatSeconds(item, seconds);
+        if (item.getType() == Material.CAKE && !item.hasData(DataComponentTypes.FOOD)) {
+            item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(CAKE_NUTRITION).saturation(CAKE_SATURATION).build());
+        }
+    }
 
     /**
-     * Makes vanilla sweet berries and glow berries eaten twice as fast, like every other berry. Stacks already sped up
-     * are left alone, so they keep stacking with each other.
+     * Determines if the item is a vanilla berry or fruit that is eaten faster than vanilla.
+     *
+     * @param item The item.
+     * @return True if the item is vanilla Sweet Berries, Glow Berries, an Apple, a Melon Slice, a Cookie or a Cake.
      */
-    public static void applyBerryEatSpeed(ItemStack item) {
-        if (Objects.isNull(item) || (item.getType() != Material.SWEET_BERRIES && item.getType() != Material.GLOW_BERRIES)
-                || Objects.nonNull(Produce.getType(item))) {
+    public static boolean hasVanillaEatSpeed(ItemStack item) {
+        return Objects.nonNull(item) && getVanillaEatSeconds(item.getType()) != 0 && Objects.isNull(Produce.getType(item));
+    }
+
+    /**
+     * Provides how long a vanilla berry, fruit or whole Cake takes to eat on Aranarth.
+     *
+     * @param material The material.
+     * @return The seconds, or 0 if the material keeps its vanilla eat speed.
+     */
+    private static float getVanillaEatSeconds(Material material) {
+        return switch (material) {
+            case SWEET_BERRIES, GLOW_BERRIES -> ProduceType.BERRY_EAT_SECONDS;
+            case MELON_SLICE, COOKIE -> ProduceType.SMALL_FRUIT_EAT_SECONDS;
+            case APPLE -> ProduceType.FRUIT_EAT_SECONDS;
+            case CAKE -> ProduceType.NORMAL_EAT_SECONDS;
+            default -> 0;
+        };
+    }
+
+    /**
+     * Brings edible produce made before its eat speed or food values changed up to date, such as Pineapples from before
+     * they were made more filling, so old and new stacks still stack with each other.
+     *
+     * @param item The item.
+     */
+    public static void applyProduceEatSpeed(ItemStack item) {
+        ProduceType produce = Produce.getType(item);
+        if (Objects.isNull(produce) || Objects.isNull(produce.getFood())) {
             return;
         }
+
+        ProduceType.Food food = produce.getFood();
+        FoodProperties current = item.getData(DataComponentTypes.FOOD);
+        if (Objects.isNull(current) || current.nutrition() != food.nutrition() || current.saturation() != food.saturation()) {
+            item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(food.nutrition()).saturation(food.saturation()).build());
+        }
+        setEatSeconds(item, food.seconds());
+    }
+
+    private static void setEatSeconds(ItemStack item, float seconds) {
         Consumable current = item.getData(DataComponentTypes.CONSUMABLE);
-        if (Objects.nonNull(current) && current.consumeSeconds() == BERRY_EAT_SECONDS) {
+        if (Objects.nonNull(current) && current.consumeSeconds() == seconds) {
             return;
         }
-        item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(BERRY_EAT_SECONDS)
+        item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(seconds)
                 .animation(ItemUseAnimation.EAT).build());
     }
 }

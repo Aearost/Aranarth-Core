@@ -61,7 +61,7 @@ public class HoeTillArea {
                     Dominion chunkDominion = DominionUtils.getDominionOfChunk(block.getChunk());
                     if (Objects.nonNull(chunkDominion)) {
                         boolean ownsDominion = Objects.nonNull(playerDominion) && playerDominion.isSameDominion(chunkDominion);
-                        boolean hasBuildPermission = DominionUtils.hasPermission(player, chunkDominion, DominionPermission.BUILD);
+                        boolean hasBuildPermission = DominionUtils.hasPermissionOrAdmin(player, chunkDominion, DominionPermission.BUILD);
                         if (!ownsDominion && !hasBuildPermission) {
                             continue;
                         }

@@ -33,6 +33,7 @@ import com.aearost.aranarthcore.objects.RelicProgress;
 import com.aearost.aranarthcore.objects.Sentinel;
 import com.aearost.aranarthcore.objects.Shop;
 import com.aearost.aranarthcore.utils.AbilityConfig;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.BrewRecipeUtils;
@@ -1045,13 +1046,18 @@ public class NetworkManager {
      * Returns the number of remote players that should count toward the sleep threshold.
      */
     public int getRemoteSleepEligibleCount() {
-        long deepAfkThresholdMs = AranarthUtils.getAfkSecondsAmount() * 1000L;
+        long deepAfkThresholdMs = AfkUtils.getAfkSecondsAmount() * 1000L;
         long now = System.currentTimeMillis();
         int count = 0;
+        String smpServerName = AranarthCore.getInstance().getConfig().getString("network.servers.smp", "smp");
         for (NetworkPlayer np : remoteRoster.values()) {
             long startTime = np.getAfkStartTime();
             if (startTime > 0 && (now - startTime) >= deepAfkThresholdMs) {
                 continue; // Deeply AFK - skip
+            }
+            // Visitors on the SMP cannot sleep, so they must not raise the number of players needed
+            if (np.getServer().equals(smpServerName) && !AranarthUtils.isOriginalPlayer(np.getUuid())) {
+                continue;
             }
             count++;
         }
@@ -1108,6 +1114,27 @@ public class NetworkManager {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
         json.addProperty("key", key);
+        JsonArray argArray = new JsonArray();
+        for (Object arg : args) {
+            argArray.add(String.valueOf(arg));
+        }
+        json.add("args", argArray);
+        publish(CH_BROADCAST, json);
+    }
+
+    /**
+     * Relays a lang-keyed broadcast that shows a player's face after the prefix, so each server renders it in its own
+     * players' locales.
+     *
+     * @param headUuid The UUID of the player whose face is shown.
+     * @param key The lang key.
+     * @param args The placeholder pairs.
+     */
+    public void publishLangBroadcastWithHead(UUID headUuid, String key, Object... args) {
+        JsonObject json = new JsonObject();
+        json.addProperty("server", thisServer);
+        json.addProperty("key", key);
+        json.addProperty("head", headUuid.toString());
         JsonArray argArray = new JsonArray();
         for (Object arg : args) {
             argArray.add(String.valueOf(arg));
@@ -1648,7 +1675,7 @@ public class NetworkManager {
         publish(CH_MARKET_UPDATE, json);
     }
 
-    public void publishAfkStatus(UUID uuid, String nickname, boolean isAfk) {
+    public void publishAfkStatus(UUID uuid, String nickname, boolean isAfk, String reason) {
         // Update DB so the Discord bot's !online list can show who is AFK
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
                 db.updateRosterAfk(uuid, isAfk)
@@ -1659,6 +1686,9 @@ public class NetworkManager {
         json.addProperty("nickname", nickname);
         json.addProperty("afk", isAfk);
         json.addProperty("afkStartTime", isAfk ? System.currentTimeMillis() : 0L);
+        if (Objects.nonNull(reason)) {
+            json.addProperty("afkReason", reason);
+        }
         publish(CH_AFK, json);
     }
 
@@ -2990,12 +3020,14 @@ public class NetworkManager {
         boolean isAfk = json.get("afk").getAsBoolean();
 
         long afkStartTime = json.has("afkStartTime") ? json.get("afkStartTime").getAsLong() : 0L;
+        String reason = isAfk && json.has("afkReason") ? json.get("afkReason").getAsString() : null;
 
         // Update the in-memory roster entry and refresh that player's tab display name
         NetworkPlayer np = remoteRoster.get(uuid);
         if (Objects.nonNull(np)) {
             np.setAfk(isAfk);
             np.setAfkStartTime(afkStartTime);
+            np.setAfkReason(reason);
             NetworkTabManager.addToTab(np);
         }
 
@@ -3005,7 +3037,7 @@ public class NetworkManager {
             if (AranarthUtils.isVanishedFrom(p, uuid)) {
                 continue;
             }
-            p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, langKey, "name", nickname)));
+            p.sendMessage(ChatUtils.chatMessage(AfkUtils.withReason(p, Lang.getFor(p, langKey, "name", nickname), reason)));
         }
     }
 
@@ -3330,6 +3362,11 @@ public class NetworkManager {
             } else {
                 AranarthUtils.removeOriginalPlayer(uuid);
             }
+            // Becoming or no longer being an OG player changes what they may do, such as visiting the SMP
+            Player player = Bukkit.getPlayer(uuid);
+            if (Objects.nonNull(player)) {
+                PermissionUtils.evaluatePlayerPermissions(player);
+            }
         });
     }
 
@@ -3365,7 +3402,11 @@ public class NetworkManager {
             for (int i = 0; i < args.length; i++) {
                 args[i] = argArray.get(i).getAsString();
             }
-            Lang.broadcastLocal(json.get("key").getAsString(), args);
+            if (json.has("head")) {
+                Lang.broadcastLocalWithHead(UUID.fromString(json.get("head").getAsString()), json.get("key").getAsString(), args);
+            } else {
+                Lang.broadcastLocal(json.get("key").getAsString(), args);
+            }
             return;
         }
         String message = json.get("message").getAsString();

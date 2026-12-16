@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.utils;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.RelicType;
 import com.aearost.aranarthcore.items.relic.RelicItemFactory;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.projectkorra.projectkorra.ability.CoreAbility;
 import com.projectkorra.projectkorra.region.RegionProtection;
 import com.projectkorra.projectkorra.util.DamageHandler;
@@ -67,8 +68,8 @@ import static com.aearost.aranarthcore.objects.CustomKeys.RELIC_KNIFE_REFILL;
 import static com.aearost.aranarthcore.objects.CustomKeys.RELIC_KNIVES;
 
 /**
- * Handles the powers of Mai's Knives: the knife count and its refill, thrown knives (single and fanned), headshots,
- * pinning what they hit, and the knives DaggerThrow and DaggerVolley throw while the Knives are held.
+ * Handles the powers of Mai's Knives: the knife count and its refill, thrown knives (single, fanned and charged),
+ * headshots, pinning what they hit, and the knives DaggerThrow and DaggerVolley throw while the Knives are held.
  */
 public class KnivesRelicUtils {
 
@@ -90,6 +91,8 @@ public class KnivesRelicUtils {
     private static final double WALL_FLOOR_GAP = 0.1;
     /** How high up a pinned target the knife pinning it sticks into the wall, as a share of its height. */
     private static final double PIN_KNIFE_HEIGHT = 0.6;
+    private static final float CHARGED_SOUND_VOLUME = 0.8F;
+    private static final float CHARGED_SOUND_PITCH = 1.4F;
 
     private static final List<ThrownKnife> thrownKnives = new ArrayList<>();
     /** Throw id - when it was thrown and the targets it already hit. */
@@ -102,6 +105,10 @@ public class KnivesRelicUtils {
     private static final Map<UUID, Pin> pins = new HashMap<>();
     /** Entity UUID - a target knocked back by a knife, watched for hitting a wall. */
     private static final Map<UUID, Knockback> knockbacks = new HashMap<>();
+    /** Player UUID - the server tick they started sneaking with the Knives in hand. */
+    private static final Map<UUID, Integer> chargeStartTicks = new HashMap<>();
+    /** Players whose charged throw is ready. */
+    private static final Set<UUID> chargedPlayers = new HashSet<>();
     private static BukkitTask tickTask;
     /** Pinning attribute - the key of the transient modifier that holds a pinned target in place. */
     private static final Map<Attribute, NamespacedKey> pinKeys = new HashMap<>();
@@ -143,6 +150,8 @@ public class KnivesRelicUtils {
         pins.clear();
         knockbacks.clear();
         volleyHits.clear();
+        chargeStartTicks.clear();
+        chargedPlayers.clear();
     }
 
     /**
@@ -312,8 +321,9 @@ public class KnivesRelicUtils {
     }
 
     /**
-     * Throws a knife when the player right-clicks with the Knives, or a fan of knives while sneaking. Clicking a block
-     * that can be used (a door, a chest) without sneaking uses the block instead.
+     * Throws a knife when the player right-clicks with the Knives, a fan of knives while sneaking, or the charged throw
+     * once sneaking has charged it. Clicking a block that can be used (a door, a chest) without sneaking uses the block
+     * instead.
      *
      * @param e The event.
      */
@@ -326,7 +336,7 @@ public class KnivesRelicUtils {
         }
         Player player = e.getPlayer();
         Block clicked = e.getClickedBlock();
-        if (Objects.nonNull(clicked) && clicked.getType().isInteractable() && !player.isSneaking()) {
+        if (Objects.nonNull(clicked) && clicked.getType().isInteractable() && !AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             return;
         }
         if (!canUsePowers(player)) {
@@ -334,10 +344,10 @@ public class KnivesRelicUtils {
         }
 
         e.setCancelled(true);
-        throwKnives(player, player.isSneaking());
+        throwKnives(player, AranarthUtils.isPhysicallySneaking(player.getUniqueId()));
     }
 
-    private static void throwKnives(Player player, boolean isFan) {
+    private static void throwKnives(Player player, boolean isSneaking) {
         UUID uuid = player.getUniqueId();
         int currentTick = Bukkit.getCurrentTick();
         Integer readyTick = throwReadyTicks.get(uuid);
@@ -355,12 +365,23 @@ public class KnivesRelicUtils {
             return;
         }
 
-        int wanted = isFan ? Math.max(1, RelicConfig.getInt("Knives.FanKnives")) : 1;
+        boolean isCharged = isSneaking && chargedPlayers.contains(uuid) && count.knives() >= getChargedKnives();
+        int wanted = 1;
+        if (isCharged) {
+            wanted = getChargedKnives();
+        } else if (isSneaking) {
+            wanted = Math.max(1, RelicConfig.getInt("Knives.FanKnives"));
+        }
         int thrown = takeKnives(player, wanted);
         if (thrown <= 0) {
             return;
         }
         throwReadyTicks.put(uuid, currentTick + RelicConfig.getInt("Knives.ThrowCooldownTicks"));
+        // Any sneaking throw uses up the charge, so the next charged throw needs a full charge of its own
+        if (isSneaking) {
+            chargedPlayers.remove(uuid);
+            chargeStartTicks.put(uuid, currentTick);
+        }
 
         Location eye = player.getEyeLocation();
         Vector forward = eye.getDirection().normalize();
@@ -368,27 +389,90 @@ public class KnivesRelicUtils {
         if (right.lengthSquared() < 1.0E-6) {
             right = new Vector(1, 0, 0);
         }
-        Vector up = right.normalize().crossProduct(forward).normalize();
+        // Cross products change the vector they are called on, so up is built from a copy of right
+        Vector up = right.normalize().clone().crossProduct(forward).normalize();
         double spread = Math.toRadians(RelicConfig.getDouble("Knives.FanSpreadDegrees"));
         double speed = RelicConfig.getDouble("Knives.ThrowSpeed");
         UUID throwId = UUID.randomUUID();
         volleyHits.put(throwId, new VolleyHits(currentTick, new HashSet<>()));
-        for (int i = 0; i < thrown; i++) {
-            Vector direction = forward.clone().rotateAroundAxis(up, (i - (thrown - 1) / 2.0) * spread);
-            spawnKnife(player, eye.toVector().add(direction.clone().multiply(THROW_OFFSET)), direction.multiply(speed), throwId, null, 0);
+        if (isCharged) {
+            throwChargedKnives(player, eye, forward, right, up, thrown, speed, throwId);
+        } else {
+            for (int i = 0; i < thrown; i++) {
+                Vector direction = forward.clone().rotateAroundAxis(up, (i - (thrown - 1) / 2.0) * spread);
+                spawnKnife(player, eye.toVector().add(direction.clone().multiply(THROW_OFFSET)), direction.multiply(speed), throwId, null, 0, false);
+            }
         }
 
-        float pitch = 1.4F + ThreadLocalRandom.current().nextFloat() * 0.3F;
-        player.getWorld().playSound(eye, Sound.ITEM_TRIDENT_THROW, 0.6F, pitch);
+        float pitch = isCharged ? 0.9F : 1.4F + ThreadLocalRandom.current().nextFloat() * 0.3F;
+        player.getWorld().playSound(eye, Sound.ITEM_TRIDENT_THROW, isCharged ? 0.9F : 0.6F, pitch);
         showCount(player, getKnives(player.getInventory().getItemInMainHand()));
+    }
+
+    /**
+     * Throws the knives of a charged throw side by side in a tight ring around the line of sight (a triangle for 3), all
+     * flying parallel so they stay together and land as one hit.
+     */
+    private static void throwChargedKnives(Player player, Location eye, Vector forward, Vector right, Vector up, int thrown, double speed,
+            UUID throwId) {
+        double spacing = RelicConfig.getDouble("Knives.Charged.Spacing");
+        Vector center = eye.toVector().add(forward.clone().multiply(THROW_OFFSET));
+        for (int i = 0; i < thrown; i++) {
+            // The first knife sits on top, the rest spread evenly around the ring
+            double angle = Math.PI / 2 + 2 * Math.PI * i / thrown;
+            Vector offset = right.clone().multiply(Math.cos(angle) * spacing).add(up.clone().multiply(Math.sin(angle) * spacing));
+            spawnKnife(player, center.clone().add(offset), forward.clone().multiply(speed), throwId, null, 0, true);
+        }
+    }
+
+    private static int getChargedKnives() {
+        return Math.max(1, RelicConfig.getInt("Knives.Charged.Knives"));
+    }
+
+    /**
+     * Charges the throw of every player sneaking with the Knives in hand: once they have sneaked for
+     * {@code Knives.Charged.Ticks} with enough knives left, the charge is ready and a sound tells them. Letting go of sneak
+     * or of the Knives loses the charge.
+     */
+    private static void updateCharges(int currentTick) {
+        int chargeTicks = RelicConfig.getInt("Knives.Charged.Ticks");
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            UUID uuid = player.getUniqueId();
+            if (!AranarthUtils.isPhysicallySneaking(uuid) || !canUsePowers(player)) {
+                chargeStartTicks.remove(uuid);
+                chargedPlayers.remove(uuid);
+                continue;
+            }
+            Integer startTick = chargeStartTicks.putIfAbsent(uuid, currentTick);
+            if (Objects.isNull(startTick) || chargedPlayers.contains(uuid) || currentTick - startTick < chargeTicks) {
+                continue;
+            }
+            if (getKnives(player.getInventory().getItemInMainHand()) >= getChargedKnives()) {
+                chargedPlayers.add(uuid);
+                playChargedSound(player);
+            }
+        }
+    }
+
+    /**
+     * Plays the sound of a ready charged throw to the thrower alone, at their Relic sound volume.
+     */
+    private static void playChargedSound(Player player) {
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        int percent = Objects.isNull(aranarthPlayer) ? 100 : aranarthPlayer.getRelicSoundVolume();
+        if (percent > 0) {
+            player.playSound(player.getLocation(), Sound.ITEM_CROSSBOW_LOADING_END, CHARGED_SOUND_VOLUME * (percent / 100F), CHARGED_SOUND_PITCH);
+        }
     }
 
     /**
      * Spawns a knife in flight. A knife from DaggerThrow or DaggerVolley carries its ability and the ability's damage.
      */
-    private static void spawnKnife(Player thrower, Vector start, Vector velocity, UUID throwId, CoreAbility daggerAbility, double daggerDamage) {
+    private static void spawnKnife(Player thrower, Vector start, Vector velocity, UUID throwId, CoreAbility daggerAbility, double daggerDamage,
+            boolean isCharged) {
         ItemDisplay display = spawnKnifeDisplay(thrower.getWorld(), start, velocity);
-        thrownKnives.add(new ThrownKnife(thrower.getUniqueId(), throwId, display, start.clone(), velocity.clone(), daggerAbility, daggerDamage));
+        thrownKnives.add(new ThrownKnife(thrower.getUniqueId(), throwId, display, start.clone(), velocity.clone(), daggerAbility, daggerDamage,
+                isCharged));
     }
 
     /**
@@ -438,6 +522,7 @@ public class KnivesRelicUtils {
 
     private static void tick() {
         int currentTick = Bukkit.getCurrentTick();
+        updateCharges(currentTick);
         Iterator<ThrownKnife> iterator = thrownKnives.iterator();
         while (iterator.hasNext()) {
             ThrownKnife knife = iterator.next();
@@ -491,6 +576,10 @@ public class KnivesRelicUtils {
             knife.addTick();
             return knife.getTicks() <= RelicConfig.getInt("Knives.StuckTicks");
         }
+        // The rest of a charged throw vanishes into the hit its first knife landed
+        if (knife.isCharged() && hasThrowHit(knife.throwId())) {
+            return false;
+        }
         knife.addTick();
         Player thrower = Bukkit.getPlayer(knife.throwerUuid());
         if (knife.getTicks() > RelicConfig.getInt("Knives.LifetimeTicks") || Objects.isNull(thrower) || !thrower.getWorld().equals(display.getWorld())) {
@@ -512,7 +601,7 @@ public class KnivesRelicUtils {
             if (Objects.nonNull(knife.daggerAbility())) {
                 hitWithDagger(thrower, target, result.getHitPosition(), knife);
             } else {
-                hitEntity(thrower, target, result.getHitPosition(), velocity, knife.throwId());
+                hitEntity(thrower, target, result.getHitPosition(), velocity, knife.throwId(), knife.isCharged());
             }
             return false;
         }
@@ -532,6 +621,11 @@ public class KnivesRelicUtils {
         display.setInterpolationDuration(1);
         display.setTransformation(pointAlong(velocity));
         return true;
+    }
+
+    private static boolean hasThrowHit(UUID throwId) {
+        VolleyHits hits = volleyHits.get(throwId);
+        return Objects.nonNull(hits) && !hits.targets().isEmpty();
     }
 
     /**
@@ -559,17 +653,21 @@ public class KnivesRelicUtils {
     }
 
     /**
-     * Deals a thrown knife's damage (tripled on a headshot) and pins the target if the hit went through.
+     * Deals a thrown knife's damage (doubled on a headshot), times {@code Knives.Charged.Multiplier} for a charged throw,
+     * and pins the target if the hit went through.
      */
-    private static void hitEntity(Player thrower, LivingEntity target, Vector hitPosition, Vector velocity, UUID throwId) {
+    private static void hitEntity(Player thrower, LivingEntity target, Vector hitPosition, Vector velocity, UUID throwId, boolean isCharged) {
         VolleyHits hits = volleyHits.get(throwId);
         if (Objects.nonNull(hits)) {
             hits.targets().add(target.getUniqueId());
         }
         boolean isHeadshot = RelicMissionUtils.isHeadHit(target, hitPosition);
-        // Knives are treated like bending, so they scale with the thrower's rank the same way
-        double damage = RelicConfig.getDouble("Knives.Damage") * AranarthBendingUtils.getRankDamageMultiplier(thrower)
-                * (isHeadshot ? RelicConfig.getDouble("Knives.HeadshotMultiplier") : 1.0);
+        double damage = getKnifeDamage(thrower, isHeadshot);
+        if (isCharged) {
+            damage = Math.min(damage * RelicConfig.getDouble("Knives.Charged.Multiplier"), RelicConfig.getDouble("Knives.Charged.MaxDamage"));
+        } else {
+            damage = Math.min(damage, getMaxDamage());
+        }
         Location hitLocation = hitPosition.toLocation(target.getWorld());
         if (!dealDamage(thrower, target, damage, isHeadshot, hitLocation)) {
             return;
@@ -585,7 +683,7 @@ public class KnivesRelicUtils {
     private static void applyHitEffects(Player thrower, LivingEntity target, Location hitLocation, boolean isHeadshot) {
         if (isHeadshot) {
             target.getWorld().spawnParticle(Particle.CRIT, hitLocation, 8, 0.1, 0.1, 0.1, 0.2);
-            thrower.playSound(thrower.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 0.8F, 1.2F);
+            RelicMissionUtils.playHeadshotSound(thrower, target);
             int blindnessTicks = RelicConfig.getInt("Knives.HeadshotBlindnessTicks");
             if (blindnessTicks > 0 && target.isValid() && !target.isDead()) {
                 target.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, blindnessTicks, 0));
@@ -597,8 +695,9 @@ public class KnivesRelicUtils {
 
     /**
      * Deals the damage of a knife thrown by DaggerThrow or DaggerVolley through its ability, like the ability's arrows: the
-     * ability's dagger damage, plus the knife's damage (tripled on a headshot) on the first hit of the throw or volley on
-     * each target. That first hit also knocks the target back, like a knife thrown by hand.
+     * ability's dagger damage, plus the knife's damage (doubled on a headshot) on the first hit of the throw or volley on
+     * each target. That first hit also knocks the target back, like a knife thrown by hand. The whole hit never deals more
+     * than {@code Knives.MaxDamage}.
      */
     private static void hitWithDagger(Player thrower, LivingEntity target, Vector hitPosition, ThrownKnife knife) {
         CoreAbility ability = knife.daggerAbility();
@@ -612,8 +711,9 @@ public class KnivesRelicUtils {
         VolleyHits hits = volleyHits.computeIfAbsent(knife.throwId(), id -> new VolleyHits(Bukkit.getCurrentTick(), new HashSet<>()));
         boolean isFirstHit = hits.targets().add(target.getUniqueId());
         if (isFirstHit) {
-            damage += RelicConfig.getDouble("Knives.Damage") * (isHeadshot ? RelicConfig.getDouble("Knives.HeadshotMultiplier") : 1.0);
+            damage += getKnifeDamage(thrower, isHeadshot);
         }
+        damage = Math.min(damage, getMaxDamage());
         if (damage <= 0) {
             return;
         }
@@ -633,6 +733,34 @@ public class KnivesRelicUtils {
         if (isFirstHit) {
             knockBack(target, knife.velocity());
         }
+    }
+
+    /**
+     * Provides the damage of one knife for the thrower's rank, doubled on a headshot, before the cap of
+     * {@code Knives.MaxDamage}.
+     */
+    private static double getKnifeDamage(Player thrower, boolean isHeadshot) {
+        double headshotMultiplier = isHeadshot ? RelicConfig.getDouble("Knives.HeadshotMultiplier") : 1.0;
+        return RelicConfig.getDouble("Knives.Damage") * getRankMultiplier(thrower) * headshotMultiplier;
+    }
+
+    /**
+     * Provides the thrower's knife damage multiplier from {@code Knives.RankMultipliers}. Ranks past the end of the list
+     * use its last entry.
+     */
+    private static double getRankMultiplier(Player thrower) {
+        List<Double> multipliers = RelicConfig.getDoubleList("Knives.RankMultipliers");
+        if (multipliers.isEmpty()) {
+            return 1.0;
+        }
+
+        AranarthPlayer aranarthPlayer = AranarthUtils.getAranarthPlayers().get(thrower.getUniqueId());
+        int rank = Objects.isNull(aranarthPlayer) ? 0 : Math.max(0, aranarthPlayer.getRank());
+        return multipliers.get(Math.min(rank, multipliers.size() - 1));
+    }
+
+    private static double getMaxDamage() {
+        return RelicConfig.getDouble("Knives.MaxDamage");
     }
 
     /**
@@ -704,7 +832,7 @@ public class KnivesRelicUtils {
         Vector knifePosition = target.getLocation().toVector().add(direction.clone().multiply(target.getWidth() / 2))
                 .add(new Vector(0, target.getHeight() * PIN_KNIFE_HEIGHT, 0));
         ThrownKnife wallKnife = new ThrownKnife(null, null, spawnKnifeDisplay(target.getWorld(), knifePosition, direction), knifePosition, direction,
-                null, 0);
+                null, 0, false);
         wallKnife.stick();
         thrownKnives.add(wallKnife);
         // Transient, so a pin can never be saved onto an entity if the server stops mid-pin
@@ -755,6 +883,8 @@ public class KnivesRelicUtils {
         knockbacks.remove(uuid);
         throwReadyTicks.remove(uuid);
         shownCounts.remove(uuid);
+        chargeStartTicks.remove(uuid);
+        chargedPlayers.remove(uuid);
     }
 
     /**
@@ -802,7 +932,7 @@ public class KnivesRelicUtils {
         volleyHits.putIfAbsent(throwId, new VolleyHits(Bukkit.getCurrentTick(), new HashSet<>()));
         Location eye = player.getEyeLocation();
         Vector start = eye.toVector().add(eye.getDirection().normalize().multiply(THROW_OFFSET));
-        spawnKnife(player, start, velocity.clone(), throwId, ability, damage);
+        spawnKnife(player, start, velocity.clone(), throwId, ability, damage, false);
     }
 
     /**
@@ -846,11 +976,13 @@ public class KnivesRelicUtils {
         /** The DaggerThrow or DaggerVolley that threw the knife, or null for a knife thrown by hand or pinning a target. */
         private final CoreAbility daggerAbility;
         private final double daggerDamage;
+        /** True for a knife of a charged throw, which hits as one with the other knives of its throw. */
+        private final boolean isCharged;
         private int ticks;
         private boolean isStuck;
 
         private ThrownKnife(UUID throwerUuid, UUID throwId, ItemDisplay display, Vector position, Vector velocity, CoreAbility daggerAbility,
-                double daggerDamage) {
+                double daggerDamage, boolean isCharged) {
             this.throwerUuid = throwerUuid;
             this.throwId = throwId;
             this.display = display;
@@ -858,6 +990,7 @@ public class KnivesRelicUtils {
             this.velocity = velocity;
             this.daggerAbility = daggerAbility;
             this.daggerDamage = daggerDamage;
+            this.isCharged = isCharged;
         }
 
         /**
@@ -906,6 +1039,10 @@ public class KnivesRelicUtils {
 
         private boolean isStuck() {
             return isStuck;
+        }
+
+        private boolean isCharged() {
+            return isCharged;
         }
     }
 

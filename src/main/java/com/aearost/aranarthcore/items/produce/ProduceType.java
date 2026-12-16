@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.items.produce;
 
+import com.aearost.aranarthcore.utils.ChatUtils;
 import org.bukkit.Material;
 
 import java.util.ArrayList;
@@ -59,6 +60,9 @@ public enum ProduceType {
     KIWI("kiwi", Kind.CROP, false),
     COFFEE_BEANS("coffee_beans", Kind.CROP, false),
 
+    // Cactus fruit, which follows the seasons of cactus like a crop
+    PRICKLY_PEAR("prickly_pear", Kind.CROP, false),
+
     // Seeds
     CORN_SEEDS("corn_seeds", Kind.SEED, false),
     TOMATO_SEEDS("tomato_seeds", Kind.SEED, false),
@@ -71,6 +75,15 @@ public enum ProduceType {
     // Nuts
     ACORN("acorn", Kind.NUT, false),
     ROASTED_ACORN("roasted_acorn", Kind.NUT, false);
+
+    /** How long a berry takes to eat, eight times as fast as vanilla food. */
+    public static final float BERRY_EAT_SECONDS = 0.2F;
+    /** How long a small fruit or snack, such as a cherry, grape or cookie, takes to eat, four times as fast as vanilla food. */
+    public static final float SMALL_FRUIT_EAT_SECONDS = 0.4F;
+    /** How long a fruit takes to eat, twice as fast as vanilla food. */
+    public static final float FRUIT_EAT_SECONDS = 0.8F;
+    /** How long vanilla food takes to eat. */
+    public static final float NORMAL_EAT_SECONDS = 1.6F;
 
     /**
      * What kind of produce it is.
@@ -120,36 +133,36 @@ public enum ProduceType {
      */
     public Food getFood() {
         return switch (this) {
-            case GREEN_APPLE -> new Food(4, 2.4F, 1.6F);
-            case PEAR -> new Food(4, 2.8F, 1.6F);
-            case CHERRY -> new Food(1, 0.4F, 0.8F);
-            case DATE -> new Food(2, 1.6F, 0.8F);
-            case BANANA -> new Food(4, 3.0F, 1.6F);
-            case ORANGE, LEMON, LIME -> new Food(3, 2.4F, 1.6F);
-            case MANGO -> new Food(5, 3.6F, 1.6F);
-            case OLIVE -> new Food(1, 0.6F, 0.8F);
-            case PLUM -> new Food(3, 1.8F, 1.6F);
-            case PEACH -> new Food(4, 2.4F, 1.6F);
-            case POMEGRANATE -> new Food(3, 2.4F, 1.6F);
-            case APRICOT -> new Food(2, 1.2F, 1.2F);
-            case FIG -> new Food(2, 1.6F, 1.2F);
-            case AVOCADO -> new Food(4, 4.8F, 1.6F);
-            case PERSIMMON -> new Food(4, 2.4F, 1.6F);
-            case LYCHEE -> new Food(1, 0.6F, 0.8F);
-            case BLUEBERRY, RASPBERRY -> new Food(2, 0.4F, 0.8F);
-            case BLACKBERRY -> new Food(2, 0.6F, 0.8F);
-            case STRAWBERRY -> new Food(2, 1.2F, 0.8F);
-            case CORN -> new Food(3, 2.4F, 1.6F);
-            case TOMATO -> new Food(3, 1.8F, 1.6F);
-            case GREEN_GRAPES, RED_GRAPES -> new Food(2, 0.6F, 0.8F);
-            case PINEAPPLE -> new Food(4, 3.2F, 1.6F);
-            case GREEN_BELL_PEPPER, YELLOW_BELL_PEPPER, ORANGE_BELL_PEPPER, RED_BELL_PEPPER -> new Food(3, 1.8F, 1.6F);
-            case CABBAGE -> new Food(3, 2.4F, 1.6F);
-            case LETTUCE -> new Food(2, 1.2F, 1.2F);
-            case CANTALOUPE_SLICE -> new Food(2, 1.2F, 1.6F);
-            case KIWI -> new Food(3, 1.8F, 1.2F);
-            case SWEET_POTATO -> new Food(1, 0.6F, 1.6F);
-            case ROASTED_ACORN -> new Food(2, 1.6F, 0.8F);
+            case GREEN_APPLE -> new Food(4, 2.4F, FRUIT_EAT_SECONDS);
+            case PEAR, PRICKLY_PEAR -> new Food(4, 2.8F, FRUIT_EAT_SECONDS);
+            case CHERRY -> new Food(1, 0.4F, SMALL_FRUIT_EAT_SECONDS);
+            case DATE -> new Food(2, 1.6F, SMALL_FRUIT_EAT_SECONDS);
+            case BANANA -> new Food(4, 3.0F, FRUIT_EAT_SECONDS);
+            case ORANGE, LEMON, LIME -> new Food(3, 2.4F, FRUIT_EAT_SECONDS);
+            case MANGO -> new Food(5, 3.6F, FRUIT_EAT_SECONDS);
+            case OLIVE -> new Food(1, 0.6F, SMALL_FRUIT_EAT_SECONDS);
+            case PLUM -> new Food(3, 1.8F, FRUIT_EAT_SECONDS);
+            case PEACH -> new Food(4, 2.4F, FRUIT_EAT_SECONDS);
+            case POMEGRANATE -> new Food(3, 2.4F, FRUIT_EAT_SECONDS);
+            case APRICOT -> new Food(2, 1.2F, FRUIT_EAT_SECONDS);
+            case FIG -> new Food(2, 1.6F, FRUIT_EAT_SECONDS);
+            case AVOCADO -> new Food(4, 4.8F, FRUIT_EAT_SECONDS);
+            case PERSIMMON -> new Food(4, 2.4F, FRUIT_EAT_SECONDS);
+            case LYCHEE -> new Food(1, 0.6F, SMALL_FRUIT_EAT_SECONDS);
+            case BLUEBERRY, RASPBERRY -> new Food(2, 0.4F, BERRY_EAT_SECONDS);
+            case BLACKBERRY -> new Food(2, 0.6F, BERRY_EAT_SECONDS);
+            case STRAWBERRY -> new Food(2, 1.2F, BERRY_EAT_SECONDS);
+            case CORN -> new Food(3, 2.4F, NORMAL_EAT_SECONDS);
+            case TOMATO -> new Food(3, 1.8F, FRUIT_EAT_SECONDS);
+            case GREEN_GRAPES, RED_GRAPES -> new Food(2, 0.6F, SMALL_FRUIT_EAT_SECONDS);
+            case PINEAPPLE -> new Food(8, 9.6F, NORMAL_EAT_SECONDS);
+            case GREEN_BELL_PEPPER, YELLOW_BELL_PEPPER, ORANGE_BELL_PEPPER, RED_BELL_PEPPER -> new Food(3, 1.8F, NORMAL_EAT_SECONDS);
+            case CABBAGE -> new Food(3, 2.4F, NORMAL_EAT_SECONDS);
+            case LETTUCE -> new Food(2, 1.2F, NORMAL_EAT_SECONDS);
+            case CANTALOUPE_SLICE -> new Food(2, 1.2F, SMALL_FRUIT_EAT_SECONDS);
+            case KIWI -> new Food(3, 1.8F, FRUIT_EAT_SECONDS);
+            case SWEET_POTATO -> new Food(1, 0.6F, NORMAL_EAT_SECONDS);
+            case ROASTED_ACORN -> new Food(2, 1.6F, FRUIT_EAT_SECONDS);
             default -> null;
         };
     }
@@ -171,7 +184,7 @@ public enum ProduceType {
             case COFFEE_BEANS -> Material.COCOA_BEANS;
             // Acorns are roasted by matching the exact item, so they keep a base no vanilla recipe uses
             case ACORN, ROASTED_ACORN -> Material.FIREWORK_STAR;
-            // Tree fruit, Kiwi and Pineapple
+            // Tree fruit, Kiwi, Pineapple and Prickly Pear
             default -> Material.APPLE;
         };
     }
@@ -191,31 +204,20 @@ public enum ProduceType {
     }
 
     /**
-     * @return The name used by /ac give, such as GreenApple.
+     * @return The name used by /ac give, such as AppleGreen.
      */
     public String getGiveName() {
-        // Bell peppers are named by colour last, so they sort together with Bell Pepper Seeds
-        switch (this) {
-            case GREEN_BELL_PEPPER -> {
-                return "BellPepperGreen";
-            }
-            case YELLOW_BELL_PEPPER -> {
-                return "BellPepperYellow";
-            }
-            case ORANGE_BELL_PEPPER -> {
-                return "BellPepperOrange";
-            }
-            case RED_BELL_PEPPER -> {
-                return "BellPepperRed";
-            }
-            default -> {
-            }
-        }
-        StringBuilder name = new StringBuilder();
-        for (String part : id.split("_")) {
-            name.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
-        }
-        return name.toString();
+        // Colours go last so each family sorts together, such as the bell peppers next to Bell Pepper Seeds
+        return switch (this) {
+            case GREEN_APPLE -> "AppleGreen";
+            case GREEN_GRAPES -> "GrapesGreen";
+            case RED_GRAPES -> "GrapesRed";
+            case GREEN_BELL_PEPPER -> "BellPepperGreen";
+            case YELLOW_BELL_PEPPER -> "BellPepperYellow";
+            case ORANGE_BELL_PEPPER -> "BellPepperOrange";
+            case RED_BELL_PEPPER -> "BellPepperRed";
+            default -> ChatUtils.toPascalCase(id);
+        };
     }
 
     /**
@@ -236,7 +238,7 @@ public enum ProduceType {
     /**
      * Provides the produce type from its /ac give name.
      *
-     * @param giveName The give name, such as GreenApple.
+     * @param giveName The give name, such as AppleGreen.
      * @return The produce type, or null if there is none.
      */
     public static ProduceType fromGiveName(String giveName) {

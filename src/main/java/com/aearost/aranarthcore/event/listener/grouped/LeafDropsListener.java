@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.objects.Boost;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.gmail.nossr50.api.TreeFellerBlockBreakEvent;
 import com.gmail.nossr50.datatypes.player.McMMOPlayer;
 import com.gmail.nossr50.skills.woodcutting.WoodcuttingManager;
@@ -42,6 +43,11 @@ public class LeafDropsListener implements Listener {
      */
     @EventHandler
     public void onBlockBreak(BlockBreakEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isVisitor(e.getPlayer())) {
+            return;
+        }
+
         Block block = e.getBlock();
         handleDrops(block);
     }
@@ -77,6 +83,11 @@ public class LeafDropsListener implements Listener {
      */
     @EventHandler
     public void onLeafBlower(PlayerInteractEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isBlockedInteraction(e)) {
+            return;
+        }
+
         if (e.getAction() == Action.LEFT_CLICK_BLOCK && e.getHand() == EquipmentSlot.HAND) {
             Block block = e.getClickedBlock();
             if (Objects.nonNull(block)) {

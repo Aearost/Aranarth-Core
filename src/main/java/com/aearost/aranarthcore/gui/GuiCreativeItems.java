@@ -1,10 +1,14 @@
 package com.aearost.aranarthcore.gui;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.DrinkwareType;
+import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.items.ChorusDiamond;
+import com.aearost.aranarthcore.items.Drinkware;
 import com.aearost.aranarthcore.items.GodAppleFragment;
 import com.aearost.aranarthcore.items.HoneyGlazedHam;
 import com.aearost.aranarthcore.items.InvisibleItemFrame;
+import com.aearost.aranarthcore.items.Plate;
 import com.aearost.aranarthcore.items.Quiver;
 import com.aearost.aranarthcore.items.SugarcaneBlock;
 import com.aearost.aranarthcore.items.Wrench;
@@ -107,6 +111,7 @@ import com.aearost.aranarthcore.items.essence.EssencePlentiful;
 import com.aearost.aranarthcore.items.essence.EssencePreservation;
 import com.aearost.aranarthcore.items.essence.EssenceResilience;
 import com.aearost.aranarthcore.items.netherite.NetheriteElytra;
+import com.aearost.aranarthcore.items.pastry.Pastry;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
@@ -117,6 +122,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RecipeGuideUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.DyeColor;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -125,6 +131,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -325,14 +332,47 @@ public class GuiCreativeItems {
         list.add(new SugarcaneBlock().getItem());
         list.add(new HoneyGlazedHam().getItem());
 
-        // Fruit, berries, crops, seeds and nuts
-        for (ProduceType type : ProduceType.values()) {
+        // Plates: plain, rim dyed and solid, as motifs are added by crafting an Unglazed Plate with a dye and a sherd
+        list.add(new Plate(false, null, null, false).getItem());
+        list.add(new Plate(true, null, null, false).getItem());
+        for (DyeColor dye : DyeColor.values()) {
+            list.add(new Plate(true, dye, null, false).getItem());
+        }
+        for (DyeColor dye : DyeColor.values()) {
+            list.add(new Plate(true, dye, null, true).getItem());
+        }
+
+        // Cups are only given empty, filled with a drink by pouring or crafting
+        for (DrinkwareType type : DrinkwareType.values()) {
+            list.add(new Drinkware(type, null).getItem());
+        }
+
+        // Fruit, berries, crops, seeds and nuts, each kind in the order of its give name
+        List<ProduceType> produce = new ArrayList<>(List.of(ProduceType.values()));
+        produce.sort(Comparator.comparing(ProduceType::getKind).thenComparing(ProduceType::getGiveName));
+        for (ProduceType type : produce) {
             list.add(new Produce(type).getItem());
+        }
+        // Pastry Dough and Pie Crust, then every pastry grouped by family in the order of its give name
+        List<PastryType> pastries = new ArrayList<>(List.of(PastryType.values()));
+        pastries.sort(Comparator.comparing(GuiCreativeItems::getPastryGroup).thenComparing(PastryType::getGiveName));
+        for (PastryType type : pastries) {
+            list.add(new Pastry(type).getItem());
         }
         for (CustomTrees.Variant variant : FruitSapling.getVariants()) {
             list.add(new FruitSapling(variant).getItem());
         }
         return List.copyOf(list);
+    }
+
+    /**
+     * Provides the group a pastry is listed under, where every kind of pie shares one group.
+     */
+    private static PastryType.Family getPastryGroup(PastryType type) {
+        return switch (type.getFamily()) {
+            case SPECIAL_PIE, SAVOURY_PIE -> PastryType.Family.FRUIT_PIE;
+            default -> type.getFamily();
+        };
     }
 
     /**

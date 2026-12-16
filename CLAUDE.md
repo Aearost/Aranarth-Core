@@ -136,11 +136,23 @@ The shared settings live in `.editorconfig` and `.idea/codeStyles/Project.xml`, 
 - **When to create `XUtils`:** as soon as a feature has shared logic (two or more classes call it), static state (maps
   of players, cooldowns, active entities) or a lifecycle (tick/refresh/disable hooks). Handler classes only check the
   event and call into the Utils.
+- **Reuse before writing a helper:** before adding any helper method (a lookup, conversion, key/tag format, finder,
+  drop, seeded random, math step...), search the whole codebase, the Paper API and the libraries already in use for
+  something that takes the same or similar input and gives the same or similar result. Search by what it does, not
+  only by name: copies hide under other names (`toLocationKey` and `pack`). If a match exists, do the full evaluation:
+  call it as is; generalize it with a parameter (a salt, a key, a location instead of a block); or, when two or more
+  features would share it, move it to a common home: the feature family's Utils when only that family uses it,
+  otherwise a small general Utils named for its subject (e.g. `BlockPositionUtils`), never `AranarthUtils`. Replace
+  every copy you find, not only the new one, and say in the response what was reused, moved or merged and why. Never
+  change a persisted format while merging: the shared version keeps the stored format exactly. Avoid deprecated API
+  even when it would save a helper.
 - **Nothing feature-specific goes into `AranarthUtils` or `PersistenceUtils`.** AranarthUtils is being split into
   feature Utils; PersistenceUtils is frozen (no new feature code).
 - **Feature families look alike:** if one member of a family has a Utils class, every member gets one with the same
   shape. Each Aranarthium set has `<Set>ArmorUtils` with `isWearer(Player)` plus one method per effect; shared set
-  logic (piece detection, appearance, particles) stays in the shared Aranarthium utils.
+  logic stays shared: `AranarthiumUtils` (piece/set detection, wearer refresh, `isInArena`, `hasSubElement`, set
+  effects, scale, and the `spawn` / `playSound` / `playWearerSound` cues every Aranarthium particle and sound goes
+  through), `AranarthiumEffectsUtils` (armor animations) and `AranarthiumAppearanceUtils`.
 - **Listeners:** never create a new Listener class when an existing one can take the handler. Central per-event
   dispatchers live in `event/listener` (`*EventListener`, delegating to `new X().execute(e)` or a Utils method);
   feature listeners live in `event/listener/grouped`. Say why in the response if a new listener is truly needed.
@@ -287,4 +299,13 @@ public class X {
   append `<IGN> (Inspiration)` to `getAuthor()`, e.g. `"Aearost (Maintainer), jedk1 (Inspiration)"`. Use the in-game name if
   the issue states it, otherwise ask which name to credit.
 - If the ability unlocks at a later rank than its sub-element, add it to the /ranks GUI in F-A-W-E-C order.
+- Rank-gated abilities (combos included) are locked by rank in Survival but unlocked for everyone in the arena: add the
+  rank to `RankCanBindHook` (which already lets everything through in the arena), the node to its rank's block in
+  `PermissionUtils.setRankPermissions()` and to the arena list in `toggleArenaBendingPermissions()`.
+- **Aranarthium set interactions:** a Blood, Metal, Lava, Sound, Plant, Healing, Combustion or Spiritual ability (new
+  in AranarthCore or newly enabled in an addon) must respect its set's boosts. Follow
+  `docs/aranarthium-ability-interactions.md`: extend the sub-element's ability class, deal damage through
+  `DamageHandler`, keep scaled stats as standard-named `@Attribute` fields read after `start()`, and add the per-ability
+  calls in its row (e.g. `SoulboundArmorUtils.extendCurse` on every Spiritual debuff). Say in the response which
+  interactions apply.
 - Ask before deciding anything ambiguous.

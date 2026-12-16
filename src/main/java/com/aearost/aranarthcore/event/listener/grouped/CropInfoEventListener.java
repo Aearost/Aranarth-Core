@@ -6,10 +6,13 @@ import com.aearost.aranarthcore.utils.CropUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.Objects;
@@ -26,19 +29,52 @@ public class CropInfoEventListener implements Listener {
     }
 
     /**
-     * Removes the seed lore when a player closes a non-player inventory.
+     * Adds the seed lore to a container's contents when a player opens it, so they stack with the seeds in the
+     * player's own inventory when shift-clicked across.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onInventoryOpen(InventoryOpenEvent e) {
+        if (!(e.getPlayer() instanceof Player player) || !isContainer(e.getInventory())) {
+            return;
+        }
+
+        CropUtils.refreshInventory(e.getInventory(), player.getWorld());
+    }
+
+    /**
+     * Removes the seed lore when the last viewer closes a non-player inventory.
+     *
+     * @param e The event.
      */
     @EventHandler
     public void onInventoryClose(InventoryCloseEvent e) {
-        if (e.getPlayer() instanceof Player && e.getInventory().getType() != InventoryType.PLAYER) {
-            ItemStack[] contents = e.getInventory().getContents();
-            for (int i = 0; i < contents.length; i++) {
-                ItemStack noLore = withoutLore(contents[i]);
-                if (Objects.nonNull(noLore)) {
-                    e.getInventory().setItem(i, noLore);
-                }
+        if (!(e.getPlayer() instanceof Player) || e.getInventory().getType() == InventoryType.PLAYER) {
+            return;
+        }
+        // Another player still has it open, and stripping now would stop their shift-clicks from stacking
+        if (e.getInventory().getViewers().size() > 1) {
+            return;
+        }
+
+        ItemStack[] contents = e.getInventory().getContents();
+        for (int i = 0; i < contents.length; i++) {
+            ItemStack noLore = withoutLore(contents[i]);
+            if (Objects.nonNull(noLore)) {
+                e.getInventory().setItem(i, noLore);
             }
         }
+    }
+
+    /**
+     * Determines if the inventory belongs to a real block or entity, so plugin GUIs keep their own icon lore.
+     *
+     * @param inventory The inventory.
+     * @return True if the inventory is a world container.
+     */
+    private static boolean isContainer(Inventory inventory) {
+        return inventory.getType() != InventoryType.PLAYER && Objects.nonNull(inventory.getLocation());
     }
 
     /**

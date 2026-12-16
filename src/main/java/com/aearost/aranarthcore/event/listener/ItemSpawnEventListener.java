@@ -4,14 +4,15 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.block.EssenceMagnetismBlockBreak;
 import com.aearost.aranarthcore.event.block.TrialChamberLuck;
 import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
+import com.aearost.aranarthcore.utils.GodAppleFragmentUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import org.bukkit.Bukkit;
-import org.bukkit.Material;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.ItemSpawnEvent;
@@ -38,12 +39,15 @@ public class ItemSpawnEventListener implements Listener {
             return;
         }
 
-        // Dropped sweet berries and glow berries are eaten twice as fast, like every other berry
-        ItemStack berries = e.getEntity().getItemStack();
-        if (berries.getType() == Material.SWEET_BERRIES || berries.getType() == Material.GLOW_BERRIES) {
-            CropUtils.applyBerryEatSpeed(berries);
-            e.getEntity().setItemStack(berries);
+        // Dropped vanilla berries, Apples, Melon Slices and Cookies are eaten as fast as the matching custom produce, and Cakes whole
+        ItemStack food = e.getEntity().getItemStack();
+        if (CropUtils.hasVanillaEatSpeed(food)) {
+            CropUtils.applyVanillaEatSpeed(food);
+            e.getEntity().setItemStack(food);
+        } else if (GodAppleFragmentUtils.migrateItem(food)) {
+            e.getEntity().setItemStack(food);
         }
+        DwarvenArmorUtils.smeltDrop(e);
         if (CropUtils.hasSeasonalLore(e.getEntity().getItemStack())) {
             CropUtils.updateSeedLore(e.getEntity().getItemStack(), e.getLocation().getWorld());
         }

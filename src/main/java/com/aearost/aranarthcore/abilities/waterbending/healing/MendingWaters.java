@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -21,6 +22,7 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
@@ -80,6 +82,8 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
     private long lastShotTime;
     private double healAmount;
     private boolean usesBottle;
+    /** The potion Fae Aranarthium's Potion-infused healing passes on to the first entity hit, or null. */
+    private ItemStack infusingPotion;
     private final List<WaterShot> shots = new ArrayList<>();
 
     /**
@@ -104,8 +108,13 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
         }
 
         boolean bottleSource = !PENDING_SOURCES.containsKey(player.getUniqueId());
+        ItemStack potionSource = null;
         if (bottleSource && !WaterReturn.hasWaterBottle(player)) {
-            return;
+            // Fae Aranarthium's Potion-infused healing lets a potion stand in for the water bottle
+            potionSource = FaeArmorUtils.findInfusingPotion(player, false);
+            if (Objects.isNull(potionSource)) {
+                return;
+            }
         }
         clearPendingSource(player.getUniqueId());
 
@@ -123,10 +132,11 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
         this.lastShotTime = 0L;
         this.healAmount = computeHealAmount();
 
-        if (bottleSource) {
+        if (bottleSource && Objects.isNull(potionSource)) {
             WaterReturn.emptyWaterBottle(player);
             this.usesBottle = true;
         }
+        this.infusingPotion = potionSource;
 
         ACTIVE_INSTANCES.put(player.getUniqueId(), this);
         start();
@@ -254,10 +264,12 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
      * @param hitPos The world position of the collision.
      */
     private void applyHealingHit(LivingEntity target, Location hitPos) {
-        target.setHealth(Math.min(target.getHealth() + healAmount, target.getMaxHealth()));
-
-        double selfHeal = healAmount / 2.0;
-        player.setHealth(Math.min(player.getHealth() + selfHeal, player.getMaxHealth()));
+        FaeArmorUtils.heal(player, target, healAmount);
+        FaeArmorUtils.heal(player, player, healAmount / 2.0);
+        if (Objects.nonNull(infusingPotion)) {
+            FaeArmorUtils.deliverInfusedPotion(player, target, infusingPotion, false);
+            infusingPotion = null;
+        }
 
         AranarthBendingUtils.spawnParticle(hitPos.getWorld(), Particle.DUST, hitPos, 12, 0.25, 0.25, 0.25, 0, AQUA_DUST_BRIGHT);
         Location heartPos = target.getLocation().clone().add(0, target.getEyeHeight() * 0.5, 0);

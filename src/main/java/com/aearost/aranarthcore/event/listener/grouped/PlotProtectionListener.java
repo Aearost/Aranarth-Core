@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PermissionUtils;
+import com.aearost.aranarthcore.utils.PlacedFoodUtils;
 import com.aearost.aranarthcore.utils.PlotUtils;
 import io.papermc.paper.event.entity.EntityKnockbackEvent;
 import org.bukkit.Bukkit;
@@ -155,7 +156,9 @@ public class PlotProtectionListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        if (Objects.nonNull(e.getPlayer()) && isEntityLimitReached(e.getPlayer(), e.getEntity().getLocation())) {
+        // Breaking placed food or using a Plate checks building rights with a stand-in entity that is never placed
+        if (Objects.nonNull(e.getPlayer()) && !PlacedFoodUtils.isBuildCheck(e.getEntity())
+                && isEntityLimitReached(e.getPlayer(), e.getEntity().getLocation())) {
             e.setCancelled(true);
         }
     }

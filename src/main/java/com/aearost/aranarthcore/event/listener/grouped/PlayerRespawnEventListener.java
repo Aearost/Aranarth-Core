@@ -9,12 +9,14 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
+import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
@@ -23,7 +25,6 @@ import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.logging.Level;
 
 /**
  * Centralizes all logic to be called by clicking in an inventory.
@@ -48,11 +49,14 @@ public class PlayerRespawnEventListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPlayerDeathDuplicateCheck(PlayerDeathEvent e) {
         Player player = e.getEntity();
-        if (!deadPlayers.add(player.getUniqueId())) {
-            duplicateDeaths.add(player.getUniqueId());
-            AranarthCore.getInstance().getLogger().log(Level.WARNING, "Suppressed a duplicate death of "
-                    + player.getName() + " - stack trace of the cause:", new Throwable("Duplicate death"));
+        if (deadPlayers.add(player.getUniqueId())) {
+            return;
         }
+
+        duplicateDeaths.add(player.getUniqueId());
+        EntityDamageEvent lastDamage = player.getLastDamageCause();
+        String cause = Objects.nonNull(lastDamage) ? lastDamage.getCause().name() : "UNKNOWN";
+        AranarthCore.getInstance().getLogger().info("Suppressed a duplicate death of " + player.getName() + " (cause: " + cause + ")");
     }
 
     /**
@@ -140,13 +144,7 @@ public class PlayerRespawnEventListener implements Listener {
                 e.setKeepInventory(true);
             }
         } else {
-            if (AranarthUtils.isWearingArmorType(player, "soulbound")) {
-                e.setKeepInventory(true);
-                e.getDrops().clear();
-                e.setDroppedExp(0);
-                aranarthPlayer.setLevelBeforeDeath(player.getLevel());
-                aranarthPlayer.setExpBeforeDeath(player.getExp());
-            }
+            SoulboundArmorUtils.keepInventoryOnDeath(e, aranarthPlayer);
         }
         AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
 

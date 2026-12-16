@@ -1963,43 +1963,7 @@ public class PersistenceUtils {
                     continue;
                 }
 
-                Map<DominionRank, Set<DominionPermission>> allPerms = new EnumMap<>(DominionRank.class);
-                if (!fields[1].isEmpty()) {
-                    for (String rankEntry : fields[1].split(";")) {
-                        String[] parts = rankEntry.split(":", 2);
-                        if (parts.length == 2) {
-                            try {
-                                DominionRank rank = DominionRank.valueOf(parts[0]);
-                                Set<DominionPermission> perms = new HashSet<>();
-                                if (!parts[1].isEmpty()) {
-                                    for (String permName : parts[1].split(",")) {
-                                        try {
-                                            perms.add(DominionPermission.fromName(permName));
-                                        } catch (IllegalArgumentException ignored) {
-                                        }
-                                    }
-                                }
-                                allPerms.put(rank, perms);
-                            } catch (IllegalArgumentException ignored) {
-                            }
-                        }
-                    }
-                }
-
-                // LEADER always has all permissions regardless of what was persisted,
-                // since new permissions added to the enum would otherwise be missing.
-                allPerms.put(DominionRank.LEADER, new HashSet<>(Arrays.asList(DominionPermission.values())));
-                // For ranks with no stored permissions, fall back to defaults
-                DominionPermissions defaults = DominionPermissions.createDefaults();
-                for (DominionRank rank : DominionRank.values()) {
-                    if (rank == DominionRank.LEADER) {
-                        continue;
-                    }
-                    if (!allPerms.containsKey(rank)) {
-                        allPerms.put(rank, new HashSet<>(defaults.getPermissions(rank)));
-                    }
-                }
-                dominion.setDominionPermissions(new DominionPermissions(allPerms));
+                dominion.setDominionPermissions(parseDominionPermissions(fields[1]));
             }
             AranarthCore.getInstance().getLogger().info("All dominion permissions have been initialized");
             reader.close();
@@ -6250,6 +6214,7 @@ public class PersistenceUtils {
             obj.addProperty("infiniteLibraryCooldownEnd", ap.getInfiniteLibraryCooldownEnd());
             obj.addProperty("lowHealthSoundVolume", ap.getLowHealthSoundVolume());
             obj.addProperty("voiceChatSoundVolume", ap.getVoiceChatSoundVolume());
+            obj.addProperty("relicSoundVolume", ap.getRelicSoundVolume());
             obj.addProperty("interactiveChat", ap.isInteractiveChatEnabled());
             obj.addProperty("emojiEnabled", ap.isEmojiEnabled());
             obj.addProperty("sizeScaleEnabled", ap.isSizeScaleEnabled());
@@ -6629,6 +6594,7 @@ public class PersistenceUtils {
                 }
             }
         }
+        DominionPermissions.grantAddedPermissions(allPerms);
         allPerms.put(DominionRank.LEADER, new HashSet<>(Arrays.asList(DominionPermission.values())));
         DominionPermissions defaults = DominionPermissions.createDefaults();
         for (DominionRank rank : DominionRank.values()) {
@@ -8361,6 +8327,9 @@ public class PersistenceUtils {
                 if (obj.has("voiceChatSoundVolume")) {
                     ap.setVoiceChatSoundVolume(obj.get("voiceChatSoundVolume").getAsInt());
                 }
+                if (obj.has("relicSoundVolume")) {
+                    ap.setRelicSoundVolume(obj.get("relicSoundVolume").getAsInt());
+                }
                 if (obj.has("interactiveChat")) {
                     ap.setInteractiveChatEnabled(obj.get("interactiveChat").getAsBoolean());
                 }
@@ -8458,6 +8427,7 @@ public class PersistenceUtils {
         obj.addProperty("expStoreSoundVolume", ap.getExpStoreSoundVolume());
         obj.addProperty("lowHealthSoundVolume", ap.getLowHealthSoundVolume());
         obj.addProperty("voiceChatSoundVolume", ap.getVoiceChatSoundVolume());
+        obj.addProperty("relicSoundVolume", ap.getRelicSoundVolume());
         obj.addProperty("interactiveChat", ap.isInteractiveChatEnabled());
         obj.addProperty("emojiEnabled", ap.isEmojiEnabled());
         obj.addProperty("sizeScaleEnabled", ap.isSizeScaleEnabled());
@@ -8609,6 +8579,9 @@ public class PersistenceUtils {
             }
             if (obj.has("voiceChatSoundVolume")) {
                 ap.setVoiceChatSoundVolume(obj.get("voiceChatSoundVolume").getAsInt());
+            }
+            if (obj.has("relicSoundVolume")) {
+                ap.setRelicSoundVolume(obj.get("relicSoundVolume").getAsInt());
             }
             if (obj.has("adminMode")) {
                 ap.setInAdminMode(obj.get("adminMode").getAsBoolean());
@@ -9233,38 +9206,7 @@ public class PersistenceUtils {
                 // Load rank permissions for this dominion
                 String permsData = db.loadDominionPermissionsById(loaded.getId());
                 if (Objects.nonNull(permsData) && !permsData.isEmpty()) {
-                    Map<DominionRank, Set<DominionPermission>> allPerms = new EnumMap<>(DominionRank.class);
-                    for (String rankEntry : permsData.split(";")) {
-                        String[] parts = rankEntry.split(":", 2);
-                        if (parts.length == 2) {
-                            try {
-                                DominionRank rank = DominionRank.valueOf(parts[0]);
-                                Set<DominionPermission> perms = new HashSet<>();
-                                if (!parts[1].isEmpty()) {
-                                    for (String permName : parts[1].split(",")) {
-                                        try {
-                                            perms.add(DominionPermission.fromName(permName));
-                                        } catch (IllegalArgumentException ignored) {
-                                        }
-                                    }
-                                }
-                                allPerms.put(rank, perms);
-                            } catch (IllegalArgumentException ignored) {
-                            }
-                        }
-                    }
-                    allPerms.put(DominionRank.LEADER, new HashSet<>(Arrays.asList(DominionPermission.values())));
-                    // For ranks with no stored permissions, fall back to defaults
-                    DominionPermissions defaults = DominionPermissions.createDefaults();
-                    for (DominionRank rank : DominionRank.values()) {
-                        if (rank == DominionRank.LEADER) {
-                            continue;
-                        }
-                        if (!allPerms.containsKey(rank)) {
-                            allPerms.put(rank, new HashSet<>(defaults.getPermissions(rank)));
-                        }
-                    }
-                    loaded.setDominionPermissions(new DominionPermissions(allPerms));
+                    loaded.setDominionPermissions(parseDominionPermissions(permsData));
                 }
 
                 // Load per-player permission overrides
@@ -9332,40 +9274,7 @@ public class PersistenceUtils {
                 continue;
             }
             try {
-                Map<DominionRank, Set<DominionPermission>> allPerms = new EnumMap<>(DominionRank.class);
-                if (!entry.getValue().isEmpty()) {
-                    for (String rankEntry : entry.getValue().split(";")) {
-                        String[] parts = rankEntry.split(":", 2);
-                        if (parts.length == 2) {
-                            try {
-                                DominionRank rank = DominionRank.valueOf(parts[0]);
-                                Set<DominionPermission> perms = new HashSet<>();
-                                if (!parts[1].isEmpty()) {
-                                    for (String permName : parts[1].split(",")) {
-                                        try {
-                                            perms.add(DominionPermission.fromName(permName));
-                                        } catch (IllegalArgumentException ignored) {
-                                        }
-                                    }
-                                }
-                                allPerms.put(rank, perms);
-                            } catch (IllegalArgumentException ignored) {
-                            }
-                        }
-                    }
-                }
-                allPerms.put(DominionRank.LEADER, new HashSet<>(Arrays.asList(DominionPermission.values())));
-                // For ranks with no stored permissions, fall back to defaults
-                DominionPermissions defaults = DominionPermissions.createDefaults();
-                for (DominionRank rank : DominionRank.values()) {
-                    if (rank == DominionRank.LEADER) {
-                        continue; // Already handled above
-                    }
-                    if (!allPerms.containsKey(rank)) {
-                        allPerms.put(rank, new HashSet<>(defaults.getPermissions(rank)));
-                    }
-                }
-                dominion.setDominionPermissions(new DominionPermissions(allPerms));
+                dominion.setDominionPermissions(parseDominionPermissions(entry.getValue()));
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse dominion permissions for " + dominionId + ": " + e.getMessage());
             }

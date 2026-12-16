@@ -55,7 +55,7 @@ public class QuestConfig {
     private static double[] dailyBonusEpicChance = {0.05, 0.08, 0.11, 0.14, 0.17, 0.20, 0.23, 0.26, 0.30};
     private static double legendaryRecipeChance = 0.33;
     private static int pvpVictimCooldownMinutes = 60;
-    private static int milkCooldownSeconds = 10;
+    private static int milkCooldownSeconds = 1;
 
     /**
      * Syncs the data-folder copy of quests.yml with the bundled one, then loads it.

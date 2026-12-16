@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.event.block;
 
+import com.aearost.aranarthcore.utils.AranarthUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -42,7 +43,7 @@ public class LightLevelCycle {
 
         Player player = e.getPlayer();
         // Ops are already handled by vanilla, and sneaking places a new light instead
-        if (player.getGameMode() != GameMode.CREATIVE || player.isOp() || player.isSneaking()) {
+        if (player.getGameMode() != GameMode.CREATIVE || player.isOp() || AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             return;
         }
 

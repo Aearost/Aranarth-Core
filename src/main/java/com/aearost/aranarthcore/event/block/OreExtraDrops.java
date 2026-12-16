@@ -4,10 +4,10 @@ import com.aearost.aranarthcore.objects.Boost;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
@@ -57,16 +57,7 @@ public class OreExtraDrops {
                 }
 
                 // Varying chance of dwarven armor increasing and bettering chance of extra drops
-                if (AranarthUtils.isWearingArmorType(player, "dwarven")) {
-                    int dwarvenChance = new Random().nextInt(100);
-                    if (dwarvenChance < 5) {
-                        maxChance = maxChance * 0.666666666;
-                    } else if (dwarvenChance < 25) {
-                        maxChance = maxChance * 0.75;
-                    } else {
-                        maxChance = maxChance * 0.9;
-                    }
-                }
+                maxChance = maxChance * DwarvenArmorUtils.getOreDropChanceMultiplier(player);
 
                 int chance = new Random().nextInt((int) maxChance);
 
@@ -92,13 +83,13 @@ public class OreExtraDrops {
                     materialToAdd = Material.DIAMOND;
                 } else if (material == Material.EMERALD_ORE || material == Material.DEEPSLATE_EMERALD_ORE) {
                     materialToAdd = Material.EMERALD;
-                } else if (material.name().endsWith("_GOLD_ORE")) {
+                } else if (material.name().endsWith("GOLD_ORE")) {
                     if (material == Material.GOLD_ORE || material == Material.DEEPSLATE_GOLD_ORE) {
                         materialToAdd = Material.RAW_GOLD;
                     } else {
                         materialToAdd = Material.GOLD_NUGGET;
                         world.dropItemNaturally(loc, new ItemStack(materialToAdd, extraDropAmount * 3));
-                        playDwarvenDropSound(player, loc);
+                        DwarvenArmorUtils.playOreDropSound(player, loc);
                         return;
                     }
                 } else if (material == Material.IRON_ORE || material == Material.DEEPSLATE_IRON_ORE) {
@@ -108,12 +99,12 @@ public class OreExtraDrops {
                 } else if (material == Material.REDSTONE_ORE || material == Material.DEEPSLATE_REDSTONE_ORE) {
                     materialToAdd = Material.REDSTONE;
                     world.dropItemNaturally(loc, new ItemStack(materialToAdd, extraDropAmount * 2));
-                    playDwarvenDropSound(player, loc);
+                    DwarvenArmorUtils.playOreDropSound(player, loc);
                     return;
                 } else if (material == Material.LAPIS_ORE || material == Material.DEEPSLATE_LAPIS_ORE) {
                     materialToAdd = Material.LAPIS_LAZULI;
                     world.dropItemNaturally(loc, new ItemStack(materialToAdd, extraDropAmount * 3));
-                    playDwarvenDropSound(player, loc);
+                    DwarvenArmorUtils.playOreDropSound(player, loc);
                     return;
                 } else if (material == Material.NETHER_QUARTZ_ORE) {
                     materialToAdd = Material.QUARTZ;
@@ -136,18 +127,8 @@ public class OreExtraDrops {
 
             if (extraDropAmount > 0) {
                 world.dropItemNaturally(loc, new ItemStack(materialToAdd, extraDropAmount));
-                playDwarvenDropSound(player, loc);
+                DwarvenArmorUtils.playOreDropSound(player, loc);
             }
-        }
-    }
-
-    private void playDwarvenDropSound(Player player, Location loc) {
-        if (!AranarthUtils.isWearingArmorType(player, "dwarven")) {
-            return;
-        }
-        int arVol = AranarthUtils.getPlayer(player.getUniqueId()).getAranarthiumSoundVolume();
-        if (arVol > 0) {
-            player.playSound(loc, Sound.BLOCK_ANVIL_USE, 0.25f * (arVol / 100f), 0.7f);
         }
     }
 }

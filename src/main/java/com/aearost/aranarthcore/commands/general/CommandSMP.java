@@ -17,7 +17,7 @@ import org.bukkit.entity.Player;
 import java.util.Objects;
 
 /**
- * Teleports the player to the SMP world, sharing the SMP inventory.
+ * Teleports the player to the SMP world, sharing the SMP inventory. Players who are not OG players arrive as visitors.
  */
 public class CommandSMP implements CommandExecutor {
 
@@ -31,11 +31,6 @@ public class CommandSMP implements CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String alias, String[] args) {
         if (sender instanceof Player player) {
-            if (!AranarthUtils.isOriginalPlayer(player.getUniqueId())) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "access.smp_restricted")));
-                return true;
-            }
-
             // If already on the SMP server, teleport to SMP spawn
             if (AranarthCore.isSmpServer()) {
                 if (Objects.nonNull(AranarthUtils.getTeleportTask(player.getUniqueId()))) {

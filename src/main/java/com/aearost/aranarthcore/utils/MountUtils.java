@@ -438,7 +438,8 @@ public class MountUtils {
         }
 
         UUID ownerUUID = parseUUID(info[0]);
-        if (Objects.isNull(ownerUUID)) {
+        // Mounts do not gain experience while their owner is visiting the SMP
+        if (Objects.isNull(ownerUUID) || SmpVisitorUtils.isVisitor(ownerUUID)) {
             return;
         }
         Mount pet = get(ownerUUID, info[1]);
@@ -476,7 +477,8 @@ public class MountUtils {
         }
 
         UUID ownerUUID = parseUUID(info[0]);
-        if (Objects.isNull(ownerUUID)) {
+        // Mounts do not gain experience while their owner is visiting the SMP
+        if (Objects.isNull(ownerUUID) || SmpVisitorUtils.isVisitor(ownerUUID)) {
             return;
         }
         Mount pet = get(ownerUUID, info[1]);
@@ -515,7 +517,8 @@ public class MountUtils {
         }
 
         UUID ownerUUID = parseUUID(info[0]);
-        if (Objects.isNull(ownerUUID)) {
+        // Mounts do not gain experience while their owner is visiting the SMP
+        if (Objects.isNull(ownerUUID) || SmpVisitorUtils.isVisitor(ownerUUID)) {
             return;
         }
         Mount pet = get(ownerUUID, info[1]);
@@ -554,7 +557,8 @@ public class MountUtils {
         }
 
         UUID ownerUUID = parseUUID(info[0]);
-        if (Objects.isNull(ownerUUID)) {
+        // Mounts do not gain experience while their owner is visiting the SMP
+        if (Objects.isNull(ownerUUID) || SmpVisitorUtils.isVisitor(ownerUUID)) {
             return;
         }
         Mount pet = get(ownerUUID, info[1]);
@@ -592,7 +596,8 @@ public class MountUtils {
         }
 
         UUID ownerUUID = parseUUID(info[0]);
-        if (Objects.isNull(ownerUUID)) {
+        // Mounts do not gain experience while their owner is visiting the SMP
+        if (Objects.isNull(ownerUUID) || SmpVisitorUtils.isVisitor(ownerUUID)) {
             return;
         }
         Mount pet = get(ownerUUID, info[1]);
@@ -631,7 +636,8 @@ public class MountUtils {
         }
 
         UUID ownerUUID = parseUUID(info[0]);
-        if (Objects.isNull(ownerUUID)) {
+        // Mounts do not gain experience while their owner is visiting the SMP
+        if (Objects.isNull(ownerUUID) || SmpVisitorUtils.isVisitor(ownerUUID)) {
             return;
         }
         Mount pet = get(ownerUUID, info[1]);

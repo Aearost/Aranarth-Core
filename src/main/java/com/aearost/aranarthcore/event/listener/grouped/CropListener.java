@@ -10,10 +10,13 @@ import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.DisplayCapUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PlotUtils;
+import com.aearost.aranarthcore.utils.PricklyPearUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.destroystokyo.paper.event.block.BlockDestroyEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -27,6 +30,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -47,11 +51,13 @@ import org.bukkit.event.block.BlockSpreadEvent;
 import org.bukkit.event.block.LeavesDecayEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByBlockEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
@@ -77,27 +83,57 @@ public class CropListener implements Listener {
             }
         }
         Bukkit.getScheduler().runTaskTimer(plugin, Crops::growAll, GROW_TICKS, GROW_TICKS);
-    }
-
-    @EventHandler
-    public void onChunkLoad(ChunkLoadEvent e) {
-        Crops.track(e.getChunk());
-    }
-
-    @EventHandler
-    public void onChunkUnload(ChunkUnloadEvent e) {
-        Crops.untrack(e.getChunk());
+        PricklyPearUtils.trackLoadedChunks();
+        Bukkit.getScheduler().runTaskTimer(plugin, PricklyPearUtils::growAll, PricklyPearUtils.GROW_TICKS, PricklyPearUtils.GROW_TICKS);
     }
 
     /**
-     * Right-clicking plants a crop on its soil, picks a ripe crop that grows its fruit back, or grows a crop with bone meal.
+     * Starts tracking the crops and Prickly Pear cacti of a chunk that was loaded.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onChunkLoad(ChunkLoadEvent e) {
+        Crops.track(e.getChunk());
+        PricklyPearUtils.track(e.getChunk());
+    }
+
+    /**
+     * Applies the display view range and per-chunk display cap to the crop, Prickly Pear, placed food and Plate displays
+     * of a chunk whose entities were loaded.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onEntitiesLoad(EntitiesLoadEvent e) {
+        DisplayCapUtils.refresh(e.getChunk());
+    }
+
+    /**
+     * Stops tracking the crops and Prickly Pear cacti of a chunk that was unloaded.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onChunkUnload(ChunkUnloadEvent e) {
+        Crops.untrack(e.getChunk());
+        PricklyPearUtils.untrack(e.getChunk());
+    }
+
+    /**
+     * Right-clicking plants a crop on its soil, picks a ripe crop that grows its fruit back or a Prickly Pear off a cactus, or
+     * grows a crop with bone meal.
      */
     @EventHandler(priority = EventPriority.LOW)
     public void onInteract(PlayerInteractEvent e) {
-        // Vanilla sweet berries and glow berries are eaten twice as fast, like every other berry
+        // Vanilla berries, Apples, Melon Slices and Cookies are eaten as fast as the matching custom produce, and Cakes whole
         if (e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK) {
-            CropUtils.applyBerryEatSpeed(e.getPlayer().getInventory().getItemInMainHand());
-            CropUtils.applyBerryEatSpeed(e.getPlayer().getInventory().getItemInOffHand());
+            CropUtils.applyVanillaEatSpeed(e.getPlayer().getInventory().getItemInMainHand());
+            CropUtils.applyVanillaEatSpeed(e.getPlayer().getInventory().getItemInOffHand());
+        }
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isBlockedInteraction(e)) {
+            return;
         }
         Block clicked = e.getClickedBlock();
         if (Objects.isNull(clicked)) {
@@ -114,6 +150,14 @@ public class CropListener implements Listener {
             return;
         }
         Player player = e.getPlayer();
+        // Right-clicking a cactus picks one of the Prickly Pears growing on that block
+        if (clicked.getType() == Material.CACTUS && PricklyPearUtils.hasPears(clicked)) {
+            e.setCancelled(true);
+            if (e.getHand() == EquipmentSlot.HAND && canUse(player, clicked) && PricklyPearUtils.pick(clicked, player)) {
+                player.swingMainHand();
+            }
+            return;
+        }
         Block base = Crops.getBase(clicked);
         if (Objects.nonNull(base)) {
             e.setCancelled(true);
@@ -197,12 +241,16 @@ public class CropListener implements Listener {
 
     /**
      * Breaking a ripe field crop harvests it, breaking the fruit of a regrowing crop picks it, and breaking any other part
-     * of a crop, or the soil under it, breaks the whole crop.
+     * of a crop, or the soil under it, breaks the whole crop. Breaking a cactus drops the Prickly Pears on it.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent e) {
         Block block = e.getBlock();
         Player player = e.getPlayer();
+        if (block.getType() == Material.CACTUS) {
+            PricklyPearUtils.dropAll(block, player);
+            return;
+        }
         Block base = Crops.getBase(block);
         // Breaking a fence of a trellis takes off the leaves that no longer touch a fence, or the whole vine for its post.
         // It is checked once the fence is gone.
@@ -278,6 +326,9 @@ public class CropListener implements Listener {
     }
 
     private static boolean canBuild(Player player, Block block) {
+        if (AranarthUtils.getPlayer(player.getUniqueId()).isInAdminMode()) {
+            return true;
+        }
         if (!isUnprotected(player, block)) {
             return false;
         }
@@ -286,6 +337,9 @@ public class CropListener implements Listener {
     }
 
     private static boolean canUse(Player player, Block block) {
+        if (AranarthUtils.getPlayer(player.getUniqueId()).isInAdminMode()) {
+            return true;
+        }
         if (!isUnprotected(player, block)) {
             return false;
         }
@@ -306,12 +360,18 @@ public class CropListener implements Listener {
     }
 
     /**
-     * Produce never places the vanilla crop, bush or cocoa of the item it is made from, such as Rice planting Wheat.
+     * Produce never places the vanilla crop, bush or cocoa of the item it is made from, such as Rice planting Wheat, and a
+     * placed cactus is tracked if its tower bears Prickly Pears.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
         if (Objects.nonNull(Produce.getType(e.getItemInHand()))) {
             e.setCancelled(true);
+            return;
+        }
+        // A cactus stacked onto a tower, or planted as a new one, may bear Prickly Pears
+        if (e.getBlockPlaced().getType() == Material.CACTUS) {
+            PricklyPearUtils.trackPlaced(e.getBlockPlaced());
         }
     }
 
@@ -324,6 +384,7 @@ public class CropListener implements Listener {
 
     /**
      * Keeps a crop block from popping off when it cannot survive where it is, such as a wild onion's pitcher crop on grass.
+     * A cactus that pops off drops its Prickly Pears.
      *
      * @param e The event.
      */
@@ -331,6 +392,11 @@ public class CropListener implements Listener {
     public void onDestroy(BlockDestroyEvent e) {
         if (Crops.isCropBlock(e.getBlock())) {
             e.setCancelled(true);
+            return;
+        }
+        // A cactus that pops off, such as the blocks above one that was broken, drops its Prickly Pears
+        if (e.getBlock().getType() == Material.CACTUS) {
+            PricklyPearUtils.dropAll(e.getBlock(), null);
         }
     }
 
@@ -458,8 +524,14 @@ public class CropListener implements Listener {
 
     /**
      * A crop caught in an explosion is broken, giving back what it was planted from, and is not dropped as vanilla blocks.
+     * A cactus caught in one drops its Prickly Pears.
      */
     private static void explode(List<Block> blocks) {
+        for (Block block : blocks) {
+            if (block.getType() == Material.CACTUS) {
+                PricklyPearUtils.dropAll(block, null);
+            }
+        }
         blocks.removeIf(block -> {
             Block base = Crops.getBase(block);
             if (Objects.isNull(base)) {
@@ -471,6 +543,23 @@ public class CropListener implements Listener {
     }
 
     /**
+     * Keeps dropped cactus, cactus flowers and prickly pears from being destroyed by the cactus they fall against.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onCactusContact(EntityDamageEvent e) {
+        if (e.getCause() != EntityDamageEvent.DamageCause.CONTACT || !(e.getEntity() instanceof Item item)) {
+            return;
+        }
+
+        ItemStack stack = item.getItemStack();
+        if (stack.getType() == Material.CACTUS || stack.getType() == Material.CACTUS_FLOWER || Produce.getType(stack) == ProduceType.PRICKLY_PEAR) {
+            e.setCancelled(true);
+        }
+    }
+
+    /**
      * Players holding sneak take no thorn damage from any berry bush, vanilla sweet berries and blackberries alike.
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -479,7 +568,7 @@ public class CropListener implements Listener {
         if (Objects.isNull(block) || block.getType() != Material.SWEET_BERRY_BUSH) {
             return;
         }
-        if (e.getEntity() instanceof Player player && player.isSneaking()) {
+        if (e.getEntity() instanceof Player player && AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             e.setCancelled(true);
             return;
         }

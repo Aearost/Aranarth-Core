@@ -6,6 +6,8 @@ import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.Arrays;
+
 /**
  * AC subcommand for managing the unscramble word pool.
  */
@@ -25,7 +27,8 @@ public class CommandUnscramble {
             return true;
         }
         String subCommand = args[1].toLowerCase();
-        String word = args[2].toLowerCase();
+        // Multi-word entries keep their spaces so each word is scrambled separately
+        String word = String.join(" ", Arrays.copyOfRange(args, 2, args.length)).toLowerCase();
         switch (subCommand) {
             case "add" -> {
                 if (ChatGameUtils.addWord(word)) {

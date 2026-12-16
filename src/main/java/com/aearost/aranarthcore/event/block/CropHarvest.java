@@ -8,6 +8,7 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.gmail.nossr50.datatypes.player.McMMOPlayer;
@@ -63,8 +64,11 @@ public class CropHarvest {
             return;
         }
 
+        // A bending-disabled Dominion cancels the sneak press, so player.isSneaking() would stay false there
+        boolean isSneaking = AranarthUtils.isPhysicallySneaking(player.getUniqueId());
+
         // Prevent block destruction if sneaking (protects immature Ageable crops)
-        if (player.isSneaking()) {
+        if (isSneaking) {
             e.setCancelled(true);
         }
 
@@ -90,7 +94,6 @@ public class CropHarvest {
         }
 
         boolean hasHarvestBoost = AranarthUtils.getServerBoosts().containsKey(Boost.HARVEST);
-        boolean hasElvenArmor = AranarthUtils.isWearingArmorType(player, "elven");
 
         for (ItemStack drop : drops) {
             int amount = drop.getAmount();
@@ -98,18 +101,16 @@ public class CropHarvest {
                 if (hasHarvestBoost && ThreadLocalRandom.current().nextBoolean()) {
                     amount += 1;
                 }
-                if (hasElvenArmor && ThreadLocalRandom.current().nextBoolean()) {
-                    amount += 1;
-                }
+                amount += ElvenArmorUtils.getHarvestBonus(player);
             }
             double scaled = amount * multiplier;
             int base = (int) scaled;
             double frac = scaled - base;
-            drop.setAmount(Math.max(1, base + (ThreadLocalRandom.current().nextDouble() < frac ? 1 : 0)));
+            drop.setAmount(CropUtils.capVanillaHarvest(drop.getType(), Math.max(1, base + (ThreadLocalRandom.current().nextDouble() < frac ? 1 : 0))));
         }
 
         // Auto-replant functionality
-        if (player.isSneaking()) {
+        if (isSneaking) {
             // Consume one seed from the drops for replanting
             Material seedMaterial = CropUtils.getSeedMaterial(block.getType());
             for (ItemStack drop : drops) {
@@ -133,9 +134,10 @@ public class CropHarvest {
                 HashSet<Block> brokenBlocks = new HashSet<>();
                 brokenBlocks.add(e.getBlock());
                 herbalismManager.awardXPForPlantBlocks(brokenBlocks);
-                block.setBlockData(crop);
-                return;
             }
+
+            // The event is cancelled, so the crop must be reset even without an mcMMO profile or it would stay ripe
+            block.setBlockData(crop);
         } else {
             // Non-sneaking crop destruction
             e.setCancelled(true);
@@ -150,10 +152,8 @@ public class CropHarvest {
                 HashSet<Block> brokenBlocks = new HashSet<>();
                 brokenBlocks.add(e.getBlock());
                 herbalismManager.awardXPForPlantBlocks(brokenBlocks);
-                block.setBlockData(crop);
-                block.setType(Material.AIR);
-                return;
             }
+            block.setType(Material.AIR);
         }
     }
 
@@ -177,7 +177,6 @@ public class CropHarvest {
         Month month = AranarthUtils.getMonth();
         double multiplier = CropUtils.getCropYieldMultiplier(month, CropUtils.getSeedMaterial(block.getType()));
         boolean hasHarvestBoost = AranarthUtils.getServerBoosts().containsKey(Boost.HARVEST);
-        boolean hasElvenArmor = AranarthUtils.isWearingArmorType(player, "elven");
 
         for (ItemStack drop : drops) {
             int amount = drop.getAmount();
@@ -185,14 +184,12 @@ public class CropHarvest {
                 if (hasHarvestBoost && ThreadLocalRandom.current().nextBoolean()) {
                     amount += 1;
                 }
-                if (hasElvenArmor && ThreadLocalRandom.current().nextBoolean()) {
-                    amount += 1;
-                }
+                amount += ElvenArmorUtils.getHarvestBonus(player);
             }
             double scaled = amount * multiplier;
             int base = (int) scaled;
             double frac = scaled - base;
-            drop.setAmount(Math.max(1, base + (ThreadLocalRandom.current().nextDouble() < frac ? 1 : 0)));
+            drop.setAmount(CropUtils.capVanillaHarvest(drop.getType(), Math.max(1, base + (ThreadLocalRandom.current().nextDouble() < frac ? 1 : 0))));
         }
 
         for (ItemStack drop : drops) {

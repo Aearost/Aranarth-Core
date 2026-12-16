@@ -14,10 +14,9 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.Waterlogged;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
@@ -30,16 +29,12 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-import static com.aearost.aranarthcore.objects.CustomKeys.ARMOR_TYPE;
-
 /**
- * Plays the plugin-side Aranarthium armour animations.
+ * Plays the plugin-side Aranarthium armor animations.
  */
 public class AranarthiumEffectsUtils {
 
     public static final int PERIOD_TICKS = 2;
-    // Same reach as World#spawnParticle
-    private static final double VIEW_RANGE = 32;
 
     // Scorched horn smoke: one short puff every 6 seconds, like a whale surfacing to breathe
     private static final int SMOKE_CYCLE_TICKS = 120;
@@ -92,7 +87,7 @@ public class AranarthiumEffectsUtils {
     }
 
     /**
-     * Runs every few ticks and plays every plugin-side armour animation.
+     * Runs every few ticks and plays every plugin-side armor animation.
      */
     public static void tick() {
         int now = Bukkit.getCurrentTick();
@@ -101,20 +96,20 @@ public class AranarthiumEffectsUtils {
             if (!canShowEffects(wearer)) {
                 continue;
             }
-            String helmet = getPieceType(wearer.getInventory().getHelmet());
-            String boots = getPieceType(wearer.getInventory().getBoots());
+            String helmet = AranarthiumUtils.getPieceType(wearer.getInventory().getHelmet());
+            String boots = AranarthiumUtils.getPieceType(wearer.getInventory().getBoots());
             ItemStack chestItem = wearer.getInventory().getChestplate();
-            String chest = getPieceType(chestItem);
+            String chest = AranarthiumUtils.getPieceType(chestItem);
             boolean isElytra = Objects.nonNull(chestItem) && chestItem.getType() == Material.ELYTRA;
 
             if ("scorched".equals(helmet)) {
                 playScorchedSmoke(wearer, now);
             }
             if ("aquatic".equals(helmet) && wearer.isUnderWater() && roll(BUBBLES_PER_SECOND)) {
-                spawn(wearer, Particle.BUBBLE, headPoint(wearer, HEAD_TOP), 0, 0, 1, 0, 0.12, null);
+                AranarthiumUtils.spawn(wearer, Particle.BUBBLE, headPoint(wearer, HEAD_TOP), 0, 0, 1, 0, 0.12, null);
             }
             if ("aquatic".equals(boots) && wearer.isInWater() && roll(BUBBLES_PER_SECOND)) {
-                spawn(wearer, Particle.BUBBLE, wearer.getLocation().add(0, 0.1, 0), 0, 0, 1, 0, 0.12, null);
+                AranarthiumUtils.spawn(wearer, Particle.BUBBLE, wearer.getLocation().add(0, 0.1, 0), 0, 0, 1, 0, 0.12, null);
             }
             if (Objects.nonNull(chest) && !isElytra) {
                 switch (chest) {
@@ -143,7 +138,7 @@ public class AranarthiumEffectsUtils {
         for (int side : new int[]{1, -1}) {
             Vector tip = SCORCHED_HORN_TIP.clone().setX(SCORCHED_HORN_TIP.getX() * side);
             // count 0 = the offsets are a direction, so the smoke rises gently
-            spawn(wearer, Particle.SMOKE, headPoint(wearer, tip), 0, 0, 1, 0, 0.04, null);
+            AranarthiumUtils.spawn(wearer, Particle.SMOKE, headPoint(wearer, tip), 0, 0, 1, 0, 0.04, null);
         }
     }
 
@@ -166,7 +161,7 @@ public class AranarthiumEffectsUtils {
         }
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Vector shoulder = SHOULDER.clone().setX(SHOULDER.getX() * (random.nextBoolean() ? 1 : -1));
-        spawn(wearer, Particle.TINTED_LEAVES, bodyPoint(wearer, shoulder), 1, 0.05, 0.05, 0.05, 0,
+        AranarthiumUtils.spawn(wearer, Particle.TINTED_LEAVES, bodyPoint(wearer, shoulder), 1, 0.05, 0.05, 0.05, 0,
                 LEAF_COLOURS[random.nextInt(LEAF_COLOURS.length)]);
     }
 
@@ -183,10 +178,10 @@ public class AranarthiumEffectsUtils {
         double radius = 0.375 * scale * random.nextDouble(0.5, 1);
         Location at = wearer.getLocation().add(Math.cos(angle) * radius, random.nextDouble(0.25, 2.1) * scale, Math.sin(angle) * radius);
         if (random.nextInt(4) == 0) {
-            spawn(wearer, Particle.WAX_ON, at, 1, 0, 0, 0, 0, null);
+            AranarthiumUtils.spawn(wearer, Particle.WAX_ON, at, 1, 0, 0, 0, 0, null);
         } else {
             float size = (float) Math.max(0.2, Math.min(1.2, 0.6 * scale));
-            spawn(wearer, Particle.DUST, at, 1, 0.02, 0.02, 0.02, 0,
+            AranarthiumUtils.spawn(wearer, Particle.DUST, at, 1, 0.02, 0.02, 0.02, 0,
                     new Particle.DustOptions(FAE_DUST_COLOURS[random.nextInt(FAE_DUST_COLOURS.length)], size));
         }
     }
@@ -213,9 +208,9 @@ public class AranarthiumEffectsUtils {
         for (int side : new int[]{1, -1}) {
             Location tip = loc.clone().add(0, 0.3 * scale, 0).add(left.clone().multiply(0.8 * scale * side)).add(back);
             switch (set) {
-                case "scorched" -> spawn(wearer, Particle.SMALL_FLAME, tip, 1, 0.02, 0.02, 0.02, 0, null);
-                case "echo" -> spawn(wearer, Particle.SCULK_CHARGE_POP, tip, 1, 0.02, 0.02, 0.02, 0, null);
-                default -> spawn(wearer, Particle.DUST, tip, 1, 0.02, 0.02, 0.02, 0, new Particle.DustOptions(glideColour(set), 0.9f));
+                case "scorched" -> AranarthiumUtils.spawn(wearer, Particle.SMALL_FLAME, tip, 1, 0.02, 0.02, 0.02, 0, null);
+                case "echo" -> AranarthiumUtils.spawn(wearer, Particle.SCULK_CHARGE_POP, tip, 1, 0.02, 0.02, 0.02, 0, null);
+                default -> AranarthiumUtils.spawn(wearer, Particle.DUST, tip, 1, 0.02, 0.02, 0.02, 0, new Particle.DustOptions(glideColour(set), 0.9f));
             }
         }
     }
@@ -234,7 +229,7 @@ public class AranarthiumEffectsUtils {
 
     /**
      * Echo "Listening" effect , exactly like a sculk sensor.
-     * Called by {@link EchoArmourUtils} for every vibration a wearer hears, at most one particle per wearer at a time.
+     * Called by {@link EchoArmorUtils} for every vibration a wearer hears, at most one particle per wearer at a time.
      *
      * @param wearer The Echo wearer who heard it.
      * @param origin Where the vibration came from.
@@ -251,7 +246,45 @@ public class AranarthiumEffectsUtils {
         lastListen.put(wearer.getUniqueId(), now);
         int arrivalTicks = 4 + (int) (origin.distance(wearer.getEyeLocation()) * 2);
         Vibration vibration = new Vibration(new Vibration.Destination.EntityDestination(wearer), arrivalTicks);
-        spawn(wearer, Particle.VIBRATION, origin, 1, 0, 0, 0, 0, vibration);
+        AranarthiumUtils.spawn(wearer, Particle.VIBRATION, origin, 1, 0, 0, 0, 0, vibration);
+    }
+
+    /**
+     * Shows the Aquatic Bleeding tide mark as two drops of blood circling the marked target, to every nearby player.
+     *
+     * @param wearer The Aquatic wearer who marked the target.
+     * @param target The marked target.
+     */
+    public static void playBleedingTideMark(Player wearer, LivingEntity target) {
+        double angle = (Bukkit.getCurrentTick() % 40) * (Math.PI * 2 / 40);
+        Location center = target.getLocation().add(0, target.getHeight() * 0.6, 0);
+        double radius = Math.max(0.4, target.getWidth() * 0.7);
+        for (int drop = 0; drop < 2; drop++) {
+            double dropAngle = angle + drop * Math.PI;
+            Location at = center.clone().add(Math.cos(dropAngle) * radius, 0, Math.sin(dropAngle) * radius);
+            AranarthiumUtils.spawnOnTarget(wearer, target, Particle.DUST, at, 1, 0, AranarthBendingUtils.BLOOD_DUST);
+        }
+        if (roll(2)) {
+            AranarthiumUtils.spawnOnTarget(wearer, target, Particle.DRIPPING_WATER, center, 1, 0.2, null);
+        }
+    }
+
+    /**
+     * Shows a burst of blood and water on the target when a wearer's Bleeding tide mark is consumed, to every nearby
+     * player.
+     *
+     * @param wearer The Aquatic wearer whose mark was consumed.
+     * @param target The target that was marked.
+     */
+    public static void playBleedingTideConsume(Player wearer, LivingEntity target) {
+        Location center = target.getLocation().add(0, target.getHeight() * 0.6, 0);
+        int points = 12;
+        for (int i = 0; i < points; i++) {
+            double angle = (Math.PI * 2 / points) * i;
+            Location at = center.clone().add(Math.cos(angle) * 0.6, 0, Math.sin(angle) * 0.6);
+            AranarthiumUtils.spawnOnTarget(wearer, target, Particle.DUST, at, 1, 0, AranarthBendingUtils.BLOOD_DUST_BRIGHT);
+        }
+        AranarthiumUtils.spawnOnTarget(wearer, target, Particle.SPLASH, center, 12, 0.3, null);
     }
 
     /**
@@ -266,7 +299,7 @@ public class AranarthiumEffectsUtils {
         lastListen.keySet().removeIf(uuid -> Objects.isNull(Bukkit.getPlayer(uuid)));
         for (Player wearer : Bukkit.getOnlinePlayers()) {
             Location target = null;
-            if (AranarthUtils.isWearingArmorType(wearer, "ardent") && canShowEffects(wearer)
+            if (AranarthiumUtils.isWearingArmorType(wearer, "ardent") && canShowEffects(wearer)
                     && wearer.getEyeLocation().getBlock().getLightLevel() <= DARK_LIGHT_LEVEL) {
                 target = getMoonlightSpot(wearer);
             }
@@ -285,7 +318,7 @@ public class AranarthiumEffectsUtils {
 
             Set<UUID> viewers = new HashSet<>();
             for (Player viewer : wearer.getWorld().getPlayers()) {
-                if ((viewer.equals(wearer) || viewer.canSee(wearer)) && !hasEffectsDisabled(viewer)
+                if ((viewer.equals(wearer) || viewer.canSee(wearer)) && !AranarthiumUtils.hasEffectsDisabled(viewer)
                         && viewer.getLocation().distanceSquared(target) <= MOONLIGHT_RANGE * MOONLIGHT_RANGE) {
                     viewers.add(viewer.getUniqueId());
                 }
@@ -367,49 +400,6 @@ public class AranarthiumEffectsUtils {
     }
 
     /**
-     * Sends an Aranarthium armour particle to every player near the wearer.
-     *
-     * @param wearer The player wearing the Aranarthium piece.
-     * @param particle The particle.
-     * @param at Where to spawn it.
-     * @param count The base number of particles, before scaling.
-     * @param offsetX The X offset.
-     * @param offsetY The Y offset.
-     * @param offsetZ The Z offset.
-     * @param extra The extra particle data, typically the speed.
-     * @param data The particle data (e.g. dust options), or null.
-     */
-    public static <T> void spawn(Player wearer, Particle particle, Location at, int count,
-            double offsetX, double offsetY, double offsetZ, double extra, T data) {
-        // An invisible or spectating wearer must not be given away by their trail, so only they see it
-        boolean selfOnly = wearer.getGameMode() == GameMode.SPECTATOR || wearer.hasPotionEffect(PotionEffectType.INVISIBILITY);
-        for (Player viewer : wearer.getWorld().getPlayers()) {
-            if (!viewer.equals(wearer) && (selfOnly || !viewer.canSee(wearer))) {
-                continue;
-            }
-            if (viewer.getLocation().distanceSquared(at) > VIEW_RANGE * VIEW_RANGE) {
-                continue;
-            }
-            AranarthPlayer viewerAranarthPlayer = AranarthUtils.getPlayer(viewer.getUniqueId());
-            if (Objects.nonNull(viewerAranarthPlayer) && viewerAranarthPlayer.isAranarthiumParticlesDisabled()) {
-                continue;
-            }
-            int percent = Objects.isNull(viewerAranarthPlayer) ? 100 : viewerAranarthPlayer.getParticleNum();
-            int amount = scaleCount(Math.max(count, 1), percent);
-            if (amount == 0) {
-                continue;
-            }
-            if (count == 0) {
-                for (int i = 0; i < amount; i++) {
-                    viewer.spawnParticle(particle, at, 0, offsetX, offsetY, offsetZ, extra, data);
-                }
-            } else {
-                viewer.spawnParticle(particle, at, amount, offsetX, offsetY, offsetZ, extra, data);
-            }
-        }
-    }
-
-    /**
      * Spawns a particle that flies into the target from a random point around it.
      */
     private static void flyInto(Player wearer, Particle particle, Location target, double radius) {
@@ -420,20 +410,7 @@ public class AranarthiumEffectsUtils {
         double r = radius * scale;
         Vector from = new Vector(Math.cos(angle) * Math.cos(elevation) * r, Math.sin(elevation) * r * 0.7,
                 Math.sin(angle) * Math.cos(elevation) * r);
-        spawn(wearer, particle, target, 0, from.getX(), from.getY(), from.getZ(), 1, null);
-    }
-
-    /**
-     * Scales a particle count by a /particles percentage, rounding the remainder randomly so small counts
-     * still thin out smoothly (e.g. 1 particle at 50% shows half the time).
-     */
-    private static int scaleCount(int count, int percent) {
-        if (percent == 100) {
-            return count;
-        }
-        double scaled = count * (percent / 100.0);
-        int whole = (int) scaled;
-        return ThreadLocalRandom.current().nextDouble() < scaled - whole ? whole + 1 : whole;
+        AranarthiumUtils.spawn(wearer, particle, target, 0, from.getX(), from.getY(), from.getZ(), 1, null);
     }
 
     /**
@@ -494,7 +471,7 @@ public class AranarthiumEffectsUtils {
     }
 
     /**
-     * Provides whether others may see the wearer's armour effects at all.
+     * Provides whether others may see the wearer's armor effects at all.
      */
     private static boolean canShowEffects(Player wearer) {
         if (wearer.getGameMode() == GameMode.SPECTATOR || wearer.hasPotionEffect(PotionEffectType.INVISIBILITY)) {
@@ -504,28 +481,9 @@ public class AranarthiumEffectsUtils {
         return Objects.isNull(aranarthPlayer) || !aranarthPlayer.isVanished();
     }
 
-    private static boolean hasEffectsDisabled(Player viewer) {
-        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(viewer.getUniqueId());
-        return Objects.nonNull(aranarthPlayer) && aranarthPlayer.isAranarthiumParticlesDisabled();
-    }
-
     private static boolean isSameBlock(Location a, Location b) {
         return a.getWorld().equals(b.getWorld()) && a.getBlockX() == b.getBlockX()
                 && a.getBlockY() == b.getBlockY() && a.getBlockZ() == b.getBlockZ();
-    }
-
-    /**
-     * Provides which Aranarthium set a single armour piece belongs to.
-     *
-     * @param item The armour piece.
-     * @return The set id (e.g. "scorched"), or null if it isn't Aranarthium armour.
-     */
-    public static String getPieceType(ItemStack item) {
-        if (Objects.isNull(item) || !item.hasItemMeta()) {
-            return null;
-        }
-        ItemMeta meta = item.getItemMeta();
-        return meta.getPersistentDataContainer().get(ARMOR_TYPE, PersistentDataType.STRING);
     }
 
     private static double getScale(Player player) {

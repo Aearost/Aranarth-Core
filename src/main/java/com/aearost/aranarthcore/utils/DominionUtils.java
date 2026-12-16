@@ -50,6 +50,9 @@ public class DominionUtils {
     public static final long REBEL_COOLDOWN_MS = 3L * 24 * 60 * 60 * 1000; // 3 days
     public static final long REBEL_INACTIVITY_MS = 3L * 24 * 60 * 60 * 1000; // 3 days
     public static final long CONQUEST_INACTIVITY_MS = 3L * 24 * 60 * 60 * 1000; // 3 days
+    /** What a region guest, someone added to a region without being in the Dominion, may do in that region. */
+    public static final Set<DominionPermission> REGION_GUEST_PERMISSIONS = Set.of(DominionPermission.DOOR, DominionPermission.TRAPDOOR,
+            DominionPermission.FENCE_GATE, DominionPermission.BUTTON, DominionPermission.LEVER, DominionPermission.PRESSURE_PLATE);
     private static final List<Dominion> dominions = new ArrayList<>();
     private static final Map<UUID, Dominion> dominionById = new HashMap<>();
     private static final Map<String, Dominion> chunkKeyToDominion = new HashMap<>();
@@ -260,6 +263,23 @@ public class DominionUtils {
         }
         DominionRank relation = getRelationKey(playerDominion, dominion);
         return dominion.getDominionPermissions().hasPermission(relation, permission);
+    }
+
+    /**
+     * Checks whether the player may perform a protected world action in the dominion. A player in admin mode always may,
+     * so use this for block and entity protections, never for managing the dominion itself.
+     *
+     * @param player The player performing the action.
+     * @param dominion The dominion the action takes place in.
+     * @param permission The permission the action requires.
+     * @return True if the player is in admin mode or has the permission.
+     */
+    public static boolean hasPermissionOrAdmin(Player player, Dominion dominion, DominionPermission permission) {
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        if (Objects.nonNull(aranarthPlayer) && aranarthPlayer.isInAdminMode()) {
+            return true;
+        }
+        return hasPermission(player, dominion, permission);
     }
 
     /**
@@ -3116,7 +3136,7 @@ public class DominionUtils {
                     || item.getType() == Material.TURTLE_SCUTE || item.getType() == Material.ARMADILLO_SCUTE
                     || item.getType() == Material.GHAST_TEAR || item.getType() == Material.DIAMOND
                     || item.getType() == Material.HEART_OF_THE_SEA
-                    || item.isSimilar(new GodAppleFragment().getItem())) {
+                    || GodAppleFragmentUtils.isFragment(item)) {
                 continue;
             }
 

@@ -90,7 +90,7 @@ public class CommandItemName implements CommandExecutor {
                                 meta.setDisplayName(itemName);
                             }
                         } else {
-                            itemName = ChatUtils.translateToColor(itemName);
+                            itemName = ChatUtils.translateHexPlayerColor(player, itemName, "aranarth.itemname.gradient");
                             meta.setDisplayName(itemName);
                         }
                         item.setItemMeta(meta);

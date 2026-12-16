@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.utils;
 
+import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.enums.WanderingTraderType;
 import com.aearost.aranarthcore.items.ChorusDiamond;
 import com.aearost.aranarthcore.items.GodAppleFragment;
@@ -210,7 +211,7 @@ public class WanderingTraderUtils {
             if (player.getLocation().distance(location) > MAX_SPAWN_RADIUS + 16) {
                 continue;
             }
-            if (!AranarthUtils.isAfk(AranarthUtils.getPlayer(player.getUniqueId()))) {
+            if (!AfkUtils.isAfk(AranarthUtils.getPlayer(player.getUniqueId()))) {
                 return false;
             }
             isNearAfkPlayer = true;
@@ -270,7 +271,7 @@ public class WanderingTraderUtils {
      */
     private static boolean isEligibleForTrader(Player player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        if (Objects.isNull(aranarthPlayer) || AranarthUtils.isAfk(aranarthPlayer) || aranarthPlayer.isVanished()) {
+        if (Objects.isNull(aranarthPlayer) || AfkUtils.isAfk(aranarthPlayer) || aranarthPlayer.isVanished()) {
             return false;
         }
         if (player.isDead() || player.getGameMode() == GameMode.SPECTATOR) {
@@ -464,7 +465,25 @@ public class WanderingTraderUtils {
         trades.add(buy(new ItemStack(Material.HONEY_BLOCK, 2), 24, 1));
 
         addFarmerProduceTrades(trades);
+        addFarmerPastryTrades(trades);
         return trades;
+    }
+
+    /**
+     * Adds five pastries to buy from the Wandering Farmer: two small pastries, one tart or crumble, and two pies or cakes.
+     * Seasonal pastries are never brought.
+     */
+    private static void addFarmerPastryTrades(List<MerchantRecipe> trades) {
+        for (PastryType type : PastryUtils.pickRandom(2, PastryType.Family.SMALL)) {
+            trades.add(buy(PastryUtils.createPastry(type, 4), 8, 1));
+        }
+        for (PastryType type : PastryUtils.pickRandom(1, PastryType.Family.TART, PastryType.Family.CRUMBLE)) {
+            trades.add(buy(PastryUtils.createPastry(type, 1), 6, 2));
+        }
+        for (PastryType type : PastryUtils.pickRandom(2, PastryType.Family.FRUIT_PIE, PastryType.Family.SPECIAL_PIE,
+                PastryType.Family.SAVOURY_PIE, PastryType.Family.CAKE)) {
+            trades.add(buy(PastryUtils.createPastry(type, 1), 4, 4));
+        }
     }
 
     /**

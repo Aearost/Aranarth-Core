@@ -370,6 +370,12 @@ public class MetalShots extends MetalAbility implements AddonAbility {
                     break;
                 }
 
+                // Another bender's Repel field turns the shot aside
+                if (MagneticField.tryDeflect(checkPos, player.getUniqueId())) {
+                    shouldRemove = true;
+                    break;
+                }
+
                 // Passable blocks such as tall grass and flowers are intentionally not treated as hits
                 if (checkPos.getBlock().getType().isSolid() && !checkPos.getBlock().isPassable()) {
                     shouldRemove = true;

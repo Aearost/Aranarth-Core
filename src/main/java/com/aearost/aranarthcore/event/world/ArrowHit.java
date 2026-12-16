@@ -16,6 +16,7 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Entity;
@@ -41,8 +42,13 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
  */
 public class ArrowHit {
 
+    /**
+     * Applies custom arrow effects and breaks glass or ice hit by any arrow, spectral arrows included.
+     *
+     * @param e The event.
+     */
     public void execute(ProjectileHitEvent e) {
-        Arrow arrow = (Arrow) e.getEntity();
+        AbstractArrow arrow = (AbstractArrow) e.getEntity();
         Block block = e.getHitBlock();
 
         if (arrow.getPersistentDataContainer().has(ARROW)) {
@@ -194,8 +200,8 @@ public class ArrowHit {
                     e.setCancelled(true);
                     return;
                 }
-                if (Objects.nonNull(block) && arrow.getShooter() instanceof Player shooter) {
-                    SpecialArrowUtils.setGrappleAnchor(shooter, arrow);
+                if (Objects.nonNull(block) && arrow instanceof Arrow grappleArrow && arrow.getShooter() instanceof Player shooter) {
+                    SpecialArrowUtils.setGrappleAnchor(shooter, grappleArrow);
                 }
                 // Never breaks blocks such as glass or ice
                 return;

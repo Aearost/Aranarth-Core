@@ -25,7 +25,7 @@ import com.aearost.aranarthcore.event.block.WrenchInteract;
 import com.aearost.aranarthcore.event.player.CouponRedeem;
 import com.aearost.aranarthcore.event.player.EssenceTransfer;
 import com.aearost.aranarthcore.event.player.ExpStore;
-import com.aearost.aranarthcore.event.player.FaeMushroomEat;
+import com.aearost.aranarthcore.event.player.GluttonyEat;
 import com.aearost.aranarthcore.event.player.GoatHornUse;
 import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
 import com.aearost.aranarthcore.event.player.QuiverClick;
@@ -38,13 +38,17 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.ElvenArmorUtils;
+import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
+import com.aearost.aranarthcore.utils.GodAppleFragmentUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -75,6 +79,11 @@ public class PlayerInteractEventListener implements Listener {
      */
     @EventHandler
     public void onPlayerInteract(PlayerInteractEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isBlockedInteraction(e)) {
+            return;
+        }
+
         // A relic twin can never be put into a block, such as a decorated pot or a shelf
         if (RelicTwinUtils.isOffHandTwinUse(e.getPlayer(), e.getHand())) {
             e.setCancelled(true);
@@ -92,7 +101,12 @@ public class PlayerInteractEventListener implements Listener {
         GauntletRelicUtils.handleInteract(e);
         // Holding right-click with Aang's Glider in the air keeps it open
         GliderRelicUtils.handleInteract(e);
-        new FaeMushroomEat().execute(e);
+        FaeArmorUtils.eatMushroom(e);
+        // An old God Apple Fragment that reached the hand without passing a migration is made edible before it is used
+        if (e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK) {
+            GodAppleFragmentUtils.migrateItem(e.getItem());
+        }
+        new GluttonyEat().execute(e);
 
         // Must run before any block interaction so the Essence never opens or uses the clicked block
         if (EssenceTransfer.isTransferAttempt(e)) {
@@ -180,6 +194,7 @@ public class PlayerInteractEventListener implements Listener {
             new CauldronFillBottle().execute(e);
             new SweetBerryHarvest().execute(e);
             new CaveVineHarvest().execute(e);
+            ElvenArmorUtils.markHoneyHarvest(e);
             new LogWoodStripPrevent().execute(e);
             new BoneMealSapling().execute(e);
             new BoneMealWood().execute(e);

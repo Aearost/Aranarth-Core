@@ -38,10 +38,6 @@ public class Jolt extends LightningAbility implements AddonAbility {
     private long cooldown;
     @Attribute(Attribute.RANGE)
     private double range;
-    @Attribute("StunChance")
-    private double stunChance;
-    @Attribute("StunDuration")
-    private long stunDuration;
     private long chargeDuration;
     private double speed;
     private double hitRadius;
@@ -64,8 +60,6 @@ public class Jolt extends LightningAbility implements AddonAbility {
         damage = AbilityConfig.getDouble("Jolt.Damage");
         cooldown = AbilityConfig.getLong("Jolt.Cooldown");
         range = AbilityConfig.getDouble("Jolt.Range");
-        stunChance = AbilityConfig.getDouble("Jolt.StunChance");
-        stunDuration = AbilityConfig.getLong("Jolt.StunDuration");
         chargeDuration = AbilityConfig.getLong("Jolt.ChargeDuration");
         speed = AbilityConfig.getDouble("Jolt.Speed");
         hitRadius = AbilityConfig.getDouble("Jolt.HitRadius");
@@ -155,8 +149,6 @@ public class Jolt extends LightningAbility implements AddonAbility {
             }
 
             DamageHandler.damageEntity(living, damage, this);
-
-            AranarthBendingUtils.applyElectrocution(living, stunDuration, stunChance);
 
             for (int k = 0; k < 6; k++) {
                 AranarthBendingUtils.playLightningbendingParticle(

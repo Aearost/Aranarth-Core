@@ -1,10 +1,15 @@
 package com.aearost.aranarthcore.commands.general;
 
 import com.aearost.aranarthcore.abilities.airbending.soundbending.SoundAbility;
+import com.aearost.aranarthcore.enums.DrinkwareType;
 import com.aearost.aranarthcore.enums.Month;
+import com.aearost.aranarthcore.enums.PastryType;
+import com.aearost.aranarthcore.enums.PlacedFoodType;
 import com.aearost.aranarthcore.gui.GuiAranarth;
 import com.aearost.aranarthcore.gui.GuiRecipes;
 import com.aearost.aranarthcore.gui.GuiTrees;
+import com.aearost.aranarthcore.items.GodAppleFragment;
+import com.aearost.aranarthcore.items.HoneyGlazedHam;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
 import com.aearost.aranarthcore.items.produce.FruitSeason;
 import com.aearost.aranarthcore.trees.CustomTrees;
@@ -20,6 +25,7 @@ import com.projectkorra.projectkorra.Element;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.command.Command;
@@ -92,11 +98,12 @@ public class CommandAranarth implements CommandExecutor {
             "quiver", "potions", "dragonsbreath",
             "autolock", "bonemealwood", "cauldronbottles",
             "goathorns", "navigation", "voting",
-            "voicechat", "language", "toggles",
-            "sounds", "heads", "brewbook"
+            "boosts", "voicechat", "language",
+            "toggles", "sounds",
+            "heads"
     );
 
-    static final List<String> FARMING_SECTIONS = List.of(
+    static final List<String> HERBALISM_SECTIONS = List.of(
             "intro", "bigtrees", "treetypes",
             "raretrees", "fruittrees", "crops",
             "growing", "harvesting", "seasons",
@@ -107,6 +114,43 @@ public class CommandAranarth implements CommandExecutor {
             "intro", "ownership", "fans", "knives", "glider",
             "sword", "gauntlet", "hooks", "mask"
     );
+
+    static final List<String> FOOD_SECTIONS = List.of(
+            "intro", "placedfood", "foodshapes",
+            "plates", "pastries", "pastrytypes",
+            "cups", "filling", "cupplacing",
+            "potions", "brewing", "cooking",
+            "distilling", "aging", "quality",
+            "alcohol", "recipes"
+    );
+
+    /** Chapters that moved to another topic, by "topic chapter", so that their old links still open. */
+    private static final Map<String, String> MOVED_CHAPTERS = Map.of(
+            "herbalism placedfood", "food placedfood",
+            "herbalism plates", "food plates",
+            "mechanics brewbook", "food recipes"
+    );
+
+    /** The groups of the Pastry Types chapter, in order. */
+    private static final List<PastryGroup> PASTRY_GROUPS = List.of(
+            new PastryGroup("pies", List.of(PastryType.Family.FRUIT_PIE, PastryType.Family.SPECIAL_PIE, PastryType.Family.SAVOURY_PIE)),
+            new PastryGroup("cakes", List.of(PastryType.Family.CAKE)),
+            new PastryGroup("tarts", List.of(PastryType.Family.TART)),
+            new PastryGroup("crumbles", List.of(PastryType.Family.CRUMBLE)),
+            new PastryGroup("small", List.of(PastryType.Family.SMALL)),
+            new PastryGroup("cookies", List.of(PastryType.Family.COOKIE)),
+            new PastryGroup("bread", List.of(PastryType.Family.LOAF))
+    );
+
+    /**
+     * A group of the Pastry Types chapter.
+     *
+     * @param key The lang key of the group, after "food.pastry_group_".
+     * @param families The families of pastries in the group.
+     */
+    private record PastryGroup(String key, List<PastryType.Family> families) {
+
+    }
 
     /**
      * A row of the Tree Types chapter.
@@ -136,9 +180,17 @@ public class CommandAranarth implements CommandExecutor {
             new TreeRow("red_mushroom", Material.RED_MUSHROOM)
     );
 
-    static final List<String> CREATIVE_SECTIONS = List.of(
-            "overview", "claiming", "merging",
+    /** The chapters of the Worlds topic that cover Creative, which keep their own {@code creative.*} lang keys. */
+    private static final List<String> CREATIVE_SECTIONS = List.of(
+            "creative", "claiming", "merging",
             "members", "finding", "worldedit", "items"
+    );
+
+    static final List<String> WORLDS_SECTIONS = List.of(
+            "survival", "resource", "smp",
+            "arena", "creative", "claiming",
+            "merging", "members", "finding",
+            "worldedit", "items"
     );
 
     private static final Set<String> CALENDAR_EVENT_SET = Set.copyOf(CALENDAR_EVENTS);
@@ -174,12 +226,16 @@ public class CommandAranarth implements CommandExecutor {
             }
             case "rules" -> sendRules(player);
             case "aranarthium", "essences", "dominions", "bending", "ranks", "economy", "perks", "mechanics",
-                 "creative", "farmingtrees", "relics" -> {
-                String topic = args[0].toLowerCase();
+                 "worlds", "herbalism", "relics", "food" -> openTopic(player, args[0].toLowerCase(), args);
+            // The Farming and Trees guide was renamed to Herbalism, so its old links still open
+            case "farmingtrees" -> openTopic(player, "herbalism", args);
+            // The Creative guide became part of the Worlds guide, so its old chapters still open
+            case "creative" -> {
                 if (args.length == 1) {
-                    sendSectionMenu(player, topic);
+                    sendSectionMenu(player, "worlds");
                 } else {
-                    sendSectionChapter(player, topic, args[1].toLowerCase());
+                    String section = args[1].toLowerCase();
+                    sendSectionChapter(player, "worlds", section.equals("overview") ? "creative" : section);
                 }
             }
             // An optional item name filters the guide, the same as searching with the spyglass
@@ -189,6 +245,29 @@ public class CommandAranarth implements CommandExecutor {
                     Lang.getFor(player, "guide.invalid_topic", "topic", args[0])));
         }
         return true;
+    }
+
+    /**
+     * Opens a topic's menu, or the chapter named in the arguments, following chapters that moved to another topic.
+     *
+     * @param player The player reading the guide.
+     * @param topic The guide topic.
+     * @param args The arguments of the command, whose second one is the chapter if there is one.
+     */
+    private void openTopic(Player player, String topic, String[] args) {
+        if (args.length == 1) {
+            sendSectionMenu(player, topic);
+            return;
+        }
+
+        String section = args[1].toLowerCase();
+        String moved = MOVED_CHAPTERS.get(topic + " " + section);
+        if (Objects.nonNull(moved)) {
+            String[] target = moved.split(" ");
+            sendSectionChapter(player, target[0], target[1]);
+            return;
+        }
+        sendSectionChapter(player, topic, section);
     }
 
     private void sendMainMenu(Player player) {
@@ -344,9 +423,10 @@ public class CommandAranarth implements CommandExecutor {
             case "economy" -> ECONOMY_SECTIONS;
             case "perks" -> PERKS_SECTIONS;
             case "mechanics" -> MECHANICS_SECTIONS;
-            case "creative" -> CREATIVE_SECTIONS;
-            case "farmingtrees" -> FARMING_SECTIONS;
+            case "worlds" -> WORLDS_SECTIONS;
+            case "herbalism" -> HERBALISM_SECTIONS;
             case "relics" -> RELICS_SECTIONS;
+            case "food" -> FOOD_SECTIONS;
             default -> List.of();
         };
     }
@@ -360,11 +440,12 @@ public class CommandAranarth implements CommandExecutor {
             case "dominions" -> new int[]{3, 3, 3, 2, 2};
             case "bending" -> new int[]{3, 3, 1};
             case "ranks" -> new int[]{3, 3};
-            case "creative" -> new int[]{2, 3, 2};
+            case "worlds" -> new int[]{3, 3, 3, 2};
             case "economy" -> new int[]{2, 2, 2, 2};
             case "mechanics" -> new int[]{3, 3, 3, 3, 3, 3};
-            case "farmingtrees" -> new int[]{3, 3, 3, 3};
+            case "herbalism" -> new int[]{3, 3, 3, 3};
             case "relics" -> new int[]{2, 3, 2, 2};
+            case "food" -> new int[]{3, 3, 3, 3, 3, 2};
             default -> new int[]{3, 3, 3};
         };
     }
@@ -373,7 +454,7 @@ public class CommandAranarth implements CommandExecutor {
         List<String> sections = getSections(topic);
         player.sendMessage(Component.empty());
         player.sendMessage(Component.empty());
-        String title = Lang.getFor(player, topic + ".guide_title");
+        String title = Lang.getFor(player, getLangTopic(topic) + ".guide_title");
         // A title with no spaces of its own in front, often a long one, is centred by its width instead
         if (ChatUtils.stripColorFormatting(title).startsWith(" ")) {
             player.sendMessage(ChatUtils.translateToColor("           " + title));
@@ -381,7 +462,7 @@ public class CommandAranarth implements CommandExecutor {
             int spaces = Math.max(0, (MENU_WIDTH_PX - getTitleWidth(title)) / 2 / 4);
             player.sendMessage(ChatUtils.translateToColor(" ".repeat(spaces) + title));
         }
-        player.sendMessage(ChatUtils.translateToColor("           " + Lang.getFor(player, topic + ".guide_select_section")));
+        player.sendMessage(ChatUtils.translateToColor("           " + Lang.getFor(player, getLangTopic(topic) + ".guide_select_section")));
         player.sendMessage(Component.empty());
 
         int index = 0;
@@ -390,7 +471,7 @@ public class CommandAranarth implements CommandExecutor {
             for (int i = 0; i < rowSize; i++) {
                 String section = sections.get(index++);
                 rowData[i] = new String[]{
-                        Lang.getFor(player, topic + ".section_" + section + "_label"),
+                        Lang.getFor(player, getSectionKey(topic, section) + "_label"),
                         Lang.getFor(player, "guide.click_to_view"),
                         "/aranarth " + topic + " " + section
                 };
@@ -421,34 +502,71 @@ public class CommandAranarth implements CommandExecutor {
             sendMultilineIndented(player, Lang.getFor(player, "essences.section_" + section + "_content1"));
             player.sendMessage(Component.empty());
             sendMultilineIndented(player, Lang.getFor(player, "essences.section_" + section + "_content2"));
-        } else if (topic.equals("farmingtrees") && section.equals("treetypes")) {
+        } else if (topic.equals("herbalism") && section.equals("treetypes")) {
             sendMultilineIndented(player, Lang.getFor(player, "farmingtrees.section_treetypes_content"));
             player.sendMessage(Component.empty());
             sendTreeSizes(player);
-        } else if (topic.equals("farmingtrees") && section.equals("raretrees")) {
+        } else if (topic.equals("herbalism") && section.equals("raretrees")) {
             sendMultilineIndented(player, Lang.getFor(player, "farmingtrees.section_raretrees_content"));
             player.sendMessage(Component.empty());
             sendRareTrees(player);
-        } else if (topic.equals("farmingtrees") && section.equals("fruittrees")) {
+        } else if (topic.equals("herbalism") && section.equals("fruittrees")) {
             sendMultilineIndented(player, Lang.getFor(player, "farmingtrees.section_fruittrees_content"));
             player.sendMessage(Component.empty());
             sendFruitSaplings(player);
+        } else if (topic.equals("food") && section.equals("foodshapes")) {
+            sendMultilineIndented(player, Lang.getFor(player, "food.section_foodshapes_content1"));
+            player.sendMessage(Component.empty());
+            sendFoodShapes(player);
+            player.sendMessage(Component.empty());
+            sendMultilineIndented(player, Lang.getFor(player, "food.section_foodshapes_content2"));
+        } else if (topic.equals("food") && section.equals("pastrytypes")) {
+            sendMultilineIndented(player, Lang.getFor(player, "food.section_pastrytypes_content1"));
+            player.sendMessage(Component.empty());
+            sendPastryGroups(player);
+            player.sendMessage(Component.empty());
+            sendMultilineIndented(player, Lang.getFor(player, "food.section_pastrytypes_content2"));
+        } else if (topic.equals("food") && section.equals("cups")) {
+            sendMultilineIndented(player, Lang.getFor(player, "food.section_cups_content"));
+            player.sendMessage(Component.empty());
+            sendCupRecipes(player);
         } else if (topic.equals("bending") || topic.equals("ranks")) {
             sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content", getElementColors()));
         } else if (topic.equals("relics")) {
             sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content", getRelicPlaceholders(player)));
         } else {
-            sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content"));
+            sendMultilineIndented(player, Lang.getFor(player, getSectionKey(topic, section) + "_content"));
         }
         player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "guide.divider")));
         player.sendMessage(Component.text("  ")
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, topic + ".section_" + prevSection + "_label"),
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_prev"), Lang.getFor(player, getSectionKey(topic, prevSection) + "_label"),
                         "/aranarth " + topic + " " + prevSection))
                 .append(Component.text("   "))
-                .append(buildNavBtn(player, Lang.getFor(player, topic + ".guide_back"), "/aranarth " + topic))
+                .append(buildNavBtn(player, Lang.getFor(player, getLangTopic(topic) + ".guide_back"), "/aranarth " + topic))
                 .append(Component.text("   "))
-                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, topic + ".section_" + nextSection + "_label"),
+                .append(buildNavBtn(Lang.getFor(player, "guide.nav_next"), Lang.getFor(player, getSectionKey(topic, nextSection) + "_label"),
                         "/aranarth " + topic + " " + nextSection)));
+    }
+
+    /**
+     * Provides the lang key that a chapter's label and content keys start with.
+     *
+     * @param topic The guide topic.
+     * @param section The chapter of the topic.
+     * @return The key, which for the Creative chapters of the Worlds topic is under {@code creative.}.
+     */
+    private static String getSectionKey(String topic, String section) {
+        if (topic.equals("worlds") && CREATIVE_SECTIONS.contains(section)) {
+            return "creative.section_" + (section.equals("creative") ? "overview" : section);
+        }
+        return getLangTopic(topic) + ".section_" + section;
+    }
+
+    /**
+     * Provides the prefix of a topic's lang keys, which keeps its old name when the topic was renamed.
+     */
+    private static String getLangTopic(String topic) {
+        return topic.equals("herbalism") ? "farmingtrees" : topic;
     }
 
     /**
@@ -526,14 +644,39 @@ public class CommandAranarth implements CommandExecutor {
      * @param hoverText The hover text of each button.
      */
     private void sendSaplingButtons(Player player, Map<String, List<CustomTrees.Variant>> bySapling, SaplingHover hoverText) {
-        int gap = getPixelWidth("   ");
-        TextComponent.Builder row = Component.text();
-        int width = 0;
+        List<GuideButton> buttons = new ArrayList<>();
         for (Map.Entry<String, List<CustomTrees.Variant>> entry : bySapling.entrySet()) {
             String sapling = Lang.getFor(player, "trees.sapling_" + entry.getKey());
             String label = "&8[" + sapling + "&8]";
-            int labelWidth = getPixelWidth(label);
-            if (width > 0 && width + gap + labelWidth > SAPLING_ROW_WIDTH) {
+            buttons.add(new GuideButton(HEX_SERIALIZER.deserialize(ChatUtils.translateToColor(label))
+                    .hoverEvent(HoverEvent.showText(HEX_SERIALIZER.deserialize(
+                            ChatUtils.translateToColor(hoverText.build(player, sapling, entry.getValue()))))), getPixelWidth(label)));
+        }
+        sendButtonRows(player, buttons);
+    }
+
+    /**
+     * A button of a chapter, with its width in pixels of the chat font.
+     *
+     * @param component The button.
+     * @param width The width of its label.
+     */
+    private record GuideButton(Component component, int width) {
+
+    }
+
+    /**
+     * Sends the buttons as centred rows, starting a new row whenever the next button would not fit.
+     *
+     * @param player The player reading the guide.
+     * @param buttons The buttons, in order.
+     */
+    private void sendButtonRows(Player player, List<GuideButton> buttons) {
+        int gap = getPixelWidth("   ");
+        TextComponent.Builder row = Component.text();
+        int width = 0;
+        for (GuideButton button : buttons) {
+            if (width > 0 && width + gap + button.width() > SAPLING_ROW_WIDTH) {
                 player.sendMessage(centre(row.build(), width));
                 row = Component.text();
                 width = 0;
@@ -542,14 +685,138 @@ public class CommandAranarth implements CommandExecutor {
                 row.append(Component.text("   "));
                 width += gap;
             }
-            row.append(HEX_SERIALIZER.deserialize(ChatUtils.translateToColor(label))
-                    .hoverEvent(HoverEvent.showText(HEX_SERIALIZER.deserialize(
-                            ChatUtils.translateToColor(hoverText.build(player, sapling, entry.getValue()))))));
-            width += labelWidth;
+            row.append(button.component());
+            width += button.width();
         }
         if (width > 0) {
             player.sendMessage(centre(row.build(), width));
         }
+    }
+
+    /**
+     * Sends a button for the foods with 3D models, the flat foods and the foods that only go on a Plate, each listing
+     * its foods when hovered over. Pastries with a model are one line, since Pastry Types lists them.
+     *
+     * @param player The player reading the guide.
+     */
+    private void sendFoodShapes(Player player) {
+        List<Component> models = new ArrayList<>();
+        List<Component> flat = new ArrayList<>();
+        List<Component> plateOnly = new ArrayList<>();
+        boolean pastriesListed = false;
+        for (PlacedFoodType type : PlacedFoodType.values()) {
+            if (type.getPlacement() == PlacedFoodType.Placement.PLATE) {
+                plateOnly.add(getFoodName(player, type));
+            } else if (Objects.nonNull(type.getPastry())) {
+                if (!pastriesListed) {
+                    models.add(legacy(Lang.getFor(player, "food.shape_pastries")));
+                    pastriesListed = true;
+                }
+            } else if (type.getModel() == PlacedFoodType.Model.SHOW) {
+                models.add(getFoodName(player, type));
+            } else {
+                flat.add(getFoodName(player, type));
+            }
+        }
+
+        List<GuideButton> buttons = new ArrayList<>();
+        buttons.add(buildHoverListButton(player, "food.shapes_model", null, models, NamedTextColor.GRAY));
+        buttons.add(buildHoverListButton(player, "food.shapes_flat", null, flat, NamedTextColor.GRAY));
+        buttons.add(buildHoverListButton(player, "food.shapes_plate", null, plateOnly, NamedTextColor.GRAY));
+        sendButtonRows(player, buttons);
+    }
+
+    /**
+     * Sends a button for each group of pastries, which lists how its pastries are eaten and every pastry in it, in its
+     * own colour and with the month it bakes in, when hovered over.
+     *
+     * @param player The player reading the guide.
+     */
+    private void sendPastryGroups(Player player) {
+        List<GuideButton> buttons = new ArrayList<>();
+        for (PastryGroup group : PASTRY_GROUPS) {
+            List<Component> names = new ArrayList<>();
+            for (PastryType type : PastryType.values()) {
+                if (!group.families().contains(type.getFamily())) {
+                    continue;
+                }
+                String name = Lang.getFor(player, type.getLangKey());
+                if (Objects.nonNull(type.getMonth())) {
+                    name += " &8(" + DateUtils.provideMonthName(type.getMonth()) + ")";
+                }
+                names.add(HEX_SERIALIZER.deserialize(ChatUtils.translateToColor(name)));
+            }
+            buttons.add(buildHoverListButton(player, "food.pastry_group_" + group.key(), "food.pastry_group_" + group.key() + "_hover", names, null));
+        }
+        sendButtonRows(player, buttons);
+    }
+
+    /**
+     * Builds a [Group] button that lists the group's items when hovered over.
+     *
+     * @param player The player reading the guide.
+     * @param key The lang key of the group's name.
+     * @param descriptionKey The lang key of a line under the group's name, or null for none.
+     * @param names The names of the group's items.
+     * @param color The colour of the names, or null to keep their own.
+     * @return The button.
+     */
+    private GuideButton buildHoverListButton(Player player, String key, String descriptionKey, List<Component> names, NamedTextColor color) {
+        String name = Lang.getFor(player, key);
+        String label = "&8[" + name + "&8]";
+        TextComponent.Builder hover = Component.text().append(legacy(name.replaceFirst("^(&[0-9a-f])", "$1&l")));
+        if (Objects.nonNull(descriptionKey)) {
+            hover.append(Component.newline()).append(legacy(Lang.getFor(player, descriptionKey)));
+        }
+        for (Component itemName : names) {
+            hover.append(Component.newline()).append(legacy("&7- ")).append(Objects.isNull(color) ? itemName : itemName.color(color));
+        }
+        return new GuideButton(legacy(label).hoverEvent(HoverEvent.showText(hover.build())), getPixelWidth(label));
+    }
+
+    /**
+     * Provides the name of a placeable food in the player's language.
+     *
+     * @param player The player reading the guide.
+     * @param type The food.
+     * @return The name, which for a vanilla food is translated by the player's client.
+     */
+    private Component getFoodName(Player player, PlacedFoodType type) {
+        if (Objects.nonNull(type.getProduce())) {
+            return legacy(ChatUtils.stripColorFormatting(Lang.getFor(player, type.getProduce().getLangKey())));
+        }
+        if (Objects.nonNull(type.getPastry())) {
+            return legacy(ChatUtils.stripColorFormatting(Lang.getFor(player, type.getPastry().getLangKey())));
+        }
+        return switch (type) {
+            case BREW -> legacy(Lang.getFor(player, "food.shape_brews"));
+            case DRINKWARE -> legacy(Lang.getFor(player, "food.shape_cups"));
+            case HONEY_GLAZED_HAM -> legacy(ChatUtils.stripColorFormatting(new HoneyGlazedHam().getName()));
+            case GOD_APPLE_FRAGMENT -> legacy(ChatUtils.stripColorFormatting(new GodAppleFragment().getName()));
+            default -> Component.translatable(type.getMaterial().translationKey());
+        };
+    }
+
+    /**
+     * Sends a button for each cup, which opens the recipe guide on that cup when clicked.
+     *
+     * @param player The player reading the guide.
+     */
+    private void sendCupRecipes(Player player) {
+        List<GuideButton> buttons = new ArrayList<>();
+        for (DrinkwareType type : DrinkwareType.values()) {
+            String name = ChatUtils.stripColorFormatting(Lang.getFor(player, "drinkware.name_" + type.getId()));
+            String label = "&8[&c" + name + "&8]";
+            // The recipe guide is searched by the server's own item names
+            String search = ChatUtils.stripColorFormatting(Lang.getDefault("drinkware.name_" + type.getId()));
+            buttons.add(new GuideButton(ChatUtils.clickableCommand(legacy(label), ChatUtils.translateToColor(Lang.getFor(player, "food.cup_hover")),
+                    "/aranarth recipes " + search, false), getPixelWidth(label)));
+        }
+        sendButtonRows(player, buttons);
+    }
+
+    private static Component legacy(String text) {
+        return LegacyComponentSerializer.legacySection().deserialize(ChatUtils.translateToColor(text));
     }
 
     /**

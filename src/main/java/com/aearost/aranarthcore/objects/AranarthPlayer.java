@@ -101,6 +101,8 @@ public class AranarthPlayer {
     private int plentifulBlocksToDestroy = 0;
     private AfkLocation afkLocation = null;
     private long afkStartTime = 0;
+    /** The reason given through {@code /afk}, with its color codes in {@code &} form, or null for none. */
+    private String afkReason = null;
     private int votePointsSpent = 0;
     private UUID lastReceivedMessage = null;
     private boolean isUsingSpawnBoost = true;
@@ -155,6 +157,7 @@ public class AranarthPlayer {
     private int expStoreSoundVolume = 100;
     private int lowHealthSoundVolume = 100;
     private int voiceChatSoundVolume = 100;
+    private int relicSoundVolume = 100;
     private long containerToggleExpiry = 0;
     private long bulkTransactionExpiry = 0;
     private int bulkTransactionQuantity = 0;
@@ -1618,6 +1621,14 @@ public class AranarthPlayer {
         this.afkStartTime = afkStartTime;
     }
 
+    public String getAfkReason() {
+        return afkReason;
+    }
+
+    public void setAfkReason(String afkReason) {
+        this.afkReason = afkReason;
+    }
+
     /**
      * Provides the number of vote points that have been spent by the player.
      *
@@ -2156,6 +2167,14 @@ public class AranarthPlayer {
 
     public void setVoiceChatSoundVolume(int voiceChatSoundVolume) {
         this.voiceChatSoundVolume = voiceChatSoundVolume;
+    }
+
+    public int getRelicSoundVolume() {
+        return relicSoundVolume;
+    }
+
+    public void setRelicSoundVolume(int relicSoundVolume) {
+        this.relicSoundVolume = relicSoundVolume;
     }
 
     public boolean isInteractiveChatEnabled() {

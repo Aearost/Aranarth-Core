@@ -15,7 +15,7 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
 import static com.aearost.aranarthcore.objects.CustomKeys.ARROW_HEAD;
 
 /**
- * Handles the overrides when crafting involving God Apple Fragments.
+ * Handles the overrides when crafting involving custom arrows and arrowheads.
  */
 public class CraftingOverridesArrows {
 

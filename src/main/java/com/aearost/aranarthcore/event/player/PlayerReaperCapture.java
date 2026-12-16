@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.database.DatabaseManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.AranarthiumUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.ItemUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -31,7 +32,7 @@ public class PlayerReaperCapture {
         }
 
         // Soulbound armor negates all drops, so there is nothing to capture
-        if (AranarthUtils.isWearingArmorType(player, "soulbound")) {
+        if (AranarthiumUtils.isWearingArmorType(player, "soulbound")) {
             return;
         }
 

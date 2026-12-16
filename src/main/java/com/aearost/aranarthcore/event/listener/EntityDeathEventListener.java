@@ -3,7 +3,6 @@ package com.aearost.aranarthcore.event.listener;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.event.listener.grouped.PlayerRespawnEventListener;
-import com.aearost.aranarthcore.event.mob.ArdentArmorMobDrops;
 import com.aearost.aranarthcore.event.mob.DefenderDeath;
 import com.aearost.aranarthcore.event.mob.FaunivorExtraDeathDrops;
 import com.aearost.aranarthcore.event.mob.GoatDeath;
@@ -23,6 +22,7 @@ import com.aearost.aranarthcore.event.player.PlayerKillMoneySteal;
 import com.aearost.aranarthcore.event.player.PlayerReaperCapture;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
@@ -89,7 +89,7 @@ public class EntityDeathEventListener implements Listener {
         }
 
         if (e.getEntityType() != EntityType.PLAYER) {
-            new ArdentArmorMobDrops().execute(e);
+            ArdentArmorUtils.applyExtraMobDrops(e);
             new MobHeadDrop().execute(e);
         }
 

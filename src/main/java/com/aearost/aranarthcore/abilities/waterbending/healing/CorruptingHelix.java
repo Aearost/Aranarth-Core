@@ -5,11 +5,13 @@ import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.HealingAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.waterbending.util.WaterReturn;
+import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -19,6 +21,7 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -72,6 +75,11 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
     private Phase phase;
     private LivingEntity target;
     private boolean usesBottle;
+    /** The potion Fae Aranarthium's Potion-infused healing passes on once the helix is focused, or null. */
+    private ItemStack infusingPotion;
+    /** Whether the helix was focused long enough, so the infusing potion is passed on once the stun wears off. */
+    private boolean isInfusionEarned;
+    private long castStart;
     private long phaseStart;
     private long lastSlownessTime;
     private long lastDamageTime;
@@ -88,8 +96,13 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
         }
 
         boolean bottleSource = !PENDING_SOURCES.containsKey(player.getUniqueId());
+        ItemStack potionSource = null;
         if (bottleSource && !WaterReturn.hasWaterBottle(player)) {
-            return;
+            // Fae Aranarthium's Potion-infused healing lets a potion stand in for the water bottle
+            potionSource = FaeArmorUtils.findInfusingPotion(player, true);
+            if (Objects.isNull(potionSource)) {
+                return;
+            }
         }
         clearPendingSource(player.getUniqueId());
 
@@ -110,7 +123,8 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
 
         this.target = found;
         this.phase = Phase.WATER;
-        this.phaseStart = System.currentTimeMillis();
+        this.castStart = System.currentTimeMillis();
+        this.phaseStart = castStart;
         this.lastSlownessTime = System.currentTimeMillis();
         this.lastDamageTime = System.currentTimeMillis();
         this.slownessLevel = 0;
@@ -118,10 +132,11 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
         this.blindnessApplied = false;
         this.rootApplied = false;
 
-        if (bottleSource) {
+        if (bottleSource && Objects.isNull(potionSource)) {
             WaterReturn.emptyWaterBottle(player);
             this.usesBottle = true;
         }
+        this.infusingPotion = potionSource;
 
         ACTIVE_INSTANCES.put(player.getUniqueId(), this);
         start();
@@ -147,6 +162,10 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
         if (!player.isSneaking()) {
             finishWithCooldown(false);
             return;
+        }
+
+        if (Objects.nonNull(infusingPotion) && !isInfusionEarned && FaeArmorUtils.hasInfusionFocus(castStart)) {
+            isInfusionEarned = true;
         }
 
         switch (phase) {
@@ -251,10 +270,12 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
      * Schedules a per-second staircase decay of the Slowness effect applied to the target.
      * If the ability ended during the purple phase, the stun is removed immediately and
      * decay begins from the maximum water-phase level (Slowness IV).
+     *
+     * @return How many seconds the decay lasts, 0 if none was started.
      */
-    private void scheduleSlownessDecay() {
+    private int scheduleSlownessDecay() {
         if (decayStarted || Objects.isNull(target) || Objects.isNull(phase) || !target.isValid()) {
-            return;
+            return 0;
         }
 
         target.removePotionEffect(PotionEffectType.BLINDNESS);
@@ -267,11 +288,28 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
         }
 
         if (startLevel <= 0) {
-            return;
+            return 0;
         }
 
         decayStarted = true;
         new SlownessDecayRunnable(target, startLevel).runTaskTimer(AranarthCore.getInstance(), 20L, 20L);
+        return startLevel;
+    }
+
+    /**
+     * Passes the Potion-infused potion on once the Slowness decay has ended, as the decay would otherwise clear a
+     * passed-on Slowness or Blindness straight away.
+     *
+     * @param decaySeconds How many seconds the decay lasts.
+     */
+    private void scheduleInfusedPotion(int decaySeconds) {
+        Player caster = player;
+        LivingEntity infusedTarget = target;
+        ItemStack potion = infusingPotion;
+        infusingPotion = null;
+        isInfusionEarned = false;
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(),
+                () -> FaeArmorUtils.deliverInfusedPotion(caster, infusedTarget, potion, true), decaySeconds * 20L + 1);
     }
 
     /**
@@ -525,7 +563,10 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
             usesBottle = false;
             AranarthBendingUtils.fillWaterBottle(player);
         }
-        scheduleSlownessDecay();
+        int decaySeconds = scheduleSlownessDecay();
+        if (isInfusionEarned) {
+            scheduleInfusedPotion(decaySeconds);
+        }
         ACTIVE_INSTANCES.remove(player.getUniqueId());
         super.remove();
     }

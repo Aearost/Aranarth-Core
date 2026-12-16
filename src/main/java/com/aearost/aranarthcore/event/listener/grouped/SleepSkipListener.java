@@ -6,9 +6,11 @@ import com.aearost.aranarthcore.enums.Weather;
 import com.aearost.aranarthcore.enums.WorldEvent;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
@@ -108,11 +110,15 @@ public class SleepSkipListener implements Listener {
      * to the remote server to prevent a count feedback loop.
      */
     private void updateSleepMessage(boolean isRemoteUpdate) {
-        long deepAfkThresholdMs = AranarthUtils.getAfkSecondsAmount() * 1000L;
+        long deepAfkThresholdMs = AfkUtils.getAfkSecondsAmount() * 1000L;
         long now = System.currentTimeMillis();
         int onlinePlayersInSurvivalWorlds = 0;
         for (Player player : Bukkit.getOnlinePlayers()) {
             String worldName = player.getLocation().getWorld().getName();
+            // Visitors on the SMP cannot sleep, so they must not raise the number of players needed
+            if (SmpVisitorUtils.isVisitor(player)) {
+                continue;
+            }
             if (worldName.equals("world") || AranarthUtils.isSmpWorld(worldName) || worldName.equals("resource")) {
                 AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
                 long startTime = Objects.nonNull(ap) ? ap.getAfkStartTime() : 0;

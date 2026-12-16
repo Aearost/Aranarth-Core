@@ -229,6 +229,9 @@ arena:
     Damage: 2.0
   Sandstorm:
     Damage: 1.0
+  SandRing:
+    Damage: 1.0
+    Cooldown: 14000
   SandWave:
     Damage: 3.0
   SapStrike:
@@ -245,3 +248,6 @@ arena:
     Duration: 7000
   VineWhip:
     Damage: 2.0
+  WaterRing:
+    Damage: 1.0
+    Cooldown: 14000

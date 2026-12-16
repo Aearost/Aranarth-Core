@@ -13,6 +13,7 @@ public class CustomKeys {
     public static final NamespacedKey GOD_APPLE_FRAGMENT = new NamespacedKey(AranarthCore.getInstance(), "god_apple_fragment");
     public static final NamespacedKey HOMEPAD = new NamespacedKey(AranarthCore.getInstance(), "homepad");
     public static final NamespacedKey HONEY_GLAZED_HAM = new NamespacedKey(AranarthCore.getInstance(), "honey_glazed_ham");
+    public static final NamespacedKey PASTRY = new NamespacedKey(AranarthCore.getInstance(), "pastry");
     public static final NamespacedKey SUGARCANE_BLOCK = new NamespacedKey(AranarthCore.getInstance(), "sugarcane_block");
     public static final NamespacedKey ARROW = new NamespacedKey(AranarthCore.getInstance(), "arrow");
     public static final NamespacedKey ECHO_PULSED = new NamespacedKey(AranarthCore.getInstance(), "echo_pulsed");
@@ -67,4 +68,16 @@ public class CustomKeys {
     public static final NamespacedKey RELIC_KNIVES = new NamespacedKey(AranarthCore.getInstance(), "relic_knives");
     public static final NamespacedKey RELIC_KNIFE_REFILL = new NamespacedKey(AranarthCore.getInstance(), "relic_knife_refill");
     public static final NamespacedKey RELIC_TWIN = new NamespacedKey(AranarthCore.getInstance(), "relic_twin");
+    /** Marks a Plate, holding whether it is "glazed" or "unglazed". */
+    public static final NamespacedKey PLATE = new NamespacedKey(AranarthCore.getInstance(), "plate");
+    /** The dye colour of a Plate, as the lower case DyeColor name. */
+    public static final NamespacedKey PLATE_DYE = new NamespacedKey(AranarthCore.getInstance(), "plate_dye");
+    /** The Pottery Sherd motif of a Plate, as the sherd's name without "_pottery_sherd". */
+    public static final NamespacedKey PLATE_SHERD = new NamespacedKey(AranarthCore.getInstance(), "plate_sherd");
+    /** Marks a Plate painted all over in its dye colour, made with 2 dyes, instead of only its rim. */
+    public static final NamespacedKey PLATE_SOLID = new NamespacedKey(AranarthCore.getInstance(), "plate_solid");
+    /** Marks a drinking cup such as a Wine Glass, holding its type id, such as "wine_glass". */
+    public static final NamespacedKey DRINKWARE = new NamespacedKey(AranarthCore.getInstance(), "drinkware");
+    /** The exact potion or brew a full cup holds. Missing on an empty cup. */
+    public static final NamespacedKey DRINKWARE_DRINK = new NamespacedKey(AranarthCore.getInstance(), "drinkware_drink");
 }

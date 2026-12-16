@@ -1,6 +1,11 @@
 package com.aearost.aranarthcore.commands.council;
 
+import com.aearost.aranarthcore.enums.DrinkwareType;
+import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.enums.WorldEvent;
+import com.aearost.aranarthcore.items.Drinkware;
+import com.aearost.aranarthcore.items.Plate;
+import com.aearost.aranarthcore.items.pastry.Pastry;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
@@ -70,13 +75,19 @@ public class CommandACCompleter implements TabCompleter {
             }
         } catch (Exception ignored) {
         }
-        // Produce is one class picked by type, so list each type instead of the classes
+        // Produce, pastries, Plates and cups are one class each picked by type, so list each type instead of the classes
         names.remove(Produce.class.getSimpleName());
+        names.remove(Pastry.class.getSimpleName());
         names.remove(ProduceType.class.getSimpleName());
         names.remove(ProduceType.Kind.class.getSimpleName());
         names.remove(FruitSapling.class.getSimpleName());
+        names.remove(Plate.class.getSimpleName());
+        names.remove(Drinkware.class.getSimpleName());
         names.addAll(ProduceType.getGiveNames());
+        names.addAll(PastryType.getGiveNames());
         names.addAll(FruitSapling.getGiveNames());
+        names.addAll(List.of("Plate", "PlateUnglazed", Plate.GIVE_OTHER));
+        names.addAll(DrinkwareType.getGiveNames());
         Collections.sort(names);
         ITEM_NAMES = Collections.unmodifiableList(names);
     }
@@ -153,6 +164,13 @@ public class CommandACCompleter implements TabCompleter {
                     case "give" -> {
                         if (args.length == 4 && args[2].equals("EssenceBlank")) {
                             yield filter(List.of("0", "10", "30", "100"), args[3]);
+                        }
+                        // A dyed Plate takes its colour and an optional sherd motif instead of an amount
+                        if (args.length == 4 && args[2].equals(Plate.GIVE_OTHER)) {
+                            yield filter(Plate.getGiveColours(), args[3]);
+                        }
+                        if (args.length == 5 && args[2].equals(Plate.GIVE_OTHER)) {
+                            yield filter(Plate.getGiveSherds(), args[4]);
                         }
                         if (args.length != 3) {
                             yield List.of();

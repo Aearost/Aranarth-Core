@@ -1,6 +1,5 @@
 package com.aearost.aranarthcore.commands.general;
 
-import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.network.CrossServerTpContext;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
@@ -8,6 +7,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PlotUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
@@ -58,14 +58,12 @@ public class CommandTpAccept implements CommandExecutor {
                 // If both players are still online
                 if (Objects.nonNull(target)) {
                     String destinationWorld = target.getLocation().getWorld().getName();
-                    if (AranarthUtils.isSmpWorld(destinationWorld) || PlotUtils.isSmpCreativeWorld(destinationWorld)) {
-                        if (!AranarthUtils.isOriginalPlayer(player.getUniqueId())) {
-                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "access.smp_restricted")));
-                            target.sendMessage(
-                                    ChatUtils.chatMessage(Lang.getFor(target, "teleport.target_smp_restricted", "player", aranarthPlayer.getNickname())));
-                            clearTeleportRequests(player, target);
-                            return true;
-                        }
+                    // Anyone may visit the SMP, but only OG players may enter its creative world
+                    if (!SmpVisitorUtils.canEnterWorld(player, destinationWorld)) {
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "access.world_restricted")));
+                        target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "teleport.target_world_restricted", "player", aranarthPlayer.getNickname())));
+                        clearTeleportRequests(player, target);
+                        return true;
                     }
 
                     target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "teleport.request_accepted_notify", "player", aranarthPlayer.getNickname())));
@@ -99,14 +97,12 @@ public class CommandTpAccept implements CommandExecutor {
                 if (Objects.nonNull(target)) {
                     AranarthPlayer targetPlayer = AranarthUtils.getPlayer(target.getUniqueId());
                     String destinationWorld = player.getLocation().getWorld().getName();
-                    if (AranarthUtils.isSmpWorld(destinationWorld) || PlotUtils.isSmpCreativeWorld(destinationWorld)) {
-                        if (!AranarthUtils.isOriginalPlayer(target.getUniqueId())) {
-                            target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "access.smp_restricted")));
-                            player.sendMessage(
-                                    ChatUtils.chatMessage(Lang.getFor(player, "teleport.target_smp_restricted", "player", targetPlayer.getNickname())));
-                            clearTeleportRequests(player, target);
-                            return true;
-                        }
+                    // Anyone may visit the SMP, but only OG players may enter its creative world
+                    if (!SmpVisitorUtils.canEnterWorld(target, destinationWorld)) {
+                        target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "access.world_restricted")));
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.target_world_restricted", "player", targetPlayer.getNickname())));
+                        clearTeleportRequests(player, target);
+                        return true;
                     }
 
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.accepted_request", "player", targetPlayer.getNickname())));
@@ -149,19 +145,11 @@ public class CommandTpAccept implements CommandExecutor {
                 if (Objects.nonNull(ctx)) {
                     String localNickname = aranarthPlayer.getNickname().isEmpty() ? player.getName() : aranarthPlayer.getNickname();
 
-                    // Block if the accepter would be sent to the SMP server but lacks access (/tphere case)
-                    if (ctx.isTpHere()) {
-                        String smpServerName = AranarthCore.getInstance().getConfig().getString("network.servers.smp", "smp");
-                        if (ctx.remoteServer().equals(smpServerName) && !AranarthUtils.isOriginalPlayer(player.getUniqueId())) {
-                            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "access.smp_restricted")));
-                            NetworkManager.getInstance().clearCrossServerTpContext(player.getUniqueId());
-                            NetworkManager.getInstance().publishTpDenied(player.getUniqueId(), localNickname, ctx.remotePlayerUuid());
-                            return true;
-                        }
-                    }
-                    // Block if the requester would be sent to this SMP server but lacks access (/tp case)
-                    if (!ctx.isTpHere() && AranarthCore.isSmpServer() && !AranarthUtils.isOriginalPlayer(ctx.remotePlayerUuid())) {
-                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.target_smp_restricted", "player", ctx.remotePlayerNickname())));
+                    // Anyone may visit the SMP, but only OG players may enter its creative world (/tp case). For /tphere the
+                    // destination is on the other server, which refuses the arrival in SmpVisitorListener instead
+                    if (!ctx.isTpHere() && PlotUtils.isSmpCreativeWorld(player.getWorld().getName())
+                            && !AranarthUtils.isOriginalPlayer(ctx.remotePlayerUuid())) {
+                        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "teleport.target_world_restricted", "player", ctx.remotePlayerNickname())));
                         NetworkManager.getInstance().clearCrossServerTpContext(player.getUniqueId());
                         NetworkManager.getInstance().publishTpDenied(player.getUniqueId(), localNickname, ctx.remotePlayerUuid());
                         return true;

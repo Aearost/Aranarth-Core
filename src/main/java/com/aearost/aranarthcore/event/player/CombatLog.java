@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.AranarthiumUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
@@ -104,8 +105,8 @@ public class CombatLog {
                                 AranarthUtils.setPlayer(attacker.getUniqueId(), attackerAranarthPlayer);
 
                                 // Combat tagged players are reset to the normal size
-                                AranarthUtils.applyAranarthiumScale(player);
-                                AranarthUtils.applyAranarthiumScale(attacker);
+                                AranarthiumUtils.applyAranarthiumScale(player);
+                                AranarthiumUtils.applyAranarthiumScale(attacker);
 
                                 new BukkitRunnable() {
                                     @Override
@@ -122,7 +123,7 @@ public class CombatLog {
                                                 AranarthUtils.setPlayer(player.getUniqueId(), updatedAranarthPlayer);
                                                 // Restores the Aranarthium size once the combat tag ends
                                                 if (player.isOnline()) {
-                                                    AranarthUtils.applyAranarthiumScale(player);
+                                                    AranarthiumUtils.applyAranarthiumScale(player);
                                                 }
                                             }
                                         }
@@ -138,7 +139,7 @@ public class CombatLog {
                                                 updatedAttackerAranarthPlayer.setCombatLogTime(updatedAttackerCombatLog);
                                                 AranarthUtils.setPlayer(attacker.getUniqueId(), updatedAttackerAranarthPlayer);
                                                 if (attacker.isOnline()) {
-                                                    AranarthUtils.applyAranarthiumScale(attacker);
+                                                    AranarthiumUtils.applyAranarthiumScale(attacker);
                                                 }
                                             }
                                         }

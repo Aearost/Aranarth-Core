@@ -3,7 +3,6 @@ package com.aearost.aranarthcore.event.listener;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.event.block.BannerExtendPatternLimit;
 import com.aearost.aranarthcore.event.mob.GuiVillagerClick;
-import com.aearost.aranarthcore.event.player.AfkCancelByInteract;
 import com.aearost.aranarthcore.event.player.AranarthiumArmourCraft;
 import com.aearost.aranarthcore.event.player.DoubleBrewingBonus;
 import com.aearost.aranarthcore.event.player.FletchingTableCraft;
@@ -101,6 +100,7 @@ import com.aearost.aranarthcore.gui.GuiShulker;
 import com.aearost.aranarthcore.gui.GuiUser;
 import com.aearost.aranarthcore.gui.GuiVoteTop;
 import com.aearost.aranarthcore.objects.CustomKeys;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -208,7 +208,7 @@ public class InventoryClickEventListener implements Listener {
         if (isGui && GuiChatSnapshot.isSnapshotGui(e.getView().getTopInventory())) {
             e.setCancelled(true);
             if (e.getWhoClicked() instanceof Player snapshotViewer) {
-                new AfkCancelByInteract().execute(snapshotViewer);
+                AfkUtils.registerActivity(snapshotViewer);
             }
             return;
         }
@@ -216,7 +216,7 @@ public class InventoryClickEventListener implements Listener {
             return;
         }
         // Done first so GUI clicks that return early still count as activity
-        new AfkCancelByInteract().execute(player);
+        AfkUtils.registerActivity(player);
         // The Blue Spirit's wielded sword never leaves the hand with the components of the pair
         MaskRelicUtils.handleInventoryClick(player);
         // A relic twin can never be moved, so no other handler may see a click on one

@@ -16,8 +16,11 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -55,9 +58,28 @@ public class CommandDominionCompleter implements TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
+            if (isDominionAdmin(sender)) {
+                List<String> adminOptions = new ArrayList<>(DOMINION_OPTIONS);
+                adminOptions.add("add");
+                adminOptions.sort(String::compareTo);
+                return filter(adminOptions, args[0]);
+            }
             return filter(DOMINION_OPTIONS, args[0]);
         }
         return switch (args[0].toLowerCase()) {
+            case "add" -> {
+                if (!isDominionAdmin(sender)) {
+                    yield List.of();
+                }
+                if (args.length == 2) {
+                    yield filterPlayers(args[1]);
+                }
+                String query = String.join(" ", Arrays.copyOfRange(args, 2, args.length)).toLowerCase();
+                yield DominionUtils.getDominions().stream()
+                        .map(d -> ChatUtils.stripColorFormatting(d.getName()))
+                        .filter(name -> name.toLowerCase().startsWith(query))
+                        .collect(Collectors.toList());
+            }
             case "invite", "who" -> filterPlayers(args[1]);
             case "home" -> {
                 if (sender instanceof Player player) {
@@ -181,7 +203,7 @@ public class CommandDominionCompleter implements TabCompleter {
                         Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
                         if (Objects.nonNull(dominion)) {
                             yield switch (regionSub) {
-                                case "add", "remove" -> dominion.getMembers().stream()
+                                case "add", "remove" -> getRegionPlayerUuids(player, dominion).stream()
                                         .map(uuid -> Bukkit.getOfflinePlayer(uuid).getName())
                                         .filter(name -> Objects.nonNull(name) && (args[2].isEmpty() || name.toLowerCase().startsWith(args[2].toLowerCase())))
                                         .collect(Collectors.toList());
@@ -317,6 +339,21 @@ public class CommandDominionCompleter implements TabCompleter {
         };
     }
 
+    /**
+     * Checks whether the sender may use admin-only Dominion sub-commands right now.
+     *
+     * @param sender The sender of the command.
+     * @return True if the sender is a player in admin mode with {@code aranarth.dominion.admin}.
+     */
+    private static boolean isDominionAdmin(CommandSender sender) {
+        if (!(sender instanceof Player player) || !player.hasPermission("aranarth.dominion.admin")) {
+            return false;
+        }
+
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        return Objects.nonNull(aranarthPlayer) && aranarthPlayer.isInAdminMode();
+    }
+
     private static List<String> filter(List<String> options, String input) {
         if (input.isEmpty()) {
             return new ArrayList<>(options);
@@ -342,6 +379,23 @@ public class CommandDominionCompleter implements TabCompleter {
                 .filter(name -> name.toLowerCase().startsWith(query))
                 .sorted(String.CASE_INSENSITIVE_ORDER)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Provides the players that can be added to or removed from a region: the Dominion's members and its current region
+     * guests, plus every online player while in the SMP, where anyone can be added as a guest.
+     *
+     * @param player The player completing the command.
+     * @param dominion The player's Dominion.
+     * @return The UUIDs of the players.
+     */
+    private static Set<UUID> getRegionPlayerUuids(Player player, Dominion dominion) {
+        Set<UUID> uuids = new LinkedHashSet<>(dominion.getMembers());
+        dominion.getRegionMembers().values().forEach(uuids::addAll);
+        if (AranarthUtils.isSmpWorld(player.getWorld().getName())) {
+            Bukkit.getOnlinePlayers().forEach(online -> uuids.add(online.getUniqueId()));
+        }
+        return uuids;
     }
 
     private static List<String> filterPlayers(String input) {

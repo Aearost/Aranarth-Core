@@ -1,7 +1,7 @@
 package com.aearost.aranarthcore.event.listener.grouped;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.event.player.AfkCancelByInteract;
+import com.aearost.aranarthcore.utils.AfkUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -25,7 +25,7 @@ public class AfkActivityListener implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onInput(PlayerInputEvent e) {
-        new AfkCancelByInteract().execute(e.getPlayer());
+        AfkUtils.registerActivity(e.getPlayer());
     }
 
     /**
@@ -33,12 +33,12 @@ public class AfkActivityListener implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onHotbarChange(PlayerItemHeldEvent e) {
-        new AfkCancelByInteract().execute(e.getPlayer());
+        AfkUtils.registerActivity(e.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onSwapHands(PlayerSwapHandItemsEvent e) {
-        new AfkCancelByInteract().execute(e.getPlayer());
+        AfkUtils.registerActivity(e.getPlayer());
     }
 
     /**
@@ -46,6 +46,6 @@ public class AfkActivityListener implements Listener {
      */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onBookEdit(PlayerEditBookEvent e) {
-        new AfkCancelByInteract().execute(e.getPlayer());
+        AfkUtils.registerActivity(e.getPlayer());
     }
 }

@@ -1,5 +1,5 @@
 name: AranarthCore
-version: 1.16
+version: 1.18
 authors: [ Aearost ]
 main: com.aearost.aranarthcore.AranarthCore
 api-version: 26.3
@@ -58,6 +58,10 @@ commands:
     description: Claims everything waiting for you, such as crate keys that could not be delivered and Avatar relics you unlocked
     aliases: [ keyclaim ]
     permission: aranarth.claim
+  colors:
+    description: Shows every color code in its own color
+    aliases: [ color ]
+    permission: aranarth.colors
   compressor:
     description: Opens the compressor GUI to toggle compressible items
     aliases: [ comp, compress ]
@@ -113,6 +117,7 @@ commands:
   home:
     description: Opens the GUI or teleports the player to their specified home
     permission: aranarth.home
+    aliases: [ h ]
   homepad:
     description: Defines a homepad
     permission: aranarth.homepad

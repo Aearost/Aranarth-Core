@@ -3,6 +3,8 @@ package com.aearost.aranarthcore.abilities.firebending.combustion;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
+import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.CombustionAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
@@ -40,6 +42,8 @@ public class Barrage extends CombustionAbility implements AddonAbility {
     private double misfireDamage;
     @Attribute("AoeRadius")
     private double aoeRadius;
+    @Attribute("BlockDamageRadius")
+    private double blockDamageRadius;
 
     private Phase phase;
     private boolean misfired;
@@ -52,6 +56,7 @@ public class Barrage extends CombustionAbility implements AddonAbility {
 
     private int totalBursts;
     private long burstInterval;
+    @Attribute(Attribute.SPEED)
     private double speed; // blocks per tick
     private static final double STEP = 0.4;
     private double hitRadius;
@@ -85,6 +90,7 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         burstDamage = AbilityConfig.getDouble("Barrage.Damage");
         misfireDamage = AbilityConfig.getDouble("Barrage.MisfireDamage");
         aoeRadius = AbilityConfig.getDouble("Barrage.AoeRadius");
+        blockDamageRadius = AbilityConfig.getDouble("Barrage.BlockDamageRadius");
         totalBursts = AbilityConfig.getInt("Barrage.Bursts");
         burstInterval = AbilityConfig.getLong("Barrage.BurstInterval");
         speed = AbilityConfig.getDouble("Barrage.Speed");
@@ -244,7 +250,9 @@ public class Barrage extends CombustionAbility implements AddonAbility {
             if (entity.equals(player)) {
                 if (!selfBlasted) {
                     selfBlasted = true;
-                    player.damage(misfireDamage);
+                    if (!ScorchedArmorUtils.isBlastProof(player)) {
+                        player.damage(misfireDamage);
+                    }
                 }
             } else {
                 DamageHandler.damageEntity(living, burstDamage, this);
@@ -254,10 +262,10 @@ public class Barrage extends CombustionAbility implements AddonAbility {
 
     /**
      * Turns blocks within a small radius of an explosion into temporary air,
-     * reverting them after 10 seconds. Skips air, liquids, and indestructible blocks.
+     * reverting them after 10 seconds. Skips air, liquids, indestructible blocks and protected regions.
      */
     private void scatterBlockDamage(Location center) {
-        double blastRadius = 1.5;
+        double blastRadius = blockDamageRadius;
         long revertMs = 10_000;
 
         int r = (int) Math.ceil(blastRadius);
@@ -273,6 +281,9 @@ public class Barrage extends CombustionAbility implements AddonAbility {
                     }
                     if (block.getType().getHardness() < 0) {
                         continue; // indestructible (bedrock etc.)
+                    }
+                    if (GeneralMethods.isRegionProtectedFromBuild(this, block.getLocation())) {
+                        continue;
                     }
                     new TempBlock(block, Material.AIR.createBlockData(), revertMs + ThreadLocalRandom.current().nextInt(500));
                 }
@@ -301,8 +312,10 @@ public class Barrage extends CombustionAbility implements AddonAbility {
             }
         }
 
-        // Damage the caster (guaranteed, using direct damage to bypass any PK protections)
-        player.damage(misfireDamage);
+        // Damage the caster (guaranteed, using direct damage to bypass any PK protections), unless Scorched Aranarthium makes them blast-proof
+        if (!ScorchedArmorUtils.isBlastProof(player)) {
+            player.damage(misfireDamage);
+        }
 
         finishAbility();
     }

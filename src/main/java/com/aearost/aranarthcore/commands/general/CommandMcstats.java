@@ -76,7 +76,6 @@ public class CommandMcstats implements CommandExecutor {
      */
     public static void openGui(Player viewer, UUID targetUuid, String targetName, boolean isSelf) {
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
-            long t0 = System.currentTimeMillis();
             Map<PrimarySkillType, Integer> targetLevels = new LinkedHashMap<>();
             Map<PrimarySkillType, Integer> targetRanks = new LinkedHashMap<>();
             for (PrimarySkillType skill : DISPLAY_SKILLS) {
@@ -85,34 +84,24 @@ public class CommandMcstats implements CommandExecutor {
                 } catch (Exception ignored) {
                     targetLevels.put(skill, 0);
                 }
-                long tRankStart = System.currentTimeMillis();
                 try {
                     targetRanks.put(skill, ExperienceAPI.getPlayerRankSkill(targetUuid, skill.name()));
                 } catch (Exception ignored) {
                     targetRanks.put(skill, 0);
                 }
-                long tRankMs = System.currentTimeMillis() - tRankStart;
-                if (tRankMs > 100) {
-                    AranarthCore.getInstance().getLogger().info("[mcstats] getPlayerRankSkill(" + skill.name() + ") took " + tRankMs + "ms");
-                }
             }
-            AranarthCore.getInstance().getLogger().info("[mcstats] skill loop took " + (System.currentTimeMillis() - t0) + "ms");
 
-            long tPower = System.currentTimeMillis();
             int targetPowerLevel = 0;
             try {
                 targetPowerLevel = ExperienceAPI.getPowerLevelOffline(targetUuid);
             } catch (Exception ignored) {
             }
-            AranarthCore.getInstance().getLogger().info("[mcstats] getPowerLevelOffline took " + (System.currentTimeMillis() - tPower) + "ms");
 
-            long tOverall = System.currentTimeMillis();
             int targetOverallRank = 0;
             try {
                 targetOverallRank = ExperienceAPI.getPlayerRankOverall(targetUuid);
             } catch (Exception ignored) {
             }
-            AranarthCore.getInstance().getLogger().info("[mcstats] getPlayerRankOverall took " + (System.currentTimeMillis() - tOverall) + "ms");
 
             // A category is ranked by how many players have a strictly higher total in it
             int[] categoryTotals = AranarthUtils.getMcmmoCategoryTotals(skill -> GuiMcstats.getLevel(skill, targetLevels));
@@ -145,7 +134,6 @@ public class CommandMcstats implements CommandExecutor {
             int finalTargetPowerLevel = targetPowerLevel;
             int finalTargetOverallRank = targetOverallRank;
 
-            AranarthCore.getInstance().getLogger().info("[mcstats] total async time: " + (System.currentTimeMillis() - t0) + "ms");
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                 if (!viewer.isOnline()) {
                     return;
@@ -166,7 +154,6 @@ public class CommandMcstats implements CommandExecutor {
             return cachedCategoryTotals;
         }
 
-        long tStart = System.currentTimeMillis();
         // Leaderboards are keyed by username, and only contain players with a level above 0 in that skill
         Map<String, Map<PrimarySkillType, Integer>> levelsByPlayer = new HashMap<>();
         try {
@@ -186,7 +173,6 @@ public class CommandMcstats implements CommandExecutor {
         }
         cachedCategoryTotals = allTotals;
         cachedCategoryTotalsTime = System.currentTimeMillis();
-        AranarthCore.getInstance().getLogger().info("[mcstats] category leaderboards took " + (cachedCategoryTotalsTime - tStart) + "ms");
         return allTotals;
     }
 }

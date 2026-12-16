@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.HealingAbility;
@@ -19,6 +20,7 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
@@ -94,6 +96,9 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
     private Phase phase;
     private LivingEntity target;
     private boolean usesBottle;
+    /** The potion Fae Aranarthium's Potion-infused healing passes on once the helix is focused, or null. */
+    private ItemStack infusingPotion;
+    private long castStart;
     private long phaseStart;
     private long lastHealTime;
     private double absorptionGranted;
@@ -106,8 +111,13 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
         }
 
         boolean bottleSource = !PENDING_SOURCES.containsKey(player.getUniqueId());
+        ItemStack potionSource = null;
         if (bottleSource && !WaterReturn.hasWaterBottle(player)) {
-            return;
+            // Fae Aranarthium's Potion-infused healing lets a potion stand in for the water bottle
+            potionSource = FaeArmorUtils.findInfusingPotion(player, false);
+            if (Objects.isNull(potionSource)) {
+                return;
+            }
         }
         clearPendingSource(player.getUniqueId());
 
@@ -128,14 +138,16 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
 
         this.target = found;
         this.phase = Phase.WATER;
-        this.phaseStart = System.currentTimeMillis();
+        this.castStart = System.currentTimeMillis();
+        this.phaseStart = castStart;
         this.lastHealTime = System.currentTimeMillis();
         this.absorptionGranted = 0.0;
 
-        if (bottleSource) {
+        if (bottleSource && Objects.isNull(potionSource)) {
             WaterReturn.emptyWaterBottle(player);
             this.usesBottle = true;
         }
+        this.infusingPotion = potionSource;
 
         ACTIVE_INSTANCES.put(player.getUniqueId(), this);
         start();
@@ -161,6 +173,11 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
         if (!player.isSneaking()) {
             finishWithCooldown(false);
             return;
+        }
+
+        if (Objects.nonNull(infusingPotion) && FaeArmorUtils.hasInfusionFocus(castStart)) {
+            FaeArmorUtils.deliverInfusedPotion(player, target, infusingPotion, false);
+            infusingPotion = null;
         }
 
         switch (phase) {
@@ -254,17 +271,14 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
                     expiryTarget.setAbsorptionAmount(Math.max(0.0, expiryTarget.getAbsorptionAmount() - toRemove));
                 }
             }
-        }.runTaskLater(AranarthCore.getInstance(), absorptionExpiryTicks);
+        }.runTaskLater(AranarthCore.getInstance(), FaeArmorUtils.getLastingCareTicks(player, absorptionExpiryTicks));
     }
 
     private void applyHeal() {
         if (!target.isValid()) {
             return;
         }
-        double healed = Math.min(target.getHealth() + heal, target.getMaxHealth());
-        if (target.getHealth() < target.getMaxHealth()) {
-            target.setHealth(healed);
-        }
+        FaeArmorUtils.heal(player, target, heal);
     }
 
     private void clearNegativeEffects() {

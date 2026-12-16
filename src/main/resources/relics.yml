@@ -68,12 +68,17 @@ Knives:
   MaxKnives: 32
   # One knife comes back this often, also while the Knives are stored or their holder is offline
   RefillSeconds: 10
-  # Damage of one thrown knife. Knives count as bending, so this is multiplied by the thrower's rank bending multiplier:
-  # 6.0 is 3 hearts at Peasant, 7.5 hearts at Emperor. While the Knives are held, DaggerThrow and DaggerVolley throw these
+  # Damage of one thrown knife, multiplied by the thrower's entry in RankMultipliers: 2.5 is 1.25 hearts at Peasant and
+  # 5 hearts at Emperor (a headshot doubles both). While the Knives are held, DaggerThrow and DaggerVolley throw these
   # knives instead of arrows: each deals the ability's damage, and the first hit of a throw or volley on a target adds this
-  Damage: 6.0
+  Damage: 2.5
+  # Knife damage multiplier per rank, from Peasant (rank 0) to Emperor (rank 8). Knives scale on their own, not with the
+  # bending rank multiplier
+  RankMultipliers: [1.0, 1.375, 1.75, 2.125, 2.5, 2.875, 3.25, 3.625, 4.0]
   # A knife that hits the head (see Mission.HeadshotMargin) deals its damage times this
-  HeadshotMultiplier: 3.0
+  HeadshotMultiplier: 2.0
+  # No single knife hit deals more than this, also with the dagger damage of DaggerThrow or DaggerVolley (20 = 10 hearts)
+  MaxDamage: 20.0
   # A headshot also blinds the target for this long (50 = 2.5 seconds, 0 turns it off)
   HeadshotBlindnessTicks: 50
   # Blocks a thrown knife flies each tick, and how much it drops each tick
@@ -86,9 +91,22 @@ Knives:
   StuckTicks: 600
   # Time between two throws (2 ticks = 100ms)
   ThrowCooldownTicks: 2
-  # Sneak + right-click throws this many knives at once, this many degrees apart
+  # Sneak + right-click throws this many knives at once, this many degrees apart. Once the throw is charged (see Charged),
+  # sneak + right-click throws the charged throw instead
   FanKnives: 5
   FanSpreadDegrees: 10.0
+  Charged:
+    # Holding sneak this long with the Knives in hand charges a throw, and a sound plays to the thrower once it is ready
+    # (20 = 1 second). It needs Knives knives left, and letting go of sneak loses the charge
+    Ticks: 20
+    # Right-click while still sneaking throws this many knives side by side in a tight ring (a triangle for 3), this many
+    # blocks from its centre. The first one to hit deals the charged damage and the rest of them vanish into the same hit
+    Knives: 3
+    Spacing: 0.15
+    # A charged hit deals one knife's damage times this (a headshot doubles it), and never more than MaxDamage. 50 = 25 hearts,
+    # the full 2.5x of an Emperor's headshot, so a charged headshot keeps its whole multiplier at every rank
+    Multiplier: 2.5
+    MaxDamage: 50.0
   # Every hit knocks the target back this hard. A target that hits a wall within PinWallTicks of the hit is pinned to it:
   # unable to walk or jump for PinTicks
   PinKnockback: 0.4

@@ -12,12 +12,18 @@ import com.aearost.aranarthcore.event.crafting.CraftingOverridesSugarcaneBlock;
 import com.aearost.aranarthcore.items.InvisibleItemFrame;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
+import com.aearost.aranarthcore.recipes.RecipeDrinkware;
+import com.aearost.aranarthcore.recipes.RecipePlate;
+import com.aearost.aranarthcore.recipes.pastry.RecipePastries;
 import com.aearost.aranarthcore.recipes.produce.RecipeFruitSapling;
 import com.aearost.aranarthcore.recipes.produce.RecipeProduce;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CustomItemUtils;
 import com.aearost.aranarthcore.utils.CustomItemUtils.Station;
+import com.aearost.aranarthcore.utils.DrinkwareUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.PlateUtils;
+import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.destroystokyo.paper.event.inventory.PrepareResultEvent;
 import io.papermc.paper.event.player.CartographyItemEvent;
 import org.bukkit.Bukkit;
@@ -28,6 +34,7 @@ import org.bukkit.block.Crafter;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.CrafterCraftEvent;
@@ -73,6 +80,25 @@ public class CraftingOverridesListener implements Listener {
     @EventHandler
     public void preCraftItem(PrepareItemCraftEvent e) {
         ItemStack[] matrix = e.getInventory().getMatrix();
+        // An Unglazed Plate is dyed, or dyed and given a sherd's motif, by its own recipes, whose result depends on the grid
+        if (RecipePlate.isCustomizeRecipe(e.getRecipe())) {
+            e.getInventory().setResult(PlateUtils.getCraftResult(matrix));
+            return;
+        }
+        // A cup is filled with a potion or brew by its own recipe, whose result depends on the grid
+        if (RecipeDrinkware.isFillRecipe(e.getRecipe())) {
+            e.getInventory().setResult(DrinkwareUtils.getFillResult(matrix));
+            return;
+        }
+        // A Coconut is split into two Coconut Shell Cups, before a single piece of produce matches its base's recipes
+        if (RecipeDrinkware.isCoconutRecipe(e.getRecipe())) {
+            return;
+        }
+        // Pastries are worked out from the exact items, as produce, Pastry Dough and Pie Crust share their base with vanilla items
+        if (isPastryCraft(e.getRecipe(), matrix)) {
+            e.getInventory().setResult(RecipePastries.getResult(matrix));
+            return;
+        }
         // Any matched recipe consumes both items, such as two Wrenches placed diagonally matching Shears
         if (Objects.nonNull(e.getRecipe())) {
             ItemStack repairResult = getCustomRepairResult(matrix);
@@ -104,6 +130,21 @@ public class CraftingOverridesListener implements Listener {
         if (CraftingOverridesMap.isMapCopyRecipe(e.getInventory().getMatrix(), e.getInventory().getResult())) {
             new CraftingOverridesMap().preCraft(e);
         }
+    }
+
+    /**
+     * Determines if the craft is a pastry, either through a pastry recipe or a vanilla recipe the same items happen to
+     * match.
+     *
+     * @param recipe The matched recipe, or null.
+     * @param matrix The crafting grid.
+     * @return True if the grid is a pastry craft.
+     */
+    private static boolean isPastryCraft(Recipe recipe, ItemStack[] matrix) {
+        if (Objects.isNull(recipe)) {
+            return false;
+        }
+        return RecipePastries.isPastryRecipe(recipe) || RecipePastries.isPastryGrid(matrix);
     }
 
     private static boolean isProduceRecipe(Recipe recipe) {
@@ -153,6 +194,27 @@ public class CraftingOverridesListener implements Listener {
     public void onCraftItem(CraftItemEvent e) {
         HumanEntity player = e.getWhoClicked();
         ItemStack result = e.getRecipe().getResult();
+        if (RecipePlate.isCustomizeRecipe(e.getRecipe())) {
+            if (Objects.isNull(PlateUtils.getCraftResult(e.getInventory().getMatrix()))) {
+                e.setCancelled(true);
+            }
+            return;
+        }
+        if (RecipeDrinkware.isFillRecipe(e.getRecipe())) {
+            if (Objects.isNull(DrinkwareUtils.getFillResult(e.getInventory().getMatrix()))) {
+                e.setCancelled(true);
+            }
+            return;
+        }
+        if (RecipeDrinkware.isCoconutRecipe(e.getRecipe())) {
+            return;
+        }
+        if (isPastryCraft(e.getRecipe(), e.getInventory().getMatrix())) {
+            if (Objects.isNull(RecipePastries.getResult(e.getInventory().getMatrix()))) {
+                e.setCancelled(true);
+            }
+            return;
+        }
         // Repairing two of the same custom item is handled in preCraftItem
         if (Objects.nonNull(getCustomRepairResult(e.getInventory().getMatrix()))) {
             return;
@@ -238,6 +300,18 @@ public class CraftingOverridesListener implements Listener {
     }
 
     /**
+     * Gives back the Glass Bottle of a potion or brew poured into a cup in a crafting grid, once the craft went through.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFillCup(CraftItemEvent e) {
+        if (RecipeDrinkware.isFillRecipe(e.getRecipe())) {
+            DrinkwareUtils.giveBackBottle(e.getWhoClicked());
+        }
+    }
+
+    /**
      * Enforces all crafting overrides when an item is crafted by a Crafter block.
      *
      * @param e The event.
@@ -250,7 +324,8 @@ public class CraftingOverridesListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        if (isProduceRecipe(e.getRecipe()) || isFruitSaplingRecipe(e.getRecipe())) {
+        // Pastries are only baked by hand
+        if (isProduceRecipe(e.getRecipe()) || isFruitSaplingRecipe(e.getRecipe()) || RecipePastries.isPastryRecipe(e.getRecipe())) {
             e.setCancelled(true);
             return;
         }
@@ -306,6 +381,11 @@ public class CraftingOverridesListener implements Listener {
      */
     @EventHandler
     public void onMapActivate(PlayerInteractEvent e) {
+        // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
+        if (SmpVisitorUtils.isBlockedInteraction(e)) {
+            return;
+        }
+
         if (e.getHand() != EquipmentSlot.HAND) {
             return;
         }

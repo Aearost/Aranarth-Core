@@ -6,10 +6,15 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.Outpost;
 import com.projectkorra.projectkorra.BendingPlayer;
+import com.projectkorra.projectkorra.Element;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.Ability;
 import com.projectkorra.projectkorra.ability.AirAbility;
 import com.projectkorra.projectkorra.ability.CoreAbility;
+import com.projectkorra.projectkorra.ability.LightningAbility;
+import com.projectkorra.projectkorra.ability.SandAbility;
+import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
+import com.projectkorra.projectkorra.util.Cooldown;
 import com.projectkorra.projectkorra.util.DamageHandler;
 import com.projectkorra.projectkorra.util.TempBlock;
 import com.projectkorra.projectkorra.waterbending.util.WaterReturn;
@@ -265,13 +270,44 @@ public class AranarthBendingUtils {
     }
 
     /**
+     * Gives the entity hit by any lightningbending ability, including those of other plugins, a chance to be
+     * electrocuted. The chance and duration come from the ability's own {@code StunChance} and {@code StunDuration} in
+     * abilities.yml, falling back to the shared {@code LightningStun} defaults when the ability has none.
+     *
+     * @param e The event.
+     */
+    public static void applyLightningStun(AbilityDamageEntityEvent e) {
+        Ability ability = e.getAbility();
+        if (!(ability instanceof LightningAbility)) {
+            return;
+        }
+        if (!(e.getEntity() instanceof LivingEntity target) || target.isDead()) {
+            return;
+        }
+        // Some abilities call the damage handler with 0 damage just to tag a target, which is not a real hit
+        if (e.getDamage() <= 0) {
+            return;
+        }
+
+        double chance = getAbilityValueOrDefault(ability, "StunChance", "LightningStun.DefaultChance");
+        long durationMs = (long) getAbilityValueOrDefault(ability, "StunDuration", "LightningStun.DefaultDuration");
+
+        // The damage is only dealt once this event finishes, so wait a tick to skip targets the hit killed
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            if (target.isValid()) {
+                applyElectrocution(target, durationMs, chance);
+            }
+        });
+    }
+
+    /**
      * Applies electrocution effects to a living entity.
      *
      * @param target The entity to electrocute.
      * @param durationMs How long the stun lasts in milliseconds, if it triggers.
      * @param chance Probability [0.0-1.0] that the stun is applied.
      */
-    public static void applyElectrocution(LivingEntity target, long durationMs, double chance) {
+    private static void applyElectrocution(LivingEntity target, long durationMs, double chance) {
         if (!target.isDead()) {
             if (target instanceof Pig pig) {
                 pig.getWorld().spawn(pig.getLocation(), PigZombie.class);
@@ -339,18 +375,60 @@ public class AranarthBendingUtils {
     }
 
     /**
-     * Applies one randomly chosen spirit curse to the target entity using the
-     * standard duration and amplifier shared across spiritual abilities.
+     * Gives the entity hit by any sandbending ability, including those of other plugins, a chance to be blinded with
+     * Blindness I. The chance and duration come from the ability's own {@code BlindChance} and {@code BlindDuration} in
+     * abilities.yml, falling back to the shared {@code SandBlindness} defaults when the ability has none.
      *
+     * @param e The event.
+     */
+    public static void applySandBlindness(AbilityDamageEntityEvent e) {
+        Ability ability = e.getAbility();
+        if (!(ability instanceof SandAbility)) {
+            return;
+        }
+        if (!(e.getEntity() instanceof LivingEntity target) || target.isDead()) {
+            return;
+        }
+        // Some abilities call the damage handler with 0 damage just to tag a target, which is not a real hit
+        if (e.getDamage() <= 0) {
+            return;
+        }
+
+        double chance = getAbilityValueOrDefault(ability, "BlindChance", "SandBlindness.DefaultChance");
+        long durationMs = (long) getAbilityValueOrDefault(ability, "BlindDuration", "SandBlindness.DefaultDuration");
+        if (Math.random() >= chance) {
+            return;
+        }
+
+        int blindTicks = (int) (durationMs / 50L);
+        target.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, blindTicks, 0, false, true));
+    }
+
+    /**
+     * Reads an ability's own value from abilities.yml, or the shared default when the ability does not set one, which is
+     * always the case for abilities from other plugins.
+     *
+     * @param ability The ability.
+     * @param key The key under the ability's section.
+     * @param defaultPath The full path of the shared default.
+     * @return The ability's value, or the shared default.
+     */
+    private static double getAbilityValueOrDefault(Ability ability, String key, String defaultPath) {
+        String path = ability.getName() + "." + key;
+        return AbilityConfig.contains(path) ? AbilityConfig.getDouble(path) : AbilityConfig.getDouble(defaultPath);
+    }
+
+    /**
+     * Applies one randomly chosen spirit curse to the target entity using the standard duration and amplifier shared
+     * across spiritual abilities, lengthened by Soulbound Aranarthium's Lingering curses.
+     *
+     * @param caster The player who cast the Spiritual ability.
      * @param entity The entity to curse.
      */
-    public static void applyRandomSpiritEffect(LivingEntity entity) {
-        int idx = (int) (Math.random() * SPIRIT_EFFECT_TYPES.length);
-        entity.addPotionEffect(new PotionEffect(
-                SPIRIT_EFFECT_TYPES[idx],
-                SPIRIT_EFFECT_DURATION,
-                SPIRIT_EFFECT_AMPLIFIER,
-                false, true, true));
+    public static void applyRandomSpiritEffect(Player caster, LivingEntity entity) {
+        int index = (int) (Math.random() * SPIRIT_EFFECT_TYPES.length);
+        int durationTicks = SoulboundArmorUtils.extendCurse(caster, SPIRIT_EFFECT_DURATION);
+        entity.addPotionEffect(new PotionEffect(SPIRIT_EFFECT_TYPES[index], durationTicks, SPIRIT_EFFECT_AMPLIFIER, false, true, true));
     }
 
     /**
@@ -437,7 +515,7 @@ public class AranarthBendingUtils {
                 if (Objects.isNull(dominion)) {
                     continue;
                 }
-                if (!DominionUtils.hasPermission(player, dominion, DominionPermission.BUILD)) {
+                if (!DominionUtils.hasPermissionOrAdmin(player, dominion, DominionPermission.BUILD)) {
                     return true;
                 }
             }
@@ -881,8 +959,7 @@ public class AranarthBendingUtils {
     }
 
     /**
-     * Provides the bending damage multiplier of the player's rank, from 1x at Peasant up to 2.5x at Emperor. Damage that
-     * is treated like bending, such as the knives of Mai's Knives, scales with it too.
+     * Provides the bending damage multiplier of the player's rank, from 1x at Peasant up to 2.5x at Emperor.
      *
      * @param player The player.
      * @return The multiplier, 1 if the player has no data.
@@ -893,5 +970,54 @@ public class AranarthBendingUtils {
             return 1.0;
         }
         return RANK_DAMAGE_MULTIPLIERS[Math.min(aranarthPlayer.getRank(), RANK_DAMAGE_MULTIPLIERS.length - 1)];
+    }
+
+    /**
+     * Takes time off the player's current cooldowns of every ability of an element, removing each one that runs out.
+     * An element also matches its sub-elements, so Earth covers Metal, Lava and Sand.
+     *
+     * @param player The player whose cooldowns are shortened.
+     * @param element The element or sub-element whose cooldowns are shortened.
+     * @param amount How much to take off each cooldown, in milliseconds.
+     * @param skippedAbility The name of an ability whose cooldown is left alone, or null to shorten all of them.
+     * @return True if at least one cooldown was shortened.
+     */
+    public static boolean shortenCooldowns(Player player, Element element, long amount, String skippedAbility) {
+        BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
+        if (Objects.isNull(bendingPlayer) || amount <= 0) {
+            return false;
+        }
+
+        boolean isShortened = false;
+        long now = System.currentTimeMillis();
+        for (Map.Entry<String, Cooldown> entry : List.copyOf(bendingPlayer.getCooldowns().entrySet())) {
+            String abilityName = entry.getKey();
+            if (abilityName.equalsIgnoreCase(skippedAbility) || !isOfElement(CoreAbility.getAbility(abilityName), element)) {
+                continue;
+            }
+
+            isShortened = true;
+            long end = entry.getValue().getCooldown() - amount;
+            if (end <= now) {
+                bendingPlayer.removeCooldown(abilityName);
+            } else {
+                // Written to the map directly, as addCooldown would fire PlayerCooldownChangeEvent and let the per-world
+                // and relic cooldown changes apply a second time. The board and move preview read the end time live
+                bendingPlayer.getCooldowns().put(abilityName, new Cooldown(end, entry.getValue().isDatabase()));
+            }
+        }
+        return isShortened;
+    }
+
+    /**
+     * Provides whether an ability belongs to the element, or to one of its sub-elements.
+     */
+    private static boolean isOfElement(CoreAbility ability, Element element) {
+        if (Objects.isNull(ability)) {
+            return false;
+        }
+        Element abilityElement = ability.getElement();
+        return abilityElement.equals(element)
+                || (abilityElement instanceof Element.SubElement subElement && subElement.getParentElement().equals(element));
     }
 }

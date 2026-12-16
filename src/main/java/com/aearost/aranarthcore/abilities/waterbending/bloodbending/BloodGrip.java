@@ -1,7 +1,9 @@
 package com.aearost.aranarthcore.abilities.waterbending.bloodbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
+import com.aearost.aranarthcore.utils.AquaticArmorUtils;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BloodbendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
@@ -87,11 +89,7 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
     public BloodGrip(Player player) {
         super(player);
 
-        if (!bPlayer.canBend(this)) {
-            return;
-        }
-
-        if (!isNight(player.getWorld())) {
+        if (!bPlayer.canBend(this) || !BloodbendingUtils.canBloodbendNow(bPlayer)) {
             return;
         }
 
@@ -119,6 +117,11 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
 
         ACTIVE_INSTANCES.put(player.getUniqueId(), this);
         start();
+
+        // A Bleeding tide mark from this caster's Aquatic trident lets them skip the charge-up
+        if (isStarted() && AquaticArmorUtils.consumeMark(player, target)) {
+            chargeStartTime -= chargeDuration;
+        }
     }
 
     @Override
@@ -133,8 +136,14 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
             return;
         }
 
+        // Mirrors ProjectKorra's Bloodbending, which ends without a cooldown once night is over
+        if (!BloodbendingUtils.canBloodbendNow(bPlayer)) {
+            remove();
+            return;
+        }
+
         if (!target.isValid()) {
-            finishWithCooldown();
+            finishWithCooldown(true);
             return;
         }
 
@@ -196,11 +205,6 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
         }
 
         if (System.currentTimeMillis() - controlStartTime >= controlDuration) {
-            finishWithCooldown();
-            return;
-        }
-
-        if (!isNight(player.getWorld())) {
             finishWithCooldown();
             return;
         }
@@ -477,7 +481,16 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
     }
 
     private void finishWithCooldown() {
-        bPlayer.addCooldown(this);
+        finishWithCooldown(false);
+    }
+
+    /**
+     * Applies the cooldown and ends the ability, refunding part of the cooldown with Aquatic Ebb if the target broke free.
+     *
+     * @param brokeFree True if the target died or escaped before the ability finished on its own.
+     */
+    private void finishWithCooldown(boolean brokeFree) {
+        bPlayer.addCooldown(this, AquaticArmorUtils.getEbbCooldown(player, cooldown, brokeFree));
         remove();
     }
 
@@ -507,6 +520,9 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
 
     @Override
     public void remove() {
+        if (!isRemoved() && phase == Phase.CONTROLLING) {
+            AquaticArmorUtils.slowToRecover(player, target);
+        }
         restoreTarget();
         ACTIVE_INSTANCES.remove(player.getUniqueId());
         super.remove();

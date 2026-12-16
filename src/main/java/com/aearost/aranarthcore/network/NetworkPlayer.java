@@ -23,6 +23,8 @@ public class NetworkPlayer {
     private final String textureSignature;
     private boolean afk;
     private long afkStartTime = 0;
+    /** The reason given through {@code /afk}, with its color codes in {@code &} form, or null for none. */
+    private String afkReason;
     private String pronouns;
     private int ping = -1;
     private TabGroup tabGroup = TabGroup.SURVIVAL;
@@ -126,6 +128,14 @@ public class NetworkPlayer {
 
     public void setAfkStartTime(long afkStartTime) {
         this.afkStartTime = afkStartTime;
+    }
+
+    public String getAfkReason() {
+        return afkReason;
+    }
+
+    public void setAfkReason(String afkReason) {
+        this.afkReason = afkReason;
     }
 
     public String getPronouns() {

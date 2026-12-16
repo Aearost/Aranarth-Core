@@ -124,6 +124,7 @@ public class PermissionUtils {
         }
 
         setCreativeWorldEditPermissions(player, perms, aranarthPlayer);
+        SmpVisitorUtils.applyVisitorState(player, perms);
 
         // Limited to their own game mode and the worlds allowed by CommandOverrides
         if (aranarthPlayer.getArchitectRank() >= 1 && aranarthPlayer.isInArchitectMode()) {
@@ -143,7 +144,6 @@ public class PermissionUtils {
 
         AranarthUtils.updateTab();
         player.updateCommands();
-        AranarthCore.getInstance().getLogger().info(player.getName() + "'s permissions have been evaluated");
     }
 
     /**
@@ -301,6 +301,8 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.petalshots", true);
             perms.setPermission("bending.ability.sapstrike", true);
             perms.setPermission("bending.ability.petalstorm", true);
+            perms.setPermission("bending.ability.waterring", true);
+            perms.setPermission("bending.ability.sandring", true);
             perms.setPermission("bending.ability.energyburst", true);
             perms.setPermission("bending.ability.magmaglaives", true);
             perms.setPermission("bending.ability.moltenblast", true);
@@ -405,6 +407,9 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.IceSkate", true);
         perms.setPermission("bending.ability.noxiousfumes", true);
         perms.setPermission("bending.ability.sandwave", true);
+        perms.setPermission("bending.ability.sandride", true);
+        perms.setPermission("bending.ability.sandring", true);
+        perms.setPermission("bending.ability.waterring", true);
         perms.setPermission("bending.ability.amplification", true);
         perms.setPermission("bending.ability.regrowth", true);
         perms.setPermission("bending.ability.sonicclap", true);
@@ -440,6 +445,9 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.combustivestrike", true);
         perms.setPermission("bending.ability.metalshots", true);
         perms.setPermission("bending.ability.metalstrips", true);
+        perms.setPermission("bending.ability.magneticfield", true);
+        // PK checks bending.<element>.passive for passives, and metal has none of its own by default
+        perms.setPermission("bending.metal.passive", true);
         perms.setPermission("bending.ability.metalblade", true);
         perms.setPermission("bending.ability.cablethrash", true);
         perms.setPermission("bending.ability.daggervolley", true);
@@ -496,6 +504,7 @@ public class PermissionUtils {
         perms.setPermission("aranarth.essences", true);
         perms.setPermission("aranarth.info", true);
         perms.setPermission("aranarth.claim", true);
+        perms.setPermission("aranarth.colors", true);
         perms.setPermission("aranarth.kills", true);
         perms.setPermission("aranarth.lock", true);
         perms.setPermission("aranarth.mail", true);
@@ -1086,6 +1095,8 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.astralprojection", true);    // spiritual
             perms.setPermission("bending.ability.astralshot", true);          // spiritual combo
             perms.setPermission("bending.ability.petalstorm", true);          // plant combo
+            perms.setPermission("bending.ability.waterring", true);           // ice combo
+            perms.setPermission("bending.ability.sandring", true);            // sand combo
             perms.setPermission("bending.ability.LavaThrow", true);           // JedCore lava
             perms.setPermission("aranarth.nick", true);
             perms.setPermission("bending.command.preset.create.12", true);
