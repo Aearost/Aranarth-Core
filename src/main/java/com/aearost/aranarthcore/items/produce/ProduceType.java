@@ -62,6 +62,7 @@ public enum ProduceType {
 
     // Cactus fruit, which follows the seasons of cactus like a crop
     PRICKLY_PEAR("prickly_pear", Kind.CROP, false),
+    DRAGONFRUIT("dragonfruit", Kind.CROP, false),
 
     // Seeds
     CORN_SEEDS("corn_seeds", Kind.SEED, false),
@@ -76,6 +77,8 @@ public enum ProduceType {
     ACORN("acorn", Kind.NUT, false),
     ROASTED_ACORN("roasted_acorn", Kind.NUT, false);
 
+    /** Whether Dragonfruit is in the game. It is built but switched off until its look is redone, see docs/dragonfruit.md. */
+    public static final boolean DRAGONFRUIT_ENABLED = false;
     /** How long a berry or small snack, such as a cherry, grape or cookie, takes to eat: 4x vanilla, the fastest any food is eaten. */
     public static final float SNACK_EAT_SECONDS = 0.4F;
     /** How long a fruit takes to eat, twice as fast as vanilla food. */
@@ -110,6 +113,15 @@ public enum ProduceType {
 
     public Kind getKind() {
         return kind;
+    }
+
+    /**
+     * Determines if the produce is in the game, so it can be given, traded, planted and found in the wild.
+     *
+     * @return True unless it is Dragonfruit while Dragonfruit is switched off.
+     */
+    public boolean isEnabled() {
+        return this != DRAGONFRUIT || DRAGONFRUIT_ENABLED;
     }
 
     /**
@@ -156,6 +168,7 @@ public enum ProduceType {
             case TOMATO -> new Food(3, 1.8F, FRUIT_EAT_SECONDS);
             case GREEN_GRAPES, RED_GRAPES -> new Food(2, 0.6F, SNACK_EAT_SECONDS);
             case PINEAPPLE -> new Food(8, 9.6F, NORMAL_EAT_SECONDS);
+            case DRAGONFRUIT -> new Food(4, 3.2F, FRUIT_EAT_SECONDS);
             case GREEN_BELL_PEPPER, YELLOW_BELL_PEPPER, ORANGE_BELL_PEPPER, RED_BELL_PEPPER -> new Food(3, 1.8F, NORMAL_EAT_SECONDS);
             case CABBAGE -> new Food(3, 2.4F, NORMAL_EAT_SECONDS);
             case LETTUCE -> new Food(2, 1.2F, NORMAL_EAT_SECONDS);
@@ -184,7 +197,7 @@ public enum ProduceType {
             case COFFEE_BEANS -> Material.COCOA_BEANS;
             // Acorns are roasted by matching the exact item, so they keep a base no vanilla recipe uses
             case ACORN, ROASTED_ACORN -> Material.FIREWORK_STAR;
-            // Tree fruit, Kiwi, Pineapple and Prickly Pear
+            // Tree fruit, Kiwi, Pineapple, Prickly Pear and Dragonfruit
             default -> Material.APPLE;
         };
     }
@@ -243,7 +256,7 @@ public enum ProduceType {
      */
     public static ProduceType fromGiveName(String giveName) {
         for (ProduceType type : values()) {
-            if (type.getGiveName().equals(giveName)) {
+            if (type.isEnabled() && type.getGiveName().equals(giveName)) {
                 return type;
             }
         }
@@ -256,7 +269,9 @@ public enum ProduceType {
     public static List<String> getGiveNames() {
         List<String> names = new ArrayList<>();
         for (ProduceType type : values()) {
-            names.add(type.getGiveName());
+            if (type.isEnabled()) {
+                names.add(type.getGiveName());
+            }
         }
         return Collections.unmodifiableList(names);
     }

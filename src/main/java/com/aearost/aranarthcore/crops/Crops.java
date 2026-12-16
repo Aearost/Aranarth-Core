@@ -35,7 +35,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
-import org.joml.AxisAngle4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -88,6 +88,8 @@ public class Crops {
     public static final NamespacedKey DISPLAY_KEY = new NamespacedKey("aranarthcore", "crop_display");
     private static final Map<UUID, Map<Long, Long>> INDEX = new HashMap<>();
     private static final Map<UUID, Set<Long>> BASES = new HashMap<>();
+    /** The stage a dragonfruit plant flowers at, the last one bone meal can grow it to. */
+    private static final int DRAGONFRUIT_FLOWERING = 3;
 
     private static NamespacedKey getKey(Block base) {
         return new NamespacedKey("aranarthcore", KEY_PREFIX + (base.getX() & 15) + "_" + base.getY() + "_" + (base.getZ() & 15));
@@ -312,11 +314,16 @@ public class Crops {
         Material material = soil.getType();
         return switch (type.getSoil()) {
             case FARMLAND -> material == Material.FARMLAND;
-            case DIRT -> material != Material.MUD && (Tag.DIRT.isTagged(material) || material == Material.GRASS_BLOCK
-                    || material == Material.PODZOL || material == Material.COARSE_DIRT || material == Material.ROOTED_DIRT
-                    || material == Material.MYCELIUM || material == Material.MOSS_BLOCK);
+            case DIRT -> isDirt(material);
             case MUD_BANK -> (material == Material.MUD || material == Material.FARMLAND) && nextToWater(soil);
+            case SANDY -> material == Material.SAND || material == Material.RED_SAND || isDirt(material);
         };
+    }
+
+    private static boolean isDirt(Material material) {
+        return material != Material.MUD && (Tag.DIRT.isTagged(material) || material == Material.GRASS_BLOCK
+                || material == Material.PODZOL || material == Material.COARSE_DIRT || material == Material.ROOTED_DIRT
+                || material == Material.MYCELIUM || material == Material.MOSS_BLOCK);
     }
 
     /**
@@ -511,8 +518,8 @@ public class Crops {
         location.setYaw(display.yaw());
         ItemDisplay spawned = base.getWorld().spawn(location, ItemDisplay.class, entity -> {
             entity.setItemStack(display.item());
-            entity.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(),
-                    new Vector3f(display.scale(), display.scale(), display.scale()), new AxisAngle4f()));
+            entity.setTransformation(new Transformation(new Vector3f(), getRotation(display),
+                    new Vector3f(display.scale(), display.scale(), display.scale()), new Quaternionf()));
             entity.setBillboard(display.faceViewer() ? Display.Billboard.VERTICAL : Display.Billboard.FIXED);
             entity.setPersistent(true);
             entity.getPersistentDataContainer().set(DISPLAY_KEY, PersistentDataType.STRING, BlockPositionUtils.toTag(base));
@@ -586,6 +593,9 @@ public class Crops {
         if (Math.abs(entity.getTransformation().getScale().x() - display.scale()) > 1.0E-3) {
             return false;
         }
+        if (!entity.getTransformation().getLeftRotation().equals(getRotation(display), 1.0E-3F)) {
+            return false;
+        }
         Display.Billboard billboard = display.faceViewer() ? Display.Billboard.VERTICAL : Display.Billboard.FIXED;
         if (entity.getBillboard() != billboard) {
             return false;
@@ -594,6 +604,10 @@ public class Crops {
             return false;
         }
         return entity.getItemStack().isSimilar(display.item());
+    }
+
+    private static Quaternionf getRotation(CropLayout.Display display) {
+        return Objects.isNull(display.rotation()) ? new Quaternionf() : new Quaternionf(display.rotation());
     }
 
     /**
@@ -682,6 +696,10 @@ public class Crops {
         // Like a vanilla melon stem, a fully grown stem cannot be bone mealed into growing its fruit
         CropType type = crop.type();
         if (type == CropType.CANTALOUPE && crop.stage() >= type.getRegrowStage()) {
+            return false;
+        }
+        // A flowering dragonfruit plant sets its fruit in its own time, so bone meal only ever grows it as far as its flowers
+        if (type == CropType.DRAGONFRUIT && crop.stage() >= DRAGONFRUIT_FLOWERING) {
             return false;
         }
         return setStage(base, crop, crop.stage() + 1, null);
@@ -802,6 +820,8 @@ public class Crops {
             case BLUEBERRY, RASPBERRY, BLACKBERRY, STRAWBERRY -> berryYield(crop, layout.getDisplays().size());
             // A vine broken whole gives one for each bunch or kiwi on it
             case GREEN_GRAPES, RED_GRAPES, KIWI -> layout.getDisplays().size();
+            // One for each dragonfruit hanging from its stems
+            case DRAGONFRUIT -> layout.getFruitCount();
             default -> type.getYieldMin() + r.nextInt(type.getYieldMax() - type.getYieldMin() + 1);
         };
     }

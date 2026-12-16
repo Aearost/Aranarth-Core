@@ -349,6 +349,7 @@ public class GuiCreativeItems {
 
         // Fruit, berries, crops, seeds and nuts, each kind in the order of its give name
         List<ProduceType> produce = new ArrayList<>(List.of(ProduceType.values()));
+        produce.removeIf(type -> !type.isEnabled());
         produce.sort(Comparator.comparing(ProduceType::getKind).thenComparing(ProduceType::getGiveName));
         for (ProduceType type : produce) {
             list.add(new Produce(type).getItem());

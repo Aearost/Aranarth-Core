@@ -77,6 +77,8 @@ public class ProduceHeads {
                 "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTM5NGZjOGNmOGEwODE5ZTIzZTM4Y2RiOThkNmU2MmJkNjFkYzg2NTUxNzZiOTIzZDU0NTJiNDM3ZTZiZWRkMCJ9fX0="); // Bell Pepper (own skin, recoloured orange pepper)
         HEADS.put("prickly_pear",
                 "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZGQ5Y2MzMmE1YmYwM2Q2YzMzZDExYzg4ZTgwYzA0NDg1MzliYWM5YjAyNTY3NzRiYzRmMzJlMTkwYjMxNGM5YiJ9fX0="); // Prickly Pear (own skin)
+        HEADS.put("dragonfruit",
+                "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODQ3ZDczYTkxYjUyMzkzZjJjMjdlNDUzZmI4OWFiM2Q3ODQwNTRkNDE0ZTM5MGQ1OGFiZDIyNTEyZWRkMmIifX19"); // Dragon Fruit
     }
 
     /**

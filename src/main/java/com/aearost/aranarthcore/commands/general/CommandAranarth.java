@@ -705,6 +705,9 @@ public class CommandAranarth implements CommandExecutor {
         List<Component> plateOnly = new ArrayList<>();
         boolean pastriesListed = false;
         for (PlacedFoodType type : PlacedFoodType.values()) {
+            if (Objects.nonNull(type.getProduce()) && !type.getProduce().isEnabled()) {
+                continue;
+            }
             if (type.getPlacement() == PlacedFoodType.Placement.PLATE) {
                 plateOnly.add(getFoodName(player, type));
             } else if (Objects.nonNull(type.getPastry())) {
