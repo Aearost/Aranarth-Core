@@ -332,6 +332,6 @@ public class WaterRing extends IceAbility implements AddonAbility, ComboAbility,
         return "Form a ring of water that spirals around you from any water, ice, or plant bendable source. " +
                 "Once fully formed, you can fire shots of sand from the ring by left-clicking, thinning the ring until it is fully consumed.\n" +
                 ChatUtils.translateToColor("&fUsage: IceSpike (Hold Sneak) > Torrent (Release Sneak) > Torrent (Hold Sneak looking at a source) > "
-                        + "IceSpike (Left-click up to 6 times)");
+                        + "IceSpike (Left-click while sneaking, up to 6 times)");
     }
 }

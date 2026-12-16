@@ -794,7 +794,7 @@ WaterRing:
   # How long the formed ring lasts before it falls apart
   Duration: 12000
   # Least time between two shots
-  ShotInterval: 125
+  ShotInterval: 50
   # How far the water source can be when the combo is finished
   SelectRange: 8.0
   Radius: 1.5
@@ -1080,7 +1080,7 @@ SandRing:
   # How long the formed ring lasts before it falls apart
   Duration: 12000
   # Least time between two shots
-  ShotInterval: 125
+  ShotInterval: 50
   # How far the sand source can be when the combo is finished
   SelectRange: 8.0
   Radius: 1.5

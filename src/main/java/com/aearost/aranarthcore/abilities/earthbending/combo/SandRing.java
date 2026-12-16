@@ -352,6 +352,6 @@ public class SandRing extends SandAbility implements AddonAbility, ComboAbility,
         return "Pull sand from the ground to shape a ring that spirals around you. " +
                 "Once fully formed, you can fire shots of sand from the ring by left-clicking, thinning the ring until it is fully consumed.\n" +
                 ChatUtils.translateToColor("&fUsage: SandBlast (Hold Sneak) > Sandstorm (Release Sneak) > Sandstorm (Hold Sneak looking at a source) > "
-                        + "SandBlast (Left-click up to 6 times)");
+                        + "SandBlast (Left-click while sneaking, up to 6 times)");
     }
 }

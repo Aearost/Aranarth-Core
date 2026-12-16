@@ -6,6 +6,7 @@ World & Events
 [~] Logs and wood blocks now burn 4x as long as a plank when used as furnace fuel
 
 Bending & Abilities
+[~] SandRing and WaterRing now aim at close targets properly, end when sneak is released, and fire twice as fast
 
 Dominion
 

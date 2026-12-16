@@ -50,6 +50,8 @@ public class BendingRing {
     private static final double FORMING_DENSITY = 0.4;
     private static final double STEP = 0.3; // blocks between each collision check of a shot
     private static final long FORM_SOUND_INTERVAL = 200; // milliseconds
+    /** How far from the bender's line of sight an entity can be and still be aimed at, in blocks. */
+    private static final double AIM_RAY_SIZE = 0.3;
 
     private final Random random = new Random();
     private final List<Shot> shots = new ArrayList<>();
@@ -73,6 +75,8 @@ public class BendingRing {
     private int shotsFired;
     /** True once the bender switched to the slot bound to the firing ability, after which any switch ends the ring. */
     private boolean isOnFireSlot;
+    /** True once the bender let go of sneak after the ring formed, after which it fires no more shots. */
+    private boolean isReleased;
     private boolean isEnded;
 
     /**
@@ -119,11 +123,15 @@ public class BendingRing {
         long elapsed = now - startTime;
         double rotation = angularSpeed * elapsed;
 
-        if (phase == Phase.FORMING) {
-            // The ring must be held together with sneak until it is fully formed
-            if (!player.isSneaking()) {
+        // The ring is only held together while sneaking, but shots already fired still finish their flight
+        if (!player.isSneaking()) {
+            if (phase == Phase.FORMING) {
                 return false;
             }
+            isReleased = true;
+        }
+
+        if (phase == Phase.FORMING) {
             if (elapsed >= settings.formDuration()) {
                 phase = Phase.READY;
                 readyTime = now;
@@ -139,7 +147,7 @@ public class BendingRing {
         }
 
         progressShots();
-        if (shotsFired >= settings.maxShots()) {
+        if (isReleased || shotsFired >= settings.maxShots()) {
             return !shots.isEmpty();
         }
 
@@ -174,7 +182,7 @@ public class BendingRing {
      * @return True if a shot was fired.
      */
     public boolean fire() {
-        if (phase != Phase.READY || shotsFired >= settings.maxShots()) {
+        if (phase != Phase.READY || isReleased || shotsFired >= settings.maxShots()) {
             return false;
         }
         if (!bendingPlayer.getBoundAbilityName().equalsIgnoreCase(fireAbilityName)) {
@@ -191,13 +199,9 @@ public class BendingRing {
         // Shots alternate between the bender's right and left side of the ring
         double angle = shotsFired % 2 == 1 ? 0 : Math.PI;
         Location origin = getRingPoint(angle);
-        Location eye = player.getEyeLocation();
-        Vector look = eye.getDirection().normalize();
-        RayTraceResult result = player.getWorld().rayTraceBlocks(eye, look, settings.range(), FluidCollisionMode.NEVER, true);
-        Vector target = Objects.nonNull(result) ? result.getHitPosition() : eye.toVector().add(look.clone().multiply(settings.range()));
-        Vector direction = target.subtract(origin.toVector());
+        Vector direction = getTarget().subtract(origin.toVector());
         if (direction.lengthSquared() < 0.01) {
-            direction = look.clone();
+            direction = player.getEyeLocation().getDirection();
         }
 
         direction.normalize();
@@ -205,6 +209,27 @@ public class BendingRing {
         visuals.spawnShotBurst(origin);
         visuals.playShotSound(origin);
         return true;
+    }
+
+    /**
+     * Provides the point the shots aim at: the centre of the entity the bender is looking at, or else the block they are
+     * looking at. The shots leave from the side of the ring rather than from the bender's eyes, so aiming past a close
+     * entity at whatever is behind it would make them fly by on either side of it.
+     *
+     * @return The point to aim at.
+     */
+    private Vector getTarget() {
+        Location eye = player.getEyeLocation();
+        Vector look = eye.getDirection().normalize();
+        RayTraceResult result = player.getWorld().rayTrace(eye, look, settings.range(), FluidCollisionMode.NEVER, true, AIM_RAY_SIZE,
+                entity -> entity instanceof LivingEntity && !(entity instanceof ArmorStand) && !entity.equals(player));
+        if (Objects.isNull(result)) {
+            return eye.toVector().add(look.multiply(settings.range()));
+        }
+        if (Objects.nonNull(result.getHitEntity())) {
+            return result.getHitEntity().getBoundingBox().getCenter();
+        }
+        return result.getHitPosition();
     }
 
     /**
