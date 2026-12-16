@@ -103,9 +103,11 @@ commands:
     permission: aranarth.enderchest
   fletching:
     description: Opens a fletching table GUI
+    aliases: [ ft ]
     permission: aranarth.tables
   grindstone:
     description: Opens a grindstone GUI
+    aliases: [ gs ]
     permission: aranarth.tables
   hat:
     description: Places the held item on the player's head as a hat
@@ -270,9 +272,11 @@ commands:
     permission: aranarth.spawn
   stonecutter:
     description: Opens a stonecutter GUI
+    aliases: [ sc ]
     permission: aranarth.tables
   sawmill:
     description: Opens a sawmill GUI
+    aliases: [ sm ]
     permission: aranarth.tables
   store:
     description: Provides the player with a GUI of the server's store

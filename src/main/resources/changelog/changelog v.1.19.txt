@@ -23,6 +23,7 @@ Economy, Jobs & Quests
 Chat, UI & Sounds
 
 Quality of Life
+[+] Added /ft, /gs, /sc and /sm aliases for the Fletching Table, Grindstone, Stonecutter and Sawmill commands
 
 Cross-server & Technical
 
