@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.commands.general;
 import com.aearost.aranarthcore.abilities.airbending.soundbending.SoundAbility;
 import com.aearost.aranarthcore.enums.DrinkwareType;
 import com.aearost.aranarthcore.enums.Month;
+import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.enums.PlacedFoodType;
 import com.aearost.aranarthcore.gui.GuiAranarth;
 import com.aearost.aranarthcore.gui.GuiRecipes;
@@ -116,10 +117,11 @@ public class CommandAranarth implements CommandExecutor {
 
     static final List<String> FOOD_SECTIONS = List.of(
             "intro", "placedfood", "foodshapes",
-            "plates", "cups", "filling",
-            "cupplacing", "potions", "brewing",
-            "cooking", "distilling", "aging",
-            "quality", "alcohol", "recipes"
+            "plates", "pastries", "pastrytypes",
+            "cups", "filling", "cupplacing",
+            "potions", "brewing", "cooking",
+            "distilling", "aging", "quality",
+            "alcohol", "recipes"
     );
 
     /** Chapters that moved to another topic, by "topic chapter", so that their old links still open. */
@@ -128,6 +130,27 @@ public class CommandAranarth implements CommandExecutor {
             "herbalism plates", "food plates",
             "mechanics brewbook", "food recipes"
     );
+
+    /** The groups of the Pastry Types chapter, in order. */
+    private static final List<PastryGroup> PASTRY_GROUPS = List.of(
+            new PastryGroup("pies", List.of(PastryType.Family.FRUIT_PIE, PastryType.Family.SPECIAL_PIE, PastryType.Family.SAVOURY_PIE)),
+            new PastryGroup("cakes", List.of(PastryType.Family.CAKE)),
+            new PastryGroup("tarts", List.of(PastryType.Family.TART)),
+            new PastryGroup("crumbles", List.of(PastryType.Family.CRUMBLE)),
+            new PastryGroup("small", List.of(PastryType.Family.SMALL)),
+            new PastryGroup("cookies", List.of(PastryType.Family.COOKIE)),
+            new PastryGroup("bread", List.of(PastryType.Family.LOAF))
+    );
+
+    /**
+     * A group of the Pastry Types chapter.
+     *
+     * @param key The lang key of the group, after "food.pastry_group_".
+     * @param families The families of pastries in the group.
+     */
+    private record PastryGroup(String key, List<PastryType.Family> families) {
+
+    }
 
     /**
      * A row of the Tree Types chapter.
@@ -422,7 +445,7 @@ public class CommandAranarth implements CommandExecutor {
             case "mechanics" -> new int[]{3, 3, 3, 3, 3, 3};
             case "herbalism" -> new int[]{3, 3, 3, 3};
             case "relics" -> new int[]{2, 3, 2, 2};
-            case "food" -> new int[]{3, 3, 3, 3, 3};
+            case "food" -> new int[]{3, 3, 3, 3, 3, 2};
             default -> new int[]{3, 3, 3};
         };
     }
@@ -497,6 +520,12 @@ public class CommandAranarth implements CommandExecutor {
             sendFoodShapes(player);
             player.sendMessage(Component.empty());
             sendMultilineIndented(player, Lang.getFor(player, "food.section_foodshapes_content2"));
+        } else if (topic.equals("food") && section.equals("pastrytypes")) {
+            sendMultilineIndented(player, Lang.getFor(player, "food.section_pastrytypes_content1"));
+            player.sendMessage(Component.empty());
+            sendPastryGroups(player);
+            player.sendMessage(Component.empty());
+            sendMultilineIndented(player, Lang.getFor(player, "food.section_pastrytypes_content2"));
         } else if (topic.equals("food") && section.equals("cups")) {
             sendMultilineIndented(player, Lang.getFor(player, "food.section_cups_content"));
             player.sendMessage(Component.empty());
@@ -666,49 +695,81 @@ public class CommandAranarth implements CommandExecutor {
 
     /**
      * Sends a button for the foods with 3D models, the flat foods and the foods that only go on a Plate, each listing
-     * its foods when hovered over.
+     * its foods when hovered over. Pastries with a model are one line, since Pastry Types lists them.
      *
      * @param player The player reading the guide.
      */
     private void sendFoodShapes(Player player) {
-        List<PlacedFoodType> models = new ArrayList<>();
-        List<PlacedFoodType> flat = new ArrayList<>();
-        List<PlacedFoodType> plateOnly = new ArrayList<>();
+        List<Component> models = new ArrayList<>();
+        List<Component> flat = new ArrayList<>();
+        List<Component> plateOnly = new ArrayList<>();
+        boolean pastriesListed = false;
         for (PlacedFoodType type : PlacedFoodType.values()) {
-            // Pastries are listed on their own page
-            if (Objects.nonNull(type.getPastry())) {
-                continue;
-            }
             if (type.getPlacement() == PlacedFoodType.Placement.PLATE) {
-                plateOnly.add(type);
+                plateOnly.add(getFoodName(player, type));
+            } else if (Objects.nonNull(type.getPastry())) {
+                if (!pastriesListed) {
+                    models.add(legacy(Lang.getFor(player, "food.shape_pastries")));
+                    pastriesListed = true;
+                }
             } else if (type.getModel() == PlacedFoodType.Model.SHOW) {
-                models.add(type);
+                models.add(getFoodName(player, type));
             } else {
-                flat.add(type);
+                flat.add(getFoodName(player, type));
             }
         }
 
         List<GuideButton> buttons = new ArrayList<>();
-        buttons.add(buildFoodShapeButton(player, "food.shapes_model", models));
-        buttons.add(buildFoodShapeButton(player, "food.shapes_flat", flat));
-        buttons.add(buildFoodShapeButton(player, "food.shapes_plate", plateOnly));
+        buttons.add(buildHoverListButton(player, "food.shapes_model", null, models, NamedTextColor.GRAY));
+        buttons.add(buildHoverListButton(player, "food.shapes_flat", null, flat, NamedTextColor.GRAY));
+        buttons.add(buildHoverListButton(player, "food.shapes_plate", null, plateOnly, NamedTextColor.GRAY));
         sendButtonRows(player, buttons);
     }
 
     /**
-     * Builds a [Group] button that lists the group's foods when hovered over.
+     * Sends a button for each group of pastries, which lists how its pastries are eaten and every pastry in it, in its
+     * own colour and with the month it bakes in, when hovered over.
+     *
+     * @param player The player reading the guide.
+     */
+    private void sendPastryGroups(Player player) {
+        List<GuideButton> buttons = new ArrayList<>();
+        for (PastryGroup group : PASTRY_GROUPS) {
+            List<Component> names = new ArrayList<>();
+            for (PastryType type : PastryType.values()) {
+                if (!group.families().contains(type.getFamily())) {
+                    continue;
+                }
+                String name = Lang.getFor(player, type.getLangKey());
+                if (Objects.nonNull(type.getMonth())) {
+                    name += " &8(" + DateUtils.provideMonthName(type.getMonth()) + ")";
+                }
+                names.add(HEX_SERIALIZER.deserialize(ChatUtils.translateToColor(name)));
+            }
+            buttons.add(buildHoverListButton(player, "food.pastry_group_" + group.key(), "food.pastry_group_" + group.key() + "_hover", names, null));
+        }
+        sendButtonRows(player, buttons);
+    }
+
+    /**
+     * Builds a [Group] button that lists the group's items when hovered over.
      *
      * @param player The player reading the guide.
      * @param key The lang key of the group's name.
-     * @param types The foods of the group.
+     * @param descriptionKey The lang key of a line under the group's name, or null for none.
+     * @param names The names of the group's items.
+     * @param color The colour of the names, or null to keep their own.
      * @return The button.
      */
-    private GuideButton buildFoodShapeButton(Player player, String key, List<PlacedFoodType> types) {
+    private GuideButton buildHoverListButton(Player player, String key, String descriptionKey, List<Component> names, NamedTextColor color) {
         String name = Lang.getFor(player, key);
         String label = "&8[" + name + "&8]";
         TextComponent.Builder hover = Component.text().append(legacy(name.replaceFirst("^(&[0-9a-f])", "$1&l")));
-        for (PlacedFoodType type : types) {
-            hover.append(Component.newline()).append(legacy("&7- ")).append(getFoodName(player, type).color(NamedTextColor.GRAY));
+        if (Objects.nonNull(descriptionKey)) {
+            hover.append(Component.newline()).append(legacy(Lang.getFor(player, descriptionKey)));
+        }
+        for (Component itemName : names) {
+            hover.append(Component.newline()).append(legacy("&7- ")).append(Objects.isNull(color) ? itemName : itemName.color(color));
         }
         return new GuideButton(legacy(label).hoverEvent(HoverEvent.showText(hover.build())), getPixelWidth(label));
     }

@@ -17,6 +17,8 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.PASTRY;
@@ -43,6 +45,9 @@ public class Pastry implements AranarthItem {
         meta.setItemModel(new NamespacedKey(AranarthCore.getInstance(), "pastry/" + type.getId()));
         meta.getPersistentDataContainer().set(PASTRY, PersistentDataType.STRING, type.getId());
         meta.setDisplayName(ChatUtils.translateToColor(getName()));
+        if (Objects.nonNull(type.getMonth())) {
+            meta.setLore(List.of(ChatUtils.translateToColor(Lang.getDefault("gui.recipes.note_pastry_" + type.getMonth().name().toLowerCase(Locale.ROOT)))));
+        }
         item.setItemMeta(meta);
         item.setData(DataComponentTypes.MAX_STACK_SIZE, type.getMaxStackSize());
         if (!type.isFood()) {
