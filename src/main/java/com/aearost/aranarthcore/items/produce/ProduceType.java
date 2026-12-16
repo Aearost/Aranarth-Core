@@ -204,27 +204,20 @@ public enum ProduceType {
     }
 
     /**
-     * @return The name used by /ac give, such as GreenApple.
+     * @return The name used by /ac give, such as AppleGreen.
      */
     public String getGiveName() {
-        // Bell peppers are named by colour last, so they sort together with Bell Pepper Seeds
-        switch (this) {
-            case GREEN_BELL_PEPPER -> {
-                return "BellPepperGreen";
-            }
-            case YELLOW_BELL_PEPPER -> {
-                return "BellPepperYellow";
-            }
-            case ORANGE_BELL_PEPPER -> {
-                return "BellPepperOrange";
-            }
-            case RED_BELL_PEPPER -> {
-                return "BellPepperRed";
-            }
-            default -> {
-            }
-        }
-        return ChatUtils.toPascalCase(id);
+        // Colours go last so each family sorts together, such as the bell peppers next to Bell Pepper Seeds
+        return switch (this) {
+            case GREEN_APPLE -> "AppleGreen";
+            case GREEN_GRAPES -> "GrapesGreen";
+            case RED_GRAPES -> "GrapesRed";
+            case GREEN_BELL_PEPPER -> "BellPepperGreen";
+            case YELLOW_BELL_PEPPER -> "BellPepperYellow";
+            case ORANGE_BELL_PEPPER -> "BellPepperOrange";
+            case RED_BELL_PEPPER -> "BellPepperRed";
+            default -> ChatUtils.toPascalCase(id);
+        };
     }
 
     /**
@@ -245,7 +238,7 @@ public enum ProduceType {
     /**
      * Provides the produce type from its /ac give name.
      *
-     * @param giveName The give name, such as GreenApple.
+     * @param giveName The give name, such as AppleGreen.
      * @return The produce type, or null if there is none.
      */
     public static ProduceType fromGiveName(String giveName) {

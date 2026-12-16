@@ -347,8 +347,10 @@ public class GuiCreativeItems {
             list.add(new Drinkware(type, null).getItem());
         }
 
-        // Fruit, berries, crops, seeds and nuts
-        for (ProduceType type : ProduceType.values()) {
+        // Fruit, berries, crops, seeds and nuts, each kind in the order of its give name
+        List<ProduceType> produce = new ArrayList<>(List.of(ProduceType.values()));
+        produce.sort(Comparator.comparing(ProduceType::getKind).thenComparing(ProduceType::getGiveName));
+        for (ProduceType type : produce) {
             list.add(new Produce(type).getItem());
         }
         // Pastry Dough and Pie Crust, then every pastry grouped by family in the order of its give name

@@ -143,10 +143,10 @@ public record FruitSapling(Variant variant) implements AranarthItem {
     }
 
     /**
-     * @return The name of the tree used by /ac give, such as AppleSapling.
+     * @return The name of the tree used by /ac give, such as SaplingApple, so every fruit sapling sorts together.
      */
     public static String getGiveName(Variant variant) {
-        return ChatUtils.toPascalCase(getFruitId(variant)) + "Sapling";
+        return "Sapling" + ChatUtils.toPascalCase(getFruitId(variant));
     }
 
     /**
