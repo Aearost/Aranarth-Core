@@ -2,6 +2,7 @@ AranarthCore v. 1.19
 
 World & Events
 [~] Food, cups and Plates held in the off-hand are now eaten, drunk or used as usual instead of being placed
+[~] The spawn boost and Aranarthium set effects now apply immediately when teleporting without any delays
 
 Bending & Abilities
 

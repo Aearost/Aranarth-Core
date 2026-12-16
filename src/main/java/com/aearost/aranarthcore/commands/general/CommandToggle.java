@@ -15,6 +15,7 @@ import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.RandomizerUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
+import com.aearost.aranarthcore.utils.SpawnBoostUtils;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -99,6 +100,7 @@ public class CommandToggle implements CommandExecutor {
                     } else {
                         aranarthPlayer.setUsingSpawnBoost(true);
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.spawnboost_enabled")));
+                        SpawnBoostUtils.applySpawnBoost(player);
                     }
                     AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                 } else if (args[0].equalsIgnoreCase("changeclaim")) {

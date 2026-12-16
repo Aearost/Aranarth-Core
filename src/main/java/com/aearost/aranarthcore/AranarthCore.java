@@ -201,6 +201,7 @@ import com.aearost.aranarthcore.event.listener.ItemSpawnEventListener;
 import com.aearost.aranarthcore.event.listener.LootGenerateEventListener;
 import com.aearost.aranarthcore.event.listener.OverLeveledAnvilListener;
 import com.aearost.aranarthcore.event.listener.PlayerArmSwingEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerArmorChangeEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerCommandPreprocessEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerCommandSendEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerDropItemEventListener;
@@ -434,6 +435,7 @@ import com.aearost.aranarthcore.utils.ShopUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
 import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import com.aearost.aranarthcore.utils.SparUtils;
+import com.aearost.aranarthcore.utils.SpawnBoostUtils;
 import com.aearost.aranarthcore.utils.WaterfallUtils;
 import com.aearost.aranarthcore.utils.WorldBendingUtils;
 import com.aearost.aranarthcore.voice.VoiceChatManager;
@@ -1057,7 +1059,7 @@ public class AranarthCore extends JavaPlugin {
             @Override
             public void run() {
                 AranarthiumUtils.applyArmorEffects();
-                AranarthUtils.applySpawnBuffs();
+                SpawnBoostUtils.applySpawnBoosts();
                 AranarthUtils.refreshMutes();
                 AranarthUtils.refreshBans();
                 AranarthUtils.refreshServerBoosts();
@@ -1506,6 +1508,7 @@ public class AranarthCore extends JavaPlugin {
         new PlayerArmSwingEventListener(this);
         new PlayerShearEntityEventListener(this);
         new PlayerMoveEventListener(this);
+        new PlayerArmorChangeEventListener(this);
         new ElvenDoubleJumpListener(this);
         new EntityChangeBlockEventListener(this);
         new EntityPickupItemEventListener(this);

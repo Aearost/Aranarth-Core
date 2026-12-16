@@ -6,10 +6,12 @@ import com.aearost.aranarthcore.event.player.RespawnSurvival;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Avatar;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.AranarthiumUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
+import com.aearost.aranarthcore.utils.SpawnBoostUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -184,6 +186,9 @@ public class PlayerRespawnEventListener implements Listener {
                 AranarthUtils.evacuateDisabledWorld(player);
             }
         }, 1L);
+        // Dying cleared the effects, and respawning is not a teleport
+        SpawnBoostUtils.applySpawnBoostNextTick(player);
+        AranarthiumUtils.applyArmorEffectsNextTick(player);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.utils;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.Element;
@@ -144,16 +145,23 @@ public class AranarthiumUtils {
                 continue;
             }
             Player player = Bukkit.getPlayer(aranarthPlayer.getUsername());
-            if (Objects.isNull(player)) {
-                continue;
+            if (Objects.nonNull(player)) {
+                applyArmorEffects(player);
             }
-
-            ItemStack[] armor = player.getInventory().getArmorContents();
-            if (Objects.nonNull(armor[0]) && Objects.nonNull(armor[1]) && Objects.nonNull(armor[2]) && Objects.nonNull(armor[3])) {
-                applySetEffects(player);
-            }
-            applyAranarthiumScale(player);
         }
+    }
+
+    /**
+     * Applies the effects and scale of the Aranarthium set the player is wearing.
+     *
+     * @param player The player.
+     */
+    public static void applyArmorEffects(Player player) {
+        ItemStack[] armor = player.getInventory().getArmorContents();
+        if (Objects.nonNull(armor[0]) && Objects.nonNull(armor[1]) && Objects.nonNull(armor[2]) && Objects.nonNull(armor[3])) {
+            applySetEffects(player);
+        }
+        applyAranarthiumScale(player);
     }
 
     /**
@@ -177,6 +185,21 @@ public class AranarthiumUtils {
             default -> {
             }
         }
+    }
+
+    /**
+     * Updates the wearers and applies the effects and scale of the player's Aranarthium set on the next tick, once a
+     * teleport, respawn, inventory switch or armor change has finished.
+     *
+     * @param player The player.
+     */
+    public static void applyArmorEffectsNextTick(Player player) {
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
+            if (player.isOnline()) {
+                refreshWearers();
+                applyArmorEffects(player);
+            }
+        }, 1L);
     }
 
     /**

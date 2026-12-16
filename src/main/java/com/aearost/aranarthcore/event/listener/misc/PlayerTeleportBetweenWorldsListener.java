@@ -5,10 +5,12 @@ import com.aearost.aranarthcore.enums.TabGroup;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.AranarthiumUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CreativeSwapUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
+import com.aearost.aranarthcore.utils.SpawnBoostUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
@@ -164,5 +166,16 @@ public class PlayerTeleportBetweenWorldsListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSoulboundTeleport(PlayerTeleportEvent e) {
         SoulboundArmorUtils.playTeleportSound(e);
+    }
+
+    /**
+     * Gives the Spawn boost and Aranarthium set effects right after a teleport, as switching worlds can clear them.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTeleportApplyEffects(PlayerTeleportEvent e) {
+        SpawnBoostUtils.applySpawnBoostNextTick(e.getPlayer());
+        AranarthiumUtils.applyArmorEffectsNextTick(e.getPlayer());
     }
 }

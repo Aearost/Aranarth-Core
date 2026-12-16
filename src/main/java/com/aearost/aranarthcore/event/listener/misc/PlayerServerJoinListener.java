@@ -18,6 +18,7 @@ import com.aearost.aranarthcore.objects.Avatar;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AranarthiumAppearanceUtils;
+import com.aearost.aranarthcore.utils.AranarthiumUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
@@ -34,6 +35,7 @@ import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PunishmentUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
+import com.aearost.aranarthcore.utils.SpawnBoostUtils;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.projectkorra.projectkorra.BendingPlayer;
@@ -425,6 +427,9 @@ public class PlayerServerJoinListener implements Listener {
             NetworkManager.getInstance().publishPlayerJoin(player.getUniqueId(), apForNetwork);
         }
         SmpVisitorUtils.sendWelcome(player);
+        // A cross-server arrival teleports afterwards, which applies them again at the destination
+        SpawnBoostUtils.applySpawnBoostNextTick(player);
+        AranarthiumUtils.applyArmorEffectsNextTick(player);
 
         if (isCrossServerTransfer && !isSurvivalFallbackLanding) {
             e.setJoinMessage(null);

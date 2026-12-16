@@ -2859,20 +2859,6 @@ public class AranarthUtils {
     }
 
     /**
-     * Applies passive effects to all players that are in Spawn.
-     */
-    public static void applySpawnBuffs() {
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (isProtectedSpawnLocation(player.getLocation())) {
-                if (AranarthUtils.getPlayer(player.getUniqueId()).isUsingSpawnBoost()) {
-                    player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 100, 4));
-                    player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 100, 2));
-                }
-            }
-        }
-    }
-
-    /**
      * Provides the names for the potions that a player has.
      * Note the inner HashMap reflects only one single potion per outer HashMap.
      *
