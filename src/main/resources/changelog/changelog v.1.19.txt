@@ -25,3 +25,4 @@ Quality of Life
 Cross-server & Technical
 
 Miscellaneous
+[+] Added security integration with GrimAC, integrated with AranarthCore's punishments system

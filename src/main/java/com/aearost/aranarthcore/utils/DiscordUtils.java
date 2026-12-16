@@ -57,7 +57,12 @@ public class DiscordUtils {
         return AranarthCore.getInstance().getConfig().getString("discord.roles." + key);
     }
 
-    private static String ownerUserId() {
+    /**
+     * Provides the Discord user ID of the server owner, used to ping them in notifications.
+     *
+     * @return The owner's Discord user ID, or null if it is not set in the config.
+     */
+    public static String ownerUserId() {
         return AranarthCore.getInstance().getConfig().getString("discord.owner-user-id");
     }
 

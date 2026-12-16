@@ -26,7 +26,7 @@ public class CommandAC implements CommandExecutor {
     /**
      * Sub-commands that are destructive or affect the whole server, limited to Council rank 3 and the console.
      */
-    private static final Set<String> OWNER_SUBCOMMANDS = Set.of("disband", "reload", "reloadlang", "dateset", "discordreload", "dominionrank", "disable",
+    public static final Set<String> OWNER_SUBCOMMANDS = Set.of("disband", "reload", "reloadlang", "dateset", "discordreload", "dominionrank", "disable",
             "enable");
 
     /**

@@ -297,6 +297,7 @@ import com.aearost.aranarthcore.event.listener.misc.WeatherChangeListener;
 import com.aearost.aranarthcore.event.mob.CaveSpiderPoisonExtract;
 import com.aearost.aranarthcore.event.mob.MountListener;
 import com.aearost.aranarthcore.event.world.WorldEventManager;
+import com.aearost.aranarthcore.integration.SecurityHook;
 import com.aearost.aranarthcore.integration.SquaremapIntegration;
 import com.aearost.aranarthcore.integration.WorldEditPlotIntegration;
 import com.aearost.aranarthcore.integration.WorldEditWorldGuard;
@@ -899,6 +900,9 @@ public class AranarthCore extends JavaPlugin {
 
         // /vc channels (soft-depend - only if Simple Voice Chat is loaded)
         VoiceChatManager.initialize(this);
+
+        // Last, so every system the security module guards is already running
+        SecurityHook.enable(this);
 
         // Fallback shutdown hook for restarters (i.e UltimateAutoRestart) that may
         // terminate the JVM via System.exit() without triggering onDisable()
@@ -2144,6 +2148,7 @@ public class AranarthCore extends JavaPlugin {
     @Override
     public void onDisable() {
         savedOnDisable = true;
+        SecurityHook.disable();
         WildGrowth.shutdown();
         SparUtils.clearAllStuns();
         DuelUtils.clearAllDuels();

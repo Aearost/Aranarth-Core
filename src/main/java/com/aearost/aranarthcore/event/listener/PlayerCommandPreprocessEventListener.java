@@ -20,7 +20,12 @@ public class PlayerCommandPreprocessEventListener implements Listener {
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
-    @EventHandler
+    /**
+     * Handles a command entered by a player, unless another listener already blocked it.
+     *
+     * @param e The event.
+     */
+    @EventHandler(ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent e) {
         if (Objects.nonNull(AvatarUtils.getCurrentAvatar()) && AvatarUtils.getCurrentAvatar().getUuid().equals(e.getPlayer().getUniqueId())) {
             new AvatarAbilityChange().execute(e);

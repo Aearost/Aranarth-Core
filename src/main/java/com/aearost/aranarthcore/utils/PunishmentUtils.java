@@ -1,6 +1,9 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.commands.council.CommandBan;
+import com.aearost.aranarthcore.commands.council.CommandMute;
+import com.aearost.aranarthcore.commands.council.CommandWarn;
 import com.aearost.aranarthcore.database.DatabaseManager;
 import com.aearost.aranarthcore.enums.PunishmentCategory;
 import com.aearost.aranarthcore.network.NetworkManager;
@@ -84,6 +87,40 @@ public class PunishmentUtils {
             String muteEndDate = Objects.nonNull(aranarthPlayer) ? aranarthPlayer.getMuteEndDate() : "";
             NetworkManager.getInstance().publishPunishment(punishment, nickname, duration, banExpiresAt, muteEndDate, notifyCouncil);
         }
+    }
+
+    /**
+     * Issues one step of a category's ladder to the player, through the same commands the Council uses.
+     *
+     * @param sender The user issuing the punishment, or the console for automated punishments.
+     * @param targetUuid The UUID of the punished player.
+     * @param category The offence category.
+     * @param step The step of the category's ladder to issue.
+     * @param reason The reason of the punishment.
+     * @return True if the punishment was issued.
+     */
+    public static boolean issueStep(CommandSender sender, UUID targetUuid, PunishmentCategory category, PunishmentCategory.Step step, String reason) {
+        String categoryKey = category.getKey();
+        return switch (step.type()) {
+            case WARN -> CommandWarn.warn(sender, targetUuid, reason, categoryKey, step.notifyCouncil());
+            case MUTE -> CommandMute.mute(sender, targetUuid, step.duration(), reason, categoryKey, step.notifyCouncil());
+            case BAN -> CommandBan.ban(sender, targetUuid, step.duration(), reason, categoryKey, step.notifyCouncil());
+            default -> false;
+        };
+    }
+
+    /**
+     * Issues the step of a category's ladder that the player's next offence falls on.
+     *
+     * @param sender The user issuing the punishment, or the console for automated punishments.
+     * @param targetUuid The UUID of the punished player.
+     * @param category The offence category.
+     * @param reason The reason of the punishment.
+     * @return True if the punishment was issued.
+     */
+    public static boolean issueNextStep(CommandSender sender, UUID targetUuid, PunishmentCategory category, String reason) {
+        PunishmentCategory.Step step = category.getSteps().get(category.getNextStepIndex(AranarthUtils.getPunishments(targetUuid)));
+        return issueStep(sender, targetUuid, category, step, reason);
     }
 
     /**

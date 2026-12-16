@@ -472,14 +472,7 @@ public class CommandUser {
             return;
         }
 
-        String category = draft.category.getKey();
-        boolean issued = switch (step.type()) {
-            case PunishmentUtils.WARN -> CommandWarn.warn(player, targetUuid, draft.reason, category, step.notifyCouncil());
-            case PunishmentUtils.MUTE -> CommandMute.mute(player, targetUuid, step.duration(), draft.reason, category, step.notifyCouncil());
-            case PunishmentUtils.BAN -> CommandBan.ban(player, targetUuid, step.duration(), draft.reason, category, step.notifyCouncil());
-            default -> false;
-        };
-        if (issued) {
+        if (PunishmentUtils.issueStep(player, targetUuid, draft.category, step, draft.reason)) {
             drafts.remove(player.getUniqueId());
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "user.issued", "step", getStepName(player, step), "player", nickname)));
         }
