@@ -28,6 +28,7 @@ import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.LoginStreakUtils;
 import com.aearost.aranarthcore.utils.MailUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
+import com.aearost.aranarthcore.utils.PastryUtils;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PunishmentUtils;
@@ -292,6 +293,8 @@ public class PlayerServerJoinListener implements Listener {
         AranarthiumAppearanceUtils.migrateInventory(player.getInventory());
         // Make God Apple Fragments from before they could be eaten edible
         GodAppleFragmentUtils.migrateInventory(player.getInventory());
+        // Bring pastries from before their eat speed changed up to date
+        PastryUtils.migrateInventory(player.getInventory());
 
         // Clear any stale BendingPlayer data PK may have cached from a previous session on
         // this server. Without this, players who switch to SMP, change element, then return

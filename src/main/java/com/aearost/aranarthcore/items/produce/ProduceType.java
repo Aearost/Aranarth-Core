@@ -76,14 +76,16 @@ public enum ProduceType {
     ACORN("acorn", Kind.NUT, false),
     ROASTED_ACORN("roasted_acorn", Kind.NUT, false);
 
-    /** How long a berry takes to eat, eight times as fast as vanilla food. */
-    public static final float BERRY_EAT_SECONDS = 0.2F;
-    /** How long a small fruit or snack, such as a cherry, grape or cookie, takes to eat, four times as fast as vanilla food. */
-    public static final float SMALL_FRUIT_EAT_SECONDS = 0.4F;
+    /** How long a berry or small snack, such as a cherry, grape or cookie, takes to eat: 4x vanilla, the fastest any food is eaten. */
+    public static final float SNACK_EAT_SECONDS = 0.4F;
     /** How long a fruit takes to eat, twice as fast as vanilla food. */
     public static final float FRUIT_EAT_SECONDS = 0.8F;
+    /** How long a light pastry, such as a tart, muffin, loaf or crumble, takes to eat. */
+    public static final float PASTRY_EAT_SECONDS = 1.2F;
     /** How long vanilla food takes to eat. */
     public static final float NORMAL_EAT_SECONDS = 1.6F;
+    /** How long a whole cake or pie takes to eat from the hand. */
+    public static final float HEARTY_EAT_SECONDS = 2.0F;
 
     /**
      * What kind of produce it is.
@@ -135,12 +137,12 @@ public enum ProduceType {
         return switch (this) {
             case GREEN_APPLE -> new Food(4, 2.4F, FRUIT_EAT_SECONDS);
             case PEAR, PRICKLY_PEAR -> new Food(4, 2.8F, FRUIT_EAT_SECONDS);
-            case CHERRY -> new Food(1, 0.4F, SMALL_FRUIT_EAT_SECONDS);
-            case DATE -> new Food(2, 1.6F, SMALL_FRUIT_EAT_SECONDS);
+            case CHERRY -> new Food(1, 0.4F, SNACK_EAT_SECONDS);
+            case DATE -> new Food(2, 1.6F, SNACK_EAT_SECONDS);
             case BANANA -> new Food(4, 3.0F, FRUIT_EAT_SECONDS);
             case ORANGE, LEMON, LIME -> new Food(3, 2.4F, FRUIT_EAT_SECONDS);
             case MANGO -> new Food(5, 3.6F, FRUIT_EAT_SECONDS);
-            case OLIVE -> new Food(1, 0.6F, SMALL_FRUIT_EAT_SECONDS);
+            case OLIVE -> new Food(1, 0.2F, SNACK_EAT_SECONDS);
             case PLUM -> new Food(3, 1.8F, FRUIT_EAT_SECONDS);
             case PEACH -> new Food(4, 2.4F, FRUIT_EAT_SECONDS);
             case POMEGRANATE -> new Food(3, 2.4F, FRUIT_EAT_SECONDS);
@@ -148,18 +150,16 @@ public enum ProduceType {
             case FIG -> new Food(2, 1.6F, FRUIT_EAT_SECONDS);
             case AVOCADO -> new Food(4, 4.8F, FRUIT_EAT_SECONDS);
             case PERSIMMON -> new Food(4, 2.4F, FRUIT_EAT_SECONDS);
-            case LYCHEE -> new Food(1, 0.6F, SMALL_FRUIT_EAT_SECONDS);
-            case BLUEBERRY, RASPBERRY -> new Food(2, 0.4F, BERRY_EAT_SECONDS);
-            case BLACKBERRY -> new Food(2, 0.6F, BERRY_EAT_SECONDS);
-            case STRAWBERRY -> new Food(2, 1.2F, BERRY_EAT_SECONDS);
+            case LYCHEE -> new Food(1, 0.6F, SNACK_EAT_SECONDS);
+            case BLUEBERRY, RASPBERRY, BLACKBERRY, STRAWBERRY -> new Food(2, 0.4F, SNACK_EAT_SECONDS);
             case CORN -> new Food(3, 2.4F, NORMAL_EAT_SECONDS);
             case TOMATO -> new Food(3, 1.8F, FRUIT_EAT_SECONDS);
-            case GREEN_GRAPES, RED_GRAPES -> new Food(2, 0.6F, SMALL_FRUIT_EAT_SECONDS);
+            case GREEN_GRAPES, RED_GRAPES -> new Food(2, 0.6F, SNACK_EAT_SECONDS);
             case PINEAPPLE -> new Food(8, 9.6F, NORMAL_EAT_SECONDS);
             case GREEN_BELL_PEPPER, YELLOW_BELL_PEPPER, ORANGE_BELL_PEPPER, RED_BELL_PEPPER -> new Food(3, 1.8F, NORMAL_EAT_SECONDS);
             case CABBAGE -> new Food(3, 2.4F, NORMAL_EAT_SECONDS);
             case LETTUCE -> new Food(2, 1.2F, NORMAL_EAT_SECONDS);
-            case CANTALOUPE_SLICE -> new Food(2, 1.2F, SMALL_FRUIT_EAT_SECONDS);
+            case CANTALOUPE_SLICE -> new Food(2, 1.2F, SNACK_EAT_SECONDS);
             case KIWI -> new Food(3, 1.8F, FRUIT_EAT_SECONDS);
             case SWEET_POTATO -> new Food(1, 0.6F, NORMAL_EAT_SECONDS);
             case ROASTED_ACORN -> new Food(2, 1.6F, FRUIT_EAT_SECONDS);

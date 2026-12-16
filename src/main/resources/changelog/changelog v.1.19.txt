@@ -8,6 +8,8 @@ Bending & Abilities
 Dominion
 
 Aranarthium, Items & Crafting
+[~] Decreased the speed that berries are eaten at
+[~] Increased the duration required to eat a pie, cake, etc
 
 Economy, Jobs & Quests
 

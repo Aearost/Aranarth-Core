@@ -4,12 +4,11 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.items.AranarthItem;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.CropUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import io.papermc.paper.datacomponent.DataComponentTypes;
-import io.papermc.paper.datacomponent.item.Consumable;
 import io.papermc.paper.datacomponent.item.FoodProperties;
 import io.papermc.paper.datacomponent.item.UseRemainder;
-import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
@@ -58,8 +57,7 @@ public class Pastry implements AranarthItem {
         }
         // Eaten whole from the hand, it gives everything its bites would on the ground
         item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(type.getNutrition()).saturation(type.getSaturation()).build());
-        item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(type.getEatSeconds())
-                .animation(ItemUseAnimation.EAT).build());
+        CropUtils.setEatSeconds(item, type.getEatSeconds());
         if (type.isInBowl()) {
             item.setData(DataComponentTypes.USE_REMAINDER, UseRemainder.useRemainder(new ItemStack(Material.BOWL)));
         }

@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.items.pastry.Pastry;
 import org.bukkit.Material;
 import org.bukkit.entity.Villager;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MerchantRecipe;
 
@@ -101,5 +102,36 @@ public class PastryUtils {
         ItemStack item = new Pastry(type).getItem();
         item.setAmount(amount);
         return item;
+    }
+
+    /**
+     * Brings a pastry made before its eat speed changed up to date, so old and new stacks still stack with each other.
+     *
+     * @param item The item.
+     * @return True if the item was changed.
+     */
+    public static boolean migrateItem(ItemStack item) {
+        PastryType type = Pastry.getType(item);
+        if (Objects.isNull(type) || !type.isFood()) {
+            return false;
+        }
+
+        ItemStack before = item.clone();
+        CropUtils.setEatSeconds(item, type.getEatSeconds());
+        return !before.equals(item);
+    }
+
+    /**
+     * Brings every old pastry in the inventory up to date.
+     *
+     * @param inventory The inventory to scan.
+     */
+    public static void migrateInventory(Inventory inventory) {
+        for (int i = 0; i < inventory.getSize(); i++) {
+            ItemStack item = inventory.getItem(i);
+            if (migrateItem(item)) {
+                inventory.setItem(i, item);
+            }
+        }
     }
 }
