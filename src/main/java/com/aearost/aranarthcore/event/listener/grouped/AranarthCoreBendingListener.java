@@ -81,6 +81,7 @@ import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ArdentArmorUtils;
+import com.aearost.aranarthcore.utils.ArrowModelUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.ComboAliasUtils;
@@ -757,6 +758,7 @@ public class AranarthCoreBendingListener implements Listener {
                 : null;
         if (Objects.nonNull(arrowType)) {
             arrow.getPersistentDataContainer().set(CustomKeys.ARROW, PersistentDataType.STRING, arrowType);
+            ArrowModelUtils.attach(arrow);
         }
 
         if (player.getGameMode() == GameMode.CREATIVE) {

@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ArrowModelUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.SpecialArrowUtils;
@@ -116,6 +117,7 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
                 : null;
         if (Objects.nonNull(arrowType)) {
             arrow.getPersistentDataContainer().set(CustomKeys.ARROW, PersistentDataType.STRING, arrowType);
+            ArrowModelUtils.attach(arrow);
         }
 
         arrows.add(arrow);

@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.event.player;
 
+import com.aearost.aranarthcore.utils.ArrowModelUtils;
 import com.aearost.aranarthcore.utils.SpecialArrowUtils;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.AbstractArrow;
@@ -34,6 +35,7 @@ public class SpecialArrowShoot {
                     projectile.getPersistentDataContainer().set(ARROW, PersistentDataType.STRING, arrowType);
 
                     if (projectile instanceof AbstractArrow abstractArrow) {
+                        ArrowModelUtils.attach(abstractArrow);
                         if ("homing".equals(arrowType)) {
                             SpecialArrowUtils.startHoming(player, abstractArrow);
                         } else if ("tide".equals(arrowType)) {

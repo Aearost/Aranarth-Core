@@ -180,6 +180,7 @@ import com.aearost.aranarthcore.event.listener.CustomItemStationListener;
 import com.aearost.aranarthcore.event.listener.ElvenDoubleJumpListener;
 import com.aearost.aranarthcore.event.listener.EnchanterLockoutListener;
 import com.aearost.aranarthcore.event.listener.EnchantingListener;
+import com.aearost.aranarthcore.event.listener.EntitiesLoadEventListener;
 import com.aearost.aranarthcore.event.listener.EntityBreedEventListener;
 import com.aearost.aranarthcore.event.listener.EntityChangeBlockEventListener;
 import com.aearost.aranarthcore.event.listener.EntityDamageByEntityEventListener;
@@ -389,6 +390,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AranarthiumEffectsUtils;
 import com.aearost.aranarthcore.utils.AranarthiumUtils;
 import com.aearost.aranarthcore.utils.ArdentArmorUtils;
+import com.aearost.aranarthcore.utils.ArrowModelUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.BrewRecipeUtils;
 import com.aearost.aranarthcore.utils.ChatGameUtils;
@@ -1426,6 +1428,7 @@ public class AranarthCore extends JavaPlugin {
         RelicUtils.initialize(this);
         RelicTwinUtils.initialize(this);
         KnivesRelicUtils.initialize(this);
+        ArrowModelUtils.initialize(this);
         GliderRelicUtils.initialize(this);
         GauntletRelicUtils.initialize(this);
         RelicPairSwingUtils.initialize(this);
@@ -1537,6 +1540,7 @@ public class AranarthCore extends JavaPlugin {
         new PlayerItemHeldEventListener(this);
         new ItemSpawnEventListener(this);
         new EntityRemoveEventListener(this);
+        new EntitiesLoadEventListener(this);
         new RaidFinishEventListener(this);
         new FurnaceEventListener(this);
         new PlayerSwapHandItemsEventListener(this);
@@ -2148,6 +2152,7 @@ public class AranarthCore extends JavaPlugin {
         // Relic twins are display-only, so they are taken away before the inventories are saved
         RelicTwinUtils.disable();
         KnivesRelicUtils.disable();
+        ArrowModelUtils.disable();
         GliderRelicUtils.disable();
         GauntletRelicUtils.disable();
         HookSwordsRelicUtils.disable();

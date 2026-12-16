@@ -4,6 +4,7 @@ World & Events
 [~] Food, cups and Plates held in the off-hand are now eaten, drunk or used as usual instead of being placed
 [~] The spawn boost and Aranarthium set effects now apply immediately when teleporting without any delays
 [~] Logs and wood blocks now burn 4x as long as a plank when used as furnace fuel
+[+] Custom arrows now show their own model while flying and when stuck in a block
 
 Bending & Abilities
 [~] SandRing and WaterRing now aim at close targets properly, end when sneak is released, and fire twice as fast
@@ -13,6 +14,7 @@ Dominion
 Aranarthium, Items & Crafting
 [~] Decreased the speed that berries are eaten at
 [~] Increased the duration required to eat a pie, cake, etc
+[+] Custom arrows now show their own model while flying and when stuck in a block
 
 Economy, Jobs & Quests
 
