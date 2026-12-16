@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.enums;
 
+import com.aearost.aranarthcore.items.pastry.Pastry;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.objects.CustomKeys;
@@ -109,13 +110,50 @@ public enum PlacedFoodType {
     CANTALOUPE_SLICE(ProduceType.CANTALOUPE_SLICE, Placement.PLATE, 1, 2, 1.2F, Model.FLAT),
     KIWI(ProduceType.KIWI, Placement.GROUND, 1, 3, 1.8F, Model.FLAT),
     PRICKLY_PEAR(ProduceType.PRICKLY_PEAR, Placement.GROUND, 1, 4, 2.8F, Model.FLAT),
-    ROASTED_ACORN(ProduceType.ROASTED_ACORN, Placement.PLATE, 1, 2, 1.6F, Model.FLAT);
+    ROASTED_ACORN(ProduceType.ROASTED_ACORN, Placement.PLATE, 1, 2, 1.6F, Model.FLAT),
+    BLUEBERRY_PIE(PastryType.BLUEBERRY_PIE),
+    CHERRY_PIE(PastryType.CHERRY_PIE),
+    APPLE_PIE(PastryType.APPLE_PIE),
+    PEACH_PIE(PastryType.PEACH_PIE),
+    BRAMBLE_PIE(PastryType.BRAMBLE_PIE),
+    LEMON_MERINGUE_PIE(PastryType.LEMON_MERINGUE_PIE),
+    KEY_LIME_PIE(PastryType.KEY_LIME_PIE),
+    HONEY_ACORN_PIE(PastryType.HONEY_ACORN_PIE),
+    SPOOKY_PIE(PastryType.SPOOKY_PIE),
+    MEAT_PIE(PastryType.MEAT_PIE),
+    CHICKEN_POT_PIE(PastryType.CHICKEN_POT_PIE),
+    FISHERMAN_PIE(PastryType.FISHERMAN_PIE),
+    CARROT_CAKE(PastryType.CARROT_CAKE),
+    CHOCOLATE_CAKE(PastryType.CHOCOLATE_CAKE),
+    STRAWBERRY_SHORTCAKE(PastryType.STRAWBERRY_SHORTCAKE),
+    COFFEE_CAKE(PastryType.COFFEE_CAKE),
+    PINEAPPLE_CAKE(PastryType.PINEAPPLE_CAKE),
+    SOLARIS_CAKE(PastryType.SOLARIS_CAKE),
+    LUNARIS_CAKE(PastryType.LUNARIS_CAKE),
+    BLOSSOM_CAKE(PastryType.BLOSSOM_CAKE),
+    BANANA_BREAD(PastryType.BANANA_BREAD),
+    APPLE_CRUMBLE(PastryType.APPLE_CRUMBLE),
+    PEACH_COBBLER(PastryType.PEACH_COBBLER),
+    RASPBERRY_TART(PastryType.RASPBERRY_TART),
+    APRICOT_TART(PastryType.APRICOT_TART),
+    FIG_TART(PastryType.FIG_TART),
+    CUSTARD_TART(PastryType.CUSTARD_TART),
+    APPLE_TURNOVER(PastryType.APPLE_TURNOVER),
+    MUSHROOM_PASTY(PastryType.MUSHROOM_PASTY),
+    HONEY_BUN(PastryType.HONEY_BUN),
+    DATE_ROLL(PastryType.DATE_ROLL),
+    BLUEBERRY_MUFFIN(PastryType.BLUEBERRY_MUFFIN),
+    CHOCOLATE_BANANA_MUFFIN(PastryType.CHOCOLATE_BANANA_MUFFIN),
+    STRAWBERRY_SCONE(PastryType.STRAWBERRY_SCONE),
+    ACORN_COOKIE(PastryType.ACORN_COOKIE),
+    COCONUT_MACARON(PastryType.COCONUT_MACARON);
 
     private static final float PIXELS_PER_BLOCK = 16F;
 
     private final Material material;
     private final ProduceType produce;
     private final NamespacedKey customKey;
+    private final PastryType pastry;
     private final Placement placement;
     private final int bites;
     private final int nutrition;
@@ -124,22 +162,33 @@ public enum PlacedFoodType {
     private final Material leftover;
 
     PlacedFoodType(Material material, Placement placement, int bites, int nutrition, float saturation, Model model, Material leftover) {
-        this(material, null, null, placement, bites, nutrition, saturation, model, leftover);
+        this(material, null, null, null, placement, bites, nutrition, saturation, model, leftover);
     }
 
     PlacedFoodType(ProduceType produce, Placement placement, int bites, int nutrition, float saturation, Model model) {
-        this(produce.getBaseMaterial(), produce, null, placement, bites, nutrition, saturation, model, null);
+        this(produce.getBaseMaterial(), produce, null, null, placement, bites, nutrition, saturation, model, null);
     }
 
     PlacedFoodType(NamespacedKey customKey, Material material, Placement placement, int bites, int nutrition, float saturation, Model model) {
-        this(material, null, customKey, placement, bites, nutrition, saturation, model, null);
+        this(material, null, customKey, null, placement, bites, nutrition, saturation, model, null);
     }
 
-    PlacedFoodType(Material material, ProduceType produce, NamespacedKey customKey, Placement placement, int bites, int nutrition,
-            float saturation, Model model, Material leftover) {
+    /**
+     * Creates a pastry's placed food. Cookies only go on a Plate and lie flat; every other pastry has a 3D model, and a
+     * crumble leaves its Bowl placed once eaten up.
+     */
+    PlacedFoodType(PastryType pastry) {
+        this(PastryType.BASE_MATERIAL, null, CustomKeys.PASTRY, pastry, pastry.hasModel() ? Placement.GROUND : Placement.PLATE, pastry.getBites(),
+                pastry.getNutrition(), pastry.getSaturation(), pastry.hasModel() ? Model.SHOW : Model.FLAT,
+                pastry.isInBowl() ? Material.BOWL : null);
+    }
+
+    PlacedFoodType(Material material, ProduceType produce, NamespacedKey customKey, PastryType pastry, Placement placement, int bites,
+            int nutrition, float saturation, Model model, Material leftover) {
         this.material = material;
         this.produce = produce;
         this.customKey = customKey;
+        this.pastry = pastry;
         this.placement = placement;
         this.bites = bites;
         this.nutrition = nutrition;
@@ -161,6 +210,8 @@ public enum PlacedFoodType {
             return null;
         }
         ProduceType produceType = Produce.getType(item);
+        // Pastry Dough and Pie Crust have no placed food, as they are not food
+        PastryType pastryType = Pastry.getType(item);
         NamespacedKey identity = CustomItemUtils.getIdentityKey(item);
         if (item.getType() == Material.POTION && isBrew(item)) {
             return Objects.isNull(identity) ? BREW : null;
@@ -172,6 +223,10 @@ public enum PlacedFoodType {
             }
             if (Objects.nonNull(produceType)) {
                 if (type.produce == produceType) {
+                    return type;
+                }
+            } else if (Objects.nonNull(pastryType)) {
+                if (type.pastry == pastryType) {
                     return type;
                 }
             } else if (Objects.nonNull(identity)) {
@@ -251,6 +306,9 @@ public enum PlacedFoodType {
      * @return True if the food can be put on a Plate.
      */
     public boolean fitsOnPlate() {
+        if (Objects.nonNull(pastry)) {
+            return pastry.fitsOnPlate();
+        }
         return switch (this) {
             case PUMPKIN_PIE, MUSHROOM_STEW, BEETROOT_SOUP, SUSPICIOUS_STEW, RABBIT_STEW, COCONUT, HONEY_GLAZED_HAM, GLASS_BOTTLE, BOWL, POTION,
                  BREW, SPLASH_POTION, LINGERING_POTION, DRINKWARE -> false;
@@ -265,6 +323,9 @@ public enum PlacedFoodType {
      * @return The most that fit in one pile, 1 for foods that never pile up.
      */
     public int getMaxPile() {
+        if (Objects.nonNull(pastry)) {
+            return pastry.getMaxPile();
+        }
         return switch (this) {
             case GOLDEN_APPLE, ENCHANTED_GOLDEN_APPLE, GOLDEN_CARROT, BAKED_POTATO -> 3;
             default -> 1;
@@ -314,6 +375,9 @@ public enum PlacedFoodType {
      * @return The width in blocks.
      */
     public float getModelWidth() {
+        if (Objects.nonNull(pastry)) {
+            return pastry.getModelWidth();
+        }
         return switch (this) {
             case HONEY_BOTTLE, GLASS_BOTTLE, POTION, BREW, SPLASH_POTION, LINGERING_POTION -> 6;
             case COCONUT, PINEAPPLE, CABBAGE -> 8;
@@ -330,6 +394,9 @@ public enum PlacedFoodType {
      * @return The height in blocks.
      */
     public float getModelHeight() {
+        if (Objects.nonNull(pastry)) {
+            return pastry.getModelHeight();
+        }
         return switch (this) {
             case GOLDEN_CARROT -> 3;
             case BREAD, LETTUCE -> 5;
@@ -356,6 +423,15 @@ public enum PlacedFoodType {
 
     public int getBites() {
         return bites;
+    }
+
+    /**
+     * Provides the pastry the placed food is.
+     *
+     * @return The pastry, or null if the food is not a pastry.
+     */
+    public PastryType getPastry() {
+        return pastry;
     }
 
     public Model getModel() {

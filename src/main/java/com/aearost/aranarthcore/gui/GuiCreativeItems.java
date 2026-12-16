@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.gui;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.DrinkwareType;
+import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.items.ChorusDiamond;
 import com.aearost.aranarthcore.items.Drinkware;
 import com.aearost.aranarthcore.items.GodAppleFragment;
@@ -110,6 +111,7 @@ import com.aearost.aranarthcore.items.essence.EssencePlentiful;
 import com.aearost.aranarthcore.items.essence.EssencePreservation;
 import com.aearost.aranarthcore.items.essence.EssenceResilience;
 import com.aearost.aranarthcore.items.netherite.NetheriteElytra;
+import com.aearost.aranarthcore.items.pastry.Pastry;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
@@ -347,6 +349,10 @@ public class GuiCreativeItems {
         // Fruit, berries, crops, seeds and nuts
         for (ProduceType type : ProduceType.values()) {
             list.add(new Produce(type).getItem());
+        }
+        // Pastry Dough, Pie Crust and every pastry
+        for (PastryType type : PastryType.values()) {
+            list.add(new Pastry(type).getItem());
         }
         for (CustomTrees.Variant variant : FruitSapling.getVariants()) {
             list.add(new FruitSapling(variant).getItem());

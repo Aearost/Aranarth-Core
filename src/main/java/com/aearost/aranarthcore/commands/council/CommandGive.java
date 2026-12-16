@@ -2,11 +2,13 @@ package com.aearost.aranarthcore.commands.council;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.DrinkwareType;
+import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.items.AranarthItem;
 import com.aearost.aranarthcore.items.Drinkware;
 import com.aearost.aranarthcore.items.Plate;
 import com.aearost.aranarthcore.items.essence.Essence;
 import com.aearost.aranarthcore.items.essence.EssenceBlank;
+import com.aearost.aranarthcore.items.pastry.Pastry;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
@@ -423,6 +425,10 @@ public class CommandGive {
         ProduceType produceType = ProduceType.fromGiveName(className);
         if (Objects.nonNull(produceType)) {
             return new Produce(produceType);
+        }
+        PastryType pastryType = PastryType.fromGiveName(className);
+        if (Objects.nonNull(pastryType)) {
+            return new Pastry(pastryType);
         }
         CustomTrees.Variant fruitSapling = FruitSapling.fromGiveName(className);
         if (Objects.nonNull(fruitSapling)) {

@@ -14,6 +14,9 @@ World & Events
 [+] Cakes can now be eaten as a held item, restoring as much as all of their slices
 [+] Pumpkin Pies and Cakes can now be feasted on at full hunger, whether held or placed
 [+] Added placeable potions that can be drank or destroyed to apply their effects
+[+] Added 36 different pastries baked from Pastry Dough and Pie Crusts, many having 3D models
+[+] Farmers earn pay and a new Bake Pastries quest from baking
+[+] Farmer villagers and the Wandering Farmer now sell pastries
 
 Bending & Abilities
 [+] Implemented the SandRide ability for sandbenders
@@ -68,7 +71,7 @@ Economy, Jobs & Quests
 [+] Weekly Alchemist quests to brew a single type of potion now require at most 250 potions
 
 Chat, UI & Sounds
-[+] Added 22 new color codes as light/dark letter pairs for players with gradient permissions, plus /colors to view and copy every code #541
+[+] Added 22 new color codes as light/dark letter pairs for players with gradient permissions, plus /colors to view and copy every code
 [+] Added /colors to list and copy (click) any of the color codes
 [+] Sending a message, teleport request, trade invite or Dominion invite to an AFK player now lets you know they are AFK
 [+] Added AFK reasons with /afk <reason>, shown in the AFK broadcast, the tab list, /info and the "target is AFK" warning

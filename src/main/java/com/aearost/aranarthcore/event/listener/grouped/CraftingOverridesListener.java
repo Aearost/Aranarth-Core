@@ -14,6 +14,7 @@ import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.recipes.RecipeDrinkware;
 import com.aearost.aranarthcore.recipes.RecipePlate;
+import com.aearost.aranarthcore.recipes.pastry.RecipePastries;
 import com.aearost.aranarthcore.recipes.produce.RecipeFruitSapling;
 import com.aearost.aranarthcore.recipes.produce.RecipeProduce;
 import com.aearost.aranarthcore.utils.ChatUtils;
@@ -93,6 +94,11 @@ public class CraftingOverridesListener implements Listener {
         if (RecipeDrinkware.isCoconutRecipe(e.getRecipe())) {
             return;
         }
+        // Pastries are worked out from the exact items, as produce, Pastry Dough and Pie Crust share their base with vanilla items
+        if (isPastryCraft(e.getRecipe(), matrix)) {
+            e.getInventory().setResult(RecipePastries.getResult(matrix));
+            return;
+        }
         // Any matched recipe consumes both items, such as two Wrenches placed diagonally matching Shears
         if (Objects.nonNull(e.getRecipe())) {
             ItemStack repairResult = getCustomRepairResult(matrix);
@@ -124,6 +130,21 @@ public class CraftingOverridesListener implements Listener {
         if (CraftingOverridesMap.isMapCopyRecipe(e.getInventory().getMatrix(), e.getInventory().getResult())) {
             new CraftingOverridesMap().preCraft(e);
         }
+    }
+
+    /**
+     * Determines if the craft is a pastry, either through a pastry recipe or a vanilla recipe the same items happen to
+     * match.
+     *
+     * @param recipe The matched recipe, or null.
+     * @param matrix The crafting grid.
+     * @return True if the grid is a pastry craft.
+     */
+    private static boolean isPastryCraft(Recipe recipe, ItemStack[] matrix) {
+        if (Objects.isNull(recipe)) {
+            return false;
+        }
+        return RecipePastries.isPastryRecipe(recipe) || RecipePastries.isPastryGrid(matrix);
     }
 
     private static boolean isProduceRecipe(Recipe recipe) {
@@ -186,6 +207,12 @@ public class CraftingOverridesListener implements Listener {
             return;
         }
         if (RecipeDrinkware.isCoconutRecipe(e.getRecipe())) {
+            return;
+        }
+        if (isPastryCraft(e.getRecipe(), e.getInventory().getMatrix())) {
+            if (Objects.isNull(RecipePastries.getResult(e.getInventory().getMatrix()))) {
+                e.setCancelled(true);
+            }
             return;
         }
         // Repairing two of the same custom item is handled in preCraftItem
@@ -297,7 +324,8 @@ public class CraftingOverridesListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        if (isProduceRecipe(e.getRecipe()) || isFruitSaplingRecipe(e.getRecipe())) {
+        // Pastries are only baked by hand
+        if (isProduceRecipe(e.getRecipe()) || isFruitSaplingRecipe(e.getRecipe()) || RecipePastries.isPastryRecipe(e.getRecipe())) {
             e.setCancelled(true);
             return;
         }

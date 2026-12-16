@@ -1,9 +1,11 @@
 package com.aearost.aranarthcore.commands.council;
 
 import com.aearost.aranarthcore.enums.DrinkwareType;
+import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.enums.WorldEvent;
 import com.aearost.aranarthcore.items.Drinkware;
 import com.aearost.aranarthcore.items.Plate;
+import com.aearost.aranarthcore.items.pastry.Pastry;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
@@ -73,14 +75,16 @@ public class CommandACCompleter implements TabCompleter {
             }
         } catch (Exception ignored) {
         }
-        // Produce, Plates and cups are one class each picked by type, so list each type instead of the classes
+        // Produce, pastries, Plates and cups are one class each picked by type, so list each type instead of the classes
         names.remove(Produce.class.getSimpleName());
+        names.remove(Pastry.class.getSimpleName());
         names.remove(ProduceType.class.getSimpleName());
         names.remove(ProduceType.Kind.class.getSimpleName());
         names.remove(FruitSapling.class.getSimpleName());
         names.remove(Plate.class.getSimpleName());
         names.remove(Drinkware.class.getSimpleName());
         names.addAll(ProduceType.getGiveNames());
+        names.addAll(PastryType.getGiveNames());
         names.addAll(FruitSapling.getGiveNames());
         names.addAll(List.of("Plate", "PlateUnglazed", Plate.GIVE_OTHER));
         names.addAll(DrinkwareType.getGiveNames());

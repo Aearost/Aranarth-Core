@@ -2,7 +2,9 @@ package com.aearost.aranarthcore.event.listener.grouped;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.JobType;
+import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.enums.QuestTrigger;
+import com.aearost.aranarthcore.items.pastry.Pastry;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.DominionPermission;
@@ -734,6 +736,30 @@ public class JobEventListener implements Listener {
                 JobUtils.awardJob(player, JobType.LUMBERJACK, pay);
             }
         }
+    }
+
+    /**
+     * Pays Farmers for each pastry they bake, once the craft went through.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBakePastry(CraftItemEvent e) {
+        if (!(e.getWhoClicked() instanceof Player player) || !AranarthUtils.isSurvivalWorld(player.getWorld().getName())) {
+            return;
+        }
+        ItemStack result = e.getCurrentItem();
+        PastryType pastryType = Pastry.getType(result);
+        if (Objects.isNull(pastryType) || pastryType.getCraftPay() <= 0) {
+            return;
+        }
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        if (Objects.isNull(aranarthPlayer) || !aranarthPlayer.getJobData().hasJob(JobType.FARMER)) {
+            return;
+        }
+
+        // Paid for one craft even when shift-clicked, as how many fit in the inventory is only known after the event
+        JobUtils.awardJob(player, JobType.FARMER, pastryType.getCraftPay() * result.getAmount());
     }
 
     @EventHandler

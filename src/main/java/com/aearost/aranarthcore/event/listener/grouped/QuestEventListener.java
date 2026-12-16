@@ -2,7 +2,9 @@ package com.aearost.aranarthcore.event.listener.grouped;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.JobType;
+import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.enums.QuestTrigger;
+import com.aearost.aranarthcore.items.pastry.Pastry;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.Outpost;
 import com.aearost.aranarthcore.utils.AranarthUtils;
@@ -104,6 +106,8 @@ import java.util.UUID;
  */
 public class QuestEventListener implements Listener {
 
+    /** Quest targets of pastries start with this, followed by the pastry, such as PASTRY_APPLE_PIE. */
+    private static final String PASTRY_TARGET_PREFIX = "PASTRY_";
     private static final Set<Material> PLANTABLE = Set.of(
             Material.WHEAT, Material.CARROTS, Material.POTATOES, Material.BEETROOTS, Material.NETHER_WART,
             Material.MELON_STEM, Material.PUMPKIN_STEM, Material.TORCHFLOWER_CROP, Material.PITCHER_CROP);
@@ -473,9 +477,13 @@ public class QuestEventListener implements Listener {
         } else if (Objects.nonNull(e.getCursor()) && e.getCursor().getType() != Material.AIR && !e.getCursor().isSimilar(result)) {
             return;
         }
-        if (crafts > 0) {
-            QuestUtils.progress(player, QuestTrigger.CRAFT, result.getType().name(), crafts * result.getAmount());
+        if (crafts <= 0) {
+            return;
         }
+        // Every pastry is a Pumpkin Pie underneath, so it counts as its own pastry rather than a Pumpkin Pie
+        PastryType pastryType = Pastry.getType(result);
+        String target = Objects.nonNull(pastryType) ? PASTRY_TARGET_PREFIX + pastryType.name() : result.getType().name();
+        QuestUtils.progress(player, QuestTrigger.CRAFT, target, crafts * result.getAmount());
     }
 
     /**

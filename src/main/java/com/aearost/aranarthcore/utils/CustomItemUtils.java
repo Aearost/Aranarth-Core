@@ -34,6 +34,7 @@ import static com.aearost.aranarthcore.objects.CustomKeys.HEAD_TEXTURE;
 import static com.aearost.aranarthcore.objects.CustomKeys.HOMEPAD;
 import static com.aearost.aranarthcore.objects.CustomKeys.HONEY_GLAZED_HAM;
 import static com.aearost.aranarthcore.objects.CustomKeys.NETHERITE_ITEM;
+import static com.aearost.aranarthcore.objects.CustomKeys.PASTRY;
 import static com.aearost.aranarthcore.objects.CustomKeys.PLATE;
 import static com.aearost.aranarthcore.objects.CustomKeys.PRODUCE;
 import static com.aearost.aranarthcore.objects.CustomKeys.QUIVER;
@@ -98,6 +99,8 @@ public class CustomItemUtils {
         USAGES.put(PLATE, EnumSet.noneOf(Station.class));
         // Cups are only filled by their own recipe (see CraftingOverridesListener)
         USAGES.put(DRINKWARE, EnumSet.noneOf(Station.class));
+        // Pastries, Pastry Dough and Pie Crust are only used by the pastry recipes (see CraftingOverridesListener)
+        USAGES.put(PASTRY, EnumSet.noneOf(Station.class));
         // Fruit saplings work like any other sapling, such as furnace fuel
         USAGES.put(FRUIT_SAPLING, EnumSet.allOf(Station.class));
     }

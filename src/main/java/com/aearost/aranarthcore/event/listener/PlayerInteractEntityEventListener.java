@@ -19,6 +19,7 @@ import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
+import com.aearost.aranarthcore.utils.PastryUtils;
 import com.aearost.aranarthcore.utils.PetInventoryUtils;
 import com.aearost.aranarthcore.utils.ProduceTradeUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
@@ -108,6 +109,7 @@ public class PlayerInteractEntityEventListener implements Listener {
                 }
                 new VillagerTradeOverrides().execute(e);
                 ProduceTradeUtils.ensureFarmerTrades((Villager) e.getRightClicked());
+                PastryUtils.ensureFarmerTrades((Villager) e.getRightClicked());
                 ProduceTradeUtils.refreshProduceTrades((Villager) e.getRightClicked());
                 new VillagerInventoryViewClick().execute(e);
                 new VillagerCamelPickup().execute(e);

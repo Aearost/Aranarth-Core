@@ -376,6 +376,7 @@ import com.aearost.aranarthcore.recipes.aranarthium.RecipeElvenAranarthium;
 import com.aearost.aranarthcore.recipes.aranarthium.RecipeFaeAranarthium;
 import com.aearost.aranarthcore.recipes.aranarthium.RecipeScorchedAranarthium;
 import com.aearost.aranarthcore.recipes.aranarthium.RecipeSoulboundAranarthium;
+import com.aearost.aranarthcore.recipes.pastry.RecipePastries;
 import com.aearost.aranarthcore.recipes.produce.RecipeFruitSapling;
 import com.aearost.aranarthcore.recipes.produce.RecipeProduce;
 import com.aearost.aranarthcore.recipes.produce.RecipeRoastedAcorn;
@@ -1676,6 +1677,7 @@ public class AranarthCore extends JavaPlugin {
         new RecipeDiamondOre(this);
         new RecipeInvisibleItemFrame(this);
         new RecipeHoneyGlazedHam(this);
+        new RecipePastries(this);
         new RecipeQuiver(this);
         new RecipeMushroomBlockBrown(this);
         new RecipeMushroomBlockBrownUncraft(this);

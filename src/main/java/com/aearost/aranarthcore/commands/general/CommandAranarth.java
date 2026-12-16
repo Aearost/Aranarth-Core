@@ -675,6 +675,10 @@ public class CommandAranarth implements CommandExecutor {
         List<PlacedFoodType> flat = new ArrayList<>();
         List<PlacedFoodType> plateOnly = new ArrayList<>();
         for (PlacedFoodType type : PlacedFoodType.values()) {
+            // Pastries are listed on their own page
+            if (Objects.nonNull(type.getPastry())) {
+                continue;
+            }
             if (type.getPlacement() == PlacedFoodType.Placement.PLATE) {
                 plateOnly.add(type);
             } else if (type.getModel() == PlacedFoodType.Model.SHOW) {
@@ -719,6 +723,9 @@ public class CommandAranarth implements CommandExecutor {
     private Component getFoodName(Player player, PlacedFoodType type) {
         if (Objects.nonNull(type.getProduce())) {
             return legacy(ChatUtils.stripColorFormatting(Lang.getFor(player, type.getProduce().getLangKey())));
+        }
+        if (Objects.nonNull(type.getPastry())) {
+            return legacy(ChatUtils.stripColorFormatting(Lang.getFor(player, type.getPastry().getLangKey())));
         }
         return switch (type) {
             case BREW -> legacy(Lang.getFor(player, "food.shape_brews"));

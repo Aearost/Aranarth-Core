@@ -88,6 +88,7 @@ import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.objects.RecipeGuideEntry;
 import com.aearost.aranarthcore.recipes.RecipeEssences;
+import com.aearost.aranarthcore.recipes.pastry.RecipePastries;
 import com.aearost.aranarthcore.recipes.produce.RecipeFruitSapling;
 import com.aearost.aranarthcore.trees.CustomTrees;
 import org.bukkit.Bukkit;
@@ -165,6 +166,9 @@ public class RecipeGuideUtils {
                         sawmillOutputs.computeIfAbsent(input, k -> new ArrayList<>()).add(stonecutting.getResult());
                     }
                 }
+            } else if (key.startsWith(RecipePastries.KEY_PREFIX)) {
+                // A pastry recipe only takes the base of each ingredient, so its exact items are listed on their own below
+                continue;
             } else if (recipe instanceof ShapedRecipe shaped) {
                 // The swapped cluster orientation of an essence recipe is not shown separately
                 if (key.startsWith(RecipeEssences.KEY_PREFIX) && key.endsWith(RecipeEssences.ALT_SUFFIX)) {
@@ -206,6 +210,7 @@ public class RecipeGuideUtils {
         }
 
         addFruitSaplingEntries(crafting);
+        addPastryEntries(crafting);
         crafting.sort(Comparator.comparing(entry -> getName(entry.getResults().getFirst())));
 
         List<RecipeGuideEntry> all = new ArrayList<>(crafting);
@@ -384,6 +389,18 @@ public class RecipeGuideUtils {
             grid[1] = new ItemStack(variant.getSapling());
             crafting.add(createEntry(RecipeStation.CRAFTING, grid, emptyAlternatives(),
                     List.of(new FruitSapling(variant).getItem()), List.of()));
+        }
+    }
+
+    /**
+     * Adds a recipe for each pastry with its exact ingredients, noting the month a seasonal pastry bakes in.
+     */
+    private static void addPastryEntries(List<RecipeGuideEntry> crafting) {
+        for (RecipePastries.GuideRecipe recipe : RecipePastries.getGuideRecipes()) {
+            List<String> notes = Objects.isNull(recipe.month())
+                    ? List.of()
+                    : List.of("gui.recipes.note_pastry_" + recipe.month().name().toLowerCase(Locale.ROOT));
+            crafting.add(createEntry(RecipeStation.CRAFTING, recipe.grid(), recipe.alternatives(), List.of(recipe.result()), notes));
         }
     }
 
