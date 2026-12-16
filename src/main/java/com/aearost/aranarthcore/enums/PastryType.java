@@ -1,7 +1,6 @@
 package com.aearost.aranarthcore.enums;
 
 import com.aearost.aranarthcore.items.produce.ProduceType;
-import com.aearost.aranarthcore.utils.ChatUtils;
 import org.bukkit.Material;
 
 import java.util.ArrayList;
@@ -15,57 +14,60 @@ import java.util.Objects;
  */
 public enum PastryType {
 
-    PASTRY_DOUGH("pastry_dough", Family.INGREDIENT, 0, 0F, null),
-    PIE_CRUST("pie_crust", Family.INGREDIENT, 0, 0F, null),
-    BLUEBERRY_PIE("blueberry_pie", Family.FRUIT_PIE, 8, 6.4F, null),
-    CHERRY_PIE("cherry_pie", Family.FRUIT_PIE, 8, 6.4F, null),
-    APPLE_PIE("apple_pie", Family.FRUIT_PIE, 8, 6.4F, null),
-    PEACH_PIE("peach_pie", Family.FRUIT_PIE, 8, 6.4F, null),
-    BRAMBLE_PIE("bramble_pie", Family.SPECIAL_PIE, 10, 8F, null),
-    LEMON_MERINGUE_PIE("lemon_meringue_pie", Family.SPECIAL_PIE, 10, 8F, null),
-    KEY_LIME_PIE("key_lime_pie", Family.SPECIAL_PIE, 10, 8F, null),
-    HONEY_ACORN_PIE("honey_acorn_pie", Family.SPECIAL_PIE, 12, 9.2F, null),
-    SPOOKY_PIE("spooky_pie", Family.SPECIAL_PIE, 9, 7.2F, Month.STRIGAVOR),
-    MEAT_PIE("meat_pie", Family.SAVOURY_PIE, 12, 14.4F, null),
-    CHICKEN_POT_PIE("chicken_pot_pie", Family.SAVOURY_PIE, 12, 12F, null),
-    FISHERMAN_PIE("fisherman_pie", Family.SAVOURY_PIE, 12, 12F, null),
-    CARROT_CAKE("carrot_cake", Family.CAKE, 14, 5.6F, null),
-    CHOCOLATE_CAKE("chocolate_cake", Family.CAKE, 14, 5.6F, null),
-    STRAWBERRY_SHORTCAKE("strawberry_shortcake", Family.CAKE, 14, 5.6F, null),
-    COFFEE_CAKE("coffee_cake", Family.CAKE, 14, 5.6F, null),
-    PINEAPPLE_CAKE("pineapple_cake", Family.CAKE, 14, 5.6F, null),
-    SOLARIS_CAKE("solaris_cake", Family.CAKE, 14, 5.6F, Month.SOLARVOR),
-    LUNARIS_CAKE("lunaris_cake", Family.CAKE, 14, 5.6F, Month.OBSCURVOR),
-    BLOSSOM_CAKE("blossom_cake", Family.CAKE, 14, 5.6F, Month.FLORIVOR),
-    BANANA_BREAD("banana_bread", Family.LOAF, 9, 9F, null),
-    APPLE_CRUMBLE("apple_crumble", Family.CRUMBLE, 9, 8.4F, null),
-    PEACH_COBBLER("peach_cobbler", Family.CRUMBLE, 9, 8.4F, null),
-    RASPBERRY_TART("raspberry_tart", Family.TART, 6, 4.8F, null),
-    APRICOT_TART("apricot_tart", Family.TART, 6, 4.8F, null),
-    FIG_TART("fig_tart", Family.TART, 6, 4.8F, null),
-    CUSTARD_TART("custard_tart", Family.TART, 6, 4.8F, null),
-    APPLE_TURNOVER("apple_turnover", Family.SMALL, 5, 4F, null),
-    MUSHROOM_PASTY("mushroom_pasty", Family.SMALL, 6, 7.2F, null),
-    HONEY_BUN("honey_bun", Family.SMALL, 4, 4.8F, null),
-    DATE_ROLL("date_roll", Family.SMALL, 4, 4.8F, null),
-    BLUEBERRY_MUFFIN("blueberry_muffin", Family.SMALL, 4, 4F, null),
-    CHOCOLATE_BANANA_MUFFIN("chocolate_banana_muffin", Family.SMALL, 4, 4F, null),
-    STRAWBERRY_SCONE("strawberry_scone", Family.SMALL, 4, 4.8F, null),
-    ACORN_COOKIE("acorn_cookie", Family.COOKIE, 2, 0.8F, null),
-    COCONUT_MACARON("coconut_macaron", Family.COOKIE, 2, 1.2F, null);
+    PASTRY_DOUGH("pastry_dough", "PastryDough", Family.INGREDIENT, 0, 0F, null),
+    PIE_CRUST("pie_crust", "PieCrust", Family.INGREDIENT, 0, 0F, null),
+    BLUEBERRY_PIE("blueberry_pie", "PieBlueberry", Family.FRUIT_PIE, 8, 6.4F, null),
+    CHERRY_PIE("cherry_pie", "PieCherry", Family.FRUIT_PIE, 8, 6.4F, null),
+    APPLE_PIE("apple_pie", "PieApple", Family.FRUIT_PIE, 8, 6.4F, null),
+    PEACH_PIE("peach_pie", "PiePeach", Family.FRUIT_PIE, 8, 6.4F, null),
+    BRAMBLE_PIE("bramble_pie", "PieBramble", Family.SPECIAL_PIE, 10, 8F, null),
+    LEMON_MERINGUE_PIE("lemon_meringue_pie", "PieLemonMeringue", Family.SPECIAL_PIE, 10, 8F, null),
+    KEY_LIME_PIE("key_lime_pie", "PieKeyLime", Family.SPECIAL_PIE, 10, 8F, null),
+    HONEY_ACORN_PIE("honey_acorn_pie", "PieHoneyAcorn", Family.SPECIAL_PIE, 12, 9.2F, null),
+    SPOOKY_PIE("spooky_pie", "PieSpooky", Family.SPECIAL_PIE, 9, 7.2F, Month.STRIGAVOR),
+    MEAT_PIE("meat_pie", "PieMeat", Family.SAVOURY_PIE, 12, 14.4F, null),
+    CHICKEN_POT_PIE("chicken_pot_pie", "PieChickenPot", Family.SAVOURY_PIE, 12, 12F, null),
+    FISHERMAN_PIE("fisherman_pie", "PieFisherman", Family.SAVOURY_PIE, 12, 12F, null),
+    CARROT_CAKE("carrot_cake", "CakeCarrot", Family.CAKE, 14, 5.6F, null),
+    CHOCOLATE_CAKE("chocolate_cake", "CakeChocolate", Family.CAKE, 14, 5.6F, null),
+    STRAWBERRY_SHORTCAKE("strawberry_shortcake", "CakeStrawberryShortcake", Family.CAKE, 14, 5.6F, null),
+    COFFEE_CAKE("coffee_cake", "CakeCoffee", Family.CAKE, 14, 5.6F, null),
+    PINEAPPLE_CAKE("pineapple_cake", "CakePineappleUpsideDown", Family.CAKE, 14, 5.6F, null),
+    SOLARIS_CAKE("solaris_cake", "CakeSolaris", Family.CAKE, 14, 5.6F, Month.SOLARVOR),
+    LUNARIS_CAKE("lunaris_cake", "CakeLunaris", Family.CAKE, 14, 5.6F, Month.OBSCURVOR),
+    BLOSSOM_CAKE("blossom_cake", "CakeBlossom", Family.CAKE, 14, 5.6F, Month.FLORIVOR),
+    BANANA_BREAD("banana_bread", "BreadBanana", Family.LOAF, 9, 9F, null),
+    APPLE_CRUMBLE("apple_crumble", "CrumbleApple", Family.CRUMBLE, 9, 8.4F, null),
+    PEACH_COBBLER("peach_cobbler", "CobblerPeach", Family.CRUMBLE, 9, 8.4F, null),
+    RASPBERRY_TART("raspberry_tart", "TartRaspberry", Family.TART, 6, 4.8F, null),
+    APRICOT_TART("apricot_tart", "TartApricot", Family.TART, 6, 4.8F, null),
+    FIG_TART("fig_tart", "TartFigAndHoney", Family.TART, 6, 4.8F, null),
+    CUSTARD_TART("custard_tart", "TartCustard", Family.TART, 6, 4.8F, null),
+    APPLE_TURNOVER("apple_turnover", "TurnoverApple", Family.SMALL, 5, 4F, null),
+    MUSHROOM_PASTY("mushroom_pasty", "PastyMushroom", Family.SMALL, 6, 7.2F, null),
+    HONEY_BUN("honey_bun", "BunHoney", Family.SMALL, 4, 4.8F, null),
+    DATE_ROLL("date_roll", "RollDate", Family.SMALL, 4, 4.8F, null),
+    BLUEBERRY_MUFFIN("blueberry_muffin", "MuffinBlueberry", Family.SMALL, 4, 4F, null),
+    CHOCOLATE_BANANA_MUFFIN("chocolate_banana_muffin", "MuffinChocolateBanana", Family.SMALL, 4, 4F, null),
+    STRAWBERRY_SCONE("strawberry_scone", "SconeStrawberry", Family.SMALL, 4, 4.8F, null),
+    ACORN_COOKIE("acorn_cookie", "CookieAcorn", Family.COOKIE, 2, 0.8F, null),
+    COCONUT_MACARON("coconut_macaron", "MacaronCoconut", Family.COOKIE, 2, 1.2F, null);
 
     /** Every pastry item is made from a Pumpkin Pie, which no vanilla recipe uses and villagers never pick up. */
     public static final Material BASE_MATERIAL = Material.PUMPKIN_PIE;
     private static final float PIXELS_PER_BLOCK = 16F;
 
     private final String id;
+    /** The name typed in /ac give, starting with the family so each family sorts together in tab completion. */
+    private final String giveName;
     private final Family family;
     private final int nutrition;
     private final float saturation;
     private final Month month;
 
-    PastryType(String id, Family family, int nutrition, float saturation, Month month) {
+    PastryType(String id, String giveName, Family family, int nutrition, float saturation, Month month) {
         this.id = id;
+        this.giveName = giveName;
         this.family = family;
         this.nutrition = nutrition;
         this.saturation = saturation;
@@ -90,7 +92,7 @@ public enum PastryType {
     /**
      * Provides the pastry type from its /ac give name.
      *
-     * @param giveName The give name, such as ApplePie.
+     * @param giveName The give name, such as PieApple.
      * @return The pastry type, or null if there is none.
      */
     public static PastryType fromGiveName(String giveName) {
@@ -129,15 +131,6 @@ public enum PastryType {
             }
         }
         return types;
-    }
-
-    /**
-     * Provides the name used by /ac give, such as ApplePie.
-     *
-     * @return The give name.
-     */
-    public String getGiveName() {
-        return ChatUtils.toPascalCase(id);
     }
 
     /**
@@ -282,6 +275,10 @@ public enum PastryType {
 
     public String getId() {
         return id;
+    }
+
+    public String getGiveName() {
+        return giveName;
     }
 
     public Family getFamily() {

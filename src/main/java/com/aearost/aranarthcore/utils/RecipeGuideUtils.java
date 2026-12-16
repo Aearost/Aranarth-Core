@@ -393,14 +393,11 @@ public class RecipeGuideUtils {
     }
 
     /**
-     * Adds a recipe for each pastry with its exact ingredients, noting the month a seasonal pastry bakes in.
+     * Adds a recipe for each pastry with its exact ingredients. A seasonal pastry already names its month in its lore.
      */
     private static void addPastryEntries(List<RecipeGuideEntry> crafting) {
         for (RecipePastries.GuideRecipe recipe : RecipePastries.getGuideRecipes()) {
-            List<String> notes = Objects.isNull(recipe.month())
-                    ? List.of()
-                    : List.of("gui.recipes.note_pastry_" + recipe.month().name().toLowerCase(Locale.ROOT));
-            crafting.add(createEntry(RecipeStation.CRAFTING, recipe.grid(), recipe.alternatives(), List.of(recipe.result()), notes));
+            crafting.add(createEntry(RecipeStation.CRAFTING, recipe.grid(), recipe.alternatives(), List.of(recipe.result()), List.of()));
         }
     }
 

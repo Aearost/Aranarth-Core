@@ -1,6 +1,5 @@
 package com.aearost.aranarthcore.recipes.pastry;
 
-import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.items.pastry.Pastry;
 import com.aearost.aranarthcore.items.produce.Produce;
@@ -203,7 +202,7 @@ public class RecipePastries {
                     }
                 }
             }
-            guideRecipes.add(new GuideRecipe(grid, alternatives, createResult(recipe), recipe.result().getMonth()));
+            guideRecipes.add(new GuideRecipe(grid, alternatives, createResult(recipe)));
         }
         return guideRecipes;
     }
@@ -354,9 +353,8 @@ public class RecipePastries {
      * @param grid The 3x3 grid of exact items, null where empty.
      * @param alternatives The other vanilla items each slot also takes.
      * @param result The pastries made.
-     * @param month The only month it bakes in, or null if it bakes all year.
      */
-    public record GuideRecipe(ItemStack[] grid, List<List<Material>> alternatives, ItemStack result, Month month) {
+    public record GuideRecipe(ItemStack[] grid, List<List<Material>> alternatives, ItemStack result) {
 
     }
 

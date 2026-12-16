@@ -108,3 +108,5 @@ Miscellaneous
 [+] Added a Food and Drinks guide under /aranarth food
 [~] Moved the Placed Foods and Plates pages out of Herbalism and the Brew Book page out of Mechanic
 [~] Made the /brewbook Brewing Guide button now open the new brewing guide
+[~] Made /ac give names for pastries start with their family so they sort together
+[~] Grouped pastries by family in the /creative items GUI

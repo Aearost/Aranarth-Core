@@ -131,6 +131,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -350,14 +351,26 @@ public class GuiCreativeItems {
         for (ProduceType type : ProduceType.values()) {
             list.add(new Produce(type).getItem());
         }
-        // Pastry Dough, Pie Crust and every pastry
-        for (PastryType type : PastryType.values()) {
+        // Pastry Dough and Pie Crust, then every pastry grouped by family in the order of its give name
+        List<PastryType> pastries = new ArrayList<>(List.of(PastryType.values()));
+        pastries.sort(Comparator.comparing(GuiCreativeItems::getPastryGroup).thenComparing(PastryType::getGiveName));
+        for (PastryType type : pastries) {
             list.add(new Pastry(type).getItem());
         }
         for (CustomTrees.Variant variant : FruitSapling.getVariants()) {
             list.add(new FruitSapling(variant).getItem());
         }
         return List.copyOf(list);
+    }
+
+    /**
+     * Provides the group a pastry is listed under, where every kind of pie shares one group.
+     */
+    private static PastryType.Family getPastryGroup(PastryType type) {
+        return switch (type.getFamily()) {
+            case SPECIAL_PIE, SAVOURY_PIE -> PastryType.Family.FRUIT_PIE;
+            default -> type.getFamily();
+        };
     }
 
     /**
