@@ -50,6 +50,7 @@ import com.aearost.aranarthcore.event.player.GuiPrefixClick;
 import com.aearost.aranarthcore.event.player.GuiQuestsClick;
 import com.aearost.aranarthcore.event.player.GuiQuiverClick;
 import com.aearost.aranarthcore.event.player.GuiRandomizerClick;
+import com.aearost.aranarthcore.event.player.GuiRandomizerPreviewClick;
 import com.aearost.aranarthcore.event.player.GuiRanksClick;
 import com.aearost.aranarthcore.event.player.GuiRankupClick;
 import com.aearost.aranarthcore.event.player.GuiReaperClick;
@@ -93,6 +94,7 @@ import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.gui.GuiMarketValue;
 import com.aearost.aranarthcore.gui.GuiMcstats;
 import com.aearost.aranarthcore.gui.GuiRandomizer;
+import com.aearost.aranarthcore.gui.GuiRandomizerPreview;
 import com.aearost.aranarthcore.gui.GuiRecipeView;
 import com.aearost.aranarthcore.gui.GuiRecipes;
 import com.aearost.aranarthcore.gui.GuiRelics;
@@ -282,6 +284,8 @@ public class InventoryClickEventListener implements Listener {
                 new GuiCompressorClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, GuiRandomizer.TITLE_KEY))) {
                 new GuiRandomizerClick().execute(e);
+            } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, GuiRandomizerPreview.TITLE_KEY))) {
+                new GuiRandomizerPreviewClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).startsWith(Lang.getFor(player, "gui.crate.title_vote").split(" - ")[0] + " - ")) {
                 new GuiCrateClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.shoplocation.title"))) {
