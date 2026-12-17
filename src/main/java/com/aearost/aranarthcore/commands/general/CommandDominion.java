@@ -57,6 +57,8 @@ import java.util.UUID;
  */
 public class CommandDominion implements CommandExecutor {
 
+    /** How long a pending {@code /d leave} confirmation stays valid, in ticks (30 seconds). */
+    private static final long LEAVE_CONFIRM_TICKS = 30 * 20L;
     private static final Map<UUID, Integer> pendingChunkPurchases = new HashMap<>();
     private static final Map<UUID, Map.Entry<UUID, Integer>> pendingOutpostChunkPurchases = new HashMap<>();
     private static final Map<UUID, String> pendingConfirmations = new HashMap<>();
@@ -1072,29 +1074,46 @@ public class CommandDominion implements CommandExecutor {
                 ChatUtils.chatMessage(Lang.getFor(player, makePublic ? "dominion.region_now_public" : "dominion.region_now_private", "region", regionName)));
     }
 
+    /**
+     * Removes the player from their Dominion once they confirm by entering {@code /d leave} a second time within 30 seconds.
+     *
+     * @param dominion The Dominion of the player, or null if they are not in one.
+     * @param player The player leaving.
+     */
     private static void leaveDominion(Dominion dominion, Player player) {
-        if (Objects.nonNull(dominion)) {
-            if (dominion.getLeader().equals(player.getUniqueId())) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.cannot_leave_own")));
-                return;
-            }
-
-            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-            DominionUtils.removePlayerFromDominion(player.getUniqueId());
-            dominion.getMembers().remove(player.getUniqueId());
-            dominion.getMemberRanks().remove(player.getUniqueId());
-            dominion.getRegionMembers().values().forEach(members -> members.remove(player.getUniqueId()));
-            DominionUtils.updateDominion(dominion);
-            DominionLevelUtils.reevaluateDominion(dominion);
-            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-                if (dominion.getMembers().contains(onlinePlayer.getUniqueId())) {
-                    onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.member_left", "player", aranarthPlayer.getNickname())));
-                }
-            }
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.you_left", "name", dominion.getName())));
-        } else {
+        if (Objects.isNull(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_dominion")));
+            return;
         }
+        if (dominion.getLeader().equals(player.getUniqueId())) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.cannot_leave_own")));
+            return;
+        }
+
+        UUID uuid = player.getUniqueId();
+        if (!"leave".equals(pendingConfirmations.get(uuid))) {
+            pendingConfirmations.put(uuid, "leave");
+            // Expires so an accidental /d leave long after the first one never counts as the confirmation
+            Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> pendingConfirmations.remove(uuid, "leave"), LEAVE_CONFIRM_TICKS);
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.leave_confirm", "name", dominion.getName())));
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.leave_confirm_hint")));
+            return;
+        }
+
+        pendingConfirmations.remove(uuid);
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
+        DominionUtils.removePlayerFromDominion(uuid);
+        dominion.getMembers().remove(uuid);
+        dominion.getMemberRanks().remove(uuid);
+        dominion.getRegionMembers().values().forEach(members -> members.remove(uuid));
+        DominionUtils.updateDominion(dominion);
+        DominionLevelUtils.reevaluateDominion(dominion);
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (dominion.getMembers().contains(onlinePlayer.getUniqueId())) {
+                onlinePlayer.sendMessage(ChatUtils.chatMessage(Lang.getFor(onlinePlayer, "dominion.member_left", "player", aranarthPlayer.getNickname())));
+            }
+        }
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.you_left", "name", dominion.getName())));
     }
 
     /**

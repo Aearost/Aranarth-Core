@@ -14,6 +14,7 @@ Bending & Abilities
 
 Dominion
 [~] Dominion resource claims now give 1/4 yields to most drops, with the exception of Natural Blocks, Miscellaneous Blocks, and Food
+[+] Leaving a Dominion with /d leave now requires entering the command a second time within 30 seconds to confirm
 
 Aranarthium, Items & Crafting
 [~] Decreased the speed that berries are eaten at
