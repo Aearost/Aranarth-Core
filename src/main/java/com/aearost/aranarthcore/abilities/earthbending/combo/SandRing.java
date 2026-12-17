@@ -109,11 +109,9 @@ public class SandRing extends SandAbility implements AddonAbility, ComboAbility,
         }
 
         dustPalette = AranarthBendingUtils.pickSandDustPalette(source.getType());
-        // Concrete powder is bent as gravel for now, matching the dust palette it is given
-        boolean isConcretePowder = source.getType().name().endsWith("_CONCRETE_POWDER");
-        sandData = isConcretePowder ? Material.GRAVEL.createBlockData() : source.getBlockData();
+        sandData = source.getBlockData();
         soundGroup = sandData.getSoundGroup();
-        projectileData = isConcretePowder ? sandData : getProjectileData(source);
+        projectileData = getProjectileData(source);
         brushSound = soundGroup.getBreakSound().equals(Sound.BLOCK_GRAVEL_BREAK) ? Sound.ITEM_BRUSH_BRUSHING_GRAVEL
                 : Sound.ITEM_BRUSH_BRUSHING_SAND;
 
@@ -153,8 +151,8 @@ public class SandRing extends SandAbility implements AddonAbility, ComboAbility,
     }
 
     /**
-     * Provides the full block the shots are made of. Full blocks are used as they are, while slabs, stairs and walls use
-     * the sand of the same color.
+     * Provides the full block the shots are made of, so they match the source. Full blocks are used as they are, while
+     * slabs, stairs and walls use the full block they are made from, falling back to the sand of the same color.
      *
      * @param source The source block.
      * @return The block data of the shots.
@@ -164,6 +162,14 @@ public class SandRing extends SandAbility implements AddonAbility, ComboAbility,
         if (material.isOccluding()) {
             return source.getBlockData();
         }
+
+        // Slabs, stairs and walls are named after their full block, e.g. CUT_RED_SANDSTONE_SLAB - CUT_RED_SANDSTONE
+        String fullBlockName = material.name().replaceFirst("_(SLAB|STAIRS|WALL)$", "");
+        Material fullBlock = Material.getMaterial(fullBlockName);
+        if (Objects.nonNull(fullBlock) && fullBlock != material && fullBlock.isBlock() && fullBlock.isOccluding()) {
+            return fullBlock.createBlockData();
+        }
+
         if (material.name().contains("RED")) {
             return Material.RED_SAND.createBlockData();
         }

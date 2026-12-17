@@ -234,6 +234,28 @@ public class AranarthBendingUtils {
             new Particle.DustOptions(Color.fromRGB(0x5A, 0x56, 0x52), 0.9f),
             new Particle.DustOptions(Color.fromRGB(0xAA, 0xA4, 0x9C), 0.8f),
     };
+    /** Brightness multipliers and sizes of the shades each concrete powder palette is built from. */
+    private static final float[] CONCRETE_POWDER_SHADES = {1.0f, 1.12f, 0.88f, 1.22f, 0.76f};
+    private static final float[] CONCRETE_POWDER_SIZES = {1.2f, 1.0f, 1.1f, 0.8f, 0.9f};
+    /** The dust palette of each vanilla concrete powder, built from the color of its texture. */
+    private static final Map<Material, Particle.DustOptions[]> CONCRETE_POWDER_PALETTES = Map.ofEntries(
+            Map.entry(Material.WHITE_CONCRETE_POWDER, createConcretePowderPalette(0xE1E3E4)),
+            Map.entry(Material.LIGHT_GRAY_CONCRETE_POWDER, createConcretePowderPalette(0x9A9A94)),
+            Map.entry(Material.GRAY_CONCRETE_POWDER, createConcretePowderPalette(0x4C5154)),
+            Map.entry(Material.BLACK_CONCRETE_POWDER, createConcretePowderPalette(0x191A1F)),
+            Map.entry(Material.BROWN_CONCRETE_POWDER, createConcretePowderPalette(0x7D5435)),
+            Map.entry(Material.RED_CONCRETE_POWDER, createConcretePowderPalette(0xA83633)),
+            Map.entry(Material.ORANGE_CONCRETE_POWDER, createConcretePowderPalette(0xE3831F)),
+            Map.entry(Material.YELLOW_CONCRETE_POWDER, createConcretePowderPalette(0xE8C736)),
+            Map.entry(Material.LIME_CONCRETE_POWDER, createConcretePowderPalette(0x7DBD29)),
+            Map.entry(Material.GREEN_CONCRETE_POWDER, createConcretePowderPalette(0x61772C)),
+            Map.entry(Material.CYAN_CONCRETE_POWDER, createConcretePowderPalette(0x24939D)),
+            Map.entry(Material.LIGHT_BLUE_CONCRETE_POWDER, createConcretePowderPalette(0x4AB4D5)),
+            Map.entry(Material.BLUE_CONCRETE_POWDER, createConcretePowderPalette(0x4649A7)),
+            Map.entry(Material.PURPLE_CONCRETE_POWDER, createConcretePowderPalette(0x8337B1)),
+            Map.entry(Material.MAGENTA_CONCRETE_POWDER, createConcretePowderPalette(0xC053B8)),
+            Map.entry(Material.PINK_CONCRETE_POWDER, createConcretePowderPalette(0xE499B5))
+    );
 
     private static final Map<UUID, Long> ELECTROCUTED_ENTITIES = new HashMap<>();
 
@@ -249,24 +271,45 @@ public class AranarthBendingUtils {
     );
 
     /**
-     * Returns the appropriate sand dust particle palette for the given block material.
+     * Returns the appropriate sand dust particle palette for the given block material. Each concrete powder gets a
+     * palette in its own color.
+     *
+     * @param material The material of the sand source.
+     * @return The dust palette.
      */
     public static Particle.DustOptions[] pickSandDustPalette(Material material) {
+        Particle.DustOptions[] concretePowderPalette = CONCRETE_POWDER_PALETTES.get(material);
+        if (Objects.nonNull(concretePowderPalette)) {
+            return concretePowderPalette;
+        }
+
         return switch (material) {
             case RED_SAND,
                  RED_SANDSTONE, RED_SANDSTONE_SLAB, RED_SANDSTONE_STAIRS, RED_SANDSTONE_WALL,
                  CHISELED_RED_SANDSTONE, CUT_RED_SANDSTONE, CUT_RED_SANDSTONE_SLAB,
                  SMOOTH_RED_SANDSTONE, SMOOTH_RED_SANDSTONE_STAIRS, SMOOTH_RED_SANDSTONE_SLAB -> RED_SAND_PALETTE;
             case SOUL_SAND, SOUL_SOIL -> SOUL_SAND_PALETTE;
-            case GRAVEL, SUSPICIOUS_GRAVEL,
-                 WHITE_CONCRETE_POWDER, ORANGE_CONCRETE_POWDER, MAGENTA_CONCRETE_POWDER,
-                 LIGHT_BLUE_CONCRETE_POWDER, YELLOW_CONCRETE_POWDER, LIME_CONCRETE_POWDER,
-                 PINK_CONCRETE_POWDER, GRAY_CONCRETE_POWDER, LIGHT_GRAY_CONCRETE_POWDER,
-                 CYAN_CONCRETE_POWDER, PURPLE_CONCRETE_POWDER, BLUE_CONCRETE_POWDER,
-                 BROWN_CONCRETE_POWDER, GREEN_CONCRETE_POWDER, RED_CONCRETE_POWDER,
-                 BLACK_CONCRETE_POWDER -> GRAVEL_PALETTE;
+            case GRAVEL, SUSPICIOUS_GRAVEL -> GRAVEL_PALETTE;
             default -> YELLOW_SAND_PALETTE;
         };
+    }
+
+    /**
+     * Builds a concrete powder dust palette of lighter and darker shades around the given base color.
+     *
+     * @param rgb The base color, as {@code 0xRRGGBB}.
+     * @return The dust palette.
+     */
+    private static Particle.DustOptions[] createConcretePowderPalette(int rgb) {
+        Color base = Color.fromRGB(rgb);
+        Particle.DustOptions[] palette = new Particle.DustOptions[CONCRETE_POWDER_SHADES.length];
+        for (int i = 0; i < palette.length; i++) {
+            float shade = CONCRETE_POWDER_SHADES[i];
+            Color color = Color.fromRGB(Math.min(255, Math.round(base.getRed() * shade)),
+                    Math.min(255, Math.round(base.getGreen() * shade)), Math.min(255, Math.round(base.getBlue() * shade)));
+            palette[i] = new Particle.DustOptions(color, CONCRETE_POWDER_SIZES[i]);
+        }
+        return palette;
     }
 
     /**

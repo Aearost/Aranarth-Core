@@ -71,5 +71,10 @@
       <option name="name" value="enginehub" />
       <option name="url" value="https://maven.enginehub.org/repo/" />
     </remote-repository>
+    <remote-repository>
+      <option name="id" value="grim" />
+      <option name="name" value="grim" />
+      <option name="url" value="https://repo.grim.ac/snapshots" />
+    </remote-repository>
   </component>
 </project>
