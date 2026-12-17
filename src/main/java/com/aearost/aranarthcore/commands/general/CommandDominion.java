@@ -20,6 +20,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DiscordUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
+import com.aearost.aranarthcore.utils.DominionSiegeUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.OutpostUtils;
@@ -357,7 +358,7 @@ public class CommandDominion implements CommandExecutor {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.only_owner_disband")));
             return;
         }
-        if (Objects.nonNull(dominion.getConqueredRequest())) {
+        if (Objects.nonNull(dominion.getConqueredRequest()) || Objects.nonNull(dominion.getSiege())) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.disband_conquest_active")));
             return;
         }
@@ -1637,7 +1638,7 @@ public class CommandDominion implements CommandExecutor {
         if (Objects.nonNull(b.getConqueredRequest()) && b.getConqueredRequest().equals(a.getLeader())) {
             return true;
         }
-        return false;
+        return DominionSiegeUtils.isSiegeBetween(a, b);
     }
 
     /**
@@ -1771,6 +1772,11 @@ public class CommandDominion implements CommandExecutor {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.outpost_cannot_create_end")));
             return;
         }
+        String lockMessage = DominionUtils.getClaimLockMessage(player, dominion, true);
+        if (Objects.nonNull(lockMessage)) {
+            player.sendMessage(ChatUtils.chatMessage(lockMessage));
+            return;
+        }
         if (args.length < 3) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "dominion outpost create <name>")));
             return;
@@ -1825,6 +1831,7 @@ public class CommandDominion implements CommandExecutor {
                 loc.getYaw(), loc.getPitch(), outpostChunks, 0, System.currentTimeMillis());
         OutpostUtils.registerOutpost(outpost);
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), PersistenceUtils::saveOutposts);
+        DominionSiegeUtils.tryStartSiege(dominion, chunk.getWorld());
 
         Lang.broadcast("dominion.outpost_founded", "name", dominion.getName(), "outpost", outpostName);
         DiscordUtils.dominionMessage(dominion, dominion.getName() + " has founded the outpost, " + outpostName, new Color(245, 197, 66));
@@ -2213,6 +2220,20 @@ public class CommandDominion implements CommandExecutor {
             }
             player.sendMessage(ChatUtils.translateToColor(
                     Lang.getFor(player, dominion.getConquered().size() > 1 ? "dominion.info_ruling_many" : "dominion.info_ruling_one", "list", conquered)));
+        }
+
+        if (Objects.nonNull(dominion.getSiege())) {
+            Dominion besieger = DominionUtils.getDominionById(dominion.getSiege().getConquerorId());
+            if (Objects.nonNull(besieger)) {
+                player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "dominion.info_besieged_by", "name", besieger.getName())));
+            }
+        }
+        Dominion besiegedDominion = DominionSiegeUtils.getBesiegedBy(dominion);
+        if (Objects.nonNull(besiegedDominion)) {
+            Outpost besiegedOutpost = Objects.nonNull(besiegedDominion.getSiege().getOutpostId())
+                    ? OutpostUtils.getOutpostById(besiegedDominion.getSiege().getOutpostId()) : null;
+            player.sendMessage(ChatUtils.translateToColor(Lang.getFor(player, "dominion.info_besieging", "name",
+                    DominionSiegeUtils.getLandName(besiegedDominion, besiegedOutpost))));
         }
 
         String foundedDate = DominionLevelUtils.formatFoundedDate(player, dominion.getFoundedTimestamp());
@@ -2923,10 +2944,8 @@ public class CommandDominion implements CommandExecutor {
             return;
         }
 
-        // Block if there is already an active conquest attempt from this dominion
-        boolean alreadyConquering = DominionUtils.getDominions().stream()
-                .anyMatch(d -> Objects.nonNull(d.getConqueredRequest()) && d.getConqueredRequest().equals(dominion.getLeader()));
-        if (alreadyConquering) {
+        // Block if there is already an active conquest attempt or siege from this dominion
+        if (DominionUtils.isConquering(dominion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.conquest_already_active")));
             return;
         }
@@ -2978,7 +2997,7 @@ public class CommandDominion implements CommandExecutor {
                             Lang.getFor(player, "dominion.target_already_conquered", "name", DominionUtils.getPlayerDominion(conquerorUuid).getName())));
                     return;
                 }
-                if (Objects.nonNull(dominionFromList.getConqueredRequest())) {
+                if (Objects.nonNull(dominionFromList.getConqueredRequest()) || Objects.nonNull(dominionFromList.getSiege())) {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.target_conquest_request_active")));
                     return;
                 }
@@ -3010,6 +3029,7 @@ public class CommandDominion implements CommandExecutor {
                     // a=conqueror, b=defender
                     NetworkManager.getInstance().publishDominionConquestUpdate("conquer_request", dominion, dominionFromList);
                 }
+                DominionUtils.announceConquestStart(dominion, dominionFromList.getName(), dominionFromList);
                 break;
             }
         }
@@ -3057,38 +3077,9 @@ public class CommandDominion implements CommandExecutor {
                 }
 
                 if (Objects.nonNull(dominion.getConqueredRequest()) && dominion.getConqueredRequest().equals(dominionFromList.getLeader())) {
-                    dominion.setConqueredRequest(null);
-                    dominion.setConqueredRequestTimestamp(0L);
-                    dominion.setConqueredRequestDefenderLastSeen(0L);
-
-                    List<UUID> conquered = dominionFromList.getConquered();
-                    conquered.add(dominion.getLeader());
-                    conquered.addAll(dominion.getConquered());
-                    dominion.setConquered(new ArrayList<>());
-                    dominionFromList.setConquered(conquered);
-                    dominionFromList.setLastConquerAttemptTimestamp(System.currentTimeMillis());
-                    dominion.setLastRebelAttemptTimestamp(System.currentTimeMillis());
-                    dominion.setConqueredTimestamp(System.currentTimeMillis());
-
-                    DominionUtils.updateDominion(dominion);
-                    DominionUtils.updateDominion(dominionFromList);
-
-                    for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-                        int domVol = AranarthUtils.getPlayer(onlinePlayer.getUniqueId()).getDominionSoundVolume();
-                        if (domVol > 0) {
-                            onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_7, domVol / 100f, 1F);
-                        }
-                        onlinePlayer.sendMessage(ChatUtils.chatMessage(
-                                Lang.getFor(onlinePlayer, "dominion.conquered_broadcast", "name", dominion.getName(), "conqueror",
-                                        dominionFromList.getName())));
-                    }
-                    DiscordUtils.dominionMessage(dominion, dominion.getName() + " has been conquered by " + dominionFromList.getName(), new Color(101, 0, 0));
-                    if (NetworkManager.isActive()) {
-                        NetworkManager.getInstance().publishLangBroadcast("dominion.conquered_broadcast", "name", dominion.getName(), "conqueror",
-                                dominionFromList.getName());
-                        // a=defender, b=conqueror
-                        NetworkManager.getInstance().publishDominionConquestUpdate("surrender", dominion, dominionFromList);
-                    }
+                    DominionUtils.makeVassal(dominion, dominionFromList, "surrender");
+                } else if (Objects.nonNull(dominion.getSiege()) && dominion.getSiege().getConquerorId().equals(dominionFromList.getId())) {
+                    DominionSiegeUtils.surrender(dominionFromList, dominion);
                 } else {
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_conquest_to_surrender")));
                 }
@@ -3245,24 +3236,17 @@ public class CommandDominion implements CommandExecutor {
                     dominion.setLastConquerAttemptTimestamp(now);
                     DominionUtils.updateDominion(dominion);
                     DominionUtils.updateDominion(dominionFromList);
+                    DominionUtils.announceConquestRetreat(dominion, dominionFromList);
+                    return;
+                }
 
-                    for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-                        int domVol = AranarthUtils.getPlayer(onlinePlayer.getUniqueId()).getDominionSoundVolume();
-                        if (domVol > 0) {
-                            onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, domVol / 100f, 1F);
-                        }
-                        onlinePlayer.sendMessage(ChatUtils.chatMessage(
-                                Lang.getFor(onlinePlayer, "dominion.retreated_from_conquering", "name", dominion.getName(), "other",
-                                        dominionFromList.getName())));
-                    }
-                    DiscordUtils.dominionMessage(dominionFromList, dominion.getName() + " has retreated from conquering " + dominionFromList.getName(),
-                            new Color(135, 245, 220));
-                    if (NetworkManager.isActive()) {
-                        NetworkManager.getInstance().publishLangBroadcast("dominion.retreated_from_conquering", "name", dominion.getName(), "other",
-                                dominionFromList.getName());
-                        // a=conqueror, b=defender
-                        NetworkManager.getInstance().publishDominionConquestUpdate("retreat_conquest", dominion, dominionFromList);
-                    }
+                // Retreating from an active siege
+                if (Objects.nonNull(dominionFromList.getSiege()) && dominionFromList.getSiege().getConquerorId().equals(dominion.getId())) {
+                    dominionFromList.setSiege(null);
+                    dominion.setLastConquerAttemptTimestamp(now);
+                    DominionUtils.updateDominion(dominion);
+                    DominionUtils.updateDominion(dominionFromList);
+                    DominionUtils.announceConquestRetreat(dominion, dominionFromList);
                     return;
                 }
 

@@ -25,6 +25,7 @@ import com.aearost.aranarthcore.objects.Boost;
 import com.aearost.aranarthcore.objects.ChatPrefix;
 import com.aearost.aranarthcore.objects.CreativePlot;
 import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.objects.DominionSiege;
 import com.aearost.aranarthcore.objects.Outpost;
 import com.aearost.aranarthcore.objects.Perk;
 import com.aearost.aranarthcore.objects.Punishment;
@@ -43,6 +44,7 @@ import com.aearost.aranarthcore.utils.CouponUtils;
 import com.aearost.aranarthcore.utils.CreativeSwapUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
+import com.aearost.aranarthcore.utils.DominionSiegeUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.InteractiveChatManager;
 import com.aearost.aranarthcore.utils.InvseeUtils;
@@ -5133,6 +5135,7 @@ public class NetworkManager {
      * <ul>
      *   <li>"conquer_request" - a=conqueror, b=defender</li>
      *   <li>"rebel_request"   - a=rebel,     b=conqueror</li>
+     *   <li>"siege_request"   - a=conqueror, b=besieged</li>
      *   <li>All other types  - no extra notifications (global broadcast is sent via publishBroadcast)</li>
      * </ul>
      *
@@ -5178,6 +5181,31 @@ public class NetworkManager {
         json.addProperty(prefix + "RebelRequestTs", d.getRebelRequestTimestamp());
         json.addProperty(prefix + "RebelRequestConquerorLastSeen", d.getRebelRequestConquerorLastSeen());
         json.addProperty(prefix + "LastRebelAttemptTs", d.getLastRebelAttemptTimestamp());
+        json.addProperty(prefix + "Siege", Objects.nonNull(d.getSiege()) ? d.getSiege().serialize() : "");
+    }
+
+    /**
+     * Relays a week of a siege to the other server so the members of both Dominions there see how it went.
+     *
+     * @param type Either {@code siege_week} or {@code siege_held}.
+     * @param besieged The besieged Dominion.
+     * @param conqueror The besieging Dominion.
+     * @param landName The name of the besieged land.
+     * @param taken The number of chunks taken this week.
+     * @param left The number of chunks the besieged land has left.
+     */
+    public void publishSiegeWeek(String type, Dominion besieged, Dominion conqueror, String landName, int taken, int left) {
+        JsonObject json = new JsonObject();
+        json.addProperty("server", thisServer);
+        json.addProperty("type", type);
+        json.addProperty("dominionAId", besieged.getId().toString());
+        addConquestState(json, besieged, "a");
+        json.addProperty("dominionBId", conqueror.getId().toString());
+        addConquestState(json, conqueror, "b");
+        json.addProperty("landName", landName);
+        json.addProperty("taken", taken);
+        json.addProperty("left", left);
+        publish(CH_DOMINION_CONQUEST_UPDATE, json);
     }
 
     private void handleDominionConquestUpdate(JsonObject json) {
@@ -5207,6 +5235,14 @@ public class NetworkManager {
                 }
             }
 
+            if (type.equals("siege_week") || type.equals("siege_held")) {
+                if (Objects.nonNull(b)) {
+                    // a=besieged, b=conqueror
+                    DominionSiegeUtils.sendSiegeWeekMessages(type, b, a, json.get("landName").getAsString(),
+                            json.get("taken").getAsInt(), json.get("left").getAsInt());
+                }
+                return;
+            }
             sendConquestMemberNotifications(type, a, b);
         });
     }
@@ -5236,6 +5272,9 @@ public class NetworkManager {
         d.setRebelRequestTimestamp(json.get(prefix + "RebelRequestTs").getAsLong());
         d.setRebelRequestConquerorLastSeen(json.get(prefix + "RebelRequestConquerorLastSeen").getAsLong());
         d.setLastRebelAttemptTimestamp(json.get(prefix + "LastRebelAttemptTs").getAsLong());
+        if (json.has(prefix + "Siege")) {
+            d.setSiege(DominionSiege.parse(json.get(prefix + "Siege").getAsString()));
+        }
     }
 
     /**
@@ -5262,6 +5301,24 @@ public class NetworkManager {
                             p.playSound(p, Sound.ITEM_GOAT_HORN_SOUND_4, 2F * (domVol / 100f), 1F);
                         }
                         p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, "dominion.notify_conquering", "dominion", a.getName())));
+                        p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, "dominion.conquest_auto_warning")));
+                    }
+                }
+            }
+            case "siege_request" -> {
+                // a=conqueror, b=besieged
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    int domVol = AranarthUtils.getPlayer(p.getUniqueId()).getDominionSoundVolume();
+                    if (a.getMembers().contains(p.getUniqueId())) {
+                        if (domVol > 0) {
+                            p.playSound(p, Sound.ITEM_GOAT_HORN_SOUND_2, 2F * (domVol / 100f), 1F);
+                        }
+                        p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, "dominion.conquer_attempt_notify", "name", b.getName())));
+                    } else if (b.getMembers().contains(p.getUniqueId())) {
+                        if (domVol > 0) {
+                            p.playSound(p, Sound.ITEM_GOAT_HORN_SOUND_4, 2F * (domVol / 100f), 1F);
+                        }
+                        p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, "dominion.being_conquered_notify", "name", a.getName())));
                         p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, "dominion.conquest_auto_warning")));
                     }
                 }

@@ -54,6 +54,8 @@ public class Dominion {
     private long lastConquerAttemptTimestamp;
     private long lastRebelAttemptTimestamp;
     private long conqueredTimestamp;
+    /** The siege on this Dominion's land, or null when it is not besieged. */
+    private DominionSiege siege;
 
     private boolean memberPvpEnabled;
     private boolean mobSpawningEnabled;
@@ -997,6 +999,14 @@ public class Dominion {
      */
     public void setConqueredTimestamp(long conqueredTimestamp) {
         this.conqueredTimestamp = conqueredTimestamp;
+    }
+
+    public DominionSiege getSiege() {
+        return siege;
+    }
+
+    public void setSiege(DominionSiege siege) {
+        this.siege = siege;
     }
 
     /**

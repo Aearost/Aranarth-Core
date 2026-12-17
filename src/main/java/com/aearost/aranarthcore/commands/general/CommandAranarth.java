@@ -71,7 +71,7 @@ public class CommandAranarth implements CommandExecutor {
 
     static final List<String> DOMINION_SECTIONS = List.of(
             "intro", "claiming", "food", "members", "flags", "regions",
-            "resources", "outposts", "defenders", "relationships", "conquering", "levels", "commands"
+            "resources", "outposts", "defenders", "relationships", "conquering", "sieges", "levels", "commands"
     );
 
     static final List<String> BENDING_SECTIONS = List.of(
@@ -437,7 +437,7 @@ public class CommandAranarth implements CommandExecutor {
     private static int[] getMenuRows(String topic) {
         return switch (topic) {
             case "aranarthium" -> new int[]{3, 4, 4};
-            case "dominions" -> new int[]{3, 3, 3, 2, 2};
+            case "dominions" -> new int[]{3, 3, 3, 3, 2};
             case "bending" -> new int[]{3, 3, 1};
             case "ranks" -> new int[]{3, 3};
             case "worlds" -> new int[]{3, 3, 3, 2};

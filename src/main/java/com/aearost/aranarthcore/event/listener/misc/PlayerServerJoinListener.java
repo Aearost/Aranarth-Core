@@ -23,6 +23,7 @@ import com.aearost.aranarthcore.utils.ArrowModelUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
+import com.aearost.aranarthcore.utils.DominionSiegeUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.GodAppleFragmentUtils;
 import com.aearost.aranarthcore.utils.ItemUtils;
@@ -392,6 +393,8 @@ public class PlayerServerJoinListener implements Listener {
                 playerDominion.setRebelRequestConquerorLastSeen(System.currentTimeMillis());
                 DominionUtils.updateDominion(playerDominion);
             }
+            // Besieged or besieger logging on, reset the inactivity clock of their siege
+            DominionSiegeUtils.markMemberSeen(playerDominion);
         }
 
         // Load job data from MySQL for this player

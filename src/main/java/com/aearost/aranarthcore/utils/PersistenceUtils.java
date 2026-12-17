@@ -22,6 +22,7 @@ import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.DominionPermissions;
 import com.aearost.aranarthcore.objects.DominionRank;
 import com.aearost.aranarthcore.objects.DominionResourceCategory;
+import com.aearost.aranarthcore.objects.DominionSiege;
 import com.aearost.aranarthcore.objects.Gate;
 import com.aearost.aranarthcore.objects.Home;
 import com.aearost.aranarthcore.objects.JobData;
@@ -1690,6 +1691,9 @@ public class PersistenceUtils {
                     } catch (NumberFormatException ignored) {
                     }
                 }
+                if (fields.length > 44) {
+                    dominion.setSiege(DominionSiege.parse(fields[44]));
+                }
                 dominion.setMemberPvpEnabled(memberPvpEnabled);
                 dominion.setMobSpawningEnabled(mobSpawningEnabled);
                 dominion.setExplosionEnabled(explosionEnabled);
@@ -1922,7 +1926,8 @@ public class PersistenceUtils {
                 + "|" + dominion.getDisabledResourceCategories().stream()
                 .map(Enum::name)
                 .collect(Collectors.joining(","))
-                + "|" + dominion.getCrumbleNotifiedChunks();
+                + "|" + dominion.getCrumbleNotifiedChunks()
+                + "|" + (Objects.nonNull(dominion.getSiege()) ? dominion.getSiege().serialize() : "");
     }
 
     /**
@@ -9040,6 +9045,9 @@ public class PersistenceUtils {
                 dominion.setCrumbleNotifiedChunks(Integer.parseInt(fields[43]));
             } catch (NumberFormatException ignored) {
             }
+        }
+        if (fields.length > 44) {
+            dominion.setSiege(DominionSiege.parse(fields[44]));
         }
         dominion.setMemberPvpEnabled(memberPvpEnabled);
         dominion.setMobSpawningEnabled(mobSpawningEnabled);

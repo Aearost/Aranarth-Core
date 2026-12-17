@@ -606,6 +606,7 @@ public class DominionUtils {
             live.setLastConquerAttemptTimestamp(loaded.getLastConquerAttemptTimestamp());
             live.setLastRebelAttemptTimestamp(loaded.getLastRebelAttemptTimestamp());
             live.setConqueredTimestamp(loaded.getConqueredTimestamp());
+            live.setSiege(loaded.getSiege());
             live.setBalance(loaded.getBalance());
             live.setBoughtChunks(loaded.getBoughtChunks());
             live.setStoredChunkCount(loaded.getChunkCount());
@@ -662,8 +663,9 @@ public class DominionUtils {
                 && playerDominion.getMemberRank(player.getUniqueId()) != DominionRank.LIEUTENANT) {
             return Lang.getFor(player, "dominion.claim_rank_required");
         }
-        if (Objects.nonNull(playerDominion.getConqueredRequest())) {
-            return Lang.getFor(player, "dominion.claim_conquest");
+        String lockMessage = getClaimLockMessage(player, playerDominion, true);
+        if (Objects.nonNull(lockMessage)) {
+            return lockMessage;
         }
 
         int claimPrice = 250;
@@ -681,25 +683,78 @@ public class DominionUtils {
             if (NetworkManager.isActive()) {
                 NetworkManager.getInstance().publishDominionBalanceAdjust(playerDominion.getId(), -claimPrice);
             }
-            playerDominion.getChunks().add(chunkToClaim);
-            chunkKeyToDominion.put(getChunkKey(chunkToClaim), playerDominion);
-            resizeFoodArray(playerDominion);
-            updateDominion(playerDominion);
-            DominionLevelUtils.reevaluateDominion(playerDominion);
-            refreshBiomeCache(playerDominion);
-            return Lang.getFor(player, "dominion.claimed_chunks", "name", playerDominion.getName(),
+            addClaimedChunk(playerDominion, chunkToClaim);
+            String claimedMessage = Lang.getFor(player, "dominion.claimed_chunks", "name", playerDominion.getName(),
                     "count", playerDominion.getChunks().size(), "max", playerDominion.getMaxChunks());
+            DominionSiegeUtils.tryStartSiege(playerDominion, chunkToClaim.getWorld());
+            return claimedMessage;
         }
 
         // Adjacent to an outpost (lowest index first)
         List<Outpost> outposts = OutpostUtils.getDominionOutposts(playerDominion.getId());
         for (Outpost outpost : outposts) {
             if (OutpostUtils.isConnectedToOutpostClaims(outpost.getChunks(), chunkToClaim)) {
-                return OutpostUtils.claimOutpostChunk(player, outpost, playerDominion, chunkToClaim);
+                String claimedMessage = OutpostUtils.claimOutpostChunk(player, outpost, playerDominion, chunkToClaim);
+                if (outpost.getChunks().contains(chunkToClaim)) {
+                    DominionSiegeUtils.tryStartSiege(playerDominion, chunkToClaim.getWorld());
+                }
+                return claimedMessage;
             }
         }
 
         return Lang.getFor(player, "dominion.claim_not_connected");
+    }
+
+    /**
+     * Adds the chunk to the Dominion's main land without any cost or limit checks.
+     *
+     * @param dominion The Dominion gaining the chunk.
+     * @param chunk The chunk being added.
+     */
+    public static void addClaimedChunk(Dominion dominion, Chunk chunk) {
+        dominion.getChunks().add(chunk);
+        chunkKeyToDominion.put(getChunkKey(chunk), dominion);
+        resizeFoodArray(dominion);
+        updateDominion(dominion);
+        DominionLevelUtils.reevaluateDominion(dominion);
+        refreshBiomeCache(dominion);
+    }
+
+    /**
+     * Provides the message explaining why the Dominion may not claim or unclaim chunks by hand right now. Both sides of a
+     * conquest or siege are locked, as land only changes hands through the siege itself.
+     *
+     * @param player The player claiming or unclaiming.
+     * @param dominion The player's Dominion.
+     * @param isClaiming True when claiming, false when unclaiming.
+     * @return The message, or null if the Dominion may claim and unclaim.
+     */
+    public static String getClaimLockMessage(Player player, Dominion dominion, boolean isClaiming) {
+        if (Objects.nonNull(dominion.getConqueredRequest()) || Objects.nonNull(dominion.getSiege())) {
+            return Lang.getFor(player, isClaiming ? "dominion.claim_conquest" : "dominion.unclaim_conquest");
+        }
+        if (isConquering(dominion)) {
+            return Lang.getFor(player, "dominion.conquest_already_active");
+        }
+        return null;
+    }
+
+    /**
+     * Determines if the Dominion is attacking another Dominion, through a conquest attempt or a siege.
+     *
+     * @param dominion The Dominion.
+     * @return True if the Dominion has an active conquest attempt or siege against another Dominion.
+     */
+    public static boolean isConquering(Dominion dominion) {
+        for (Dominion other : getDominions()) {
+            if (Objects.nonNull(other.getConqueredRequest()) && other.getConqueredRequest().equals(dominion.getLeader())) {
+                return true;
+            }
+            if (Objects.nonNull(other.getSiege()) && other.getSiege().getConquerorId().equals(dominion.getId())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -757,6 +812,10 @@ public class DominionUtils {
             if (!outpostOfChunk.getDominionId().equals(playerDominion.getId())) {
                 return Lang.getFor(player, "dominion.unclaim_other_outpost");
             }
+            String lockMessage = getClaimLockMessage(player, playerDominion, false);
+            if (Objects.nonNull(lockMessage)) {
+                return lockMessage;
+            }
             return OutpostUtils.unclaimOutpostChunk(player, outpostOfChunk, playerDominion, chunk);
         }
 
@@ -768,8 +827,9 @@ public class DominionUtils {
                 if (playerDominion.isSameDominion(dominionOfChunk)) {
                     if (playerDominion.getLeader().equals(player.getUniqueId()) ||
                             playerDominion.getMemberRank(player.getUniqueId()) == DominionRank.LIEUTENANT) {
-                        if (Objects.nonNull(playerDominion.getConqueredRequest())) {
-                            return Lang.getFor(player, "dominion.unclaim_conquest");
+                        String lockMessage = getClaimLockMessage(player, playerDominion, false);
+                        if (Objects.nonNull(lockMessage)) {
+                            return lockMessage;
                         }
                         Chunk homeChunk = playerDominion.getDominionHome().getChunk();
                         if (chunk.getX() == homeChunk.getX() && chunk.getZ() == homeChunk.getZ()) {
@@ -1094,6 +1154,11 @@ public class DominionUtils {
                         dominion.setRebelRequest(null);
                     }
                 }
+            }
+            // A siege is tied to the Dominion's ID, so only a disbanding conqueror ends it
+            if (isDeleting && Objects.nonNull(dominion.getSiege())
+                    && dominion.getSiege().getConquerorId().equals(dominionBeingUpdated.getId())) {
+                dominion.setSiege(null);
             }
 
             // Skip re-saving the dominion being disbanded - disbandDominion handles DB deletion
@@ -3390,6 +3455,90 @@ public class DominionUtils {
     }
 
     /**
+     * Makes the defender a conquered vassal of the conqueror, ending any conquest attempt or siege between them, and
+     * announces it on every server and on Discord.
+     *
+     * @param defender The Dominion being conquered.
+     * @param conqueror The conquering Dominion.
+     * @param updateType The conquest update type sent to the other server, such as {@code surrender}.
+     */
+    public static void makeVassal(Dominion defender, Dominion conqueror, String updateType) {
+        long now = System.currentTimeMillis();
+        defender.setConqueredRequest(null);
+        defender.setConqueredRequestTimestamp(0L);
+        defender.setConqueredRequestDefenderLastSeen(0L);
+        defender.setSiege(null);
+
+        List<UUID> conquered = conqueror.getConquered();
+        conquered.add(defender.getLeader());
+        conquered.addAll(defender.getConquered());
+        defender.setConquered(new ArrayList<>());
+        conqueror.setConquered(conquered);
+        conqueror.setLastConquerAttemptTimestamp(now);
+        defender.setLastRebelAttemptTimestamp(now);
+        defender.setConqueredTimestamp(now);
+        updateDominion(defender);
+        updateDominion(conqueror);
+
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            int dominionVolume = AranarthUtils.getPlayer(onlinePlayer.getUniqueId()).getDominionSoundVolume();
+            if (dominionVolume > 0) {
+                onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_7, dominionVolume / 100f, 1F);
+            }
+            onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                    Lang.getFor(onlinePlayer, "dominion.conquered_broadcast", "name", defender.getName(), "conqueror", conqueror.getName())));
+        }
+        DiscordUtils.dominionMessage(defender, defender.getName() + " has been conquered by " + conqueror.getName(), new Color(101, 0, 0));
+        if (NetworkManager.isActive()) {
+            NetworkManager.getInstance().publishLangBroadcast("dominion.conquered_broadcast", "name", defender.getName(), "conqueror", conqueror.getName());
+            // a=defender, b=conqueror
+            NetworkManager.getInstance().publishDominionConquestUpdate(updateType, defender, conqueror);
+        }
+    }
+
+    /**
+     * Announces on every server and on Discord that a conquest attempt or siege has begun.
+     *
+     * @param conqueror The attacking Dominion.
+     * @param defenderName The name of the land being attacked: the Dominion, or its outpost for a siege.
+     * @param defender The defending Dominion, whose Discord channel gets the post.
+     */
+    public static void announceConquestStart(Dominion conqueror, String defenderName, Dominion defender) {
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                    Lang.getFor(onlinePlayer, "dominion.conquest_started_broadcast", "conqueror", conqueror.getName(), "defender", defenderName)));
+        }
+        DiscordUtils.dominionMessage(defender, conqueror.getName() + " is attempting to conquer " + defenderName, new Color(101, 0, 0));
+        if (NetworkManager.isActive()) {
+            NetworkManager.getInstance().publishLangBroadcast("dominion.conquest_started_broadcast", "conqueror", conqueror.getName(), "defender",
+                    defenderName);
+        }
+    }
+
+    /**
+     * Announces on every server and on Discord that the conqueror retreated from a conquest attempt or siege.
+     *
+     * @param conqueror The retreating Dominion.
+     * @param defender The defending Dominion.
+     */
+    public static void announceConquestRetreat(Dominion conqueror, Dominion defender) {
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            int dominionVolume = AranarthUtils.getPlayer(onlinePlayer.getUniqueId()).getDominionSoundVolume();
+            if (dominionVolume > 0) {
+                onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_0, dominionVolume / 100f, 1F);
+            }
+            onlinePlayer.sendMessage(ChatUtils.chatMessage(
+                    Lang.getFor(onlinePlayer, "dominion.retreated_from_conquering", "name", conqueror.getName(), "other", defender.getName())));
+        }
+        DiscordUtils.dominionMessage(defender, conqueror.getName() + " has retreated from conquering " + defender.getName(), new Color(135, 245, 220));
+        if (NetworkManager.isActive()) {
+            NetworkManager.getInstance().publishLangBroadcast("dominion.retreated_from_conquering", "name", conqueror.getName(), "other", defender.getName());
+            // a=conqueror, b=defender
+            NetworkManager.getInstance().publishDominionConquestUpdate("retreat_conquest", conqueror, defender);
+        }
+    }
+
+    /**
      * Verifies active conquest/rebellion requests and resolves any that have reached a deadline or activity threshold.
      */
     public static void checkAndProcessConquestDeadlines() {
@@ -3439,30 +3588,7 @@ public class DominionUtils {
                 continue;
             }
 
-            List<UUID> conquered = conqueror.getConquered();
-            conquered.add(defender.getLeader());
-            conquered.addAll(defender.getConquered());
-            defender.setConquered(new ArrayList<>());
-            conqueror.setConquered(conquered);
-            conqueror.setLastConquerAttemptTimestamp(now);
-            defender.setLastRebelAttemptTimestamp(now);
-            defender.setConqueredTimestamp(now);
-            updateDominion(defender);
-            updateDominion(conqueror);
-            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-                int domVol = AranarthUtils.getPlayer(onlinePlayer.getUniqueId()).getDominionSoundVolume();
-                if (domVol > 0) {
-                    onlinePlayer.playSound(onlinePlayer, Sound.ITEM_GOAT_HORN_SOUND_7, domVol / 100f, 1F);
-                }
-                onlinePlayer.sendMessage(ChatUtils.chatMessage(
-                        Lang.getFor(onlinePlayer, "dominion.conquered_broadcast", "name", defender.getName(), "conqueror", conqueror.getName())));
-            }
-            DiscordUtils.dominionMessage(defender, defender.getName() + " has been conquered by " + conqueror.getName(), new Color(101, 0, 0));
-            if (Objects.nonNull(nm)) {
-                nm.publishLangBroadcast("dominion.conquered_broadcast", "name", defender.getName(), "conqueror", conqueror.getName());
-                // a=defender, b=conqueror
-                nm.publishDominionConquestUpdate("conquest_auto", defender, conqueror);
-            }
+            makeVassal(defender, conqueror, "conquest_auto");
         }
 
         // Conquest expired, 7-day window ended with defenders having been active, no outcome
@@ -3586,6 +3712,11 @@ public class DominionUtils {
         // Active conquest: victimDom is conquering killerDom (victim is attacker)
         if (Objects.nonNull(killerDom.getConqueredRequest())
                 && killerDom.getConqueredRequest().equals(victimDom.getLeader())) {
+            return 3;
+        }
+
+        // Active siege between the two, in either direction
+        if (DominionSiegeUtils.isSiegeBetween(victimDom, killerDom)) {
             return 3;
         }
 

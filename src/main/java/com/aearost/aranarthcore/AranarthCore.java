@@ -404,6 +404,7 @@ import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.DiscordUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
+import com.aearost.aranarthcore.utils.DominionSiegeUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.DuelUtils;
 import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
@@ -994,6 +995,7 @@ public class AranarthCore extends JavaPlugin {
                 PersistenceUtils.saveOutposts();
                 if (!isSmpServer()) {
                     DominionUtils.checkAndProcessConquestDeadlines();
+                    DominionSiegeUtils.checkSiegeDeadlines();
                 }
                 PersistenceUtils.saveWarps();
                 PersistenceUtils.savePunishments();
@@ -1485,6 +1487,7 @@ public class AranarthCore extends JavaPlugin {
         }
         DefenderUtils.startRegenTask();
         DefenderUtils.startBoundaryTask();
+        DominionSiegeUtils.startDefensiveBoostTask();
         DefenderUtils.startTargetingTask();
         DefenderUtils.startFollowTask();
         DefenderUtils.startGuardTask();

@@ -680,6 +680,7 @@ public class DateUtils {
         // Each server handles food/tax cycles for its own dominions only
         if (weekdayNum == 0) {
             DominionUtils.provideDominionRewards();
+            DominionSiegeUtils.processWeeklySieges();
         }
         DominionUtils.reEvaluateFoodInventory();
         // Check for world event start/end on this new day

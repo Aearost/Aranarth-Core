@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.objects.DominionRank;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
+import com.aearost.aranarthcore.utils.DominionSiegeUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Bukkit;
@@ -50,6 +51,10 @@ public class DominionDeath {
                 if (wasKilledByPlayer) {
                     warMultiplier = DominionUtils.getDeathPenaltyMultiplier(player.getUniqueId(), killer.getUniqueId());
                     moneyToConsume *= warMultiplier;
+                    Dominion killerDominion = DominionUtils.getPlayerDominion(killer.getUniqueId());
+                    if (Objects.nonNull(killerDominion)) {
+                        DominionSiegeUtils.recordKill(dominion, killerDominion);
+                    }
                 }
 
                 // Prioritize food decrease
