@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.abilities.airbending.soundbending.SoundAbility;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralProjection;
 import com.aearost.aranarthcore.abilities.avatar.PastLives;
 import com.aearost.aranarthcore.abilities.earthbending.Tremorsense;
+import com.aearost.aranarthcore.abilities.earthbending.sandbending.Crumble;
 import com.aearost.aranarthcore.bending.RankCanBindHook;
 import com.aearost.aranarthcore.commands.council.CommandAC;
 import com.aearost.aranarthcore.commands.council.CommandACCompleter;
@@ -862,6 +863,7 @@ public class AranarthCore extends JavaPlugin {
         }
         CoreAbility.registerPluginAbilities(AranarthCore.getInstance(), "com.aearost.aranarthcore.abilities");
         AranarthCoreBendingListener.disableProjectKorraLowHealth();
+        Crumble.blockProjectAddonsTrigger();
         BendingPlayer.registerCanBindHook(this, new RankCanBindHook());
         AranarthCore.getInstance().getLogger().info("AranarthCore Bending has been loaded");
 

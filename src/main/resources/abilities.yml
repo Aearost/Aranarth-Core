@@ -993,6 +993,23 @@ Burial:
   BlindChance: 0.2
   BlindDuration: 1000
 
+Crumble:
+  Cooldown: 5000
+  # How far away the clicked earth source may be; with nothing in range, the block under the player's feet is used
+  SelectRange: 3.0
+  # Crumble radius on a tap of sneak, growing to MaxRadius over ChargeTime
+  MinRadius: 1.0
+  MaxRadius: 3.0
+  ChargeTime: 1000
+  # How long the crumbled blocks stay before reverting
+  RevertTime: 10000
+  # Time the stomp plays before sneaking starts the charge
+  StompDelay: 500
+  # Time after the stomp to start sneaking before the ability ends
+  SneakWindow: 1500
+  # Most the edge strays in or out from a clean circle, as a share of the radius (0 = perfect circle)
+  EdgeVariation: 0.25
+
 Sandstorm:
   # Damage starts at BaseDamage and increases by DamageIncrement each DamageInterval, up to MaxDamagePerInterval
   BaseDamage: 2.0

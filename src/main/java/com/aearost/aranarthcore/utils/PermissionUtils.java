@@ -408,6 +408,7 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.noxiousfumes", true);
         perms.setPermission("bending.ability.sandwave", true);
         perms.setPermission("bending.ability.sandride", true);
+        perms.setPermission("bending.ability.crumble", true);
         perms.setPermission("bending.ability.sandring", true);
         perms.setPermission("bending.ability.waterring", true);
         perms.setPermission("bending.ability.amplification", true);

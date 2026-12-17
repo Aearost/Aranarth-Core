@@ -7,9 +7,10 @@ World & Events
 [+] Custom arrows now show their own model while flying and when stuck in a block
 
 Bending & Abilities
+[+] Sandbending abilities now use the color of the concrete powder they are bent from for their particles
+[+] Implemented an AranarthCore-based Crumble ability
 [~] SandRing and WaterRing now aim at close targets properly, end when sneak is released, and fire twice as fast
 [~] MagmaWave can no longer hit or trap its user
-[+] Sandbending abilities now use the color of the concrete powder they are bent from for their particles
 
 Dominion
 [~] Dominion resource claims now give 1/4 yields to most drops, with the exception of Natural Blocks, Miscellaneous Blocks, and Food

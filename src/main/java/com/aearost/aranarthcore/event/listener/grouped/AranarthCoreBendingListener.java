@@ -36,6 +36,7 @@ import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalShots;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalShred;
 import com.aearost.aranarthcore.abilities.earthbending.metalbending.MetalStrips;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.Burial;
+import com.aearost.aranarthcore.abilities.earthbending.sandbending.Crumble;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.SandRide;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.SandWave;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.Sandstorm;
@@ -1638,6 +1639,14 @@ public class AranarthCoreBendingListener implements Listener {
                 && player.isSneaking()
                 && !Burial.hasActiveInstance(player.getUniqueId())) {
             new Burial(player);
+            return;
+        }
+
+        // Crumble: left-click stomps an earth source, then holding and releasing sneak crumbles it
+        BendingPlayer bpCrumble = BendingPlayer.getBendingPlayer(player);
+        if (Objects.nonNull(bpCrumble) && bpCrumble.getBoundAbilityName().equalsIgnoreCase("crumble")
+                && !Crumble.hasActiveInstance(player.getUniqueId())) {
+            new Crumble(player);
             return;
         }
 
