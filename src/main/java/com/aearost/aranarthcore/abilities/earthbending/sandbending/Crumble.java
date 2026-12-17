@@ -720,8 +720,8 @@ public class Crumble extends SandAbility implements AddonAbility {
 
     @Override
     public String getDescription() {
-        return "Stomp the earth and crumble it into the sand, gravel or colored powder that matches it best, giving you a sand "
-                + "source almost anywhere. Hold sneak longer to crumble a wider area. The ground returns to normal after a short while.\n"
+        return "Stomp the earth and crumble it into a sandbendable source, making sendbending accessible nearly anywhere! " +
+                "Hold sneak longer to crumble a wider area. The ground returns to normal after a short while.\n"
                 + ChatUtils.translateToColor("&fUsage: Left-click (earth source) > Hold Sneak > Release Sneak");
     }
 
