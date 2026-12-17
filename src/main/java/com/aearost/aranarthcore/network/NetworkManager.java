@@ -94,6 +94,7 @@ import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Wolf;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -5440,14 +5441,15 @@ public class NetworkManager {
                 if (entity instanceof Horse h) {
                     data.addProperty("horseColor", h.getColor().name());
                     data.addProperty("horseStyle", h.getStyle().name());
-                    ItemStack saddle = h.getInventory().getSaddle();
-                    ItemStack armor = h.getInventory().getArmor();
-                    if (Objects.nonNull(saddle) && saddle.getType() != Material.AIR) {
-                        data.addProperty("saddleItem", Base64.getEncoder().encodeToString(saddle.serializeAsBytes()));
-                    }
-                    if (Objects.nonNull(armor) && armor.getType() != Material.AIR) {
-                        data.addProperty("armorItem", Base64.getEncoder().encodeToString(armor.serializeAsBytes()));
-                    }
+                }
+                // Read through the equipment slots so undead horses, which can also wear armor, never lose it
+                ItemStack saddle = horse.getEquipment().getItem(EquipmentSlot.SADDLE);
+                ItemStack armor = horse.getEquipment().getItem(EquipmentSlot.BODY);
+                if (!saddle.isEmpty()) {
+                    data.addProperty("saddleItem", Base64.getEncoder().encodeToString(saddle.serializeAsBytes()));
+                }
+                if (!armor.isEmpty()) {
+                    data.addProperty("armorItem", Base64.getEncoder().encodeToString(armor.serializeAsBytes()));
                 }
             }
             entity.remove();

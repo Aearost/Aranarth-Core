@@ -400,6 +400,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CouponUtils;
 import com.aearost.aranarthcore.utils.CreativeSwapUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.DatapackUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.DiscordUtils;
@@ -791,6 +792,7 @@ public class AranarthCore extends JavaPlugin {
         FireParticleListener.initReflection();
 
         initializeWorlds();
+        DatapackUtils.installDatapack();
 
         // Initialize MySQL before loading data so DB-primary loads can activate.
         // Only on the public server; test server skips this entirely.
