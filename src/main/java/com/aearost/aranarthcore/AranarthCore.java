@@ -1038,8 +1038,7 @@ public class AranarthCore extends JavaPlugin {
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, new Runnable() {
             @Override
             public void run() {
-                // Tips use Bukkit.broadcastMessage() so BroadcastRelayListener forwards them to SMP.
-                // Only send from one server to prevent players from receiving duplicates.
+                // Survival picks the tip and relays its key to SMP, so only one server sends it
                 if (!isSmpServer()) {
                     ChatUtils.sendServerTips();
                 }

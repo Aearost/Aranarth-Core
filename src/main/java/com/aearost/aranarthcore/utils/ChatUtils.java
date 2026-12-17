@@ -44,11 +44,16 @@ import java.util.regex.Pattern;
  */
 public class ChatUtils {
 
-    private static final List<String> tips = new ArrayList<>();
+    /** The lang keys of the automatic server tips. */
+    private static final List<String> TIP_KEYS = List.of("tip.resource", "tip.discord", "tip.aranarth", "tip.store", "tip.vote",
+            "tip.bug_report", "tip.market", "tip.ranks", "tip.rules", "tip.voteshop", "tip.shop", "tip.quests", "tip.streak", "tip.mount",
+            "tip.jobs", "tip.brewbook", "tip.barbarian", "tip.sounds", "tip.marketvalue", "tip.voicechat");
     private static final Pattern URL_PATTERN = Pattern.compile("https?://[^\\s\u00A7]+");
     /** Serializes Components to section-sign strings, keeping hex colors in the format Bukkit reads. */
     private static final LegacyComponentSerializer HEX_SERIALIZER = LegacyComponentSerializer.builder()
             .character(LegacyComponentSerializer.SECTION_CHAR).hexColors().useUnusualXRepeatedCharacterHexFormat().build();
+    /** The tip keys in their current shuffled order. */
+    private static final List<String> tipKeys = new ArrayList<>();
     private static int tipIndex = 0;
 
     /**
@@ -791,49 +796,39 @@ public class ChatUtils {
      * Handles sending the messages of automatic server tips.
      */
     public static void sendServerTips() {
-        if (tips.isEmpty()) {
-            tips.add("&7&oNeed some materials? Gather them in &e&o/resource");
-            tips.add("&7&oGet your roles in &5&oDiscord &7&owith &e&o/discord link");
-            tips.add("&7&oHave any questions about &6&oAranarth&7&o? Check out &e&o/aranarth");
-            tips.add("&7&oInterested in special &d&operks? &7&oCheck out &e&o/store");
-            tips.add("&7&oUse &e&o/vote &7&oto get daily &a&oVote Crate Keys &7&oto redeem at &e&o/crates");
-            tips.add("&7&oFound a &c&obug &7&oor have a &6&osuggestion&7&o? Log it in our &5&oDiscord");
-            tips.add("&7&oSell your items at &e&o/market &7&oto earn &a&omoney");
-            tips.add("&7&oView the available &d&oin-game ranks &7&oat &e&o/ranks");
-            tips.add("&7&oBe sure to follow the rules seen in &e&o/rules");
-            tips.add("&7&oSpend your &a&ovote points &7&oin the &e&o/voteshop");
-            tips.add("&7&oCreate your own shop island with &e&o/shop create");
-            tips.add("&7&oHave you completed your quests today? Check out &e&o/quests");
-            tips.add("&7&oMake sure you claim your &e&o/streak &7&oreward every day!");
-            tips.add("&7&oMake sure to use your &e&o/mount &7&oto level them up!");
-            tips.add("&7&oNeed some money? Join up to 5 with &e&o/jobs");
-            tips.add("&7&oCheck out the different brewable drinks with &e&o/brewbook");
-            tips.add("&7&oReady to PvP? Use &e&o/toggle barbarian");
-            tips.add("&7&oCustomize your in-game sounds with &e&o/sounds");
-            tips.add("&7&oCheck out the &e&o/marketvalue &7&oof an item before using &e&o/trade");
-            tips.add("&7&oJoin a &e&o/voicechat &7&owith the &e&oSimple Voice Chat &7&omod!");
-
-            Collections.shuffle(tips);
+        if (tipKeys.isEmpty()) {
+            tipKeys.addAll(TIP_KEYS);
+            Collections.shuffle(tipKeys);
         }
 
-        String message = ChatUtils.chatMessage(tips.get(tipIndex));
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-            if (Objects.isNull(ap) || !ap.isServerTipsDisabled()) {
-                player.sendMessage(message);
-            }
-        }
-        Bukkit.getConsoleSender().sendMessage(message);
+        String tipKey = tipKeys.get(tipIndex);
+        sendServerTipLocal(tipKey);
         if (NetworkManager.isActive()) {
-            NetworkManager.getInstance().publishServerTip(message);
+            NetworkManager.getInstance().publishServerTip(tipKey);
         }
         tipIndex++;
 
-        if (tipIndex == tips.size()) {
+        if (tipIndex == tipKeys.size()) {
             tipIndex = 0;
 
-            Collections.shuffle(tips);
+            Collections.shuffle(tipKeys);
         }
+    }
+
+    /**
+     * Sends a server tip to every player on this server who has not disabled tips, each in their own language, and to
+     * the console in en_US.
+     *
+     * @param tipKey The lang key of the tip.
+     */
+    public static void sendServerTipLocal(String tipKey) {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+            if (Objects.isNull(aranarthPlayer) || !aranarthPlayer.isServerTipsDisabled()) {
+                player.sendMessage(chatMessage(Lang.getFor(player, tipKey)));
+            }
+        }
+        Bukkit.getConsoleSender().sendMessage(chatMessage(Lang.getDefault(tipKey)));
     }
 
     /**

@@ -1147,12 +1147,14 @@ public class NetworkManager {
     }
 
     /**
-     * Relays a server tip message to all other servers.
+     * Relays a server tip to all other servers, which show it to each player in their own language.
+     *
+     * @param tipKey The lang key of the tip.
      */
-    public void publishServerTip(String rawMessage) {
+    public void publishServerTip(String tipKey) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
-        json.addProperty("message", rawMessage);
+        json.addProperty("tipKey", tipKey);
         json.addProperty("type", "server_tip");
         publish(CH_BROADCAST, json);
     }
@@ -3412,16 +3414,13 @@ public class NetworkManager {
             }
             return;
         }
+        if (json.has("tipKey")) {
+            ChatUtils.sendServerTipLocal(json.get("tipKey").getAsString());
+            return;
+        }
         String message = json.get("message").getAsString();
-        boolean isServerTip = json.has("type") && json.get("type").getAsString().equals("server_tip");
         boolean isPing = json.has("ping") && json.get("ping").getAsBoolean();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (isServerTip) {
-                AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-                if (Objects.nonNull(ap) && ap.isServerTipsDisabled()) {
-                    continue;
-                }
-            }
             player.sendMessage(message);
             if (isPing) {
                 AranarthUtils.playPingSound(player);
