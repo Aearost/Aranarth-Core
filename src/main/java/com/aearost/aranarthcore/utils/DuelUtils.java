@@ -5,6 +5,7 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.HashMap;
@@ -67,6 +68,50 @@ public class DuelUtils {
 
         clearDuel(uuid);
         notifyEnded(partner, uuid, "countdown.duel_ended");
+    }
+
+    /**
+     * Ends the 1v1 of a player that died to their partner and announces the partner as the victor. Called before the
+     * arena restores the killer's health, so the hearts shown are the ones they actually had left.
+     *
+     * @param e The event.
+     */
+    public static void handleDeath(PlayerDeathEvent e) {
+        Player loser = e.getEntity();
+        UUID partnerUuid = partners.get(loser.getUniqueId());
+        if (Objects.isNull(partnerUuid)) {
+            return;
+        }
+        Player winner = AranarthUtils.getKillingPlayer(e);
+        if (Objects.isNull(winner) || !partnerUuid.equals(winner.getUniqueId()) || winner.isDead()) {
+            return;
+        }
+
+        declareVictor(winner, loser);
+    }
+
+    /**
+     * Ends the loser's 1v1, if any, without the usual ended message and tells both players who won the battle and with
+     * how many hearts.
+     *
+     * @param winner The player that won the battle.
+     * @param loser The player that lost the battle.
+     */
+    public static void declareVictor(Player winner, Player loser) {
+        clearDuel(loser.getUniqueId());
+
+        String hearts = formatHearts(winner.getHealth());
+        winner.sendMessage(ChatUtils.chatMessage(Lang.getFor(winner, "countdown.victor_self", "hearts", hearts)));
+        loser.sendMessage(ChatUtils.chatMessage(Lang.getFor(loser, "countdown.victor_other", "player", AranarthUtils.getNickname(winner),
+                "hearts", hearts)));
+    }
+
+    /**
+     * Formats health as hearts, rounded up to the nearest half heart like the health bar shows it.
+     */
+    private static String formatHearts(double health) {
+        int halfHearts = (int) Math.ceil(health);
+        return (halfHearts / 2) + (halfHearts % 2 == 1 ? ".5" : "");
     }
 
     /**

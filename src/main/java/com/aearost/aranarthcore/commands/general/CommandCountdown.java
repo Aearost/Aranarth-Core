@@ -84,22 +84,21 @@ public class CommandCountdown implements CommandExecutor {
         // If the target already sent a request to this player, start the countdown
         if (pendingRequests.containsKey(targetUuid) && pendingRequests.get(targetUuid).equals(player.getUniqueId())) {
             pendingRequests.remove(targetUuid);
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "countdown.accepted", "player", targetNickname)));
-            target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "countdown.accepted_by", "player", playerNickname)));
             // Neither player can kill the other until one of them loses the spar, only in Survival worlds
+            String startedKey;
             if (SparUtils.isInSparWorld(player) && SparUtils.isInSparWorld(target)) {
                 SparUtils.startSpar(player, target);
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "countdown.spar_started", "player", targetNickname)));
-                target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "countdown.spar_started", "player", playerNickname)));
+                startedKey = "countdown.spar_started";
             } else {
                 // Clears any spar from earlier so it cannot carry over into this fight
                 SparUtils.endSpar(player.getUniqueId());
                 SparUtils.endSpar(target.getUniqueId());
+                startedKey = "countdown.duel_started";
             }
             // Nobody else can fight either player until the 1v1 ends
             DuelUtils.startDuel(player, target);
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "countdown.duel_started", "player", targetNickname)));
-            target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "countdown.duel_started", "player", playerNickname)));
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, startedKey, "player", targetNickname)));
+            target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, startedKey, "player", playerNickname)));
             startCountdown(player, target);
             return true;
         }
@@ -107,8 +106,8 @@ public class CommandCountdown implements CommandExecutor {
         // Register a new request
         pendingRequests.put(player.getUniqueId(), targetUuid);
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "countdown.request_sent", "player", targetNickname)));
-        target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "countdown.request_received", "player", playerNickname)));
-        target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "countdown.confirm_hint", "player", player.getName())));
+        target.sendMessage(ChatUtils.chatMessage(Lang.getFor(target, "countdown.request_received", "player", playerNickname, "name",
+                player.getName())));
         return true;
     }
 

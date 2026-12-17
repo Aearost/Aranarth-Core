@@ -123,11 +123,8 @@ public class SparUtils {
     public static void loseSpar(Player loser, Player winner) {
         endSpar(loser.getUniqueId());
 
-        String loserNickname = AranarthUtils.getNickname(loser);
         if (Objects.nonNull(winner)) {
-            String winnerNickname = AranarthUtils.getNickname(winner);
-            loser.sendMessage(ChatUtils.chatMessage(Lang.getFor(loser, "countdown.spar_lost", "player", winnerNickname)));
-            winner.sendMessage(ChatUtils.chatMessage(Lang.getFor(winner, "countdown.spar_won", "player", loserNickname)));
+            DuelUtils.declareVictor(winner, loser);
         } else {
             loser.sendMessage(ChatUtils.chatMessage(Lang.getFor(loser, "countdown.spar_lost", "player", "?")));
         }
