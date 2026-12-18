@@ -417,6 +417,7 @@ import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HeadsDatabaseManager;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
+import com.aearost.aranarthcore.utils.IllagerOnslaughtUtils;
 import com.aearost.aranarthcore.utils.InteractiveChatManager;
 import com.aearost.aranarthcore.utils.ItemUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
@@ -2158,6 +2159,7 @@ public class AranarthCore extends JavaPlugin {
         WildGrowth.shutdown();
         SparUtils.clearAllStuns();
         DuelUtils.clearAllDuels();
+        IllagerOnslaughtUtils.stopAll();
         SitUtils.standUpAll();
         PetRallyUtils.endAllRallies();
         // Relic twins are display-only, so they are taken away before the inventories are saved

@@ -20,7 +20,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Sound;
-import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -104,7 +103,7 @@ public class RelicMissionUtils {
             case SWORD -> RelicConfig.getDouble("Sword.Mission.CometMinutes");
             case GAUNTLET -> RelicConfig.getDouble("Glove.Mission.Chiblocks");
             case HOOKS -> RelicConfig.getDouble("HookSwords.Mission.RaidsWon");
-            case MASK -> RelicConfig.getDouble("Mask.Mission.NightSneakBlocks");
+            case MASK -> RelicConfig.getDouble("Mask.Mission.OnslaughtsWon");
         };
     }
 
@@ -387,16 +386,14 @@ public class RelicMissionUtils {
     }
 
     /**
-     * Counts blocks glided with an Elytra towards the Glider, and blocks sneaked at night towards the Mask.
+     * Counts blocks glided with an Elytra towards the Glider.
      *
      * @param e The event.
      */
     public static void handleMove(PlayerMoveEvent e) {
         Player player = e.getPlayer();
         Location to = e.getTo();
-        boolean isGliding = player.isGliding();
-        boolean isSneaking = player.isSneaking();
-        if (e.isCancelled() || (!isGliding && !isSneaking)) {
+        if (e.isCancelled() || !player.isGliding()) {
             return;
         }
         if (Objects.isNull(to) || !Objects.equals(to.getWorld(), e.getFrom().getWorld()) || !RelicUtils.isRelicWorld(to.getWorld().getName())
@@ -404,30 +401,10 @@ public class RelicMissionUtils {
             return;
         }
 
-        if (isGliding) {
-            // A worn-out Elytra cannot glide, so a player wearing one is carried by the Glider relic and must not count
-            if (GliderRelicUtils.isChestGliding(player)) {
-                double distance = Math.min(to.distance(e.getFrom()), RelicConfig.getDouble("Glider.Mission.MaxBlocksPerMove"));
-                addProgress(player, RelicType.GLIDER, distance);
-            }
-            return;
-        }
-
-        World world = to.getWorld();
-        long time = world.getTime();
-        if (world.getEnvironment() != World.Environment.NORMAL || time < RelicConfig.getLong("Mask.Mission.NightStart")
-                || time > RelicConfig.getLong("Mask.Mission.NightEnd")) {
-            return;
-        }
-        // Being carried or floated along must not count as sneaking
-        if (!player.isOnGround() || player.isInWater() || player.isInsideVehicle() || player.isFlying()) {
-            return;
-        }
-        double dx = to.getX() - e.getFrom().getX();
-        double dz = to.getZ() - e.getFrom().getZ();
-        double distance = Math.min(Math.sqrt(dx * dx + dz * dz), RelicConfig.getDouble("Mask.Mission.MaxBlocksPerMove"));
-        if (distance > 0) {
-            addProgress(player, RelicType.MASK, distance);
+        // A worn-out Elytra cannot glide, so a player wearing one is carried by the Glider relic and must not count
+        if (GliderRelicUtils.isChestGliding(player)) {
+            double distance = Math.min(to.distance(e.getFrom()), RelicConfig.getDouble("Glider.Mission.MaxBlocksPerMove"));
+            addProgress(player, RelicType.GLIDER, distance);
         }
     }
 

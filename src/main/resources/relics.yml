@@ -228,10 +228,5 @@ Mask:
     PeasantDamageMultiplier: 0.5
     EmperorDamageMultiplier: 0.8
   Mission:
-    # Blocks sneaked at night, on the ground and out of water
-    NightSneakBlocks: 5000
-    # The most blocks a single movement may count for, so ice, streams and lag spikes add little
-    MaxBlocksPerMove: 0.4
-    # Night is from this world time until NightEnd
-    NightStart: 13000
-    NightEnd: 23000
+    # Illager Onslaughts won while online as a member of the defending Dominion
+    OnslaughtsWon: 1

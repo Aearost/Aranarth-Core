@@ -25,6 +25,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.DuelUtils;
+import com.aearost.aranarthcore.utils.IllagerOnslaughtUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import org.bukkit.Bukkit;
@@ -48,6 +49,10 @@ public class EntityDeathEventListener implements Listener {
      */
     @EventHandler
     public void onEntityDeath(EntityDeathEvent e) {
+        if (IllagerOnslaughtUtils.handleMobDeath(e)) {
+            return;
+        }
+
         if (e.getEntityType() == EntityType.HORSE) {
             new ZombieHorseSpawn().execute(e);
         } else if (e.getEntityType() == EntityType.WANDERING_TRADER) {

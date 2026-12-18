@@ -22,6 +22,7 @@ import com.aearost.aranarthcore.utils.DiscordUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionSiegeUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.IllagerOnslaughtUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.OutpostUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
@@ -588,6 +589,54 @@ public class CommandDominion implements CommandExecutor {
         } else {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_invitation")));
         }
+    }
+
+    /**
+     * Starts an Illager Onslaught against a Dominion near the admin, as if a patrol had triggered it. Requires admin
+     * mode and {@code aranarth.dominion.admin}. Without a name, the Dominion whose land the admin stands in is used.
+     *
+     * @param args The arguments of the command, as {@code onslaught [dominion]}.
+     * @param player The admin executing the command.
+     */
+    private static void adminStartOnslaught(String[] args, Player player) {
+        if (!player.hasPermission("aranarth.dominion.admin")) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
+            return;
+        }
+        if (!AranarthUtils.getPlayer(player.getUniqueId()).isInAdminMode()) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "admin.must_be_admin")));
+            return;
+        }
+
+        Dominion target;
+        if (args.length >= 2) {
+            String dominionName = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
+            target = DominionUtils.getDominions().stream()
+                    .filter(d -> ChatUtils.stripColorFormatting(d.getName()).equalsIgnoreCase(dominionName))
+                    .findFirst().orElse(null);
+            if (Objects.isNull(target)) {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.named_not_found", "name", dominionName)));
+                return;
+            }
+        } else {
+            target = DominionUtils.getDominionOfChunkAnywhere(player.getLocation().getChunk());
+            if (Objects.isNull(target)) {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.must_be_in_land")));
+                return;
+            }
+        }
+        if (IllagerOnslaughtUtils.isUnderOnslaught(target)) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "onslaught.already_active", "dominion", target.getName())));
+            return;
+        }
+        // An onslaught with no defender online on this server would only end in a loss of balance
+        if (IllagerOnslaughtUtils.getOnlineMembers(target).isEmpty()) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "onslaught.no_members_online", "dominion", target.getName())));
+            return;
+        }
+
+        IllagerOnslaughtUtils.startOnslaught(target, player.getLocation());
+        AranarthCore.getInstance().getLogger().info(player.getName() + " started an Illager Onslaught against " + target.getName());
     }
 
     /**
@@ -3529,6 +3578,8 @@ public class CommandDominion implements CommandExecutor {
                     invitePlayerToDominion(args, dominion, player);
                 } else if (args[0].equalsIgnoreCase("add")) {
                     adminAddPlayer(args, player);
+                } else if (args[0].equalsIgnoreCase("onslaught")) {
+                    adminStartOnslaught(args, player);
                 } else if (args[0].equalsIgnoreCase("accept")) {
                     acceptDominionInvite(player);
                 } else if (args[0].equalsIgnoreCase("leave")) {
