@@ -1495,10 +1495,8 @@ public class AranarthCore extends JavaPlugin {
         DefenderUtils.startGuardTask();
         DefenderUtils.startBlazeBreezeFiringTask();
         DefenderUtils.startElderGuardianMiningFatigueTask();
-        // Only Survival runs the game; its broadcast is relayed to SMP via BroadcastRelayListener.
-        if (!isSmpServer()) {
-            ChatGameUtils.initialize(this);
-        }
+        // Both servers load the pools so admins can start rounds anywhere, but only Survival schedules them
+        ChatGameUtils.initialize();
     }
 
     /**

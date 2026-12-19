@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralProjection;
 import com.aearost.aranarthcore.commands.council.CommandGive;
 import com.aearost.aranarthcore.database.DatabaseManager;
+import com.aearost.aranarthcore.enums.ChatGameType;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.enums.Pronouns;
@@ -3779,24 +3780,30 @@ public class NetworkManager {
     }
 
     /**
-     * Notifies all other servers that a new word-scramble game has started on this server.
+     * Notifies all other servers that a new chat game round has started on this server.
+     *
+     * @param type The game.
+     * @param prompt What the round shows players.
+     * @param answer The answer of the round.
      */
-    public void publishChatGameStart(String scrambled, String answer) {
+    public void publishChatGameStart(ChatGameType type, String prompt, String answer) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
-        json.addProperty("scrambled", scrambled);
+        json.addProperty("type", type.name());
+        json.addProperty("scrambled", prompt);
         json.addProperty("answer", answer);
         publish(CH_CHAT_GAME_START, json);
     }
 
     /**
-     * Notifies all other servers that the word-scramble game was won on this server.
+     * Notifies all other servers that the chat game round was won.
      */
-    public void publishChatGameWin(String winnerNickname, String answer, UUID winnerUUID,
+    public void publishChatGameWin(ChatGameType type, String winnerNickname, String answer, UUID winnerUUID,
             double elapsedSeconds, boolean newGlobalRecord, String newHolderNickname,
             UUID newHolderUUID, double newGlobalBestTime, int streakCount) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
+        json.addProperty("type", type.name());
         json.addProperty("winner", winnerNickname);
         json.addProperty("answer", answer);
         json.addProperty("winnerUUID", winnerUUID.toString());
@@ -3824,11 +3831,15 @@ public class NetworkManager {
     }
 
     /**
-     * Notifies all other servers that the word-scramble game expired with no winner.
+     * Notifies all other servers that the chat game round expired with no winner.
+     *
+     * @param type The game.
+     * @param answer The answer of the round.
      */
-    public void publishChatGameExpire(String answer) {
+    public void publishChatGameExpire(ChatGameType type, String answer) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
+        json.addProperty("type", type.name());
         json.addProperty("answer", answer);
         publish(CH_CHAT_GAME_EXPIRE, json);
     }
@@ -5351,9 +5362,13 @@ public class NetworkManager {
             return;
         }
 
-        String scrambled = json.get("scrambled").getAsString();
+        ChatGameType type = readChatGameType(json);
+        if (Objects.isNull(type)) {
+            return;
+        }
+        String prompt = json.get("scrambled").getAsString();
         String answer = json.get("answer").getAsString();
-        ChatGameUtils.applyNetworkGameStart(scrambled, answer, originServer);
+        ChatGameUtils.applyNetworkGameStart(type, prompt, answer, originServer);
     }
 
     private void handleChatGameWin(JsonObject json) {
@@ -5362,6 +5377,10 @@ public class NetworkManager {
             return;
         }
 
+        ChatGameType type = readChatGameType(json);
+        if (Objects.isNull(type)) {
+            return;
+        }
         String winner = json.get("winner").getAsString();
         String answer = json.get("answer").getAsString();
         UUID winnerUUID = UUID.fromString(json.get("winnerUUID").getAsString());
@@ -5372,7 +5391,7 @@ public class NetworkManager {
                 ? UUID.fromString(json.get("newHolderUUID").getAsString()) : null;
         double newGlobalBestTime = newGlobalRecord && json.has("newGlobalBestTime") ? json.get("newGlobalBestTime").getAsDouble() : 0;
         int streakCount = json.has("streakCount") ? json.get("streakCount").getAsInt() : 0;
-        ChatGameUtils.applyNetworkGameWin(AranarthCore.getInstance(), winner, answer, winnerUUID,
+        ChatGameUtils.applyNetworkGameWin(type, winner, answer, winnerUUID,
                 elapsedSeconds, newGlobalRecord, newHolderNickname, newHolderUUID, newGlobalBestTime, streakCount);
     }
 
@@ -5382,8 +5401,25 @@ public class NetworkManager {
             return;
         }
 
+        ChatGameType type = readChatGameType(json);
+        if (Objects.isNull(type)) {
+            return;
+        }
         String answer = json.get("answer").getAsString();
-        ChatGameUtils.applyNetworkGameExpire(AranarthCore.getInstance(), answer);
+        ChatGameUtils.applyNetworkGameExpire(type, answer);
+    }
+
+    /**
+     * Reads the game of a chat game message, which messages from older versions leave out.
+     *
+     * @param json The message.
+     * @return The game, Unscramble if the message has none, or null if this version does not know it.
+     */
+    private ChatGameType readChatGameType(JsonObject json) {
+        if (!json.has("type")) {
+            return ChatGameType.UNSCRAMBLE;
+        }
+        return ChatGameType.fromName(json.get("type").getAsString());
     }
 
     private void handleChatGameClaim(JsonObject json) {
@@ -5395,7 +5431,7 @@ public class NetworkManager {
         UUID playerUUID = UUID.fromString(json.get("playerUUID").getAsString());
         String playerNickname = json.get("playerNickname").getAsString();
         double elapsedSeconds = json.get("elapsedSeconds").getAsDouble();
-        ChatGameUtils.processRemoteClaim(AranarthCore.getInstance(), playerUUID, playerNickname, elapsedSeconds);
+        ChatGameUtils.processRemoteClaim(playerUUID, playerNickname, elapsedSeconds);
     }
 
     /**

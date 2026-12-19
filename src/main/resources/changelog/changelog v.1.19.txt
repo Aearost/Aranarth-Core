@@ -32,6 +32,7 @@ Economy, Jobs & Quests
 [~] Increased the prices to rank up seeing as money has become more accessible
 
 Chat, UI & Sounds
+[+] Overhauled Chat Games, by adding in Simon Says, Fill in the Blanks, Trivia, and Quick Math
 
 Quality of Life
 [+] Added /ft, /gs, /sc and /sm aliases for the Fletching Table, Grindstone, Stonecutter and Sawmill commands

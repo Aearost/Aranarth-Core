@@ -1,7 +1,9 @@
 package com.aearost.aranarthcore.commands.council;
 
+import com.aearost.aranarthcore.enums.ChatGameType;
 import com.aearost.aranarthcore.enums.DrinkwareType;
 import com.aearost.aranarthcore.enums.PastryType;
+import com.aearost.aranarthcore.enums.SimonSaysTask;
 import com.aearost.aranarthcore.enums.WorldEvent;
 import com.aearost.aranarthcore.items.Drinkware;
 import com.aearost.aranarthcore.items.Plate;
@@ -12,10 +14,10 @@ import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
-import com.aearost.aranarthcore.utils.ChatGameUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.SchematicUtils;
+import com.aearost.aranarthcore.utils.UnscrambleUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
@@ -33,6 +35,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
@@ -295,10 +298,16 @@ public class CommandACCompleter implements TabCompleter {
             }
             case "unscramble" -> {
                 if (args.length == 2) {
-                    yield filter(List.of("add", "remove"), args[1]);
+                    yield filter(List.of("add", "remove", "start"), args[1]);
                 }
                 if (args.length == 3 && args[1].equalsIgnoreCase("remove")) {
-                    yield filter(ChatGameUtils.getWords(), args[2]);
+                    yield filter(UnscrambleUtils.getWords(), args[2]);
+                }
+                if (args.length == 3 && args[1].equalsIgnoreCase("start")) {
+                    yield filter(Arrays.stream(ChatGameType.values()).map(ChatGameType::getCommandName).toList(), args[2]);
+                }
+                if (args.length == 4 && args[1].equalsIgnoreCase("start") && args[2].equalsIgnoreCase("simon_says")) {
+                    yield filter(Arrays.stream(SimonSaysTask.values()).map(task -> task.name().toLowerCase(Locale.ROOT)).toList(), args[3]);
                 }
                 yield List.of();
             }

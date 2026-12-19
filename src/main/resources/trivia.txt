@@ -1,0 +1,150 @@
+# Trivia questions for the chat games, one per line: question|answer|other accepted answer|...
+# The first answer is the one shown to players. Answers ignore case, spaces, punctuation and a leading "the".
+# New lines added here are merged into the server's copy on startup; questions removed from the server's copy stay removed.
+Who was the Avatar before Aang?|Roku|avatar roku
+Who was the Avatar after Aang?|Korra|avatar korra
+Who was the very first Avatar?|Wan|avatar wan
+Which Avatar came before Roku?|Kyoshi|avatar kyoshi
+What is the name of Aang's flying bison?|Appa
+What is the name of Aang's winged lemur?|Momo
+How many years was Aang frozen in the iceberg?|100|one hundred|a hundred
+Which Air Temple was Aang raised at?|Southern Air Temple|southern
+Who taught Aang waterbending?|Katara
+Who taught Aang earthbending?|Toph|toph beifong
+Who taught Aang firebending?|Zuko|prince zuko
+Who is Zuko's uncle?|Iroh|uncle iroh|general iroh
+Who is Zuko's father?|Ozai|fire lord ozai
+What is the name of Zuko's sister?|Azula|princess azula
+What was the name of Iroh's son?|Lu Ten
+What is the name of the Fire Nation duel that gave Zuko his scar?|Agni Kai
+What drink does Iroh love most?|Tea|jasmine tea|ginseng tea
+What is the name of the tea shop Iroh opens in Ba Sing Se?|Jasmine Dragon
+Which of Azula's friends throws knives?|Mai
+Which of Azula's friends is an acrobat who blocks chi?|Ty Lee
+Who is the real identity of the Blue Spirit?|Zuko|prince zuko
+Who is the real identity of the Painted Lady?|Katara
+What is the capital of the Earth Kingdom?|Ba Sing Se
+What secret police force guards Ba Sing Se?|Dai Li
+Who is the king of Omashu?|Bumi|king bumi
+What does the cabbage merchant sell?|Cabbages|cabbage
+Which leader of the Freedom Fighters fights with hook swords?|Jet
+What is Toph's family name?|Beifong
+What sub-element did Toph invent?|Metalbending|metal bending|metal
+What sub-element did Hama create?|Bloodbending|blood bending|blood
+What is Sokka's space sword made from?|Meteorite|meteor|space rock
+Which princess became the Moon Spirit?|Yue|princess yue
+Which admiral killed the Moon Spirit?|Zhao|admiral zhao
+What is the name of the Ocean Spirit?|La
+Who is the face-stealing spirit?|Koh|koh the face stealer
+Which owl spirit guards the great library in the desert?|Wan Shi Tong
+What comet gives firebenders immense power?|Sozin's Comet|sozin
+What is the name of Avatar Roku's dragon?|Fang
+What are the names of the two dragons that taught Zuko and Aang?|Ran and Shaw|shaw and ran
+Firebenders first learned their art from which creatures?|Dragons|dragon
+Earthbenders first learned their art from which creatures?|Badgermoles|badgermole|badger moles|badger mole
+Airbenders first learned their art from which creatures?|Sky Bison|flying bison|bison
+Waterbenders first learned their art by watching what?|The Moon|moon|moon spirit
+What weapons is Avatar Kyoshi famous for fighting with?|War Fans|fans|fan
+Who leads the Kyoshi Warriors?|Suki
+What is the name of the Fire Nation's highest-security prison?|Boiling Rock
+On which island does Zuko's family have a beach house?|Ember Island
+What is the nickname of the assassin who blows things up with his mind?|Combustion Man|sparky sparky boom man
+Which city was founded by Aang and Zuko?|Republic City
+What is the name of Aang's son who is an airbender?|Tenzin
+What is the name of Tenzin's wife?|Pema
+Who is Lin Beifong's mother?|Toph|toph beifong
+What is the name of Korra's polar bear dog?|Naga
+Who is Korra's father?|Tonraq
+What was the name of Mako and Bolin's pro-bending team?|Fire Ferrets|ferrets
+Who led the Equalists?|Amon|noatak
+What spirit of light is joined with the Avatar?|Raava
+What spirit of darkness is Raava's opposite?|Vaatu
+Who leads the Red Lotus?|Zaheer
+Which metalbender tried to rule the Earth Kingdom as the Great Uniter?|Kuvira
+Which mob hisses before it explodes?|Creeper
+What block forms the frame of a Nether portal?|Obsidian
+What is the fewest obsidian blocks needed for a Nether portal frame?|10|ten
+What item do you throw to find a stronghold?|Eye of Ender|ender eye|eyes of ender
+What is the name of the boss that lives in the End?|Ender Dragon|enderdragon|dragon
+Which mob drops ender pearls?|Enderman|endermen
+Which mob drops blaze rods?|Blaze|blazes
+What item powers a brewing stand?|Blaze Powder
+Which ingredient brews a Potion of Water Breathing?|Pufferfish
+What item is used to tame a wolf?|Bone|bones
+What item is used to tame a cat?|Raw Cod|cod|raw salmon|salmon|fish
+What tool collects honeycomb from a beehive?|Shears
+Besides redstone, what material is needed to craft a compass?|Iron|iron ingot|iron ingots
+What do you get from smelting sand?|Glass
+What is the strongest tier of armor?|Netherite
+What gem do villagers trade with?|Emerald|emeralds
+Besides carrots and potatoes, what crop do pigs follow?|Beetroot|beetroots
+How many hearts does a player have by default?|10|ten
+How many wool blocks does it take to craft a bed?|3|three
+Which Nether block slows down anything that walks on it?|Soul Sand
+What weapon does Sokka keep throwing that always comes back?|Boomerang
+In which Water Tribe did Princess Yue live?|Northern Water Tribe|north pole|northern
+Which Earth Kingdom city sends mail through giant chutes?|Omashu
+What is the name of Katara and Sokka's grandmother?|Kanna|gran gran
+What is the name of Katara and Sokka's father?|Hakoda|chief hakoda
+What was Toph's nickname in Earth Rumble?|The Blind Bandit|blind bandit
+Which monk raised Aang at the Southern Air Temple?|Gyatso|monk gyatso
+Which waterbender Avatar came before Kyoshi?|Kuruk|avatar kuruk
+Which airbender Avatar came before Kuruk?|Yangchen|avatar yangchen
+On which day do firebenders lose their bending during an eclipse?|Day of Black Sun|black sun|eclipse|solar eclipse
+What giant machine did the Fire Nation use to break through the walls of Ba Sing Se?|The Drill|drill
+What is the name of the Earth King?|Kuei|earth king kuei
+What is the name of the Earth King's pet bear?|Bosco
+What is the name of Zuko's mother?|Ursa
+Which swordmaster trained Sokka?|Piandao|master piandao
+Which panda spirit attacked a village near Roku's temple?|Hei Bai
+Which Fire Lord was Avatar Roku's best friend?|Sozin|fire lord sozin
+What shape are the blue tattoos of an airbending master?|Arrows|arrow
+Who is known as the Dragon of the West?|Iroh|uncle iroh|general iroh
+Which firebending bodyguard is Avatar Kyoshi's partner?|Rangi
+What is the name of Korra's firebending friend who wears a red scarf?|Mako
+What is the name of Bolin's fire ferret?|Pabu
+What sport do Mako and Bolin play in Republic City?|Pro-bending|probending
+Who is Asami's father?|Hiroshi Sato|hiroshi
+What company does Asami Sato run?|Future Industries
+Which uncle of Korra became Chief of the Water Tribes?|Unalaq
+What is the name of Korra's mother?|Senna
+What is the name of Tenzin's oldest daughter?|Jinora
+Who was the chief of police in Republic City when Korra arrived?|Lin Beifong|lin
+Which metal city is led by Suyin Beifong?|Zaofu
+Which Red Lotus member is a combustionbender with a third eye?|P'Li|pli
+What giant mech did Kuvira build?|Colossus|the colossus
+What is the name of the new Avatar's twin sister in Seven Havens?|Nisha
+What are the names of the twin Avatars in Seven Havens?|Pavi and Nisha|nisha and pavi
+How many years after Korra's time is Seven Havens set?|225|two hundred twenty five|two hundred and twenty five
+What disaster shattered the world before Seven Havens?|The Cataclysm|cataclysm
+What are the dangerous wastelands outside the havens called?|Harshlands|the harshlands
+In which haven does Seven Havens begin?|Ellora
+What kind of creature are Geet and Ruhi?|Cat-monkey|cat monkey|cat-monkeys|cat monkeys
+What is the name of Pavi's cat-monkey?|Geet
+What is the name of Nisha's cat-monkey?|Ruhi
+Which airbender commands Ellora's Bending Brigade?|Karthik
+Which airbender platoon leader secretly belongs to the White Lotus?|Jae
+Which easy-going waterbender serves in Jae's platoon?|Daemin
+Which generous baker turns out to lead the Faceless?|Agam
+What bandit group escapes Ellora's laws in Seven Havens?|The Faceless|faceless
+Who heads the council of Ellora?|Kayoko|chancellor kayoko
+What is the name of the camel-armadillo creature in Seven Havens?|Camodillo|camodillos
+What is the name of Ellora's force that conscripts benders?|Bending Brigade|brigade
+What energy entity creates red crystals and fills people with fear?|The Anomaly|anomaly
+Which haven is ruled by the airbender Empress Yeshe?|Feather Mountain
+Which secret order protects and trains the Avatar?|Order of the White Lotus|white lotus
+Which mob can you ride with a saddle and a carrot on a stick?|Pig|pigs
+Which mob turns into a witch when struck by lightning?|Villager|villagers
+Which boss drops a Nether Star?|Wither|the wither
+Which item cures a zombie villager when given with Weakness?|Golden Apple|golden apples
+Which block lets you set your respawn point in the Nether?|Respawn Anchor
+What is the name of the blind mob of the Deep Dark?|Warden|the warden
+Which mob drops slimeballs?|Slime|slimes
+Which mob drops tridents?|Drowned
+Which fuel smelts the most items in a furnace?|Lava Bucket|lava|bucket of lava
+Which mob digs up ancient seeds?|Sniffer|sniffers
+Which flower makes blue dye?|Cornflower|cornflowers
+How many eyes of ender does it take to fill an End portal?|12|twelve
+Which Nether mob shoots fireballs and cries?|Ghast|ghasts
+What color does a sheep named jeb_ become?|Rainbow
+What do piglins love to be given?|Gold|gold ingot|gold ingots
