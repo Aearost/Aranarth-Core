@@ -46,7 +46,8 @@ public class AranarthiumEffectsUtils {
     private static final double SNEAK_DROP = 0.3;
 
     // Points on the body relative to the feet, in blocks at scale 1 (x = left, y = up, z = forward), following body yaw
-    private static final Vector SHOULDER = new Vector(0.39, 1.56, 0);
+    // Just outside the upper arm and slightly behind it, well below eye level so the wearer's own view stays clear
+    private static final Vector UPPER_ARM = new Vector(0.45, 1.15, -0.1);
     private static final Vector CHEST_GEM = new Vector(0, 1.19, 0.21);
     private static final Vector HEAD_TOP = new Vector(0, 0.55, 0);
 
@@ -55,7 +56,7 @@ public class AranarthiumEffectsUtils {
     private static final int TIDE_CYCLE_TICKS = 200;
     private static final int TIDE_CALL_TICKS = 50;
     private static final double TIDE_PER_SECOND = 3;
-    // Elven: a leaf every second or so from the shoulders
+    // Elven: a leaf every second or so from below the shoulders
     private static final double LEAVES_PER_SECOND = 1.1;
     private static final Color[] LEAF_COLOURS = {Color.fromRGB(0x52962E), Color.fromRGB(0x408023), Color.fromRGB(0x6AA83A)};
     // Fae: pink and gold fairy dust drifting around the wearer
@@ -153,15 +154,15 @@ public class AranarthiumEffectsUtils {
     }
 
     /**
-     * A leaf drifts down from one of the Elven shoulders every second or so.
+     * A leaf drifts down from beside one of the Elven wearer's upper arms every second or so.
      */
     private static void playElvenLeaves(Player wearer) {
         if (!roll(LEAVES_PER_SECOND)) {
             return;
         }
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        Vector shoulder = SHOULDER.clone().setX(SHOULDER.getX() * (random.nextBoolean() ? 1 : -1));
-        AranarthiumUtils.spawn(wearer, Particle.TINTED_LEAVES, bodyPoint(wearer, shoulder), 1, 0.05, 0.05, 0.05, 0,
+        Vector arm = UPPER_ARM.clone().setX(UPPER_ARM.getX() * (random.nextBoolean() ? 1 : -1));
+        AranarthiumUtils.spawn(wearer, Particle.TINTED_LEAVES, bodyPoint(wearer, arm), 1, 0.05, 0.05, 0.05, 0,
                 LEAF_COLOURS[random.nextInt(LEAF_COLOURS.length)]);
     }
 

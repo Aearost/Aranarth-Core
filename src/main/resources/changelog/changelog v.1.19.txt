@@ -24,6 +24,7 @@ Aranarthium, Items & Crafting
 [~] Decreased the speed that berries are eaten at
 [~] Increased the duration required to eat a pie, cake, etc
 [+] Custom arrows now show their own model while flying and when stuck in a block
+[~] Elven Aranarthium leaves now fall from below the shoulders so they no longer block the wearer's view
 
 Economy, Jobs & Quests
 
