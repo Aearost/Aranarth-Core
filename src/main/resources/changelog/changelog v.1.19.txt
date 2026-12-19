@@ -7,6 +7,8 @@ World & Events
 [~] Food, cups and Plates held in the off-hand are now eaten, drunk or used as usual instead of being placed
 [~] The spawn boost and Aranarthium set effects now apply immediately when teleporting without any delays
 [~] Logs and wood blocks now burn 4x as long as a plank when used as furnace fuel
+[+] Grapes, kiwis, berries, cabbage, lettuce and pineapples on crops now show proper 3D models instead of heads
+[~] Berries now properly grow inside their bushes rather than floating around them
 
 Bending & Abilities
 [+] Sandbending abilities now use the color of the concrete powder they are bent from for their particles

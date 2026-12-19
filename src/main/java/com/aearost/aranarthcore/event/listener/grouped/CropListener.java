@@ -99,13 +99,14 @@ public class CropListener implements Listener {
     }
 
     /**
-     * Applies the display view range and per-chunk display cap to the crop, Prickly Pear, placed food and Plate displays
-     * of a chunk whose entities were loaded.
+     * Swaps old fruit heads for their 3D models and applies the display view range and per-chunk display cap to the crop,
+     * Prickly Pear, placed food and Plate displays of a chunk whose entities were loaded.
      *
      * @param e The event.
      */
     @EventHandler
     public void onEntitiesLoad(EntitiesLoadEvent e) {
+        Crops.refreshStaleDisplays(e.getEntities());
         DisplayCapUtils.refresh(e.getChunk());
     }
 

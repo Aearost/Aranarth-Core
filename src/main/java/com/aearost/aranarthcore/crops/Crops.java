@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.crops;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.utils.AranarthUtils;
@@ -548,13 +549,80 @@ public class Crops {
     private static List<ItemDisplay> findDisplays(Block base, boolean vine) {
         String tag = BlockPositionUtils.toTag(base);
         Location center = base.getLocation().add(0.5, vine ? 7 : 1, 0.5);
-        double reach = vine ? TRELLIS_REACH + 3 : 3.5;
+        double reach = displayReach(vine);
         List<ItemDisplay> displays = new ArrayList<>();
         for (Entity entity : base.getWorld().getNearbyEntities(center, reach, vine ? 10 : 4, reach,
                 e -> e instanceof ItemDisplay && tag.equals(e.getPersistentDataContainer().get(DISPLAY_KEY, PersistentDataType.STRING)))) {
             displays.add((ItemDisplay) entity);
         }
         return displays;
+    }
+
+    /**
+     * Provides how far out from its base a crop's displays can be, sideways.
+     *
+     * @param vine Whether it is a vine, whose fruit can hang anywhere on its trellis.
+     */
+    private static double displayReach(boolean vine) {
+        return vine ? TRELLIS_REACH + 3 : 3.5;
+    }
+
+    /**
+     * Swaps the head displays of loaded crops whose fruit now shows a 3D model, so crops planted before the change look
+     * like new ones without waiting to grow. A crop is only swapped once the entities of its whole display area are
+     * loaded, so a display in a neighbouring chunk is never missed and spawned twice; the rest are swapped on a later load
+     * or when they next grow.
+     *
+     * @param entities The entities of a chunk that were loaded.
+     */
+    public static void refreshStaleDisplays(List<Entity> entities) {
+        Map<String, World> tags = new HashMap<>();
+        for (Entity entity : entities) {
+            if (!(entity instanceof ItemDisplay display) || display.getItemStack().getType() != Material.PLAYER_HEAD) {
+                continue;
+            }
+            String tag = display.getPersistentDataContainer().get(DISPLAY_KEY, PersistentDataType.STRING);
+            if (Objects.nonNull(tag)) {
+                tags.put(tag, display.getWorld());
+            }
+        }
+        if (tags.isEmpty()) {
+            return;
+        }
+
+        // A tick later, as entities should not be spawned or removed while a chunk's entities are still loading
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            for (Map.Entry<String, World> entry : tags.entrySet()) {
+                Block base = BlockPositionUtils.fromTag(entry.getValue(), entry.getKey());
+                if (Objects.isNull(base)) {
+                    continue;
+                }
+                Crop crop = get(base);
+                if (Objects.isNull(crop)) {
+                    continue;
+                }
+                boolean vine = crop.type().isVine();
+                if (isAreaLoaded(base, vine)) {
+                    syncDisplays(base, vine, layoutOf(base, crop).getDisplays());
+                }
+            }
+        });
+    }
+
+    /**
+     * Determines if every chunk a crop's displays can be in is loaded, entities included.
+     */
+    private static boolean isAreaLoaded(Block base, boolean vine) {
+        int reach = (int) Math.ceil(displayReach(vine));
+        World world = base.getWorld();
+        for (int chunkX = (base.getX() - reach) >> 4; chunkX <= (base.getX() + reach) >> 4; chunkX++) {
+            for (int chunkZ = (base.getZ() - reach) >> 4; chunkZ <= (base.getZ() + reach) >> 4; chunkZ++) {
+                if (!world.isChunkLoaded(chunkX, chunkZ) || !world.getChunkAt(chunkX, chunkZ).isEntitiesLoaded()) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /**

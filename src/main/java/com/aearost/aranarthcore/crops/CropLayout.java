@@ -87,6 +87,21 @@ public class CropLayout {
     /** The stems a grown dragonfruit plant picks from, each a model of the resource pack, with where each bends over. */
     private static final List<StemShape> GROWN_STEMS = List.of(new StemShape("dragonfruit_stem_long", 1.069, 0.481),
             new StemShape("dragonfruit_stem_wide", 0.818, 0.318), new StemShape("dragonfruit_stem_tall", 0.734, 0.496));
+    /**
+     * The 3D model each piece of fruit shows in place of a head. Each draws no more faces than the head it replaces (12),
+     * and is one display, just as the head was.
+     */
+    private static final Map<ProduceType, FruitModel> FRUIT_MODELS = Map.ofEntries(
+            Map.entry(ProduceType.GREEN_GRAPES, new FruitModel("crop_green_grapes", 1.6F, 0, 16, FruitAlign.TOP)),
+            Map.entry(ProduceType.RED_GRAPES, new FruitModel("crop_red_grapes", 1.6F, 0, 16, FruitAlign.TOP)),
+            Map.entry(ProduceType.KIWI, new FruitModel("crop_kiwi", 1F, 0, 16, FruitAlign.TOP)),
+            Map.entry(ProduceType.BLUEBERRY, new FruitModel("crop_blueberry", 1.5F, 0, 16, FruitAlign.CENTER)),
+            Map.entry(ProduceType.RASPBERRY, new FruitModel("crop_raspberry", 1.5F, 0, 16, FruitAlign.CENTER)),
+            Map.entry(ProduceType.BLACKBERRY, new FruitModel("crop_blackberry", 1.5F, 0, 16, FruitAlign.CENTER)),
+            Map.entry(ProduceType.STRAWBERRY, new FruitModel("crop_strawberry", 1.5F, 0, 16, FruitAlign.CENTER)),
+            Map.entry(ProduceType.CABBAGE, new FruitModel("crop_cabbage", 1.25F, 0, 11, FruitAlign.BOTTOM)),
+            Map.entry(ProduceType.LETTUCE, new FruitModel("crop_lettuce", 1.4F, 0, 10, FruitAlign.BOTTOM)),
+            Map.entry(ProduceType.PINEAPPLE, new FruitModel("crop_pineapple", 1.3F, 0, 22, FruitAlign.BOTTOM)));
 
     private final Map<Offset, BlockData> blocks = new LinkedHashMap<>();
     private final List<Head> heads = new ArrayList<>();
@@ -152,7 +167,7 @@ public class CropLayout {
                     int count = full ? type.getYieldMin() + r.nextInt(type.getYieldMax() - type.getYieldMin() + 1)
                             : 1 + r.nextInt(3);
                     for (int i = 0; i < count; i++) {
-                        layout.berry(type.getYield(), outerPoint(r), full ? 0.22F : 0.15F);
+                        layout.berry(type.getYield(), inBushPoint(r), full ? 0.22F : 0.15F);
                     }
                 }
             }
@@ -212,10 +227,7 @@ public class CropLayout {
                 layout.blocks.put(base, Material.SHORT_GRASS.createBlockData());
                 if (stage >= 1) {
                     float scale = new float[]{0.3F, 0.55F, 0.85F}[Math.min(stage, 3) - 1];
-                    String texture = ProduceHeads.get(type.getYield().getId());
-                    if (Objects.nonNull(texture)) {
-                        layout.displays.add(new Display(new Vector(0.5, scale * 0.5, 0.5), CropHeads.item(texture), scale));
-                    }
+                    layout.displays.add(fruitDisplay(type.getYield(), new Vector(0.5, scale * 0.5, 0.5), scale, 0F));
                 }
             }
             case CANTALOUPE -> {
@@ -249,12 +261,8 @@ public class CropLayout {
                 }
                 if (stage >= 3) {
                     layout.blocks.put(base.add(0, 1, 0), Material.SHORT_GRASS.createBlockData());
-                    String texture = ProduceHeads.get(ProduceType.PINEAPPLE.getId());
-                    if (Objects.nonNull(texture)) {
-                        float scale = stage == 3 ? 0.25F : stage == 4 ? 0.55F : 1F;
-                        layout.displays.add(new Display(new Vector(0.5, 1 + scale * 0.5, 0.5), CropHeads.item(texture), scale,
-                                false, r.nextInt(360)));
-                    }
+                    float scale = stage == 3 ? 0.25F : stage == 4 ? 0.55F : 1F;
+                    layout.displays.add(fruitDisplay(ProduceType.PINEAPPLE, new Vector(0.5, 1 + scale * 0.5, 0.5), scale, r.nextInt(360)));
                 }
             }
         }
@@ -506,24 +514,49 @@ public class CropLayout {
     }
 
     private void berry(ProduceType type, Vector at, float scale) {
-        String texture = ProduceHeads.get(type.getId());
-        ItemStack item = Objects.isNull(texture) ? new Produce(type).getItem() : CropHeads.item(texture);
-        displays.add(new Display(at, item, scale));
+        displays.add(fruitDisplay(type, at, scale, 0F));
     }
 
     /**
-     * Provides a spot on the outside of a bush, on one of its sides or its top, so its berries are seen straight away.
+     * Provides the display of a piece of fruit, showing its 3D model where it has one, or else its head.
+     *
+     * @param at Where a head's display goes: a head hangs below it, so its top is at this spot. A vine's fruit keeps its
+     * top there too, a bush's berry is centred on it, and produce sits on the ground the head sat on.
+     * @param scale The head's scale, of which the head is half as big.
+     * @param yaw The direction it is turned to, in degrees.
      */
-    private static Vector outerPoint(Random r) {
-        int face = r.nextInt(5);
-        double a = 0.18 + r.nextDouble() * 0.64;
-        double b = 0.18 + r.nextDouble() * 0.64;
-        if (face == 4) {
-            return new Vector(a, 0.9, b);
+    private static Display fruitDisplay(ProduceType type, Vector at, float scale, float yaw) {
+        FruitModel model = FRUIT_MODELS.get(type);
+        if (Objects.isNull(model)) {
+            String texture = ProduceHeads.get(type.getId());
+            ItemStack item = Objects.isNull(texture) ? new Produce(type).getItem() : CropHeads.item(texture);
+            return new Display(at, item, scale, false, yaw);
         }
-        double y = 0.3 + r.nextDouble() * 0.5;
-        double edge = face % 2 == 0 ? 0.08 : 0.92;
-        return face < 2 ? new Vector(edge, y, a) : new Vector(a, y, edge);
+
+        // A model is centred on its display, its 16 units as big as the display's scale
+        float modelScale = 0.5F * scale * model.size();
+        double low = (model.low() - 8) / 16 * modelScale;
+        double high = (model.high() - 8) / 16 * modelScale;
+        double y = switch (model.align()) {
+            case TOP -> at.getY() - high;
+            case CENTER -> at.getY() - (low + high) / 2;
+            case BOTTOM -> at.getY() - 0.5 * scale - low;
+        };
+        return new Display(new Vector(at.getX(), y, at.getZ()), modelItem(type.getBaseMaterial(), model.model()), modelScale, false, yaw);
+    }
+
+    /**
+     * Provides a spot inside a bush, on one of the two crossed planes its leaves are drawn on, so its berries grow from
+     * within the bush instead of floating around it.
+     */
+    private static Vector inBushPoint(Random r) {
+        double along = -0.36 + r.nextDouble() * 0.72;
+        double y = 0.2 + r.nextDouble() * 0.6;
+        // Just in front of or behind the leaves, so they never cut through the berry
+        double out = r.nextBoolean() ? 0.06 : -0.06;
+        int diagonal = r.nextBoolean() ? 1 : -1;
+        double half = Math.sqrt(0.5);
+        return new Vector(0.5 + (along + out) * half, y, 0.5 + diagonal * (along - out) * half);
     }
 
     private static List<BlockFace> shuffled(Random r) {
@@ -575,5 +608,30 @@ public class CropLayout {
         boolean hasBend() {
             return bendOut > 0;
         }
+    }
+
+    /**
+     * The 3D model a piece of fruit shows, and how it sits where the head it replaces sat.
+     *
+     * @param model The model's name in the resource pack.
+     * @param size How big it is next to the head, where 1 makes its 16 model units as big as the head.
+     * @param low The lowest point of the model, in model units.
+     * @param high The highest point of the model, in model units.
+     * @param align How it lines up with the head's spot.
+     */
+    private record FruitModel(String model, float size, double low, double high, FruitAlign align) {
+
+    }
+
+    /**
+     * Lines a fruit model up with the spot of the head it replaces.
+     */
+    private enum FruitAlign {
+        /** Its top at the head's top, so a vine's fruit still hangs from the leaf. */
+        TOP,
+        /** Centred on the spot, for berries growing inside a bush. */
+        CENTER,
+        /** Its bottom on the ground the head sat on, for produce. */
+        BOTTOM
     }
 }
