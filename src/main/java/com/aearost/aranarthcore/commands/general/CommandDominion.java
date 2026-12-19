@@ -629,8 +629,8 @@ public class CommandDominion implements CommandExecutor {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "onslaught.already_active", "dominion", target.getName())));
             return;
         }
-        // An onslaught with no defender online on this server would only end in a loss of balance
-        if (IllagerOnslaughtUtils.getOnlineMembers(target).isEmpty()) {
+        // An onslaught with no defender actively playing on this server would only end in a loss of balance
+        if (IllagerOnslaughtUtils.getActiveMembers(target).isEmpty()) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "onslaught.no_members_online", "dominion", target.getName())));
             return;
         }
@@ -814,7 +814,7 @@ public class CommandDominion implements CommandExecutor {
             return;
         }
 
-        String chunkKey = currentChunk.getWorld().getName() + ":" + currentChunk.getX() + ":" + currentChunk.getZ();
+        String chunkKey = DominionUtils.getChunkKey(currentChunk);
         String existingRegion = dominion.getRegionChunkNames().get(chunkKey);
         if (Objects.nonNull(existingRegion)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.chunk_already_in_region", "region", existingRegion)));
@@ -852,7 +852,7 @@ public class CommandDominion implements CommandExecutor {
             return;
         }
 
-        String chunkKey = currentChunk.getWorld().getName() + ":" + currentChunk.getX() + ":" + currentChunk.getZ();
+        String chunkKey = DominionUtils.getChunkKey(currentChunk);
         String existingRegion = dominion.getRegionChunkNames().get(chunkKey);
         if (Objects.nonNull(existingRegion)) {
             if (existingRegion.equals(regionName)) {
@@ -964,7 +964,7 @@ public class CommandDominion implements CommandExecutor {
             return;
         }
 
-        String chunkKey = currentChunk.getWorld().getName() + ":" + currentChunk.getX() + ":" + currentChunk.getZ();
+        String chunkKey = DominionUtils.getChunkKey(currentChunk);
         String regionName = dominion.getRegionChunkNames().get(chunkKey);
         if (Objects.isNull(regionName)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_region")));
@@ -1014,7 +1014,7 @@ public class CommandDominion implements CommandExecutor {
             return;
         }
 
-        String chunkKey = currentChunk.getWorld().getName() + ":" + currentChunk.getX() + ":" + currentChunk.getZ();
+        String chunkKey = DominionUtils.getChunkKey(currentChunk);
         String regionName = dominion.getRegionChunkNames().get(chunkKey);
         if (Objects.isNull(regionName)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_region")));
@@ -1064,7 +1064,7 @@ public class CommandDominion implements CommandExecutor {
             return;
         }
 
-        String chunkKey = currentChunk.getWorld().getName() + ":" + currentChunk.getX() + ":" + currentChunk.getZ();
+        String chunkKey = DominionUtils.getChunkKey(currentChunk);
         String regionName = dominion.getRegionChunkNames().get(chunkKey);
         if (Objects.isNull(regionName)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.not_in_region")));

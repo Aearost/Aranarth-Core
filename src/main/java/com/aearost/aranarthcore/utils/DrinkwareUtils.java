@@ -264,11 +264,11 @@ public class DrinkwareUtils {
      * @return True if the cup was placed.
      */
     public static boolean place(Player player, Block clicked, BlockFace face, EquipmentSlot hand) {
-        Block target = PlacedFoodUtils.isOpenSpace(clicked) ? clicked : clicked.getRelative(face);
+        Block target = BlockPositionUtils.isOpenSpace(clicked) ? clicked : clicked.getRelative(face);
         if (PlateUtils.hasPlate(target)) {
             return placeBesidePlate(player, target, hand);
         }
-        if (!canPlace(player, hand) || !PlacedFoodUtils.isOpenSpace(target) || !PlacedFoodUtils.isSupported(target)
+        if (!canPlace(player, hand) || !BlockPositionUtils.isOpenSpace(target) || !PlacedFoodUtils.isSupported(target)
                 || PlacedFoodUtils.isOccupied(target)) {
             return false;
         }

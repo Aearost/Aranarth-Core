@@ -3,7 +3,9 @@ package com.aearost.aranarthcore.utils;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.RelicType;
 import com.aearost.aranarthcore.network.NetworkManager;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.objects.LockedContainer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.HeightMap;
@@ -15,6 +17,7 @@ import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.Chest;
 import org.bukkit.block.data.Waterlogged;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
@@ -31,6 +34,7 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.OminousBottleMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -52,8 +56,8 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Handles Illager Onslaughts: after three to five pillager patrols spawn by a Dominion, the next one is replaced by
- * waves of illagers that the Dominion's members must fight off. A win counts towards the Blue Spirit Mask, while a loss
- * costs the Dominion part of its balance.
+ * waves of illagers that the Dominion's members must fight off. A win counts towards the Blue Spirit Mask and pays out
+ * rewards scaled by the Dominion's level, while a loss costs the Dominion part of its balance.
  */
 public class IllagerOnslaughtUtils {
 
@@ -77,6 +81,16 @@ public class IllagerOnslaughtUtils {
     private static final int NO_MEMBER_TIMEOUT_TICKS = 1200; // 1 minute
     private static final int GLOW_THRESHOLD = 5;
     private static final double BALANCE_LOSS_RATIO = 0.1;
+    private static final double MAX_BALANCE_LOSS = 500000;
+    /** Money added to the Dominion's balance, by Dominion level from 1 to 5. */
+    private static final List<Integer> DOMINION_REWARDS = List.of(25000, 50000, 100000, 250000, 1000000);
+    /** Money each defender earns, by Dominion level from 1 to 5. */
+    private static final List<Integer> DEFENDER_REWARDS = List.of(5000, 10000, 20000, 35000, 50000);
+    private static final int HERO_DURATION_TICKS = 48000; // 40 minutes, as a vanilla raid win
+    /** Share of a defender's money that a helper from an allied or truced Dominion earns. */
+    private static final double HELPER_REWARD_RATIO = 0.66;
+    /** How far outside the defending Dominion's land a fighter still counts as part of the battle. */
+    private static final int BATTLE_RANGE_CHUNKS = 2;
     private static final int VIEWER_RADIUS = 128;
     private static final int HORN_OFFSET = 13;
     private static final String PATROL_FILE = "onslaught_patrols.yml";
@@ -148,7 +162,8 @@ public class IllagerOnslaughtUtils {
     }
 
     /**
-     * Finds the nearest player in Survival who is standing in the land of their own Dominion.
+     * Finds the nearest player in Survival who is standing in the land of their own Dominion and is not AFK, so an
+     * onslaught never starts against a Dominion with nobody actively playing to defend it.
      *
      * @param location The patrol's spawn location.
      * @return The player, or null if none is close by.
@@ -157,7 +172,7 @@ public class IllagerOnslaughtUtils {
         Player nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (Player player : location.getNearbyPlayers(PLAYER_SEARCH_RADIUS)) {
-            if (player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) {
+            if (!isActivelyPlaying(player)) {
                 continue;
             }
             Dominion landDominion = DominionUtils.getDominionOfChunkAnywhere(player.getLocation().getChunk());
@@ -257,7 +272,8 @@ public class IllagerOnslaughtUtils {
         onslaught.wave++;
         onslaught.waveTicks = 0;
         onslaught.breakTicks = 0;
-        int base = Math.max(1, dominion.getDominionLevel()) * MOBS_PER_MEMBER_LEVEL * Math.max(1, getOnlineMembers(dominion).size());
+        // AFK members cannot fight, so they never make a wave bigger
+        int base = Math.max(1, dominion.getDominionLevel()) * MOBS_PER_MEMBER_LEVEL * Math.max(1, getActiveMembers(dominion).size());
         // Later waves grow towards the full count
         double waveRatio = 0.6 + 0.4 * onslaught.wave / onslaught.totalWaves;
         onslaught.toSpawn = Math.min(MAX_MOBS_PER_WAVE, (int) Math.round(base * waveRatio));
@@ -498,27 +514,249 @@ public class IllagerOnslaughtUtils {
         });
     }
 
+    /**
+     * Ends the onslaught as a win and hands out its rewards, all scaled by the Dominion's level: money for the
+     * Dominion's balance, money and Hero of the Village for every defender, a share of that for every helper from an
+     * allied or truced Dominion, and a chest of spoils.
+     *
+     * @param onslaught The onslaught.
+     * @param dominion The defending Dominion.
+     */
     private static void victory(Onslaught onslaught, Dominion dominion) {
         endOnslaught(onslaught);
+        int level = Math.clamp(dominion.getDominionLevel(), 1, DominionLevelUtils.MAX_LEVEL);
+        List<Player> defenders = getDefenders(onslaught, dominion);
+        List<Player> helpers = getHelpers(onslaught, dominion);
+        NumberFormat formatter = NumberFormat.getCurrencyInstance();
+
+        double dominionReward = DOMINION_REWARDS.get(level - 1);
+        dominion.setBalance(dominion.getBalance() + dominionReward);
+        DominionUtils.updateDominion(dominion);
+        PersistenceUtils.saveSingleDominionToDatabase(dominion);
+        if (NetworkManager.isActive()) {
+            NetworkManager.getInstance().publishDominionBalanceAdjust(dominion.getId(), dominionReward);
+        }
+        String formattedDominionReward = formatter.format(dominionReward);
+
         Lang.broadcast("onslaught.victory_broadcast", "dominion", dominion.getName());
-        DiscordUtils.dominionMessage(dominion, dominion.getName() + " has fought off an Illager Onslaught!", DISCORD_VICTORY_COLOR);
-        AranarthCore.getInstance().getLogger().info(dominion.getName() + " won an Illager Onslaught");
         for (Player member : getOnlineMembers(dominion)) {
+            member.sendMessage(ChatUtils.chatMessage(Lang.getFor(member, "onslaught.reward_dominion", "amount", formattedDominionReward)));
             if (member.getGameMode() == GameMode.SURVIVAL || member.getGameMode() == GameMode.ADVENTURE) {
                 RelicMissionUtils.addProgress(member, RelicType.MASK, 1);
+            }
+        }
+        double defenderReward = DEFENDER_REWARDS.get(level - 1);
+        rewardFighters(defenders, defenderReward, level, "onslaught.reward_defender", dominion, formatter);
+        rewardFighters(helpers, Math.floor(defenderReward * HELPER_REWARD_RATIO), level, "onslaught.reward_helper", dominion, formatter);
+        placeSpoilsChest(onslaught, dominion, defenders, level);
+
+        DiscordUtils.dominionMessage(dominion, dominion.getName() + " has fought off an Illager Onslaught and earned " + formattedDominionReward + "!",
+                DISCORD_VICTORY_COLOR);
+        AranarthCore.getInstance().getLogger().info(dominion.getName() + " won an Illager Onslaught with " + defenders.size() + " defenders and "
+                + helpers.size() + " helpers");
+    }
+
+    /**
+     * Provides the members who fought off the onslaught: actively playing and part of the battle.
+     *
+     * @param onslaught The onslaught.
+     * @param dominion The defending Dominion.
+     * @return The defenders.
+     */
+    private static List<Player> getDefenders(Onslaught onslaught, Dominion dominion) {
+        List<Player> defenders = new ArrayList<>();
+        for (Player member : getActiveMembers(dominion)) {
+            if (isInBattle(member.getLocation(), onslaught, dominion)) {
+                defenders.add(member);
+            }
+        }
+        return defenders;
+    }
+
+    /**
+     * Provides the players from Dominions allied or truced with the defending Dominion who came to help: actively
+     * playing and part of the battle.
+     *
+     * @param onslaught The onslaught.
+     * @param dominion The defending Dominion.
+     * @return The helpers.
+     */
+    private static List<Player> getHelpers(Onslaught onslaught, Dominion dominion) {
+        List<Player> helpers = new ArrayList<>();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            Dominion playerDominion = DominionUtils.getPlayerDominion(player.getUniqueId());
+            if (Objects.isNull(playerDominion) || playerDominion.isSameDominion(dominion)) {
+                continue;
+            }
+            if (!dominion.isAllied(playerDominion) && !dominion.isTruced(playerDominion)) {
+                continue;
+            }
+            if (isActivelyPlaying(player) && isInBattle(player.getLocation(), onslaught, dominion)) {
+                helpers.add(player);
+            }
+        }
+        return helpers;
+    }
+
+    /**
+     * Checks whether a location is part of the battle: near the onslaught's origin, or in or within
+     * {@code BATTLE_RANGE_CHUNKS} chunks of the defending Dominion's land.
+     *
+     * @param location The location.
+     * @param onslaught The onslaught.
+     * @param dominion The defending Dominion.
+     * @return True if the location is part of the battle.
+     */
+    private static boolean isInBattle(Location location, Onslaught onslaught, Dominion dominion) {
+        World world = location.getWorld();
+        if (!Objects.equals(world, onslaught.origin.getWorld())) {
+            return false;
+        }
+        if (location.distanceSquared(onslaught.origin) <= VIEWER_RADIUS * VIEWER_RADIUS) {
+            return true;
+        }
+
+        int chunkX = location.getBlockX() >> 4;
+        int chunkZ = location.getBlockZ() >> 4;
+        for (int offsetX = -BATTLE_RANGE_CHUNKS; offsetX <= BATTLE_RANGE_CHUNKS; offsetX++) {
+            for (int offsetZ = -BATTLE_RANGE_CHUNKS; offsetZ <= BATTLE_RANGE_CHUNKS; offsetZ++) {
+                String chunkKey = DominionUtils.getChunkKey(world.getName(), chunkX + offsetX, chunkZ + offsetZ);
+                Dominion landDominion = DominionUtils.getDominionOfChunkKeyAnywhere(chunkKey);
+                if (Objects.nonNull(landDominion) && landDominion.isSameDominion(dominion)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Pays every fighter the given amount and grants them Hero of the Village for the Dominion's level, as a vanilla raid
+     * win does.
+     *
+     * @param fighters The players to reward.
+     * @param amount The money each of them earns.
+     * @param level The Dominion's level.
+     * @param langKey The lang key of the message telling them what they earned.
+     * @param dominion The defending Dominion.
+     * @param formatter The currency formatter.
+     */
+    private static void rewardFighters(List<Player> fighters, double amount, int level, String langKey, Dominion dominion, NumberFormat formatter) {
+        String formattedAmount = formatter.format(amount);
+        for (Player fighter : fighters) {
+            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(fighter.getUniqueId());
+            aranarthPlayer.setBalance(aranarthPlayer.getBalance() + amount);
+            AranarthUtils.setPlayer(fighter.getUniqueId(), aranarthPlayer);
+            PersistenceUtils.saveAranarthPlayerImmediately(fighter.getUniqueId());
+            if (NetworkManager.isActive()) {
+                NetworkManager.getInstance().publishBalanceAdjust(fighter.getUniqueId(), amount);
+            }
+
+            fighter.addPotionEffect(new PotionEffect(PotionEffectType.HERO_OF_THE_VILLAGE, HERO_DURATION_TICKS, level - 1));
+            fighter.sendMessage(ChatUtils.chatMessage(Lang.getFor(fighter, langKey, "amount", formattedAmount, "dominion", dominion.getName())));
+        }
+    }
+
+    /**
+     * Places a chest of spoils where the illagers came from, locked to the Dominion's members. When that spot is taken
+     * or lies in another Dominion's land, the spoils go straight into the defenders' inventories instead.
+     *
+     * @param onslaught The onslaught.
+     * @param dominion The defending Dominion.
+     * @param defenders The defenders.
+     * @param level The Dominion's level.
+     */
+    private static void placeSpoilsChest(Onslaught onslaught, Dominion dominion, List<Player> defenders, int level) {
+        List<ItemStack> spoils = rollSpoils(level);
+        Block block = onslaught.origin.getBlock();
+        Dominion landDominion = DominionUtils.getDominionOfChunkAnywhere(block.getChunk());
+        boolean isFreeSpot = BlockPositionUtils.isOpenSpace(block)
+                && (Objects.isNull(landDominion) || landDominion.isSameDominion(dominion));
+        if (!isFreeSpot) {
+            giveSpoils(spoils, defenders);
+            return;
+        }
+
+        block.setType(Material.CHEST);
+        if (!(block.getState() instanceof Chest chest)) {
+            giveSpoils(spoils, defenders);
+            return;
+        }
+        chest.getBlockInventory().addItem(spoils.toArray(new ItemStack[0]));
+
+        UUID owner = defenders.isEmpty() ? dominion.getLeader() : defenders.getFirst().getUniqueId();
+        List<UUID> trusted = new ArrayList<>(dominion.getMembers());
+        AranarthUtils.addLockedContainer(new LockedContainer(owner, trusted, new Location[]{block.getLocation(), null}));
+        for (Player member : getOnlineMembers(dominion)) {
+            member.sendMessage(ChatUtils.chatMessage(Lang.getFor(member, "onslaught.reward_chest", "x", block.getX(), "y", block.getY(),
+                    "z", block.getZ())));
+        }
+    }
+
+    /**
+     * Rolls the spoils of a won onslaught, growing in amount and value with the Dominion's level.
+     *
+     * @param level The Dominion's level, from 1 to 5.
+     * @return The spoils.
+     */
+    private static List<ItemStack> rollSpoils(int level) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        List<ItemStack> spoils = new ArrayList<>();
+        spoils.add(new ItemStack(Material.EMERALD, 8 * level + random.nextInt(9)));
+        spoils.add(new ItemStack(Material.IRON_INGOT, 8 + 4 * level));
+        spoils.add(new ItemStack(Material.DIAMOND, 2 * level));
+        spoils.add(new ItemStack(Material.GOLDEN_APPLE, level));
+        for (int i = 0; i < level; i++) {
+            // Level 1 books are around a level 14 enchant, level 5 books are always a full level 30 enchant
+            int enchantLevels = Math.min(30, 10 + 4 * level + random.nextInt(5));
+            spoils.add(Bukkit.getItemFactory().enchantWithLevels(new ItemStack(Material.BOOK), enchantLevels, false, random));
+        }
+        if (level >= 2) {
+            spoils.add(new ItemStack(Material.TOTEM_OF_UNDYING, level / 2));
+        }
+        if (level >= 3) {
+            ItemStack ominousBottle = new ItemStack(Material.OMINOUS_BOTTLE);
+            if (ominousBottle.getItemMeta() instanceof OminousBottleMeta meta) {
+                meta.setAmplifier(level - 3);
+                ominousBottle.setItemMeta(meta);
+            }
+            spoils.add(ominousBottle);
+        }
+        if (level >= DominionLevelUtils.MAX_LEVEL) {
+            spoils.add(new ItemStack(Material.ENCHANTED_GOLDEN_APPLE));
+        }
+        return spoils;
+    }
+
+    /**
+     * Shares the spoils out between the defenders one stack at a time, dropping whatever does not fit at their feet.
+     *
+     * @param spoils The spoils.
+     * @param defenders The defenders, of which none means the spoils are lost.
+     */
+    private static void giveSpoils(List<ItemStack> spoils, List<Player> defenders) {
+        if (defenders.isEmpty()) {
+            return;
+        }
+
+        for (int i = 0; i < spoils.size(); i++) {
+            Player defender = defenders.get(i % defenders.size());
+            for (ItemStack leftover : defender.getInventory().addItem(spoils.get(i)).values()) {
+                defender.getWorld().dropItemNaturally(defender.getLocation(), leftover);
             }
         }
     }
 
     /**
-     * Ends the onslaught as a loss, taking a share of the Dominion's balance.
+     * Ends the onslaught as a loss, taking a share of the Dominion's balance, never more than
+     * {@code MAX_BALANCE_LOSS}.
      *
      * @param onslaught The onslaught.
      * @param dominion The defending Dominion.
      */
     private static void defeat(Onslaught onslaught, Dominion dominion) {
         endOnslaught(onslaught);
-        double loss = Math.floor(dominion.getBalance() * BALANCE_LOSS_RATIO * 100) / 100;
+        double loss = Math.min(MAX_BALANCE_LOSS, Math.floor(dominion.getBalance() * BALANCE_LOSS_RATIO * 100) / 100);
         if (loss > 0) {
             dominion.setBalance(dominion.getBalance() - loss);
             DominionUtils.updateDominion(dominion);
@@ -608,6 +846,27 @@ public class IllagerOnslaughtUtils {
             }
         }
         return members;
+    }
+
+    /**
+     * Provides the members of the Dominion who are actively playing on this server: online, not AFK and in Survival.
+     *
+     * @param dominion The Dominion.
+     * @return The active members.
+     */
+    public static List<Player> getActiveMembers(Dominion dominion) {
+        List<Player> members = new ArrayList<>();
+        for (Player member : getOnlineMembers(dominion)) {
+            if (isActivelyPlaying(member)) {
+                members.add(member);
+            }
+        }
+        return members;
+    }
+
+    private static boolean isActivelyPlaying(Player player) {
+        return (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE)
+                && !AfkUtils.isAfk(AranarthUtils.getPlayer(player.getUniqueId()));
     }
 
     /**

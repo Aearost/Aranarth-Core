@@ -342,8 +342,8 @@ public class PlateUtils {
      * @return True if the Plate was placed.
      */
     public static boolean place(Player player, Block clicked, BlockFace face, EquipmentSlot hand) {
-        Block target = PlacedFoodUtils.isOpenSpace(clicked) ? clicked : clicked.getRelative(face);
-        if (!PlacedFoodUtils.isOpenSpace(target) || !PlacedFoodUtils.isSupported(target) || PlacedFoodUtils.isOccupied(target)) {
+        Block target = BlockPositionUtils.isOpenSpace(clicked) ? clicked : clicked.getRelative(face);
+        if (!BlockPositionUtils.isOpenSpace(target) || !PlacedFoodUtils.isSupported(target) || PlacedFoodUtils.isOccupied(target)) {
             return false;
         }
 

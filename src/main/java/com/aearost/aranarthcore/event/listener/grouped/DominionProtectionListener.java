@@ -902,7 +902,7 @@ public class DominionProtectionListener implements Listener {
         if (Objects.nonNull(dominion)) {
             // Check region assignments - public regions use the normal Dominion permissions below
             Chunk targetChunk = Objects.nonNull(block) ? block.getChunk() : entity.getLocation().getChunk();
-            String chunkKey = targetChunk.getWorld().getName() + ":" + targetChunk.getX() + ":" + targetChunk.getZ();
+            String chunkKey = DominionUtils.getChunkKey(targetChunk);
             String regionName = dominion.getRegionChunkNames().get(chunkKey);
             UUID playerUuid = player.getUniqueId();
             Set<UUID> regionOwners = Objects.nonNull(regionName) ? dominion.getRegionMembers().get(regionName) : null;

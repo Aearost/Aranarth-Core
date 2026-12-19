@@ -55,8 +55,8 @@ public class DominionChunkChange {
         Dominion effectiveTo = (Objects.nonNull(dominionTo)) ? dominionTo : outpostDominionTo;
 
         // Action bar for region entry/exit (must run before same-dominion early returns)
-        String fromChunkKey = from.getWorld().getName() + ":" + from.getX() + ":" + from.getZ();
-        String toChunkKey = to.getWorld().getName() + ":" + to.getX() + ":" + to.getZ();
+        String fromChunkKey = DominionUtils.getChunkKey(from);
+        String toChunkKey = DominionUtils.getChunkKey(to);
 
         // Region auto-claim - adds chunks of the player's own Dominion that are not yet in a region
         String autoClaimRegion = aranarthPlayer.getAutoClaimRegion();

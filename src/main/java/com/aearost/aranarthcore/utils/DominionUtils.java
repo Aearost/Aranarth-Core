@@ -120,7 +120,19 @@ public class DominionUtils {
      * @return The lookup key string.
      */
     public static String getChunkKey(Chunk chunk) {
-        return chunk.getWorld().getName() + ":" + chunk.getX() + ":" + chunk.getZ();
+        return getChunkKey(chunk.getWorld().getName(), chunk.getX(), chunk.getZ());
+    }
+
+    /**
+     * Generates the chunk lookup key for the chunk at the given coordinates, without loading it.
+     *
+     * @param worldName The name of the chunk's world.
+     * @param chunkX The chunk X.
+     * @param chunkZ The chunk Z.
+     * @return The lookup key string.
+     */
+    public static String getChunkKey(String worldName, int chunkX, int chunkZ) {
+        return worldName + ":" + chunkX + ":" + chunkZ;
     }
 
     /**
@@ -782,11 +794,22 @@ public class DominionUtils {
      * claims and outpost claims. Returns null if the chunk is unclaimed.
      */
     public static Dominion getDominionOfChunkAnywhere(Chunk chunk) {
-        Dominion dominion = getDominionOfChunk(chunk);
+        return getDominionOfChunkKeyAnywhere(getChunkKey(chunk));
+    }
+
+    /**
+     * Provides the Dominion that owns the chunk with the given lookup key, checking both main Dominion claims and
+     * outpost claims, without loading the chunk.
+     *
+     * @param chunkKey The chunk key in the format world:x:z.
+     * @return The owning Dominion, or null if the chunk is unclaimed.
+     */
+    public static Dominion getDominionOfChunkKeyAnywhere(String chunkKey) {
+        Dominion dominion = getDominionOfChunkKey(chunkKey);
         if (Objects.nonNull(dominion)) {
             return dominion;
         }
-        Outpost outpost = OutpostUtils.getOutpostOfChunk(chunk);
+        Outpost outpost = OutpostUtils.getOutpostOfChunkKey(chunkKey);
         if (Objects.nonNull(outpost)) {
             return getDominionById(outpost.getDominionId());
         }
