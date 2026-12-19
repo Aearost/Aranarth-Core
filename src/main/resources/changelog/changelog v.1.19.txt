@@ -27,6 +27,7 @@ Aranarthium, Items & Crafting
 [~] Elven Aranarthium leaves now fall from below the shoulders so they no longer block the wearer's view
 
 Economy, Jobs & Quests
+[~] Increased the prices to rank up seeing as money has become more accessible
 
 Chat, UI & Sounds
 
@@ -36,6 +37,7 @@ Quality of Life
 [+] Server tips are now shown in each player's own language
 
 Cross-server & Technical
+[+] Created the centralized RankUtils and PrefixUtils classes and moved helper methods into it
 
 Miscellaneous
 [+] Added security integration with GrimAC, integrated with AranarthCore's punishments system

@@ -665,7 +665,7 @@ public class ChatUtils {
      * @return The formatted prefix.
      */
     public static String formatChatPrefix(OfflinePlayer player, CommandSender viewer) {
-        return ChatPrefix.of(player).format(AranarthUtils.getPrefixStyles(viewer));
+        return ChatPrefix.of(player).format(PrefixUtils.getPrefixStyles(viewer));
     }
 
     /**
@@ -678,7 +678,7 @@ public class ChatUtils {
     public static void sendChatToViewers(Collection<? extends Player> viewers, ChatPrefix prefix, Component message) {
         Map<String, Component> messagesByStyles = new HashMap<>();
         for (Player viewer : viewers) {
-            PrefixStyle[] styles = AranarthUtils.getPrefixStyles(viewer);
+            PrefixStyle[] styles = PrefixUtils.getPrefixStyles(viewer);
             // Use Component.empty() as root so the message is a sibling of the prefix, not a child.
             // Children inherit hover/click from their parent, siblings do not.
             Component fullMessage = messagesByStyles.computeIfAbsent(PrefixStyle.encode(styles[0], styles[1], styles[2]),
@@ -695,7 +695,7 @@ public class ChatUtils {
      * @return The formatted prefix and the name of the player.
      */
     public static String providePrefixAndName(UUID uuid, CommandSender viewer) {
-        return ChatPrefix.of(Bukkit.getOfflinePlayer(uuid)).formatName(AranarthUtils.getPrefixStyles(viewer));
+        return ChatPrefix.of(Bukkit.getOfflinePlayer(uuid)).formatName(PrefixUtils.getPrefixStyles(viewer));
     }
 
     /**

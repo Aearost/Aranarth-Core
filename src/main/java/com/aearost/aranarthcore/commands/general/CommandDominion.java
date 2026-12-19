@@ -26,6 +26,7 @@ import com.aearost.aranarthcore.utils.IllagerOnslaughtUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.OutpostUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
+import com.aearost.aranarthcore.utils.PrefixUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -2229,10 +2230,10 @@ public class CommandDominion implements CommandExecutor {
      * @return The player's nickname with their badges.
      */
     private static String formatBadgedName(AranarthPlayer aranarthPlayer, Player viewer) {
-        PrefixStyle[] styles = AranarthUtils.getPrefixStyles(viewer);
-        return AranarthUtils.getSaintPrefix(aranarthPlayer.getSaintRank(), styles[1])
-                + AranarthUtils.getArchitectRank(aranarthPlayer)
-                + AranarthUtils.getCouncilPrefix(aranarthPlayer.getCouncilRank(), styles[0])
+        PrefixStyle[] styles = PrefixUtils.getPrefixStyles(viewer);
+        return PrefixUtils.getSaintPrefix(aranarthPlayer.getSaintRank(), styles[1])
+                + PrefixUtils.getArchitectPrefix(aranarthPlayer)
+                + PrefixUtils.getCouncilPrefix(aranarthPlayer.getCouncilRank(), styles[0])
                 + aranarthPlayer.getNickname();
     }
 

@@ -9,6 +9,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.PrefixUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
@@ -64,7 +65,7 @@ public class CommandSeen implements CommandExecutor {
                 String rankPrefix;
                 String displayName;
                 if (Objects.nonNull(aranarthPlayer)) {
-                    rankPrefix = AranarthUtils.getRank(aranarthPlayer);
+                    rankPrefix = PrefixUtils.getRankPrefix(aranarthPlayer);
                     displayName = aranarthPlayer.getNickname();
                 } else if (Objects.nonNull(remotePlayer)) {
                     rankPrefix = "";

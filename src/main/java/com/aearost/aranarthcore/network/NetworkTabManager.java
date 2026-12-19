@@ -5,9 +5,9 @@ import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.enums.Pronouns;
 import com.aearost.aranarthcore.objects.Avatar;
 import com.aearost.aranarthcore.utils.AfkUtils;
-import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.PrefixUtils;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import net.kyori.adventure.text.Component;
@@ -355,7 +355,7 @@ public class NetworkTabManager {
     private static Map<String, List<Player>> groupByPrefixStyles(Collection<? extends Player> viewers) {
         Map<String, List<Player>> groups = new HashMap<>();
         for (Player viewer : viewers) {
-            PrefixStyle[] styles = AranarthUtils.getPrefixStyles(viewer);
+            PrefixStyle[] styles = PrefixUtils.getPrefixStyles(viewer);
             groups.computeIfAbsent(PrefixStyle.encode(styles[0], styles[1], styles[2]), k -> new ArrayList<>()).add(viewer);
         }
         return groups;
@@ -615,7 +615,7 @@ public class NetworkTabManager {
         // The Avatar list is synced across servers, so the current Avatar can be checked locally
         Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
         boolean isAvatar = Objects.nonNull(currentAvatar) && np.getUuid().equals(currentAvatar.getUuid());
-        String display = AranarthUtils.buildPrefixElements(
+        String display = PrefixUtils.buildPrefixElements(
                 np.getCouncilRank(), styles[0], np.getArchitectRank() >= 1,
                 np.getSaintRank(), styles[1], isAvatar,
                 np.getRank(), Pronouns.fromName(np.getPronouns()), styles[2]) + " ";
