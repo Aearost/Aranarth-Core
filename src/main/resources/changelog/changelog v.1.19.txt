@@ -38,6 +38,7 @@ Quality of Life
 
 Cross-server & Technical
 [+] Created the centralized RankUtils and PrefixUtils classes and moved helper methods into it
+[+] Commands now run successfully no matter how they are capitalized
 
 Miscellaneous
 [+] Added security integration with GrimAC, integrated with AranarthCore's punishments system
