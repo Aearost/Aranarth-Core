@@ -128,7 +128,7 @@ public class SapStrike extends PlantAbility implements AddonAbility {
         }
 
         Block log = hit.getHitBlock();
-        if (!RootSnare.isUnstrippedLog(log.getType()) || !canHoldSap(log.getRelative(hit.getHitBlockFace()))
+        if (!AranarthBendingUtils.isUnstrippedLog(log.getType()) || !canHoldSap(log.getRelative(hit.getHitBlockFace()))
                 || !AranarthBendingUtils.canBendBlock(player, log)
                 || GeneralMethods.isRegionProtectedFromBuild(this, log.getLocation())) {
             return;
@@ -209,7 +209,7 @@ public class SapStrike extends PlantAbility implements AddonAbility {
         Block sapBlock = sapTempBlock.getBlock();
         if (!bPlayer.canBendIgnoreCooldowns(this)
                 || System.currentTimeMillis() - sourcedStartTime >= sourcedTimeout
-                || !RootSnare.isUnstrippedLog(sourceBlock.getType())
+                || !AranarthBendingUtils.isUnstrippedLog(sourceBlock.getType())
                 || sapBlock.getType() != Material.GLOW_LICHEN || !TempBlock.isTempBlock(sapBlock)) {
             remove();
             return;

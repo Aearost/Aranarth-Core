@@ -534,6 +534,30 @@ Regrowth:
   StreamSpeed: 0.4
   WaveRadius: 4.0
 
+RootRush:
+  Damage: 4.0
+  Cooldown: 2500
+  # How far from the sourced tree a root can strike
+  Range: 20.0
+  # How far away the trees can be to draw on
+  SourceRange: 16.0
+  # Number of nearby log pillars needed to count as a forest
+  MinWoodPillars: 2
+  ChargeDuration: 750
+  # How long the charge is held before it is lost
+  ChargedTimeout: 6000
+  # Most roots in one strike, one per nearby tree column, each at a different target
+  Roots: 3
+  # How far from the crosshair, in degrees, the other targets of a strike can be
+  TargetAngle: 30.0
+  # How far from the target each root bursts out of the ground
+  EmergeDistance: 5.0
+  # How long a root takes to reach its target
+  StrikeDuration: 300
+  # How long a root takes to sink back into the ground
+  RecedeDuration: 250
+  HitRadius: 1.2
+
 RootSnare:
   Damage: 4.0
   Cooldown: 8000

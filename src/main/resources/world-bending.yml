@@ -225,6 +225,8 @@ arena:
     Damage: 1.0
   RazorLeaves:
     Damage: 1.0
+  RootRush:
+    Damage: 2.0
   RootSnare:
     Damage: 2.0
   Sandstorm:

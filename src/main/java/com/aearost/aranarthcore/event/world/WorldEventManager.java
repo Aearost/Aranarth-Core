@@ -177,6 +177,7 @@ public class WorldEventManager implements Listener {
         perms.setPermission("bending.ability.vinewhip", true);
         perms.setPermission("bending.ability.leafscythe", true);
         perms.setPermission("bending.ability.rootsnare", true);
+        perms.setPermission("bending.ability.rootrush", true);
         perms.setPermission("bending.ability.petalrush", true);
         perms.setPermission("bending.ability.petalshots", true);
         perms.setPermission("bending.ability.sapstrike", true);

@@ -669,6 +669,57 @@ public class AranarthBendingUtils {
     }
 
     /**
+     * Determines whether the material is a log or wood block that still has its bark, which plantbenders draw on as a
+     * tree.
+     *
+     * @param material The material.
+     * @return True if the material is an unstripped log or wood block.
+     */
+    public static boolean isUnstrippedLog(Material material) {
+        return switch (material) {
+            case OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG,
+                 ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG,
+                 OAK_WOOD, SPRUCE_WOOD, BIRCH_WOOD, JUNGLE_WOOD,
+                 ACACIA_WOOD, DARK_OAK_WOOD, MANGROVE_WOOD, CHERRY_WOOD -> true;
+            default -> false;
+        };
+    }
+
+    /**
+     * Finds the trunks of the trees around a location, taken as the lowest unstripped log of every block column within
+     * the range. Plant abilities that draw on nearby trees count these trunks to decide whether the player is in a
+     * forest.
+     *
+     * @param center The location to search around.
+     * @param range The horizontal radius of the search, also used as its reach up and down.
+     * @return The lowest log of each column, empty when there are no trees nearby.
+     */
+    public static List<Block> findTreeTrunks(Location center, double range) {
+        Block centerBlock = center.getBlock();
+        int reach = (int) Math.ceil(range);
+        double rangeSquared = range * range;
+        Map<Long, Block> lowestLogInColumn = new HashMap<>();
+
+        for (int x = -reach; x <= reach; x++) {
+            for (int z = -reach; z <= reach; z++) {
+                if (x * x + z * z > rangeSquared) {
+                    continue;
+                }
+
+                // Scanning upwards means the first log found in a column is its lowest
+                for (int y = -reach; y <= reach; y++) {
+                    Block block = centerBlock.getRelative(x, y, z);
+                    if (isUnstrippedLog(block.getType())) {
+                        lowestLogInColumn.put(BlockPositionUtils.pack(block.getX(), 0, block.getZ()), block);
+                        break;
+                    }
+                }
+            }
+        }
+        return new ArrayList<>(lowestLogInColumn.values());
+    }
+
+    /**
      * Finds the sourceable flower closest to the player's look direction.
      *
      * @param ability The ability sourcing the flower.

@@ -68,6 +68,7 @@ import com.aearost.aranarthcore.abilities.waterbending.plantbending.PetalShots;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.PetalStorm;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.RazorLeaves;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.Regrowth;
+import com.aearost.aranarthcore.abilities.waterbending.plantbending.RootRush;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.RootSnare;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.SapStrike;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.Spores;
@@ -1154,6 +1155,10 @@ public class AranarthCoreBendingListener implements Listener {
                         if (!SapStrike.hasActiveInstance(player.getUniqueId())) {
                             new SapStrike(player);
                         }
+                    } else if (abilityName.equalsIgnoreCase("rootrush")) {
+                        if (!RootRush.hasActiveInstance(player.getUniqueId())) {
+                            new RootRush(player);
+                        }
                     } else if (abilityName.equalsIgnoreCase("regrowth")) {
                         if (!Regrowth.hasActiveInstance(player.getUniqueId())) {
                             new Regrowth(player);
@@ -1469,6 +1474,13 @@ public class AranarthCoreBendingListener implements Listener {
         SapStrike sapStrike = SapStrike.getActiveInstance(player.getUniqueId());
         if (Objects.nonNull(sapStrike)) {
             sapStrike.onLeftClick();
+            return;
+        }
+
+        // RootRush: left-click lashes a root out of the ground once charged
+        RootRush rootRush = RootRush.getActiveInstance(player.getUniqueId());
+        if (Objects.nonNull(rootRush)) {
+            rootRush.onLeftClick();
             return;
         }
 
@@ -1800,6 +1812,10 @@ public class AranarthCoreBendingListener implements Listener {
             e.setCancelled(true);
             return;
         }
+        if (RootRush.hasActiveInstance(player.getUniqueId())) {
+            e.setCancelled(true);
+            return;
+        }
         if (PetalStorm.hasActiveInstance(player.getUniqueId())) {
             e.setCancelled(true);
             return;
@@ -1970,6 +1986,10 @@ public class AranarthCoreBendingListener implements Listener {
         SapStrike sapStrikeSlot = SapStrike.getActiveInstance(e.getPlayer().getUniqueId());
         if (Objects.nonNull(sapStrikeSlot)) {
             sapStrikeSlot.cancelFromSlotChange();
+        }
+        RootRush rootRushSlot = RootRush.getActiveInstance(e.getPlayer().getUniqueId());
+        if (Objects.nonNull(rootRushSlot)) {
+            rootRushSlot.cancelFromSlotChange();
         }
         Regrowth regrowth = Regrowth.getActiveInstance(e.getPlayer().getUniqueId());
         if (Objects.nonNull(regrowth)) {
@@ -2585,6 +2605,10 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
         if (SapStrike.hasActiveInstance(player.getUniqueId())) {
+            e.setCancelled(true);
+            return;
+        }
+        if (RootRush.hasActiveInstance(player.getUniqueId())) {
             e.setCancelled(true);
             return;
         }

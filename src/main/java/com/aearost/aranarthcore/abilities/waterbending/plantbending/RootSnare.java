@@ -365,37 +365,15 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     }
 
     private List<Location> findTreeOrigins() {
-        Location playerLoc = player.getLocation();
-        int r = (int) Math.ceil(range);
-        double rangeSq = range * range;
-        Map<Long, Location> lowestLogInPillar = new HashMap<>();
-
-        for (int x = -r; x <= r; x++) {
-            for (int z = -r; z <= r; z++) {
-                if (x * x + z * z > rangeSq) {
-                    continue;
-                }
-                // Scan the full vertical span for logs in this XZ column
-                for (int y = -r; y <= r; y++) {
-                    Block block = playerLoc.getBlock().getRelative(x, y, z);
-                    if (!isUnstrippedLog(block.getType())) {
-                        continue;
-                    }
-                    long key = ((long) (playerLoc.getBlockX() + x)) << 32
-                            | ((playerLoc.getBlockZ() + z) & 0xFFFFFFFFL);
-                    Location logLoc = block.getLocation().clone().add(0.5, 0, 0.5);
-                    if (!lowestLogInPillar.containsKey(key)
-                            || logLoc.getY() < lowestLogInPillar.get(key).getY()) {
-                        lowestLogInPillar.put(key, logLoc);
-                    }
-                }
-            }
+        List<Location> origins = new ArrayList<>();
+        for (Block trunk : AranarthBendingUtils.findTreeTrunks(player.getLocation(), range)) {
+            origins.add(trunk.getLocation().add(0.5, 0, 0.5));
         }
 
-        if (lowestLogInPillar.isEmpty()) {
+        if (origins.isEmpty()) {
             return List.of(player.getLocation());
         }
-        return new ArrayList<>(lowestLogInPillar.values());
+        return origins;
     }
 
     private List<LivingEntity> findGroundTargets() {
@@ -442,7 +420,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
         int bz = (int) Math.floor(pz);
         for (int y = (int) startY; y >= (int) startY - 15; y--) {
             Material mat = world.getBlockAt(bx, y, bz).getType();
-            if (mat.isSolid() && !isUnstrippedLog(mat) && !mat.name().endsWith("_LEAVES")) {
+            if (mat.isSolid() && !AranarthBendingUtils.isUnstrippedLog(mat) && !mat.name().endsWith("_LEAVES")) {
                 return new Location(world, px, y + 1.0, pz);
             }
         }
@@ -463,39 +441,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     }
 
     private boolean hasForestNearby() {
-        Location playerLoc = player.getLocation();
-        int r = (int) Math.ceil(range);
-        double rangeSq = range * range;
-        Set<Long> pillarKeys = new HashSet<>();
-        for (int x = -r; x <= r; x++) {
-            for (int y = -r; y <= r; y++) {
-                for (int z = -r; z <= r; z++) {
-                    if (x * x + y * y + z * z > rangeSq) {
-                        continue;
-                    }
-                    if (!isUnstrippedLog(playerLoc.getBlock().getRelative(x, y, z).getType())) {
-                        continue;
-                    }
-                    long key = ((long) (playerLoc.getBlockX() + x)) << 32
-                            | ((playerLoc.getBlockZ() + z) & 0xFFFFFFFFL);
-                    pillarKeys.add(key);
-                    if (pillarKeys.size() >= minWoodPillars) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    static boolean isUnstrippedLog(Material mat) {
-        return switch (mat) {
-            case OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG,
-                 ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG,
-                 OAK_WOOD, SPRUCE_WOOD, BIRCH_WOOD, JUNGLE_WOOD,
-                 ACACIA_WOOD, DARK_OAK_WOOD, MANGROVE_WOOD, CHERRY_WOOD -> true;
-            default -> false;
-        };
+        return AranarthBendingUtils.findTreeTrunks(player.getLocation(), range).size() >= minWoodPillars;
     }
 
     public static boolean hasActiveInstance(UUID uuid) {
