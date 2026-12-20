@@ -41,7 +41,7 @@ public class SimonSaysUtils {
     private static final Map<UUID, Integer> taskProgress = new ConcurrentHashMap<>();
     /** Player UUID - where they stood when the current STOP round started, for players still in it. */
     private static final Map<UUID, Location> frozenPlayers = new ConcurrentHashMap<>();
-    /** Rewards the players who stayed still once a STOP round ends. */
+    /** Enrolls the players in a STOP round, then rewards the ones who stayed still once it ends. */
     private static volatile BukkitTask freezeTask = null;
 
     private SimonSaysUtils() {
@@ -183,9 +183,26 @@ public class SimonSaysUtils {
      * @param answer The answer of the round.
      */
     private static void startFreeze(String answer) {
+        // A command that starts the round only takes an AFK sender out of AFK a tick later, so enrolling waits for it
+        freezeTask = Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> enrollFreezePlayers(answer));
+    }
+
+    /**
+     * Enrolls every active player on this server in the STOP round, tells the others why they are left out, and
+     * schedules the end of the round.
+     *
+     * @param answer The answer of the round.
+     */
+    private static void enrollFreezePlayers(String answer) {
+        if (!answer.equals(ChatGameUtils.getCurrentAnswer())) {
+            return;
+        }
+
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (isActiveForFreeze(player)) {
                 frozenPlayers.put(player.getUniqueId(), player.getLocation());
+            } else {
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "chatgame.simon_freeze_idle")));
             }
         }
         freezeTask = Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> endFreeze(answer), FREEZE_TICKS);
