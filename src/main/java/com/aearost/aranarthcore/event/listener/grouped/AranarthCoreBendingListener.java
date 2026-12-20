@@ -127,6 +127,7 @@ import com.projectkorra.projectkorra.ability.WaterAbility;
 import com.projectkorra.projectkorra.ability.util.ComboManager;
 import com.projectkorra.projectkorra.airbending.AirBlast;
 import com.projectkorra.projectkorra.airbending.Suffocate;
+import com.projectkorra.projectkorra.airbending.combo.AirStream;
 import com.projectkorra.projectkorra.avatar.AvatarState;
 import com.projectkorra.projectkorra.configuration.ConfigManager;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
@@ -804,6 +805,30 @@ public class AranarthCoreBendingListener implements Listener {
         }
         if (arrow.hasMetadata(AIR_BLAST_ARROW) && airBlast.getPlayer().equals(arrow.getShooter())) {
             e.setCancelled(true);
+        }
+    }
+
+    /**
+     * Holds an AirStream in front of terrain instead of letting it end there, so it keeps carrying what it grabbed.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onAirStreamProgress(AbilityProgressEvent e) {
+        if (!(e.getAbility() instanceof AirStream airStream) || airStream.isRemoved()) {
+            return;
+        }
+        Location current = airStream.getCurrentLoc();
+        Vector direction = airStream.getDirection();
+        if (Objects.isNull(current) || Objects.isNull(direction)) {
+            return;
+        }
+
+        // AirStream ends the moment its next step enters a solid block, which happens almost instantly when aiming at
+        // someone standing on the ground. Stepping it back here makes the next step land on this same spot instead
+        Vector step = direction.clone().multiply(airStream.getSpeed());
+        if (!airStream.isTransparent(current.clone().add(step).getBlock())) {
+            airStream.setCurrentLoc(current.clone().subtract(step));
         }
     }
 

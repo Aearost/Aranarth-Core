@@ -22,6 +22,7 @@ Bending & Abilities
 [+] RootSnare can now hide root traps in the ground beside trees
 [~] SandRing and WaterRing now aim at close targets properly, end when sneak is released, and fire twice as fast
 [~] MagmaWave can no longer hit or trap its user
+[~] AirStream no longer ends the moment it touches terrain, so it now properly grabs and carries players and mobs
 
 Dominion
 [+] Implemented Illager Onslaughts on Dominions, instead of Pillager Patrols on occasion
