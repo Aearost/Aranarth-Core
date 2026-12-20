@@ -390,6 +390,16 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
+     * Handles a sneaking player's raised shield blocking weak bending hits, reading the raw damage before any multiplier.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onShieldBlockBending(AbilityDamageEntityEvent e) {
+        AranarthBendingUtils.applyShieldBlock(e);
+    }
+
+    /**
      * Handles the chance of a sandbending ability blinding what it hits.
      *
      * @param e The event.

@@ -26,6 +26,7 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.Tag;
 import org.bukkit.Vibration;
 import org.bukkit.World;
@@ -83,6 +84,9 @@ public class AranarthBendingUtils {
 
     /** Bending damage multiplier per rank, from Peasant (rank 0) to Emperor (rank 8). */
     private static final double[] RANK_DAMAGE_MULTIPLIERS = {1.0, 1.05, 1.15, 1.3, 1.5, 1.75, 2.0, 2.25, 2.5};
+
+    /** Raw ability damage from which a sneaking shield block no longer stops a hit. */
+    private static final double SHIELD_BLOCK_MAX_DAMAGE = 10.0; // 5 hearts
 
     /**
      * Matching potion effects for each entry in the spirit colors.
@@ -477,6 +481,56 @@ public class AranarthBendingUtils {
     private static double getAbilityValueOrDefault(Ability ability, String key, String defaultPath) {
         String path = ability.getName() + "." + key;
         return AbilityConfig.contains(path) ? AbilityConfig.getDouble(path) : AbilityConfig.getDouble(defaultPath);
+    }
+
+    /**
+     * Blocks a bending hit on a player who is sneaking with a raised shield facing the caster, as long as the hit's raw
+     * damage, before the rank and other damage multipliers, is under 5 hearts. The shield takes durability like a
+     * vanilla block. Never applies in the arena or to the caster's own abilities.
+     *
+     * @param e The event.
+     */
+    public static void applyShieldBlock(AbilityDamageEntityEvent e) {
+        if (!(e.getEntity() instanceof Player victim) || !victim.isSneaking() || !victim.isBlocking()) {
+            return;
+        }
+        if (AranarthiumUtils.isInArena(victim)) {
+            return;
+        }
+        // Some abilities call the damage handler with 0 damage just to tag a target, which is not a real hit
+        double damage = e.getDamage();
+        if (damage <= 0 || damage >= SHIELD_BLOCK_MAX_DAMAGE) {
+            return;
+        }
+
+        Player caster = Objects.nonNull(e.getSource()) ? e.getSource() : e.getAbility().getPlayer();
+        if (Objects.isNull(caster) || caster.equals(victim) || !isShieldFacing(victim, caster.getLocation())) {
+            return;
+        }
+
+        e.setCancelled(true);
+        victim.damageItemStack(victim.getActiveItemHand(), 1 + (int) Math.floor(damage));
+        victim.getWorld().playSound(victim.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1.0f, 0.8f + ThreadLocalRandom.current().nextFloat() * 0.4f);
+    }
+
+    /**
+     * Checks whether a source location is in front of the player, using the same horizontal half-circle as vanilla
+     * shields.
+     *
+     * @param player The blocking player.
+     * @param source Where the hit comes from.
+     * @return True if the source is in front of the player.
+     */
+    private static boolean isShieldFacing(Player player, Location source) {
+        Vector toSource = source.toVector().subtract(player.getLocation().toVector()).setY(0);
+        // A source right on top of the player has no direction, so the shield covers it
+        if (toSource.lengthSquared() < 1.0E-4) {
+            return true;
+        }
+
+        double yawRadians = Math.toRadians(player.getLocation().getYaw());
+        Vector facing = new Vector(-Math.sin(yawRadians), 0, Math.cos(yawRadians));
+        return toSource.dot(facing) > 0;
     }
 
     /**
