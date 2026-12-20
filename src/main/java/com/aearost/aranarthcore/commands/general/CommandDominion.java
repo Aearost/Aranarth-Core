@@ -2123,6 +2123,16 @@ public class CommandDominion implements CommandExecutor {
         return cleaned;
     }
 
+    /**
+     * Calculates the total cost of buying extra chunks. Each chunk costs {@code $10,000} compounded by a multiplier that
+     * eases from 1.02 down to 1.0 as the Dominion ages, so a Dominion of 6 or more Aranarth years pays a flat
+     * {@code $10,000} per chunk.
+     *
+     * @param currentBought The number of chunks the Dominion has already bought.
+     * @param amount The number of chunks being bought.
+     * @param dominion The Dominion buying the chunks.
+     * @return The total cost of the chunks.
+     */
     private static double calculateBuyChunksCost(int currentBought, int amount, Dominion dominion) {
         // April 2, 2026 00:00:00 UTC - 17th of Solarvor, Year 109 (founding date for ancient/legacy dominions)
         long ancientFoundedMs = 1775088000000L;
@@ -2131,12 +2141,14 @@ public class CommandDominion implements CommandExecutor {
         long msPerAranarthYear = 30L * 24 * 60 * 60 * 1000;
         long threeYears = 3 * msPerAranarthYear;
         long sixYears = 6 * msPerAranarthYear;
-        double multiplier;
         if (ageMs >= sixYears) {
-            multiplier = 1.001;
-        } else if (ageMs >= threeYears) {
+            return 10000.0 * amount;
+        }
+
+        double multiplier;
+        if (ageMs >= threeYears) {
             double progress = (double) (ageMs - threeYears) / threeYears;
-            multiplier = 1.01 - progress * (1.01 - 1.001);
+            multiplier = 1.01 - progress * 0.01;
         } else {
             double progress = (double) ageMs / threeYears;
             multiplier = 1.02 - progress * (1.02 - 1.01);

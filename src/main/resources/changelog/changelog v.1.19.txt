@@ -25,6 +25,7 @@ Dominion
 [+] Implemented Dominion sieges, automatically attempting a conquest on a Dominion by surrounding their chunks with your claims
 [~] Dominion resource claims now give 1/4 yields to most drops, with the exception of Natural Blocks, Miscellaneous Blocks, and Food
 [+] Leaving a Dominion with /d leave now requires entering the command a second time within 30 seconds to confirm
+[+] Dominions at maximum age can now buy extra chunks at a flat $10,000 each
 
 Aranarthium, Items & Crafting
 [~] Decreased the speed that berries are eaten at
