@@ -66,6 +66,12 @@ public class DateUtils {
 
     private static final long FROSTBITE_DAYTIME_THRESHOLD_MS = 15 * 60 * 1000L;
     private static final long FROSTBITE_NIGHTTIME_THRESHOLD_MS = 5 * 60 * 1000L;
+    /** Radius around a spot that is checked for existing grass and ferns before seasonal growth. */
+    private static final int SEASONAL_PLANT_RADIUS = 2;
+    /** Most grass and ferns allowed around a spot before seasonal growth stops there. */
+    private static final int MAX_NEARBY_SEASONAL_PLANTS = 8;
+    /** Lower cap for taigas, whose podzol forest floor should stay mostly bare. */
+    private static final int MAX_NEARBY_TAIGA_PLANTS = 4;
 
     static {
         INVALID_SURFACE_BLOCKS = EnumSet.of(
@@ -1962,185 +1968,24 @@ public class DateUtils {
                                             }
 
                                             if (isUnderTree) {
-                                                Location location = surfaceBlock.getLocation();
-                                                // Keep going down to apply to the next blocks
-                                                for (int i = location.getBlockY(); i > 61; i--) {
-                                                    Block block = location.getWorld().getBlockAt(location.getBlockX(), i, location.getBlockZ());
-                                                    if (block.getBlockData() instanceof Snow lowerSnow) {
-                                                        int snowLayersAboveGround = lowerSnow.getLayers();
-                                                        if (snowLayersAboveGround > 1) {
-                                                            lowerSnow.setLayers(snowLayersAboveGround - 1);
-                                                            block.setBlockData(lowerSnow);
-                                                        } else {
-                                                            // Removes snow when there is only 1 layer left
-                                                            block.setType(Material.AIR);
-                                                        }
-                                                        continue;
-                                                    } else {
-                                                        // Only replace with grass if the block underneath is soil
-                                                        if (block.getType() != Material.GRASS_BLOCK && block.getType() != Material.DIRT
-                                                                && block.getType() != Material.PODZOL && block.getType() != Material.COARSE_DIRT) {
-                                                            continue;
-                                                        }
-
-                                                        // 5% chance of turning the dirt into grass blocks to spread during warm months
-                                                        if (block.getType() == Material.DIRT) {
-                                                            if ((random.nextInt(100) + 1) <= 5) {
-                                                                block.setType(Material.GRASS_BLOCK);
-                                                            }
-                                                        }
-
-                                                        Block blockAboveDirt = location.getWorld().getBlockAt(location.getBlockX(), i + 1,
-                                                                location.getBlockZ());
-                                                        if (blockAboveDirt.getType() != Material.AIR) {
-                                                            continue;
-                                                        }
-
-                                                        // Adds short grass depending on biome
-                                                        switch (biome) {
-                                                            case "MEADOW":
-                                                                if (grassReplaceRate > 55) {
-                                                                    break;
-                                                                }
-                                                                blockAboveDirt.setType(Material.SHORT_GRASS);
-                                                                break;
-                                                            case "PLAINS":
-                                                                if (grassReplaceRate > 35) {
-                                                                    break;
-                                                                }
-                                                                blockAboveDirt.setType(Material.SHORT_GRASS);
-                                                                break;
-                                                            case "SUNFLOWER_PLAINS":
-                                                                if (grassReplaceRate > 45) {
-                                                                    break;
-                                                                }
-                                                                blockAboveDirt.setType(Material.SHORT_GRASS);
-                                                                break;
-                                                            case "TAIGA", "OLD_GROWTH_PINE_TAIGA",
-                                                                 "OLD_GROWTH_SPRUCE_TAIGA":
-                                                                if (grassReplaceRate > 15) {
-                                                                    break;
-                                                                } else if (grassReplaceRate > 5) {
-                                                                    blockAboveDirt.setType(Material.FERN);
-                                                                } else {
-                                                                    blockAboveDirt.setType(Material.SHORT_GRASS);
-                                                                }
-                                                                break;
-                                                            case "WINDSWEPT_HILLS":
-                                                            case "WINDSWEPT_FOREST":
-                                                                if (grassReplaceRate > 10) {
-                                                                    break;
-                                                                }
-                                                                blockAboveDirt.setType(Material.SHORT_GRASS);
-                                                                break;
-                                                            default:
-                                                                // For other biomes that are not excluded, randomly place grass but at a low rate
-                                                                if (grassReplaceRate > 10) {
-                                                                    break;
-                                                                }
-                                                                blockAboveDirt.setType(Material.SHORT_GRASS);
-                                                                break;
-                                                        }
-                                                    }
-                                                }
+                                                meltUnderCanopy(surfaceBlock, biome, grassReplaceRate);
                                             } else {
-                                                // Not under a tree
                                                 // Only replace with grass if the block underneath is soil
-                                                if (surfaceBlock.getType() != Material.GRASS_BLOCK && surfaceBlock.getType() != Material.DIRT
-                                                        && surfaceBlock.getType() != Material.PODZOL && surfaceBlock.getType() != Material.COARSE_DIRT) {
+                                                if (!isSeasonalSoil(surfaceBlock)) {
                                                     continue;
                                                 }
 
                                                 // 12% chance of turning the dirt into grass blocks to spread during warm months
-                                                if (surfaceBlock.getType() == Material.DIRT) {
-                                                    if ((random.nextInt(100) + 1) <= 12) {
-                                                        surfaceBlock.setType(Material.GRASS_BLOCK);
-                                                    }
+                                                if (surfaceBlock.getType() == Material.DIRT && (random.nextInt(100) + 1) <= 12) {
+                                                    surfaceBlock.setType(Material.GRASS_BLOCK);
                                                 }
 
+                                                // Only grows once the last layer is gone, so deep snow does not roll a plant per layer
                                                 if (above.getType() != Material.AIR) {
                                                     continue;
                                                 }
 
-                                                // Adds short grass or tall grass depending on biome
-                                                switch (biome) {
-                                                    case "MEADOW":
-                                                        if (grassReplaceRate > 55) {
-                                                            break;
-                                                        }
-                                                        if (grassReplaceRate <= 5 && above.getRelative(BlockFace.UP).getType() == Material.AIR) {
-                                                            Bisected meadowLower = (Bisected) Material.TALL_GRASS.createBlockData();
-                                                            meadowLower.setHalf(Bisected.Half.BOTTOM);
-                                                            above.setBlockData(meadowLower);
-                                                            Bisected meadowUpper = (Bisected) Material.TALL_GRASS.createBlockData();
-                                                            meadowUpper.setHalf(Bisected.Half.TOP);
-                                                            above.getRelative(BlockFace.UP).setBlockData(meadowUpper);
-                                                        } else {
-                                                            above.setType(Material.SHORT_GRASS);
-                                                        }
-                                                        break;
-                                                    case "PLAINS":
-                                                        if (grassReplaceRate > 35) {
-                                                            break;
-                                                        }
-                                                        if (grassReplaceRate <= 2 && above.getRelative(BlockFace.UP).getType() == Material.AIR) {
-                                                            Bisected plainsLower = (Bisected) Material.TALL_GRASS.createBlockData();
-                                                            plainsLower.setHalf(Bisected.Half.BOTTOM);
-                                                            above.setBlockData(plainsLower);
-                                                            Bisected plainsUpper = (Bisected) Material.TALL_GRASS.createBlockData();
-                                                            plainsUpper.setHalf(Bisected.Half.TOP);
-                                                            above.getRelative(BlockFace.UP).setBlockData(plainsUpper);
-                                                        } else {
-                                                            above.setType(Material.SHORT_GRASS);
-                                                        }
-                                                        break;
-                                                    case "SUNFLOWER_PLAINS":
-                                                        if (grassReplaceRate > 45) {
-                                                            break;
-                                                        }
-                                                        if (grassReplaceRate <= 4 && above.getRelative(BlockFace.UP).getType() == Material.AIR) {
-                                                            Bisected sfplainsLower = (Bisected) Material.TALL_GRASS.createBlockData();
-                                                            sfplainsLower.setHalf(Bisected.Half.BOTTOM);
-                                                            above.setBlockData(sfplainsLower);
-                                                            Bisected sfplainsUpper = (Bisected) Material.TALL_GRASS.createBlockData();
-                                                            sfplainsUpper.setHalf(Bisected.Half.TOP);
-                                                            above.getRelative(BlockFace.UP).setBlockData(sfplainsUpper);
-                                                        } else {
-                                                            above.setType(Material.SHORT_GRASS);
-                                                        }
-                                                        break;
-                                                    case "TAIGA", "OLD_GROWTH_PINE_TAIGA",
-                                                         "OLD_GROWTH_SPRUCE_TAIGA":
-                                                        if (grassReplaceRate > 15) {
-                                                            break;
-                                                        } else if (grassReplaceRate > 5) {
-                                                            above.setType(Material.FERN);
-                                                        } else if (grassReplaceRate > 1 || above.getRelative(BlockFace.UP).getType() != Material.AIR) {
-                                                            above.setType(Material.SHORT_GRASS);
-                                                        } else {
-                                                            Bisected taigaLower = (Bisected) Material.LARGE_FERN.createBlockData();
-                                                            taigaLower.setHalf(Bisected.Half.BOTTOM);
-                                                            above.setBlockData(taigaLower);
-                                                            Bisected taigaUpper = (Bisected) Material.LARGE_FERN.createBlockData();
-                                                            taigaUpper.setHalf(Bisected.Half.TOP);
-                                                            above.getRelative(BlockFace.UP).setBlockData(taigaUpper);
-                                                        }
-                                                        break;
-                                                    case "WINDSWEPT_HILLS":
-                                                    case "WINDSWEPT_FOREST":
-                                                        if (grassReplaceRate > 10) {
-                                                            break;
-                                                        }
-                                                        above.setType(Material.SHORT_GRASS);
-                                                        break;
-                                                    default:
-                                                        // For other biomes that are not excluded, randomly place grass but at a low rate
-                                                        if (grassReplaceRate > 10) {
-                                                            break;
-                                                        }
-                                                        above.setType(Material.SHORT_GRASS);
-                                                        break;
-                                                }
+                                                growSeasonalPlant(above, biome, grassReplaceRate, true);
                                             }
                                         }
                                     }
@@ -2152,6 +1997,168 @@ public class DateUtils {
                 }
             }.runTaskTimer(AranarthCore.getInstance(), 0, 5); // Runs every 5 ticks
         }
+    }
+
+    /**
+     * Melts one layer of every snow block beneath a tree's leaves, and rolls a seasonal plant only on ground whose own snow
+     * just fully melted.
+     *
+     * @param surfaceBlock The leaves block at the surface.
+     * @param biome The name of the biome at the surface.
+     * @param grassReplaceRate The 1-100 roll used to pick the plant.
+     */
+    private void meltUnderCanopy(Block surfaceBlock, String biome, int grassReplaceRate) {
+        World world = surfaceBlock.getWorld();
+        boolean clearedSnowAbove = false;
+        for (int y = surfaceBlock.getY(); y > 61; y--) {
+            Block block = world.getBlockAt(surfaceBlock.getX(), y, surfaceBlock.getZ());
+            if (block.getBlockData() instanceof Snow snow) {
+                if (snow.getLayers() > 1) {
+                    snow.setLayers(snow.getLayers() - 1);
+                    block.setBlockData(snow);
+                    clearedSnowAbove = false;
+                } else {
+                    block.setType(Material.AIR);
+                    clearedSnowAbove = true;
+                }
+                continue;
+            }
+
+            String name = block.getType().name();
+            if (name.endsWith("LEAVES") || name.endsWith("_LOG") || !block.getType().isSolid()) {
+                clearedSnowAbove = false;
+                continue;
+            }
+
+            // The ground beneath the tree is reached. Snow melting off the canopy must not seed it, and caves further
+            // down are never touched
+            if (!isSeasonalSoil(block)) {
+                return;
+            }
+
+            // 5% chance of turning the dirt into grass blocks to spread during warm months
+            if (block.getType() == Material.DIRT && (random.nextInt(100) + 1) <= 5) {
+                block.setType(Material.GRASS_BLOCK);
+            }
+
+            Block blockAboveGround = block.getRelative(BlockFace.UP);
+            if (clearedSnowAbove && blockAboveGround.getType() == Material.AIR) {
+                growSeasonalPlant(blockAboveGround, biome, grassReplaceRate, false);
+            }
+            return;
+        }
+    }
+
+    /**
+     * Checks if the block is natural soil that seasonal grass and ferns may grow on.
+     *
+     * @param block The block.
+     * @return True if the block is grass, dirt, podzol or coarse dirt.
+     */
+    private boolean isSeasonalSoil(Block block) {
+        Material type = block.getType();
+        return type == Material.GRASS_BLOCK || type == Material.DIRT || type == Material.PODZOL || type == Material.COARSE_DIRT;
+    }
+
+    /**
+     * Grows the biome's seasonal plant at the given spot when the roll allows it and the area is not already overgrown.
+     *
+     * @param spot The air block above the soil.
+     * @param biome The name of the biome.
+     * @param grassReplaceRate The 1-100 roll used to pick the plant.
+     * @param allowTall Whether two-block tall grass and large ferns may grow.
+     */
+    private void growSeasonalPlant(Block spot, String biome, int grassReplaceRate, boolean allowTall) {
+        boolean isTaiga = biome.equals("TAIGA") || biome.equals("OLD_GROWTH_PINE_TAIGA") || biome.equals("OLD_GROWTH_SPRUCE_TAIGA");
+        int maxNearbyPlants = isTaiga ? MAX_NEARBY_TAIGA_PLANTS : MAX_NEARBY_SEASONAL_PLANTS;
+        if (countNearbySeasonalPlants(spot) >= maxNearbyPlants) {
+            return;
+        }
+
+        boolean hasRoomForTall = allowTall && spot.getRelative(BlockFace.UP).getType() == Material.AIR;
+        if (isTaiga) {
+            if (grassReplaceRate > 15) {
+                return;
+            }
+            if (grassReplaceRate > 5) {
+                spot.setType(Material.FERN);
+            } else if (grassReplaceRate > 1 || !hasRoomForTall) {
+                spot.setType(Material.SHORT_GRASS);
+            } else {
+                placeTallPlant(spot, Material.LARGE_FERN);
+            }
+            return;
+        }
+
+        // Highest roll that grows anything, and highest roll that grows tall grass instead of short grass
+        int growChance;
+        int tallChance;
+        switch (biome) {
+            case "MEADOW" -> {
+                growChance = 55;
+                tallChance = 5;
+            }
+            case "PLAINS" -> {
+                growChance = 35;
+                tallChance = 2;
+            }
+            case "SUNFLOWER_PLAINS" -> {
+                growChance = 45;
+                tallChance = 4;
+            }
+            default -> {
+                growChance = 10;
+                tallChance = 0;
+            }
+        }
+
+        if (grassReplaceRate > growChance) {
+            return;
+        }
+        if (grassReplaceRate <= tallChance && hasRoomForTall) {
+            placeTallPlant(spot, Material.TALL_GRASS);
+        } else {
+            spot.setType(Material.SHORT_GRASS);
+        }
+    }
+
+    /**
+     * Counts the grass and ferns around the spot, so repeated melts each year cannot carpet an area.
+     *
+     * @param spot The block a plant would grow in.
+     * @return The number of grass and fern blocks nearby.
+     */
+    private int countNearbySeasonalPlants(Block spot) {
+        int count = 0;
+        for (int offsetX = -SEASONAL_PLANT_RADIUS; offsetX <= SEASONAL_PLANT_RADIUS; offsetX++) {
+            for (int offsetZ = -SEASONAL_PLANT_RADIUS; offsetZ <= SEASONAL_PLANT_RADIUS; offsetZ++) {
+                for (int offsetY = -1; offsetY <= 1; offsetY++) {
+                    Material type = spot.getRelative(offsetX, offsetY, offsetZ).getType();
+                    // Only the lower half of tall plants is counted, so each plant counts once
+                    if (type == Material.SHORT_GRASS || type == Material.FERN
+                            || ((type == Material.TALL_GRASS || type == Material.LARGE_FERN)
+                            && spot.getRelative(offsetX, offsetY - 1, offsetZ).getType() != type)) {
+                        count++;
+                    }
+                }
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Places both halves of a two-block tall plant, with its lower half at the given spot.
+     *
+     * @param spot The block for the lower half.
+     * @param plant The tall plant material.
+     */
+    private void placeTallPlant(Block spot, Material plant) {
+        Bisected lower = (Bisected) plant.createBlockData();
+        lower.setHalf(Bisected.Half.BOTTOM);
+        spot.setBlockData(lower, false);
+        Bisected upper = (Bisected) plant.createBlockData();
+        upper.setHalf(Bisected.Half.TOP);
+        spot.getRelative(BlockFace.UP).setBlockData(upper, false);
     }
 
     /**
