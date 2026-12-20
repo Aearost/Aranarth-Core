@@ -49,14 +49,14 @@ public class ShipBuildUtils {
     /** The size caps of each rank, from Peasant to Emperor: blocks, length, width and height. */
     private static final int[][] RANK_CAPS = {
             {50, 10, 5, 7},
-            {75, 13, 5, 9},
-            {100, 16, 7, 11},
-            {150, 20, 9, 13},
-            {250, 25, 11, 15},
-            {500, 28, 13, 17},
-            {750, 30, 15, 19},
-            {1000, 40, 17, 21},
-            {1500, 50, 21, 25}
+            {100, 13, 5, 9},
+            {150, 16, 7, 11},
+            {300, 20, 9, 13},
+            {500, 25, 11, 15},
+            {1000, 28, 13, 17},
+            {1500, 30, 15, 19},
+            {3000, 40, 17, 21},
+            {5000, 50, 21, 25}
     };
     /** Blocks per tick a vanilla boat sails on open water. */
     private static final double VANILLA_BOAT_SPEED = 0.4;
@@ -147,7 +147,7 @@ public class ShipBuildUtils {
 
     /**
      * Provides how fast a ship of the given size sails and how well it turns. Up to 100 blocks it sails as fast as a
-     * vanilla boat; bigger ships carry more sail, up to 3 times that speed at the biggest ship any rank may build,
+     * vanilla boat; bigger ships carry more sail, up to 3 times that speed at the biggest ship any rank may build (5000 blocks),
      * but turn more slowly, down to 60% of the turning speed.
      *
      * @param blockCount How many blocks the ship is made of.
