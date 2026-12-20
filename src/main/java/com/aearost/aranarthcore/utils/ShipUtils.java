@@ -445,7 +445,9 @@ public class ShipUtils {
 
         Map<Long, BaseBlock> blocks;
         try {
-            blocks = ShipStorageUtils.saveBlocks(record.getId(), world, scan.getBlocks().values(), pivot);
+            List<Block> saved = new ArrayList<>(scan.getBlocks().values());
+            saved.addAll(scan.getDryBlocks());
+            blocks = ShipStorageUtils.saveBlocks(record.getId(), world, saved, pivot);
             ShipStorageUtils.saveRecord(record);
         } catch (IOException e) {
             AranarthCore.getInstance().getLogger().severe("Could not save the ship of " + player.getName() + ", it stayed as blocks: " + e.getMessage());
@@ -465,7 +467,10 @@ public class ShipUtils {
             ((InventoryHolder) container).getInventory().clear();
         }
         for (Block block : scan.getBlocks().values()) {
-            ShipStorageUtils.clearBlock(world, block.getX(), block.getY(), block.getZ(), block.getY() == waterBlockY);
+            ShipStorageUtils.clearBlock(world, block.getX(), block.getY(), block.getZ(), block.getY() <= waterBlockY);
+        }
+        for (Block block : scan.getDryBlocks()) {
+            ShipStorageUtils.clearBlock(world, block.getX(), block.getY(), block.getZ(), true);
         }
 
         ShipBlueprint blueprint = ShipBuildUtils.createBlueprint(toBlockData(blocks), record.getBlockYaw(), frames);
@@ -1015,10 +1020,12 @@ public class ShipUtils {
             if (Math.hypot(other.getX() - centerX, other.getZ() - centerZ) > reach) {
                 continue;
             }
+            // A sailing ship meets another ship with its outside first, while a new ship may be placed overlapping one
             if (Objects.isNull(filled)) {
-                filled = Ship.getFilledBlocks(blueprint, waterBlockY, centerX, centerZ, yaw);
+                filled = Objects.nonNull(self) ? Ship.getEdgeBlocks(blueprint, waterBlockY, centerX, centerZ, yaw)
+                        : Ship.getFilledBlocks(blueprint, waterBlockY, centerX, centerZ, yaw);
             }
-            Set<Long> otherFilled = Ship.getFilledBlocks(other.getBlueprint(), other.getWaterBlockY(), other.getX(), other.getZ(), other.getYaw());
+            Set<Long> otherFilled = other.getFilledBlocks();
             for (long block : filled) {
                 if (otherFilled.contains(block)) {
                     return true;
@@ -1204,9 +1211,15 @@ public class ShipUtils {
     private static void refreshTickets(Ship ship, ActiveShip active) {
         World world = ship.getWorld();
         Set<Long> needed = new HashSet<>();
-        for (long block : Ship.getFilledBlocks(ship.getBlueprint(), ship.getWaterBlockY(), ship.getX(), ship.getZ(), ship.getYaw())) {
-            int[] position = BlockPositionUtils.unpackPosition(block);
-            needed.add(Chunk.getChunkKey(position[0] >> 4, position[2] >> 4));
+        double radius = ship.getBlueprint().getRadius();
+        int minChunkX = (int) Math.floor(ship.getX() - radius) >> 4;
+        int maxChunkX = (int) Math.floor(ship.getX() + radius) >> 4;
+        int minChunkZ = (int) Math.floor(ship.getZ() - radius) >> 4;
+        int maxChunkZ = (int) Math.floor(ship.getZ() + radius) >> 4;
+        for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+            for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+                needed.add(Chunk.getChunkKey(chunkX, chunkZ));
+            }
         }
         for (long chunk : needed) {
             if (active.heldChunks.add(chunk)) {

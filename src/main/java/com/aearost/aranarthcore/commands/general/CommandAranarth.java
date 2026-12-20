@@ -97,7 +97,7 @@ public class CommandAranarth implements CommandExecutor {
             "sawmill", "fletchingtable", "specialarrows",
             "quiver", "potions", "dragonsbreath",
             "autolock", "bonemealwood", "cauldronbottles",
-            "goathorns", "navigation", "voting",
+            "goathorns", "navigation", "ships", "voting",
             "boosts", "voicechat", "language",
             "toggles", "sounds",
             "heads"
@@ -442,7 +442,7 @@ public class CommandAranarth implements CommandExecutor {
             case "ranks" -> new int[]{3, 3};
             case "worlds" -> new int[]{3, 3, 3, 2};
             case "economy" -> new int[]{2, 2, 2, 2};
-            case "mechanics" -> new int[]{3, 3, 3, 3, 3, 3};
+            case "mechanics" -> new int[]{3, 3, 3, 3, 3, 2, 2};
             case "herbalism" -> new int[]{3, 3, 3, 3};
             case "relics" -> new int[]{2, 3, 2, 2};
             case "food" -> new int[]{3, 3, 3, 3, 3, 2};

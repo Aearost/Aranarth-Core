@@ -20,6 +20,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Shulker;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -54,6 +55,17 @@ public class Ship {
      * is checked at every step along the way and can never skip through a thin wall or pillar.
      */
     private static final double MAX_CHECK_STEP = 0.5;
+    /** Ships drawn with more blocks than this turn their displays every second tick, to send fewer updates. */
+    private static final int THROTTLE_TURN_PARTS = 600;
+    /** Ships drawn with more blocks than this turn their displays every third tick. */
+    private static final int HEAVY_THROTTLE_TURN_PARTS = 1500;
+    /**
+     * Ticks after the deck turns solid in which players caught inside it are lifted on top. A client can sink a
+     * little before it learns of the new boxes, and a player even slightly inside a box falls straight through it.
+     */
+    private static final int LIFT_CHECK_TICKS = 20;
+    /** How many boxes stacked on each other a player can be lifted through in one check. */
+    private static final int MAX_LIFTS = 4;
     /** Blocks per tick when sailing backwards. */
     private static final double MAX_REVERSE_SPEED = 0.08;
     /** Fraction of the speed kept each tick with nobody pressing forward or back. */
@@ -107,6 +119,17 @@ public class Ship {
     /** The share of the full turning speed this ship reaches, lower for bigger ships. */
     private float turnFactor = 1F;
     private boolean wasMoving;
+    private boolean hadHelmsman;
+    private int liftCheckTicks;
+    /**
+     * Ticks between turning the displays to the ship's yaw. Turning sends an update for every display, so a big
+     * ship turns them less often and lets the client smooth the turn over the ticks in between.
+     */
+    private final int turnUpdateTicks;
+    private int ticksSinceTurnUpdate;
+    private boolean isTurnUpdatePending;
+    /** The blocks the ship fills at its current pose, kept until it moves. */
+    private Set<Long> filledBlocks;
     private boolean hasJustStopped;
 
     /**
@@ -129,6 +152,8 @@ public class Ship {
         this.yaw = yaw;
         this.riderOffsets = new double[blueprint.getSeats().size()];
         Arrays.fill(riderOffsets, Double.NaN);
+        int partCount = blueprint.getParts().size();
+        this.turnUpdateTicks = partCount > HEAVY_THROTTLE_TURN_PARTS ? TELEPORT_TICKS : partCount > THROTTLE_TURN_PARTS ? 2 : 1;
 
         root = spawnAnchor(new Location(world, x, deckY, z));
         Quaternionf rotation = getRotation(yaw);
@@ -198,7 +223,9 @@ public class Ship {
             if (!world.isChunkLoaded(blockX >> 4, blockZ >> 4)) {
                 return false;
             }
-            if (!world.getBlockAt(blockX, waterBlockY + 1 + cell.y(), blockZ).isPassable()) {
+            // Parts of the hull below the water line need open water, everything above it needs room
+            Block block = world.getBlockAt(blockX, waterBlockY + 1 + cell.y(), blockZ);
+            if (cell.y() < 0 ? !isOpenWater(block) : !block.isPassable()) {
                 return false;
             }
         }
@@ -216,17 +243,54 @@ public class Ship {
      * @return The packed positions of the blocks the ship fills.
      */
     public static Set<Long> getFilledBlocks(ShipBlueprint blueprint, int waterBlockY, double centerX, double centerZ, float shipYaw) {
-        Set<Long> filled = new HashSet<>();
+        Set<Long> filled = getEdgeBlocks(blueprint, waterBlockY, centerX, centerZ, shipYaw);
+        double radians = Math.toRadians(shipYaw);
+        double cos = Math.cos(radians);
+        double sin = Math.sin(radians);
         for (ShipBlueprint.Cell cell : blueprint.getHullCells()) {
-            Vector rotated = rotate(new Vector(cell.x(), 0, cell.z()), shipYaw);
-            filled.add(BlockPositionUtils.pack((int) Math.floor(centerX + rotated.getX()), waterBlockY, (int) Math.floor(centerZ + rotated.getZ())));
+            filled.add(BlockPositionUtils.pack((int) Math.floor(centerX + cell.x() * cos - cell.z() * sin), waterBlockY,
+                    (int) Math.floor(centerZ + cell.x() * sin + cell.z() * cos)));
         }
         for (ShipBlueprint.BodyCell cell : blueprint.getBodyCells()) {
-            Vector rotated = rotate(new Vector(cell.x(), 0, cell.z()), shipYaw);
-            filled.add(BlockPositionUtils.pack((int) Math.floor(centerX + rotated.getX()), waterBlockY + 1 + cell.y(),
-                    (int) Math.floor(centerZ + rotated.getZ())));
+            filled.add(BlockPositionUtils.pack((int) Math.floor(centerX + cell.x() * cos - cell.z() * sin), waterBlockY + 1 + cell.y(),
+                    (int) Math.floor(centerZ + cell.x() * sin + cell.z() * cos)));
         }
         return filled;
+    }
+
+    /**
+     * Provides the blocks the outside cells of the ship fill at the given pose, which is enough to find whether it
+     * runs into anything while sailing.
+     *
+     * @param blueprint The shape of the ship.
+     * @param waterBlockY The Y of the top water block the ship floats on.
+     * @param centerX The X of the ship's center.
+     * @param centerZ The Z of the ship's center.
+     * @param shipYaw The direction the bow faces.
+     * @return The packed positions of the blocks the outside of the ship fills.
+     */
+    public static Set<Long> getEdgeBlocks(ShipBlueprint blueprint, int waterBlockY, double centerX, double centerZ, float shipYaw) {
+        Set<Long> filled = new HashSet<>();
+        double radians = Math.toRadians(shipYaw);
+        double cos = Math.cos(radians);
+        double sin = Math.sin(radians);
+        for (ShipBlueprint.BodyCell cell : blueprint.getEdgeCells()) {
+            filled.add(BlockPositionUtils.pack((int) Math.floor(centerX + cell.x() * cos - cell.z() * sin), waterBlockY + 1 + cell.y(),
+                    (int) Math.floor(centerZ + cell.x() * sin + cell.z() * cos)));
+        }
+        return filled;
+    }
+
+    /**
+     * Provides every block the ship fills where it is now, worked out again only after it moves.
+     *
+     * @return The packed positions of the blocks the ship fills.
+     */
+    public Set<Long> getFilledBlocks() {
+        if (Objects.isNull(filledBlocks)) {
+            filledBlocks = getFilledBlocks(blueprint, waterBlockY, x, z, yaw);
+        }
+        return filledBlocks;
     }
 
     /**
@@ -246,12 +310,22 @@ public class Ship {
         float turn = 0F;
         if (Objects.nonNull(helmsman)) {
             turn = readHelm(helmsman);
+        } else if (hadHelmsman) {
+            // Letting go of the helm drops anchor, so the deck is solid at once for the helmsman to step onto
+            speed = 0;
+            stillTicks = SETTLE_TICKS;
         } else {
             drift();
         }
+        hadHelmsman = Objects.nonNull(helmsman);
 
         hasJustStopped = false;
-        if (move(turn)) {
+        boolean hasMoved = move(turn);
+        ticksSinceTurnUpdate++;
+        if (isTurnUpdatePending && ticksSinceTurnUpdate >= turnUpdateTicks) {
+            turnDisplays();
+        }
+        if (hasMoved) {
             wasMoving = true;
         } else {
             stillTicks++;
@@ -263,7 +337,45 @@ public class Ship {
                 hasJustStopped = true;
             }
         }
+        if (liftCheckTicks > 0 && !colliders.isEmpty()) {
+            liftCheckTicks--;
+            liftPlayersOntoDeck();
+        }
         moveSeats();
+    }
+
+    /**
+     * Lifts every player standing inside one of the deck's boxes onto the top of it, so nobody falls through a deck
+     * that turned solid around their feet.
+     */
+    private void liftPlayersOntoDeck() {
+        for (Player player : world.getNearbyPlayers(getLocation(), blueprint.getRadius() + 2)) {
+            if (player.isInsideVehicle()) {
+                continue;
+            }
+            Location location = player.getLocation();
+            BoundingBox playerBox = player.getBoundingBox();
+            boolean isLifted = false;
+            for (int i = 0; i < MAX_LIFTS; i++) {
+                double top = Double.NaN;
+                for (Shulker collider : colliders) {
+                    BoundingBox box = collider.getBoundingBox();
+                    if (box.overlaps(playerBox) && (Double.isNaN(top) || box.getMaxY() > top)) {
+                        top = box.getMaxY();
+                    }
+                }
+                if (Double.isNaN(top)) {
+                    break;
+                }
+                playerBox.shift(0, top - playerBox.getMinY(), 0);
+                isLifted = true;
+            }
+            if (isLifted) {
+                location.setY(playerBox.getMinY());
+                player.setFallDistance(0);
+                player.teleport(location);
+            }
+        }
     }
 
     /**
@@ -286,7 +398,7 @@ public class Ship {
             speed = 0;
             newX = x;
             newZ = z;
-            if (turn == 0F || !fits(world, blueprint, waterBlockY, x, z, newYaw, this)) {
+            if (turn == 0F || !fitsAlongTheWay(x, z, newYaw)) {
                 return false;
             }
         }
@@ -294,30 +406,39 @@ public class Ship {
         // Standing players are not carried, so the deck lets go of them instead of shoving them around
         removeColliders();
         stillTicks = 0;
-        boolean hasTurned = newYaw != yaw;
+        if (newYaw != yaw) {
+            isTurnUpdatePending = true;
+        }
         x = newX;
         z = newZ;
         yaw = newYaw;
+        filledBlocks = null;
         root.teleport(new Location(world, x, deckY, z));
-        if (hasTurned) {
-            Quaternionf rotation = getRotation(yaw);
-            List<ShipBlueprint.Part> parts = blueprint.getParts();
-            for (int i = 0; i < partDisplays.size(); i++) {
-                BlockDisplay display = partDisplays.get(i);
-                display.setInterpolationDelay(0);
-                display.setTransformation(getTransformation(parts.get(i), rotation));
-            }
-            List<ShipBlueprint.ItemPart> itemParts = blueprint.getItemParts();
-            for (int i = 0; i < itemDisplays.size(); i++) {
-                ItemDisplay display = itemDisplays.get(i);
-                display.setInterpolationDelay(0);
-                display.setTransformation(getTransformation(itemParts.get(i), rotation));
-            }
-        }
         if (Math.abs(speed) > maxSpeed / 2 && tickCount % 4 == 0) {
             spawnWake();
         }
         return true;
+    }
+
+    /**
+     * Turns every display to the ship's current yaw. The client slides them there over the next few ticks.
+     */
+    private void turnDisplays() {
+        isTurnUpdatePending = false;
+        ticksSinceTurnUpdate = 0;
+        Quaternionf rotation = getRotation(yaw);
+        List<ShipBlueprint.Part> parts = blueprint.getParts();
+        for (int i = 0; i < partDisplays.size(); i++) {
+            BlockDisplay display = partDisplays.get(i);
+            display.setInterpolationDelay(0);
+            display.setTransformation(getTransformation(parts.get(i), rotation));
+        }
+        List<ShipBlueprint.ItemPart> itemParts = blueprint.getItemParts();
+        for (int i = 0; i < itemDisplays.size(); i++) {
+            ItemDisplay display = itemDisplays.get(i);
+            display.setInterpolationDelay(0);
+            display.setTransformation(getTransformation(itemParts.get(i), rotation));
+        }
     }
 
     /**
@@ -329,14 +450,45 @@ public class Ship {
      * @return True if the ship fits all along the way.
      */
     private boolean fitsAlongTheWay(double newX, double newZ, float newYaw) {
-        int steps = Math.max(1, (int) Math.ceil(Math.hypot(newX - x, newZ - z) / MAX_CHECK_STEP));
+        // The ends of a long ship sweep further than its center when it turns
+        double sweep = Math.max(Math.hypot(newX - x, newZ - z), blueprint.getRadius() * Math.toRadians(Math.abs(newYaw - yaw)));
+        int steps = Math.max(1, (int) Math.ceil(sweep / MAX_CHECK_STEP));
         for (int i = 1; i <= steps; i++) {
             double share = i / (double) steps;
-            if (!fits(world, blueprint, waterBlockY, x + (newX - x) * share, z + (newZ - z) * share, newYaw, this)) {
+            if (!fitsWhileSailing(x + (newX - x) * share, z + (newZ - z) * share, yaw + (newYaw - yaw) * (float) share)) {
                 return false;
             }
         }
         return true;
+    }
+
+    /**
+     * Provides whether the outside of the ship would float on loaded open water with nothing solid in its way and no
+     * other ship there. A sailing ship moves less than a block between checks, so whatever it runs into meets its
+     * outside first, and checking only those cells keeps big ships cheap to sail.
+     *
+     * @param centerX The X of the ship's center.
+     * @param centerZ The Z of the ship's center.
+     * @param shipYaw The direction the bow would face.
+     * @return True if the ship fits.
+     */
+    private boolean fitsWhileSailing(double centerX, double centerZ, float shipYaw) {
+        double radians = Math.toRadians(shipYaw);
+        double cos = Math.cos(radians);
+        double sin = Math.sin(radians);
+        for (ShipBlueprint.BodyCell cell : blueprint.getEdgeCells()) {
+            int blockX = (int) Math.floor(centerX + cell.x() * cos - cell.z() * sin);
+            int blockZ = (int) Math.floor(centerZ + cell.x() * sin + cell.z() * cos);
+            if (!world.isChunkLoaded(blockX >> 4, blockZ >> 4)) {
+                return false;
+            }
+            Block block = world.getBlockAt(blockX, waterBlockY + 1 + cell.y(), blockZ);
+            boolean isClear = cell.y() < 0 ? isOpenWater(block) : block.getType().isAir() || block.isPassable();
+            if (!isClear) {
+                return false;
+            }
+        }
+        return !ShipUtils.isBlockedByOtherShip(world, blueprint, waterBlockY, centerX, centerZ, shipYaw, this);
     }
 
     /**
@@ -546,6 +698,7 @@ public class Ship {
      * Makes the deck solid with invisible shulkers at the ship's current pose.
      */
     private void spawnColliders() {
+        liftCheckTicks = LIFT_CHECK_TICKS;
         for (ShipBlueprint.Collider collider : blueprint.getColliders()) {
             ItemDisplay anchor = spawnAnchor(toWorld(collider.offset(), x, z, yaw));
             Shulker shulker = world.spawn(anchor.getLocation(), Shulker.class, spawned -> {

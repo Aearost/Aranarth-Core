@@ -9,6 +9,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -30,6 +31,10 @@ public class ShipBlueprint {
      * height it was built at, so its blocks park back where they were.
      */
     private double deckSink;
+    /** The cells on the outside of the ship, worked out the first time they are needed. */
+    private List<BodyCell> edgeCells;
+    /** The ship's radius, worked out the first time it is needed. */
+    private double radius = -1;
 
     /**
      * Adds a block the ship is drawn with.
@@ -74,6 +79,8 @@ public class ShipBlueprint {
      */
     public void addHullCell(int x, int z) {
         hullCells.add(new Cell(x, z));
+        edgeCells = null;
+        radius = -1;
     }
 
     /**
@@ -85,6 +92,8 @@ public class ShipBlueprint {
      */
     public void addBodyCell(int x, int y, int z) {
         bodyCells.add(new BodyCell(x, y, z));
+        edgeCells = null;
+        radius = -1;
     }
 
     /**
@@ -138,14 +147,45 @@ public class ShipBlueprint {
      * @return The radius of the ship in blocks.
      */
     public double getRadius() {
-        double radius = 0;
+        if (radius >= 0) {
+            return radius;
+        }
+        double furthest = 0;
         for (Cell cell : hullCells) {
-            radius = Math.max(radius, Math.hypot(cell.x(), cell.z()));
+            furthest = Math.max(furthest, Math.hypot(cell.x(), cell.z()));
         }
         for (BodyCell cell : bodyCells) {
-            radius = Math.max(radius, Math.hypot(cell.x(), cell.z()));
+            furthest = Math.max(furthest, Math.hypot(cell.x(), cell.z()));
         }
-        return radius + 1;
+        radius = furthest + 1;
+        return radius;
+    }
+
+    /**
+     * Provides the cells on the outside of the ship: those with a side facing north, south, east or west that is not
+     * part of the ship. A ship only ever moves sideways, in steps shorter than a block, so anything it runs into
+     * meets one of these cells first, and a sailing ship only needs to check them. Hull cells are given with a Y of
+     * -1, the top water layer.
+     *
+     * @return The cells on the outside of the ship.
+     */
+    public List<BodyCell> getEdgeCells() {
+        if (Objects.nonNull(edgeCells)) {
+            return edgeCells;
+        }
+        Set<BodyCell> cells = new HashSet<>(bodyCells);
+        for (Cell cell : hullCells) {
+            cells.add(new BodyCell(cell.x(), -1, cell.z()));
+        }
+        List<BodyCell> edges = new ArrayList<>();
+        for (BodyCell cell : cells) {
+            if (!cells.contains(new BodyCell(cell.x() + 1, cell.y(), cell.z())) || !cells.contains(new BodyCell(cell.x() - 1, cell.y(), cell.z()))
+                    || !cells.contains(new BodyCell(cell.x(), cell.y(), cell.z() + 1)) || !cells.contains(new BodyCell(cell.x(), cell.y(), cell.z() - 1))) {
+                edges.add(cell);
+            }
+        }
+        edgeCells = edges;
+        return edgeCells;
     }
 
     public List<Part> getParts() {

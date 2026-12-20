@@ -15,11 +15,9 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.block.structure.StructureRotation;
-import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Hanging;
-import org.bukkit.entity.ItemFrame;
-import org.bukkit.entity.Painting;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.BoundingBox;
@@ -51,13 +49,16 @@ public class ShipBuildUtils {
             {50, 10, 5, 7},
             {100, 13, 5, 9},
             {150, 16, 7, 11},
-            {300, 20, 9, 13},
-            {500, 25, 11, 15},
-            {1000, 28, 13, 17},
-            {1500, 30, 15, 19},
-            {3000, 40, 17, 21},
-            {5000, 50, 21, 25}
+            {250, 20, 9, 13},
+            {400, 25, 11, 15},
+            {600, 28, 13, 17},
+            {850, 30, 15, 19},
+            {1150, 40, 17, 21},
+            {1500, 50, 21, 25}
     };
+    /** The only entities a ship carries along. Anything else aboard stays where it is when the ship launches. */
+    private static final Set<EntityType> CARRIED_ENTITIES = EnumSet.of(EntityType.ITEM_FRAME, EntityType.GLOW_ITEM_FRAME, EntityType.PAINTING,
+            EntityType.ARMOR_STAND);
     /** Blocks per tick a vanilla boat sails on open water. */
     private static final double VANILLA_BOAT_SPEED = 0.4;
     /** Ships up to this many blocks sail as fast as a vanilla boat, and bigger ships sail faster. */
@@ -89,6 +90,10 @@ public class ShipBuildUtils {
     private static final Set<Material> SOIL_PLANTS = EnumSet.of(Material.SUGAR_CANE, Material.BAMBOO, Material.BAMBOO_SAPLING, Material.CACTUS,
             Material.SWEET_BERRY_BUSH, Material.NETHER_WART, Material.SHORT_GRASS, Material.TALL_GRASS, Material.FERN, Material.LARGE_FERN,
             Material.DEAD_BUSH);
+    /** The four faces beside a block on the same layer. */
+    private static final BlockFace[] HORIZONTAL_SIDES = {BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST};
+    /** How far up from the water beside the build its top layer is looked for. */
+    private static final int MAX_DEPTH = 64;
     /** The six faces that make two blocks touch face to face. */
     private static final BlockFace[] SIDES = {BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST};
 
@@ -126,7 +131,9 @@ public class ShipBuildUtils {
         findHelm(scan);
         if (Objects.nonNull(scan.helm)) {
             findPivot(scan);
-            checkSize(scan, caps);
+            if (Objects.nonNull(scan.pivot)) {
+                checkSize(scan, caps);
+            }
         }
         findEntities(scan);
         checkBuildPermission(scan, player);
@@ -147,7 +154,7 @@ public class ShipBuildUtils {
 
     /**
      * Provides how fast a ship of the given size sails and how well it turns. Up to 100 blocks it sails as fast as a
-     * vanilla boat; bigger ships carry more sail, up to 3 times that speed at the biggest ship any rank may build (5000 blocks),
+     * vanilla boat; bigger ships carry more sail, up to 3 times that speed at the biggest ship any rank may build (1500 blocks),
      * but turn more slowly, down to 60% of the turning speed.
      *
      * @param blockCount How many blocks the ship is made of.
@@ -218,39 +225,117 @@ public class ShipBuildUtils {
     }
 
     /**
-     * Checks that the lowest layer of the build sits in the top layer of the water: water under every bottom block,
-     * and water beside the bottom layer. A build joined to a pier or the shore reaches below the water or onto land
-     * and fails here.
+     * Checks that the build floats: it reaches into the water, which may be as deep as the player likes, and every
+     * block in the water with nothing of the build under it has water under it. A build joined to a pier or the shore
+     * takes in the land it touches, which stands on the ground and fails here. Blocks above the water may hang over
+     * open air. The top layer of the water beside the build becomes the ship's water level.
      *
      * @param scan The scan.
      */
     private static void checkFloating(Scan scan) {
-        int lowestY = Integer.MAX_VALUE;
+        Map<Integer, Integer> surfaces = new HashMap<>();
         for (Block block : scan.blocks.values()) {
-            lowestY = Math.min(lowestY, block.getY());
+            for (BlockFace face : HORIZONTAL_SIDES) {
+                Block water = block.getRelative(face);
+                if (scan.contains(water) || !isOpenWater(water.getType())) {
+                    continue;
+                }
+                for (int i = 0; i < MAX_DEPTH && isOpenWater(water.getRelative(BlockFace.UP).getType()); i++) {
+                    water = water.getRelative(BlockFace.UP);
+                }
+                surfaces.merge(water.getY(), 1, Integer::sum);
+            }
         }
-        scan.waterBlockY = lowestY;
+        // The level most of the water around the build reaches, so a waterfall or a pond beside it does not count
+        int surface = Integer.MIN_VALUE;
+        int mostSides = 0;
+        for (Map.Entry<Integer, Integer> entry : surfaces.entrySet()) {
+            if (entry.getValue() > mostSides) {
+                surface = entry.getKey();
+                mostSides = entry.getValue();
+            }
+        }
+        boolean hasWaterLayer = false;
+        for (Block block : scan.blocks.values()) {
+            if (block.getY() == surface) {
+                hasWaterLayer = true;
+                break;
+            }
+        }
+        if (!hasWaterLayer) {
+            scan.addProblem("ship.scan_not_at_water");
+            return;
+        }
+        scan.waterBlockY = surface;
 
-        boolean isBesideWater = false;
         List<Block> grounded = new ArrayList<>();
         for (Block block : scan.blocks.values()) {
-            if (block.getY() != lowestY) {
-                continue;
-            }
-            if (!isOpenWater(block.getRelative(BlockFace.DOWN).getType())) {
+            Block below = block.getRelative(BlockFace.DOWN);
+            if (block.getY() <= surface && !scan.contains(below) && !isOpenWater(below.getType())) {
                 grounded.add(block);
-            }
-            for (BlockFace face : new BlockFace[]{BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST}) {
-                if (isOpenWater(block.getRelative(face).getType())) {
-                    isBesideWater = true;
-                }
             }
         }
         if (!grounded.isEmpty()) {
             scan.addProblem("ship.scan_not_floating", "count", String.valueOf(grounded.size()));
             scan.problemBlocks.addAll(grounded);
-        } else if (!isBesideWater) {
-            scan.addProblem("ship.scan_not_at_water");
+            return;
+        }
+        findDryBlocks(scan);
+    }
+
+    /**
+     * Finds the air inside the hull below the water line, such as a hold. It is saved with the ship, so the hold is
+     * dry again wherever the ship docks, and turns to water where the ship launched from.
+     *
+     * @param scan The scan.
+     */
+    private static void findDryBlocks(Scan scan) {
+        int minX = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
+        int minY = Integer.MAX_VALUE;
+        int minZ = Integer.MAX_VALUE;
+        int maxZ = Integer.MIN_VALUE;
+        for (Block block : scan.blocks.values()) {
+            minX = Math.min(minX, block.getX());
+            maxX = Math.max(maxX, block.getX());
+            minY = Math.min(minY, block.getY());
+            minZ = Math.min(minZ, block.getZ());
+            maxZ = Math.max(maxZ, block.getZ());
+        }
+
+        Set<Long> visited = new HashSet<>();
+        for (Block block : scan.blocks.values()) {
+            if (block.getY() > scan.waterBlockY) {
+                continue;
+            }
+            for (BlockFace face : SIDES) {
+                Block start = block.getRelative(face);
+                if (start.getY() > scan.waterBlockY || !start.getType().isAir() || !visited.add(BlockPositionUtils.pack(start))) {
+                    continue;
+                }
+                // Air reaching past the build is open to the outside, not a hold
+                List<Block> pocket = new ArrayList<>();
+                boolean isEnclosed = true;
+                ArrayDeque<Block> queue = new ArrayDeque<>();
+                queue.add(start);
+                while (!queue.isEmpty()) {
+                    Block air = queue.poll();
+                    if (air.getX() < minX || air.getX() > maxX || air.getZ() < minZ || air.getZ() > maxZ || air.getY() < minY) {
+                        isEnclosed = false;
+                        continue;
+                    }
+                    pocket.add(air);
+                    for (BlockFace side : SIDES) {
+                        Block next = air.getRelative(side);
+                        if (next.getY() <= scan.waterBlockY && next.getType().isAir() && visited.add(BlockPositionUtils.pack(next))) {
+                            queue.add(next);
+                        }
+                    }
+                }
+                if (isEnclosed) {
+                    scan.dryBlocks.addAll(pocket);
+                }
+            }
         }
     }
 
@@ -419,8 +504,8 @@ public class ShipBuildUtils {
     }
 
     /**
-     * Finds the entities aboard: item frames, paintings and armor stands come along, anything else standing on or
-     * inside the build stops the launch.
+     * Finds the entities the ship carries along: item frames, paintings and armor stands on the build. Every other
+     * entity, such as dropped items, mobs and thrown tridents, stays behind.
      *
      * @param scan The scan.
      */
@@ -435,36 +520,16 @@ public class ShipBuildUtils {
         }
 
         World world = scan.blocks.values().iterator().next().getWorld();
-        Set<String> refused = new LinkedHashSet<>();
         for (Entity entity : world.getNearbyEntities(box.expand(1, 1, 1, 1, 3, 1))) {
-            if (entity instanceof Player || ShipUtils.isShipPart(entity)) {
+            if (!CARRIED_ENTITIES.contains(entity.getType()) || ShipUtils.isShipPart(entity)) {
                 continue;
             }
             Block at = entity.getLocation().getBlock();
-            if (entity instanceof Hanging hanging) {
-                boolean isAttached = scan.contains(at.getRelative(hanging.getFacing().getOppositeFace()));
-                if (!isAttached) {
-                    continue;
-                }
-                if (entity instanceof ItemFrame || entity instanceof Painting) {
-                    scan.entities.add(entity);
-                } else {
-                    refused.add(ChatUtils.getFormattedItemName(entity.getType().name()));
-                }
-                continue;
-            }
-            boolean isAboard = scan.contains(at) || scan.contains(at.getRelative(BlockFace.DOWN));
-            if (!isAboard) {
-                continue;
-            }
-            if (entity instanceof ArmorStand) {
+            boolean isAboard = entity instanceof Hanging hanging ? scan.contains(at.getRelative(hanging.getFacing().getOppositeFace()))
+                    : scan.contains(at) || scan.contains(at.getRelative(BlockFace.DOWN));
+            if (isAboard) {
                 scan.entities.add(entity);
-            } else {
-                refused.add(ChatUtils.getFormattedItemName(entity.getType().name()));
             }
-        }
-        if (!refused.isEmpty()) {
-            scan.addProblem("ship.scan_entities_aboard", "entities", String.join(", ", refused));
         }
     }
 
@@ -524,6 +589,10 @@ public class ShipBuildUtils {
                 blueprint.addHullCell(frameX, frameZ);
             } else {
                 blueprint.addBodyCell(frameX, frameY, frameZ);
+            }
+            // The dry air of a hold is part of the ship's shape but is not drawn
+            if (entry.getValue().getMaterial().isAir()) {
+                continue;
             }
             if (!isHidden(frameBlocks, frameX, frameY, frameZ)) {
                 blueprint.addPart(entry.getValue(), new Vector3f(frameX - 0.5F, frameY, frameZ - 0.5F), fullBlock);
@@ -673,8 +742,9 @@ public class ShipBuildUtils {
                 }
                 for (int depth = 1; depth < size; depth++) {
                     int y = top[1] - depth;
-                    // Below the hull layer is the water under the ship
-                    if (y >= -1 && !isSolid(blocks, x, y, z)) {
+                    // Below the water line, cells that are not part of the ship are the water around it
+                    boolean isWaterAround = y < -1 && !blocks.containsKey(BlockPositionUtils.pack(x, y, z));
+                    if (!isWaterAround && !isSolid(blocks, x, y, z)) {
                         return false;
                     }
                 }
@@ -807,6 +877,8 @@ public class ShipBuildUtils {
         private final List<String[]> problems = new ArrayList<>();
         private final Set<Block> problemBlocks = new LinkedHashSet<>();
         private final List<Entity> entities = new ArrayList<>();
+        /** The air inside the hull below the water line, saved with the ship to keep its hold dry. */
+        private final List<Block> dryBlocks = new ArrayList<>();
         private Block helm;
         private Block pivot;
         private int waterBlockY;
@@ -840,6 +912,10 @@ public class ShipBuildUtils {
 
         public Map<Long, Block> getBlocks() {
             return blocks;
+        }
+
+        public List<Block> getDryBlocks() {
+            return dryBlocks;
         }
 
         public List<String[]> getProblems() {
