@@ -11,6 +11,8 @@ World & Events
 [+] Grapes, kiwis, berries, cabbage, lettuce and pineapples on crops now show proper 3D models instead of heads
 [~] Berries now properly grow inside their bushes rather than floating around them
 [~] Snow melting off trees no longer carpets taiga floors with grass, and seasonal grass growth now stops once an area is dense enough
+[~] Snow and ice now fade out gradually near hot biomes
+[~] Fixed patches of water being in river biomes, breaking up the cold
 
 Bending & Abilities
 [+] Sandbending abilities now use the color of the concrete powder they are bent from for their particles

@@ -34,6 +34,7 @@ import org.bukkit.entity.SpawnCategory;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.noise.SimplexNoiseGenerator;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -47,6 +48,7 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -63,6 +65,8 @@ public class DateUtils {
     private static long baseAnimalTicks = 0;
     private static long baseMonsterTicks = 0;
     private static final Map<UUID, Long> outdoorExposureStart = new HashMap<>();
+    /** World UUID - noise that shapes the patches of snow and ice in the fade near a hot biome. */
+    private static final Map<UUID, SimplexNoiseGenerator> coldCoverNoise = new ConcurrentHashMap<>();
 
     private static final long FROSTBITE_DAYTIME_THRESHOLD_MS = 15 * 60 * 1000L;
     private static final long FROSTBITE_NIGHTTIME_THRESHOLD_MS = 5 * 60 * 1000L;
@@ -72,6 +76,26 @@ public class DateUtils {
     private static final int MAX_NEARBY_SEASONAL_PLANTS = 8;
     /** Lower cap for taigas, whose podzol forest floor should stay mostly bare. */
     private static final int MAX_NEARBY_TAIGA_PLANTS = 4;
+    /** Temperature at or above which a biome counts as hot and never gets snow or ice. */
+    private static final double HOT_BIOME_TEMPERATURE = 0.85;
+    /** Blocks from a hot biome within which snow never forms on land. */
+    private static final int HOT_BIOME_BUFFER = 6;
+    /** Blocks from a hot biome at which snow covers all of the land. */
+    private static final int HOT_BIOME_FULL_DISTANCE = 24;
+    /** Blocks from a hot biome within which water never freezes, wide enough that rivers through jungles and deserts stay liquid. */
+    private static final int WATER_HOT_BIOME_BUFFER = 12;
+    /** Blocks from a hot biome at which ice covers all of the water. */
+    private static final int WATER_HOT_BIOME_FULL_DISTANCE = 40;
+    /** Blocks between hot biome samples, matching the 4-block resolution biomes are stored at. */
+    private static final int HOT_BIOME_SAMPLE_STEP = 4;
+    /** Salt for the fixed per-spot roll that decides which spots in the fade near a hot biome can get snow and ice. */
+    private static final long COLD_COVER_SALT = 0x5C01DC0FL;
+    /** Size in blocks of the patches that snow and ice form in the fade near a hot biome. */
+    private static final double COLD_COVER_NOISE_SCALE = 12;
+    /** TEMP for testing - multiplies snow, ice and melt attempts and shrinks the weather radius so winter peaks within a minute or two. */
+    private static final boolean WEATHER_TEST_MODE = true;
+    /** TEMP for testing - how many times more snow, ice and melt attempts run while {@code WEATHER_TEST_MODE} is on. */
+    private static final int WEATHER_TEST_MULTIPLIER = 20;
 
     static {
         INVALID_SURFACE_BLOCKS = EnumSet.of(
@@ -1219,6 +1243,10 @@ public class DateUtils {
      * @return The radius that weather should apply.
      */
     private int getWeatherRadius() {
+        if (WEATHER_TEST_MODE) {
+            return 64;
+        }
+
         int onlinePlayers = Bukkit.getOnlinePlayers().size();
         if (onlinePlayers <= 3) {
             return 250;
@@ -1472,7 +1500,8 @@ public class DateUtils {
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             List<Block> toSnow = new ArrayList<>();
             List<Block> tallGrassToSnow = new ArrayList<>();
-            int snowAmountToCreate = bigFlakeDensity * 2;
+            Map<Long, Double> shareCache = new HashMap<>();
+            int snowAmountToCreate = bigFlakeDensity * 2 * (WEATHER_TEST_MODE ? WEATHER_TEST_MULTIPLIER : 1);
             ThreadLocalRandom tlr = ThreadLocalRandom.current();
 
             for (int count = 0; count < snowAmountToCreate; count++) {
@@ -1500,35 +1529,10 @@ public class DateUtils {
 
                 Block surfaceBlock = world.getHighestBlockAt(locToCreateSnow.getBlockX(), locToCreateSnow.getBlockZ());
 
-                // Biome override - always immune regardless of altitude-adjusted temperature
-                if (SNOW_IMMUNE_BIOMES.contains(surfaceBlock.getBiome())) {
+                // Snow thins out towards hot biomes instead of stopping in a hard line at their border
+                if (!canColdCoverForm(surfaceBlock, false, shareCache)) {
                     snowAmountToCreate--;
                     continue;
-                }
-
-                double temperature = surfaceBlock.getWorld().getTemperature(surfaceBlock.getX(), surfaceBlock.getY(), surfaceBlock.getZ());
-
-                // Hot biomes do not get snow, but allow seeping up to 7 blocks into warm biomes
-                // that border a cold biome, with a chance that decreases with distance.
-                if (temperature >= 0.85) {
-                    int distToCold = 8;
-                    World scanWorld = surfaceBlock.getWorld();
-                    int bx = surfaceBlock.getX(), by = surfaceBlock.getY(), bz = surfaceBlock.getZ();
-                    for (int[] dir : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                        for (int dist = 1; dist <= 7; dist++) {
-                            if (scanWorld.getTemperature(bx + dir[0] * dist, by, bz + dir[1] * dist) < 0.85) {
-                                if (dist < distToCold) {
-                                    distToCold = dist;
-                                }
-                                break;
-                            }
-                        }
-                    }
-                    // No cold neighbour within 7 blocks, or random chance failed - skip
-                    if (distToCold == 8 || tlr.nextDouble() >= (8 - distToCold) / 8.0) {
-                        snowAmountToCreate--;
-                        continue;
-                    }
                 }
 
                 // Tall grass and large fern upper halves need special handling
@@ -1686,7 +1690,8 @@ public class DateUtils {
 
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             List<Block> toFreeze = new ArrayList<>();
-            int iceAmountToCreate = bigFlakeDensity * 2;
+            Map<Long, Double> shareCache = new HashMap<>();
+            int iceAmountToCreate = bigFlakeDensity * 2 * (WEATHER_TEST_MODE ? WEATHER_TEST_MULTIPLIER : 1);
             ThreadLocalRandom tlr = ThreadLocalRandom.current();
 
             for (int count = 0; count < iceAmountToCreate; count++) {
@@ -1714,48 +1719,24 @@ public class DateUtils {
 
                 Block surfaceBlock = world.getHighestBlockAt(locToCreateIce.getBlockX(), locToCreateIce.getBlockZ());
 
-                // Biome override - always immune regardless of altitude-adjusted temperature
-                if (SNOW_IMMUNE_BIOMES.contains(surfaceBlock.getBiome())) {
+                // Only source water blocks freeze, never flowing water
+                if (surfaceBlock.getType() != Material.WATER || !(surfaceBlock.getBlockData() instanceof Levelled levelled) || levelled.getLevel() != 0) {
+                    continue;
+                }
+
+                // Ice thins out towards hot biomes, and rivers flowing through them never freeze
+                if (!canColdCoverForm(surfaceBlock, true, shareCache)) {
                     iceAmountToCreate--;
                     continue;
                 }
 
-                double temperature = surfaceBlock.getWorld().getTemperature(surfaceBlock.getX(), surfaceBlock.getY(), surfaceBlock.getZ());
-                // Hot biomes do not get ice, but allow seeping up to 7 blocks into warm biomes
-                // that border a cold biome, with a chance that decreases with distance.
-                if (temperature > 0.85) {
-                    int distToCold = 8;
-                    World scanWorld = surfaceBlock.getWorld();
-                    int bx = surfaceBlock.getX(), by = surfaceBlock.getY(), bz = surfaceBlock.getZ();
-                    for (int[] dir : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                        for (int dist = 1; dist <= 7; dist++) {
-                            if (scanWorld.getTemperature(bx + dir[0] * dist, by, bz + dir[1] * dist) <= 0.85) {
-                                if (dist < distToCold) {
-                                    distToCold = dist;
-                                }
-                                break;
-                            }
-                        }
-                    }
-                    // No cold neighbour within 7 blocks, or random chance failed - skip
-                    if (distToCold == 8 || tlr.nextDouble() >= (8 - distToCold) / 8.0) {
-                        iceAmountToCreate--;
-                        continue;
-                    }
-                }
-
-                // Verifies that the block is a source water block and not flowing
-                if (surfaceBlock.getBlockData() instanceof Levelled levelled) {
-                    if (levelled.getLevel() == 0) {
-                        toFreeze.add(surfaceBlock);
-                    }
-                }
+                toFreeze.add(surfaceBlock);
             }
 
             // --- SWITCH BACK TO SYNC ---
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                 for (Block surfaceBlock : toFreeze) {
-                    if (!isTouchingFarmland(surfaceBlock) && !isNearbyHotBiome(surfaceBlock)) {
+                    if (!isTouchingFarmland(surfaceBlock)) {
                         surfaceBlock.setType(Material.ICE);
                     }
                 }
@@ -1825,7 +1806,7 @@ public class DateUtils {
                             Location loc = locs.get(pi);
                             World world = loc.getWorld();
                             List<Location> toMelt = new ArrayList<>();
-                            int amountToMelt = meltMultiplier * 50;
+                            int amountToMelt = meltMultiplier * 50 * (WEATHER_TEST_MODE ? WEATHER_TEST_MULTIPLIER : 1);
 
                             for (int count = 0; count < amountToMelt; count++) {
                                 Location locToMelt = loc.clone();
@@ -1939,17 +1920,19 @@ public class DateUtils {
                                         int grassReplaceRate = random.nextInt(100) + 1;
                                         String biome = surfaceBlock.getBiome().toString();
 
-                                        // Hot biomes never have snow
-                                        if (temperature >= 0.85) {
-                                            continue;
-                                        } else if (temperature <= 0) {
-                                            // Frozen biomes never melt
+                                        // Frozen biomes never melt
+                                        if (temperature <= 0) {
                                             continue;
                                         }
 
-                                        // Melt ice if the water is not close to a hot biome or crops
+                                        // Hot biomes never get ice, so any ice there was placed by a player. Snow there still melts
+                                        if (temperature >= HOT_BIOME_TEMPERATURE && surfaceBlock.getType() == Material.ICE) {
+                                            continue;
+                                        }
+
+                                        // Melt ice if the water is not close to crops
                                         if (surfaceBlock.getType() == Material.ICE) {
-                                            if (!TempBlock.isTempBlock(surfaceBlock) && !isTouchingFarmland(surfaceBlock) && !isNearbyHotBiome(surfaceBlock)) {
+                                            if (!TempBlock.isTempBlock(surfaceBlock) && !isTouchingFarmland(surfaceBlock)) {
                                                 surfaceBlock.setType(Material.WATER);
                                             }
                                             continue;
@@ -2195,32 +2178,128 @@ public class DateUtils {
     }
 
     /**
-     * Helper method to verify if the water is close to a hot biome.
+     * Checks whether snow or ice can form at the given block. Cover fades out gradually towards hot biomes in curved
+     * patches that stay put all winter, instead of stopping in a hard line at the border or slowly filling in.
      *
-     * @param surfaceBlock The surface block in question.
-     * @return Confirmation whether the block is close to a hot biome.
+     * @param block The surface block.
+     * @param isWater True if the block is water that would freeze, which fades out farther from hot biomes than snow.
+     * @param shareCache Shares already worked out during this pass, keyed by packed corner position.
+     * @return True if snow or ice can form at the block.
      */
-    private boolean isNearbyHotBiome(Block surfaceBlock) {
-        if (surfaceBlock.getTemperature() >= 0.85) {
+    private static boolean canColdCoverForm(Block block, boolean isWater, Map<Long, Double> shareCache) {
+        World world = block.getWorld();
+        if (isHotBiome(world, block.getX(), block.getY(), block.getZ())) {
+            return false;
+        }
+
+        // Biomes are stored per 4x4 cell, so the share is blended between the corners of the cell to avoid square edges
+        int step = HOT_BIOME_SAMPLE_STEP;
+        int cornerX = Math.floorDiv(block.getX(), step) * step;
+        int cornerZ = Math.floorDiv(block.getZ(), step) * step;
+        double fractionX = (block.getX() - cornerX) / (double) step;
+        double fractionZ = (block.getZ() - cornerZ) / (double) step;
+        double northShare = blend(getCornerShare(world, cornerX, block.getY(), cornerZ, isWater, shareCache),
+                getCornerShare(world, cornerX + step, block.getY(), cornerZ, isWater, shareCache), fractionX);
+        double southShare = blend(getCornerShare(world, cornerX, block.getY(), cornerZ + step, isWater, shareCache),
+                getCornerShare(world, cornerX + step, block.getY(), cornerZ + step, isWater, shareCache), fractionX);
+        double share = blend(northShare, southShare, fractionZ);
+        if (share <= 0) {
+            return false;
+        }
+        if (share >= 1) {
             return true;
-        } else {
-            if (surfaceBlock.getBiome() == Biome.RIVER) {
-                Location loc = surfaceBlock.getLocation();
-                // Checks if nearby blocks on X coordinate are in hot biome
-                for (int x = loc.getBlockX() - 25; x < loc.getBlockX() + 25; x++) {
-                    if (loc.getWorld().getBlockAt(x, loc.getBlockY(), loc.getBlockZ()).getTemperature() >= 0.85) {
-                        return true;
+        }
+        return getColdCoverNoise(world, block.getX(), block.getZ()) < share;
+    }
+
+    private static double blend(double from, double to, double fraction) {
+        return from + (to - from) * fraction;
+    }
+
+    /**
+     * Calculates the share of spots at a cell corner that can get snow or ice, from how far the nearest hot biome is.
+     *
+     * @param world The world.
+     * @param x The x of the corner.
+     * @param y The y to sample at.
+     * @param z The z of the corner.
+     * @param isWater True if the share is for water freezing.
+     * @param shareCache Shares already worked out during this pass, keyed by packed corner position.
+     * @return The share from 0 to 1, where 0 means snow and ice never form there.
+     */
+    private static double getCornerShare(World world, int x, int y, int z, boolean isWater, Map<Long, Double> shareCache) {
+        return shareCache.computeIfAbsent(BlockPositionUtils.pack(x, 0, z), key -> {
+            int buffer = isWater ? WATER_HOT_BIOME_BUFFER : HOT_BIOME_BUFFER;
+            int fullDistance = isWater ? WATER_HOT_BIOME_FULL_DISTANCE : HOT_BIOME_FULL_DISTANCE;
+            if (isHotBiome(world, x, y, z)) {
+                return 0.0;
+            }
+
+            int distance = getDistanceToHotBiome(world, x, y, z, fullDistance);
+            if (distance == -1) {
+                return 1.0;
+            }
+            return Math.clamp((double) (distance - buffer) / (fullDistance - buffer), 0.0, 1.0);
+        });
+    }
+
+    /**
+     * Finds the distance to the nearest hot biome by sampling outwards in all 8 directions, diagonals included.
+     *
+     * @param world The world.
+     * @param x The x to measure from.
+     * @param y The y to sample at.
+     * @param z The z to measure from.
+     * @param range The farthest distance to sample, in blocks.
+     * @return The distance in blocks to the nearest hot biome, or -1 if none is within range.
+     */
+    private static int getDistanceToHotBiome(World world, int x, int y, int z, int range) {
+        for (int distance = HOT_BIOME_SAMPLE_STEP; distance <= range; distance += HOT_BIOME_SAMPLE_STEP) {
+            for (int directionX = -1; directionX <= 1; directionX++) {
+                for (int directionZ = -1; directionZ <= 1; directionZ++) {
+                    if (directionX == 0 && directionZ == 0) {
+                        continue;
                     }
-                }
-                // Same check but for Z coordinate
-                for (int z = loc.getBlockZ() - 25; z < loc.getBlockZ() + 25; z++) {
-                    if (loc.getWorld().getBlockAt(loc.getBlockX(), loc.getBlockY(), z).getTemperature() >= 0.85) {
-                        return true;
+                    if (isHotBiome(world, x + directionX * distance, y, z + directionZ * distance)) {
+                        return distance;
                     }
                 }
             }
         }
-        return false;
+        return -1;
+    }
+
+    /**
+     * Provides a smooth noise value for a spot, the same every time, that shapes the curved patches of snow and ice in
+     * the fade near a hot biome.
+     *
+     * @param world The world.
+     * @param x The x of the spot.
+     * @param z The z of the spot.
+     * @return The noise value from 0 to 1.
+     */
+    private static double getColdCoverNoise(World world, int x, int z) {
+        SimplexNoiseGenerator noise = coldCoverNoise.computeIfAbsent(world.getUID(),
+                uuid -> new SimplexNoiseGenerator(world.getSeed() ^ COLD_COVER_SALT));
+        // Broad patches with a finer layer on top so their edges look ragged rather than smooth blobs
+        double value = noise.noise(x / COLD_COVER_NOISE_SCALE, z / COLD_COVER_NOISE_SCALE) * 0.7
+                + noise.noise(x / (COLD_COVER_NOISE_SCALE / 3), z / (COLD_COVER_NOISE_SCALE / 3)) * 0.3;
+        // Stretched so the patches spread across the whole fade instead of bunching in its middle
+        return Math.clamp((value * 1.5 + 1) / 2, 0.0, 1.0);
+    }
+
+    /**
+     * Checks whether the given position is in a hot biome. Snow-immune biomes always count, since high jungles and
+     * savannas fall below the hot temperature from altitude alone.
+     *
+     * @param world The world.
+     * @param x The x coordinate.
+     * @param y The y coordinate.
+     * @param z The z coordinate.
+     * @return True if the position is in a hot biome.
+     */
+    private static boolean isHotBiome(World world, int x, int y, int z) {
+        return world.getTemperature(x, y, z) >= HOT_BIOME_TEMPERATURE || SNOW_IMMUNE_BIOMES.contains(world.getBiome(x, y, z));
     }
 
     /**
