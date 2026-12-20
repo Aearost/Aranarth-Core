@@ -252,6 +252,8 @@ commands:
   sethome:
     description: Creates a new home
     permission: aranarth.sethome
+  ship:
+    description: Launches, docks or summons your ship
   shop:
     description: Opens the GUI to players' shops
     permission: aranarth.shop

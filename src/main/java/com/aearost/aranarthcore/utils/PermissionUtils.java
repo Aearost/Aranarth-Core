@@ -530,6 +530,7 @@ public class PermissionUtils {
         perms.setPermission("aranarth.resource", true);
         perms.setPermission("aranarth.rules", true);
         perms.setPermission("aranarth.sethome", true);
+        perms.setPermission("aranarth.ship.sail", true);
         perms.setPermission("aranarth.shop", true);
         perms.setPermission("aranarth.smp", true);
         perms.setPermission("aranarth.sounds", true);
@@ -635,6 +636,7 @@ public class PermissionUtils {
         perms.setPermission("aranarth.plot.spawn", false);
         perms.setPermission("aranarth.questnpc", false);
         perms.setPermission("aranarth.schemtransfer", false);
+        perms.setPermission("aranarth.ship", false);
         perms.setPermission("aranarth.shop.biome", false);
         perms.setPermission("aranarth.trees.regen", false);
         perms.setPermission("aranarth.sit.toggle", false);
@@ -1460,6 +1462,7 @@ public class PermissionUtils {
             perms.setPermission("aranarth.og", true);
             perms.setPermission("aranarth.plot.spawn", true);
             perms.setPermission("aranarth.questnpc", true);
+            perms.setPermission("aranarth.ship", true);
             perms.setPermission("aranarth.trees.regen", true);
             perms.setPermission("aranarth.spy", true);
             perms.setPermission("aranarth.unscramble", true);

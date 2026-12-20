@@ -42,10 +42,21 @@ public class BlockPositionUtils {
      * @return The block.
      */
     public static Block unpack(World world, long key) {
+        int[] position = unpackPosition(key);
+        return world.getBlockAt(position[0], position[1], position[2]);
+    }
+
+    /**
+     * Provides the coordinates packed by {@link #pack(int, int, int)}, which may also be negative offsets.
+     *
+     * @param key The packed position.
+     * @return The x, y and z.
+     */
+    public static int[] unpackPosition(long key) {
         int x = (int) (key >> 38);
         int z = (int) (key << 26 >> 38);
         int y = (int) (key << 52 >> 52);
-        return world.getBlockAt(x, y, z);
+        return new int[]{x, y, z};
     }
 
     /**

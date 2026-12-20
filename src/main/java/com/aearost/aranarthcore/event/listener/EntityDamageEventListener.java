@@ -17,6 +17,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
+import com.aearost.aranarthcore.utils.ShipUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.EnderDragon;
@@ -40,6 +41,12 @@ public class EntityDamageEventListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityDamage(EntityDamageEvent e) {
+        // Ships can never be broken, not even by a player in Creative
+        if (ShipUtils.isShipPart(e.getEntity())) {
+            e.setCancelled(true);
+            return;
+        }
+
         new EssenceResilienceProtect().executeFireLava(e);
         AranarthBendingUtils.softenLanding(e);
         if (e.isCancelled()) {

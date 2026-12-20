@@ -1,0 +1,795 @@
+package com.aearost.aranarthcore.objects;
+
+import com.aearost.aranarthcore.utils.BlockPositionUtils;
+import com.aearost.aranarthcore.utils.ShipUtils;
+import org.bukkit.Input;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.block.Block;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.block.BlockFace;
+import org.bukkit.entity.Cow;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Shulker;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Represents a ship sailing on the water. It is drawn with block displays riding one anchor, and while it is still
+ * its deck is made solid by invisible shulkers so players can walk around on it. Once it moves, only seated players
+ * come along: the deck lets go of everyone standing on it, as if the ship were not there.
+ *
+ * <p>Seats are invisible, unaware mobs moved by velocity. A teleported vehicle teleports its riding players every
+ * tick, which the anti-cheat flags as ignored server teleports, while a vehicle moved by its own physics carries its
+ * riders the way any mount does.
+ */
+public class Ship {
+
+    /** Blocks per tick at full sail, unless the ship's size sets its own top speed. */
+    private static final double MAX_SPEED = 0.3;
+    /** Ticks a ship takes to reach full sail from a standstill, whatever its top speed. */
+    private static final double ACCELERATION_TICKS = 50;
+    /** Ticks a ship braking from full sail takes to stop, whatever its top speed. */
+    private static final double BRAKING_TICKS = 25;
+    /**
+     * The longest step the ship is checked against the world in. A fast ship moves more than a block a tick, so it
+     * is checked at every step along the way and can never skip through a thin wall or pillar.
+     */
+    private static final double MAX_CHECK_STEP = 0.5;
+    /** Blocks per tick when sailing backwards. */
+    private static final double MAX_REVERSE_SPEED = 0.08;
+    /** Fraction of the speed kept each tick with nobody pressing forward or back. */
+    private static final double DRAG = 0.97;
+    /** Speed under which a drifting ship stops. */
+    private static final double MIN_SPEED = 0.002;
+    /** Degrees per tick the ship turns at standstill. */
+    private static final float MIN_TURN_RATE = 0.8F;
+    /** Degrees per tick the ship turns at full sail. */
+    private static final float MAX_TURN_RATE = 2.2F;
+    /**
+     * Ticks the client takes to slide the ship's displays to their new position. A seat is a mob, which clients slide
+     * over 3 ticks, so the ship uses the same to keep seated players in step with the deck they see.
+     */
+    private static final int TELEPORT_TICKS = 3;
+    /** Ticks the ship must be still before its deck becomes solid again, so a tap on the helm does not flicker it. */
+    private static final int SETTLE_TICKS = 20;
+    /** The size of the seat mobs, small enough that they never bump into the ship. */
+    private static final double SEAT_SCALE = 0.25;
+    /** How far below the point a rider sits on a seat mob floats before anyone sits on it. */
+    private static final double SEAT_MOB_DROP = 0.45;
+    /** The size of an item drawn on the ship, matching an item in an item frame. */
+    private static final float ITEM_PART_SCALE = 0.5F;
+    /** How far a rider's feet sit below the point they sit on. */
+    private static final double RIDER_HIP_HEIGHT = 0.6;
+    /** The smallest gap to its spot that a seat is moved to close. */
+    private static final double MIN_SEAT_CORRECTION = 0.0001;
+
+    private final World world;
+    private final ShipBlueprint blueprint;
+    private final int waterBlockY;
+    private final double deckY;
+    private final ItemDisplay root;
+    private final List<BlockDisplay> partDisplays = new ArrayList<>();
+    private final List<ItemDisplay> itemDisplays = new ArrayList<>();
+    private final List<ItemDisplay> colliderAnchors = new ArrayList<>();
+    private final List<Shulker> colliders = new ArrayList<>();
+    private final List<Cow> seats = new ArrayList<>();
+    /** How far above each seat mob its rider's feet are, measured once someone sits on it. */
+    private final double[] riderOffsets;
+    /** The players seated on the ship during the last tick. */
+    private final Set<UUID> shipPlayers = new HashSet<>();
+    private double x;
+    private double z;
+    private float yaw;
+    private double speed;
+    private int tickCount;
+    private int stillTicks;
+    /** Blocks per tick this ship sails at full sail. */
+    private double maxSpeed = MAX_SPEED;
+    /** The share of the full turning speed this ship reaches, lower for bigger ships. */
+    private float turnFactor = 1F;
+    private boolean wasMoving;
+    private boolean hasJustStopped;
+
+    /**
+     * Launches a ship centered on the given water block.
+     *
+     * @param world The world.
+     * @param blueprint The shape of the ship.
+     * @param centerX The X of the center of the ship.
+     * @param waterBlockY The Y of the top water block the ship floats on.
+     * @param centerZ The Z of the center of the ship.
+     * @param yaw The direction the bow faces.
+     */
+    public Ship(World world, ShipBlueprint blueprint, double centerX, int waterBlockY, double centerZ, float yaw) {
+        this.world = world;
+        this.blueprint = blueprint;
+        this.waterBlockY = waterBlockY;
+        this.deckY = waterBlockY + 1 - blueprint.getDeckSink();
+        this.x = centerX;
+        this.z = centerZ;
+        this.yaw = yaw;
+        this.riderOffsets = new double[blueprint.getSeats().size()];
+        Arrays.fill(riderOffsets, Double.NaN);
+
+        root = spawnAnchor(new Location(world, x, deckY, z));
+        Quaternionf rotation = getRotation(yaw);
+        for (ShipBlueprint.Part part : blueprint.getParts()) {
+            BlockDisplay display = world.spawn(root.getLocation(), BlockDisplay.class, spawned -> {
+                spawned.setBlock(part.blockData());
+                spawned.setTransformation(getTransformation(part, rotation));
+                spawned.setInterpolationDuration(TELEPORT_TICKS);
+                // Displays give off no light, so lanterns and torches are drawn fully lit instead
+                if (part.blockData().getLightEmission() > 0) {
+                    spawned.setBrightness(new Display.Brightness(15, 15));
+                }
+                tagAsPart(spawned);
+            });
+            root.addPassenger(display);
+            partDisplays.add(display);
+        }
+        for (ShipBlueprint.ItemPart itemPart : blueprint.getItemParts()) {
+            ItemDisplay display = world.spawn(root.getLocation(), ItemDisplay.class, spawned -> {
+                spawned.setItemStack(itemPart.item());
+                spawned.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+                spawned.setTransformation(getTransformation(itemPart, rotation));
+                spawned.setInterpolationDuration(TELEPORT_TICKS);
+                tagAsPart(spawned);
+            });
+            root.addPassenger(display);
+            itemDisplays.add(display);
+        }
+
+        for (int i = 0; i < blueprint.getSeats().size(); i++) {
+            Cow seat = spawnSeat(getSeatMobLocation(i));
+            ShipUtils.joinNoPushTeam(seat);
+            seats.add(seat);
+        }
+        spawnColliders();
+    }
+
+    /**
+     * Provides whether every hull cell would float on loaded open water, with nothing solid where the rest of the ship
+     * would be and no other ship in the way.
+     *
+     * @param world The world.
+     * @param blueprint The shape of the ship.
+     * @param waterBlockY The Y of the top water block the ship floats on.
+     * @param centerX The X of the ship's center.
+     * @param centerZ The Z of the ship's center.
+     * @param shipYaw The direction the bow would face.
+     * @param self The ship being moved, which is never in its own way, or null for a ship that is not sailing yet.
+     * @return True if the ship fits there.
+     */
+    public static boolean fits(World world, ShipBlueprint blueprint, int waterBlockY, double centerX, double centerZ, float shipYaw, Ship self) {
+        for (ShipBlueprint.Cell cell : blueprint.getHullCells()) {
+            Vector rotated = rotate(new Vector(cell.x(), 0, cell.z()), shipYaw);
+            int blockX = (int) Math.floor(centerX + rotated.getX());
+            int blockZ = (int) Math.floor(centerZ + rotated.getZ());
+            if (!world.isChunkLoaded(blockX >> 4, blockZ >> 4)) {
+                return false;
+            }
+            if (!isOpenWater(world.getBlockAt(blockX, waterBlockY, blockZ))) {
+                return false;
+            }
+        }
+        for (ShipBlueprint.BodyCell cell : blueprint.getBodyCells()) {
+            Vector rotated = rotate(new Vector(cell.x(), 0, cell.z()), shipYaw);
+            int blockX = (int) Math.floor(centerX + rotated.getX());
+            int blockZ = (int) Math.floor(centerZ + rotated.getZ());
+            if (!world.isChunkLoaded(blockX >> 4, blockZ >> 4)) {
+                return false;
+            }
+            if (!world.getBlockAt(blockX, waterBlockY + 1 + cell.y(), blockZ).isPassable()) {
+                return false;
+            }
+        }
+        return !ShipUtils.isBlockedByOtherShip(world, blueprint, waterBlockY, centerX, centerZ, shipYaw, self);
+    }
+
+    /**
+     * Provides every block the ship fills at the given pose: its hull in the top water layer and the rest above it.
+     *
+     * @param blueprint The shape of the ship.
+     * @param waterBlockY The Y of the top water block the ship floats on.
+     * @param centerX The X of the ship's center.
+     * @param centerZ The Z of the ship's center.
+     * @param shipYaw The direction the bow faces.
+     * @return The packed positions of the blocks the ship fills.
+     */
+    public static Set<Long> getFilledBlocks(ShipBlueprint blueprint, int waterBlockY, double centerX, double centerZ, float shipYaw) {
+        Set<Long> filled = new HashSet<>();
+        for (ShipBlueprint.Cell cell : blueprint.getHullCells()) {
+            Vector rotated = rotate(new Vector(cell.x(), 0, cell.z()), shipYaw);
+            filled.add(BlockPositionUtils.pack((int) Math.floor(centerX + rotated.getX()), waterBlockY, (int) Math.floor(centerZ + rotated.getZ())));
+        }
+        for (ShipBlueprint.BodyCell cell : blueprint.getBodyCells()) {
+            Vector rotated = rotate(new Vector(cell.x(), 0, cell.z()), shipYaw);
+            filled.add(BlockPositionUtils.pack((int) Math.floor(centerX + rotated.getX()), waterBlockY + 1 + cell.y(),
+                    (int) Math.floor(centerZ + rotated.getZ())));
+        }
+        return filled;
+    }
+
+    /**
+     * Moves the ship by one tick: reads the helmsman's keys, turns and sails if the water ahead is open, lets go of
+     * the deck while moving and makes it solid again once the ship has settled, and keeps every seat in its place.
+     */
+    public void tick() {
+        tickCount++;
+        shipPlayers.clear();
+        for (Cow seat : seats) {
+            for (Entity passenger : seat.getPassengers()) {
+                shipPlayers.add(passenger.getUniqueId());
+            }
+        }
+
+        Player helmsman = getHelmsman();
+        float turn = 0F;
+        if (Objects.nonNull(helmsman)) {
+            turn = readHelm(helmsman);
+        } else {
+            drift();
+        }
+
+        hasJustStopped = false;
+        if (move(turn)) {
+            wasMoving = true;
+        } else {
+            stillTicks++;
+            if (stillTicks >= SETTLE_TICKS && colliders.isEmpty()) {
+                spawnColliders();
+            }
+            if (wasMoving) {
+                wasMoving = false;
+                hasJustStopped = true;
+            }
+        }
+        moveSeats();
+    }
+
+    /**
+     * Sails and turns the ship if the water ahead is open.
+     *
+     * @param turn The degrees to turn this tick.
+     * @return True if the ship moved.
+     */
+    private boolean move(float turn) {
+        if (speed == 0 && turn == 0F) {
+            return false;
+        }
+
+        float newYaw = yaw + turn;
+        double radians = Math.toRadians(newYaw);
+        double newX = x - Math.sin(radians) * speed;
+        double newZ = z + Math.cos(radians) * speed;
+        if (!fitsAlongTheWay(newX, newZ, newYaw)) {
+            // Run aground: stop dead, but still let the helmsman turn away from the obstacle
+            speed = 0;
+            newX = x;
+            newZ = z;
+            if (turn == 0F || !fits(world, blueprint, waterBlockY, x, z, newYaw, this)) {
+                return false;
+            }
+        }
+
+        // Standing players are not carried, so the deck lets go of them instead of shoving them around
+        removeColliders();
+        stillTicks = 0;
+        boolean hasTurned = newYaw != yaw;
+        x = newX;
+        z = newZ;
+        yaw = newYaw;
+        root.teleport(new Location(world, x, deckY, z));
+        if (hasTurned) {
+            Quaternionf rotation = getRotation(yaw);
+            List<ShipBlueprint.Part> parts = blueprint.getParts();
+            for (int i = 0; i < partDisplays.size(); i++) {
+                BlockDisplay display = partDisplays.get(i);
+                display.setInterpolationDelay(0);
+                display.setTransformation(getTransformation(parts.get(i), rotation));
+            }
+            List<ShipBlueprint.ItemPart> itemParts = blueprint.getItemParts();
+            for (int i = 0; i < itemDisplays.size(); i++) {
+                ItemDisplay display = itemDisplays.get(i);
+                display.setInterpolationDelay(0);
+                display.setTransformation(getTransformation(itemParts.get(i), rotation));
+            }
+        }
+        if (Math.abs(speed) > maxSpeed / 2 && tickCount % 4 == 0) {
+            spawnWake();
+        }
+        return true;
+    }
+
+    /**
+     * Checks the ship against the world at every step between where it is and where it is going this tick.
+     *
+     * @param newX The X the ship is going to.
+     * @param newZ The Z the ship is going to.
+     * @param newYaw The way the bow will face.
+     * @return True if the ship fits all along the way.
+     */
+    private boolean fitsAlongTheWay(double newX, double newZ, float newYaw) {
+        int steps = Math.max(1, (int) Math.ceil(Math.hypot(newX - x, newZ - z) / MAX_CHECK_STEP));
+        for (int i = 1; i <= steps; i++) {
+            double share = i / (double) steps;
+            if (!fits(world, blueprint, waterBlockY, x + (newX - x) * share, z + (newZ - z) * share, newYaw, this)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Gives every seat the velocity that brings it to its spot on the ship by the end of the tick. The seat's own
+     * physics then move it, carrying its rider along without teleporting them.
+     */
+    private void moveSeats() {
+        for (int i = 0; i < seats.size(); i++) {
+            Cow seat = seats.get(i);
+            List<Entity> passengers = seat.getPassengers();
+            if (!passengers.isEmpty() && Double.isNaN(riderOffsets[i])) {
+                riderOffsets[i] = passengers.getFirst().getLocation().getY() - seat.getLocation().getY();
+            }
+
+            Vector gap = getSeatMobLocation(i).toVector().subtract(seat.getLocation().toVector());
+            if (gap.lengthSquared() < MIN_SEAT_CORRECTION * MIN_SEAT_CORRECTION) {
+                if (seat.getVelocity().lengthSquared() > 0) {
+                    seat.setVelocity(new Vector());
+                }
+                continue;
+            }
+            seat.setVelocity(gap);
+        }
+    }
+
+    /**
+     * Provides where a seat mob belongs: once someone sat on it, low enough that its rider sits on the seat's block,
+     * and until then just above the deck.
+     *
+     * @param index The index of the seat.
+     * @return The seat mob's location.
+     */
+    private Location getSeatMobLocation(int index) {
+        Vector seatPoint = blueprint.getSeats().get(index).position();
+        double mobHeight = Double.isNaN(riderOffsets[index])
+                ? seatPoint.getY() - SEAT_MOB_DROP
+                : seatPoint.getY() - RIDER_HIP_HEIGHT - riderOffsets[index];
+        return toWorld(new Vector(seatPoint.getX(), mobHeight, seatPoint.getZ()), x, z, yaw);
+    }
+
+    /**
+     * Removes every entity of the ship, letting its riders off first.
+     */
+    public void remove() {
+        for (Cow seat : seats) {
+            seat.eject();
+            ShipUtils.leaveNoPushTeam(seat);
+            seat.remove();
+        }
+        removeColliders();
+        for (BlockDisplay display : partDisplays) {
+            display.remove();
+        }
+        for (ItemDisplay display : itemDisplays) {
+            display.remove();
+        }
+        root.eject();
+        root.remove();
+        shipPlayers.clear();
+    }
+
+    /**
+     * Provides whether every entity of the ship still exists. A ship whose chunk unloaded or whose entities were
+     * killed must be removed.
+     *
+     * @return True if the ship is intact.
+     */
+    public boolean isIntact() {
+        if (!root.isValid()) {
+            return false;
+        }
+        for (Cow seat : seats) {
+            if (!seat.isValid()) {
+                return false;
+            }
+        }
+        for (int i = 0; i < colliders.size(); i++) {
+            if (!colliders.get(i).isValid() || !colliderAnchors.get(i).isValid()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Provides whether the entity is one of this ship's clickable pieces.
+     *
+     * @param entity The entity.
+     * @return True if the entity is one of this ship's seats or deck shulkers.
+     */
+    public boolean owns(Entity entity) {
+        return (entity instanceof Cow seat && seats.contains(seat)) || (entity instanceof Shulker collider && colliders.contains(collider));
+    }
+
+    /**
+     * Finds the seat a player clicking the given entity wants to sit in: the seat itself, or the deck under a seat or
+     * the helm's wheel.
+     *
+     * @param clicked The entity that was clicked.
+     * @return The seat, or null if the click was not on or next to a seat.
+     */
+    public Cow getSeatFor(Entity clicked) {
+        if (clicked instanceof Cow seat && seats.contains(seat)) {
+            return seat;
+        }
+
+        if (!(clicked instanceof Shulker collider)) {
+            return null;
+        }
+        int index = colliders.indexOf(collider);
+        if (index < 0) {
+            return null;
+        }
+        Vector offset = blueprint.getColliders().get(index).offset();
+        ShipBlueprint.Cell cell = new ShipBlueprint.Cell(offset.getBlockX(), offset.getBlockZ());
+        List<ShipBlueprint.Seat> blueprintSeats = blueprint.getSeats();
+        for (int i = 0; i < blueprintSeats.size(); i++) {
+            if (blueprintSeats.get(i).cells().contains(cell)) {
+                return seats.get(i);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Provides whether the seat steers the ship.
+     *
+     * @param seat The seat.
+     * @return True if the seat is the helm.
+     */
+    public boolean isHelm(Cow seat) {
+        int index = seats.indexOf(seat);
+        return index >= 0 && blueprint.getSeats().get(index).isHelm();
+    }
+
+    /**
+     * Provides the current center of the ship at deck height.
+     *
+     * @return The location of the ship.
+     */
+    public Location getLocation() {
+        return new Location(world, x, deckY, z);
+    }
+
+    /**
+     * Provides the player steering the ship.
+     *
+     * @return The helmsman, or null if nobody is at the helm.
+     */
+    public Player getHelmsman() {
+        List<ShipBlueprint.Seat> blueprintSeats = blueprint.getSeats();
+        for (int i = 0; i < blueprintSeats.size(); i++) {
+            if (!blueprintSeats.get(i).isHelm()) {
+                continue;
+            }
+            for (Entity passenger : seats.get(i).getPassengers()) {
+                if (passenger instanceof Player player) {
+                    return player;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Updates the speed from the helmsman's forward and back keys.
+     *
+     * @param helmsman The player at the helm.
+     * @return The degrees the ship turns this tick.
+     */
+    private float readHelm(Player helmsman) {
+        Input input = helmsman.getCurrentInput();
+        if (input.isForward()) {
+            speed = Math.min(maxSpeed, speed + maxSpeed / ACCELERATION_TICKS);
+        } else if (input.isBackward()) {
+            speed = Math.max(-MAX_REVERSE_SPEED, speed - maxSpeed / BRAKING_TICKS);
+        } else {
+            drift();
+        }
+
+        float turnRate = (MIN_TURN_RATE + (MAX_TURN_RATE - MIN_TURN_RATE) * (float) Math.min(1, Math.abs(speed) / maxSpeed)) * turnFactor;
+        float turn = 0F;
+        // A rising yaw turns to the right
+        if (input.isLeft()) {
+            turn -= turnRate;
+        }
+        if (input.isRight()) {
+            turn += turnRate;
+        }
+        return turn;
+    }
+
+    private void drift() {
+        speed *= DRAG;
+        if (Math.abs(speed) < MIN_SPEED) {
+            speed = 0;
+        }
+    }
+
+    private static boolean isOpenWater(Block block) {
+        Material type = block.getType();
+        return type == Material.WATER || type == Material.BUBBLE_COLUMN || type == Material.SEAGRASS
+                || type == Material.TALL_SEAGRASS || type == Material.KELP || type == Material.KELP_PLANT;
+    }
+
+    /**
+     * Makes the deck solid with invisible shulkers at the ship's current pose.
+     */
+    private void spawnColliders() {
+        for (ShipBlueprint.Collider collider : blueprint.getColliders()) {
+            ItemDisplay anchor = spawnAnchor(toWorld(collider.offset(), x, z, yaw));
+            Shulker shulker = world.spawn(anchor.getLocation(), Shulker.class, spawned -> {
+                spawned.setAI(false);
+                spawned.setInvisible(true);
+                spawned.setSilent(true);
+                spawned.setInvulnerable(true);
+                spawned.setGravity(false);
+                spawned.setPeek(0F);
+                if (collider.size() > 1) {
+                    AttributeInstance scale = spawned.getAttribute(Attribute.SCALE);
+                    if (Objects.nonNull(scale)) {
+                        scale.setBaseValue(collider.size());
+                    }
+                }
+                // Keeps the shulkers out of the hostile mob cap
+                spawned.setRemoveWhenFarAway(false);
+                tagAsPart(spawned);
+            });
+            // Riding an anchor keeps the shulker exactly in place instead of snapping to the block grid
+            anchor.addPassenger(shulker);
+            ShipUtils.joinNoPushTeam(shulker);
+            colliderAnchors.add(anchor);
+            colliders.add(shulker);
+        }
+    }
+
+    private void removeColliders() {
+        for (Shulker shulker : colliders) {
+            ShipUtils.leaveNoPushTeam(shulker);
+            shulker.remove();
+        }
+        for (ItemDisplay anchor : colliderAnchors) {
+            anchor.remove();
+        }
+        colliders.clear();
+        colliderAnchors.clear();
+    }
+
+    /**
+     * Spawns an invisible seat mob that never thinks, falls, makes a sound, takes damage, gets pushed or despawns.
+     *
+     * @param location Where the seat goes.
+     * @return The seat.
+     */
+    private Cow spawnSeat(Location location) {
+        return world.spawn(location, Cow.class, spawned -> {
+            spawned.setAware(false);
+            spawned.setGravity(false);
+            spawned.setInvisible(true);
+            spawned.setSilent(true);
+            spawned.setInvulnerable(true);
+            spawned.setCollidable(false);
+            spawned.setRemoveWhenFarAway(false);
+            spawned.setAdult();
+            spawned.setAgeLock(true);
+            AttributeInstance scale = spawned.getAttribute(Attribute.SCALE);
+            if (Objects.nonNull(scale)) {
+                scale.setBaseValue(SEAT_SCALE);
+            }
+            tagAsPart(spawned);
+        });
+    }
+
+    private void spawnWake() {
+        double radians = Math.toRadians(yaw);
+        for (ShipBlueprint.Cell cell : blueprint.getHullCells()) {
+            // Only the cells at the very front of the hull throw spray
+            if (blueprint.isHullCell(cell.x(), cell.z() + 1)) {
+                continue;
+            }
+            Location location = toWorld(new Vector(cell.x(), 0, cell.z() + 0.5), x, z, yaw);
+            location.setY(waterBlockY + 1);
+            location.add(-Math.sin(radians) * 0.3, 0, Math.cos(radians) * 0.3);
+            world.spawnParticle(Particle.SPLASH, location, 6, 0.3, 0.05, 0.3, 0);
+        }
+    }
+
+    private ItemDisplay spawnAnchor(Location location) {
+        return world.spawn(location, ItemDisplay.class, spawned -> {
+            spawned.setTeleportDuration(TELEPORT_TICKS);
+            tagAsPart(spawned);
+        });
+    }
+
+    private void tagAsPart(Entity entity) {
+        // Never saved, so a crash can never leave pieces of a ship behind
+        entity.setPersistent(false);
+        entity.getPersistentDataContainer().set(CustomKeys.SHIP_PART, PersistentDataType.BYTE, (byte) 1);
+    }
+
+    /**
+     * Converts an offset in the ship's frame into a world location for the given pose.
+     *
+     * @param offset The offset in the ship's frame.
+     * @param centerX The X of the ship's center.
+     * @param centerZ The Z of the ship's center.
+     * @param shipYaw The direction the bow faces.
+     * @return The world location.
+     */
+    private Location toWorld(Vector offset, double centerX, double centerZ, float shipYaw) {
+        Vector rotated = rotate(offset, shipYaw);
+        return new Location(world, centerX + rotated.getX(), deckY + offset.getY(), centerZ + rotated.getZ());
+    }
+
+    /**
+     * Turns an offset in the ship's frame around the vertical axis to the given yaw.
+     *
+     * @param offset The offset in the ship's frame.
+     * @param shipYaw The direction the bow faces.
+     * @return The turned offset.
+     */
+    private static Vector rotate(Vector offset, float shipYaw) {
+        double radians = Math.toRadians(shipYaw);
+        double cos = Math.cos(radians);
+        double sin = Math.sin(radians);
+        return new Vector(offset.getX() * cos - offset.getZ() * sin, offset.getY(), offset.getX() * sin + offset.getZ() * cos);
+    }
+
+    /**
+     * Provides the rotation that turns the ship's frame to the given yaw, matching {@code toWorld}.
+     *
+     * @param shipYaw The direction the bow faces.
+     * @return The rotation.
+     */
+    private Quaternionf getRotation(float shipYaw) {
+        return new Quaternionf().rotationY((float) -Math.toRadians(shipYaw));
+    }
+
+    /**
+     * Places an item relative to the anchor: the item is turned to face its way in the ship's frame, then its center
+     * and the item itself are turned together around the anchor.
+     *
+     * @param itemPart The item.
+     * @param rotation The ship's rotation.
+     * @return The transformation of the item's display.
+     */
+    private Transformation getTransformation(ShipBlueprint.ItemPart itemPart, Quaternionf rotation) {
+        Vector3f translation = rotation.transform(new Vector3f(itemPart.center()));
+        Quaternionf facing = new Quaternionf(rotation).mul(getFacingRotation(itemPart.facing()));
+        return new Transformation(translation, facing, new Vector3f(ITEM_PART_SCALE), new Quaternionf());
+    }
+
+    /**
+     * Provides the rotation that turns an item drawn facing south to face the given way, the way an item frame does.
+     *
+     * @param facing The way the item faces.
+     * @return The rotation.
+     */
+    private static Quaternionf getFacingRotation(BlockFace facing) {
+        return switch (facing) {
+            case UP -> new Quaternionf().rotationX((float) -Math.toRadians(90));
+            case DOWN -> new Quaternionf().rotationX((float) Math.toRadians(90));
+            case NORTH -> new Quaternionf().rotationY((float) Math.toRadians(180));
+            case EAST -> new Quaternionf().rotationY((float) Math.toRadians(90));
+            case WEST -> new Quaternionf().rotationY((float) -Math.toRadians(90));
+            default -> new Quaternionf();
+        };
+    }
+
+    /**
+     * Places a part relative to the anchor: the block is scaled, then its corner offset and the block itself are
+     * turned together around the anchor.
+     *
+     * @param part The part.
+     * @param rotation The ship's rotation.
+     * @return The transformation of the part's display.
+     */
+    private Transformation getTransformation(ShipBlueprint.Part part, Quaternionf rotation) {
+        Vector3f translation = rotation.transform(new Vector3f(part.corner()));
+        return new Transformation(translation, new Quaternionf(rotation), new Vector3f(part.scale()), new Quaternionf());
+    }
+
+    /**
+     * Provides whether the ship came to a stop during the last tick after sailing.
+     *
+     * @return True if the ship has just stopped.
+     */
+    public boolean hasJustStopped() {
+        return hasJustStopped;
+    }
+
+    /**
+     * Provides whether the ship is sailing or turning right now.
+     *
+     * @return True if the ship is moving.
+     */
+    public boolean isMoving() {
+        return stillTicks == 0 && tickCount > 0;
+    }
+
+    /**
+     * Provides the players seated on the ship right now, the helmsman included.
+     *
+     * @return The seated players.
+     */
+    public List<Player> getRiders() {
+        List<Player> riders = new ArrayList<>();
+        for (Cow seat : seats) {
+            for (Entity passenger : seat.getPassengers()) {
+                if (passenger instanceof Player player) {
+                    riders.add(player);
+                }
+            }
+        }
+        return riders;
+    }
+
+    /**
+     * Sets how fast the ship sails and how well it turns for its size.
+     *
+     * @param maxSpeed The blocks per tick the ship sails at full sail.
+     * @param turnFactor The share of the full turning speed the ship reaches.
+     */
+    public void setSizeFactors(double maxSpeed, float turnFactor) {
+        this.maxSpeed = maxSpeed;
+        this.turnFactor = turnFactor;
+    }
+
+    public Set<UUID> getShipPlayers() {
+        return shipPlayers;
+    }
+
+    public World getWorld() {
+        return world;
+    }
+
+    public ShipBlueprint getBlueprint() {
+        return blueprint;
+    }
+
+    public int getWaterBlockY() {
+        return waterBlockY;
+    }
+
+    public double getX() {
+        return x;
+    }
+
+    public double getZ() {
+        return z;
+    }
+
+    public float getYaw() {
+        return yaw;
+    }
+}

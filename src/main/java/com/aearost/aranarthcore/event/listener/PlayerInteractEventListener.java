@@ -49,6 +49,7 @@ import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.PastryUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
+import com.aearost.aranarthcore.utils.ShipUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -92,6 +93,10 @@ public class PlayerInteractEventListener implements Listener {
         }
         // A player stunned by the Equalist Gauntlet can only eat and drink
         if (GauntletRelicUtils.handleStunnedInteract(e)) {
+            return;
+        }
+        // Sneaking and right-clicking a ship's helm with an empty hand shows the build as a ship ready to launch
+        if (ShipUtils.handleHelmClick(e)) {
             return;
         }
         // Off-hand rockets never boost Aang's Glider, as holding right-click is what keeps it open

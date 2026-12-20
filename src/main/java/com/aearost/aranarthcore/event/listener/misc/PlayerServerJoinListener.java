@@ -36,6 +36,7 @@ import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PunishmentUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
+import com.aearost.aranarthcore.utils.ShipUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.aearost.aranarthcore.utils.SpawnBoostUtils;
 import com.google.gson.JsonObject;
@@ -291,6 +292,7 @@ public class PlayerServerJoinListener implements Listener {
 
         RelicMissionUtils.handleJoin(player);
         MaskRelicUtils.handleJoin(player);
+        ShipUtils.notifyStoredShip(player);
         ArrowModelUtils.hideArrowsFrom(player);
         // Migrate any pre-#420 Incantation items in the player's inventory to Essences.
         AranarthUtils.migrateInventoryEssences(player.getInventory());

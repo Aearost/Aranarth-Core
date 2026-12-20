@@ -10,6 +10,8 @@ import com.aearost.aranarthcore.commands.council.CommandAC;
 import com.aearost.aranarthcore.commands.council.CommandACCompleter;
 import com.aearost.aranarthcore.commands.council.CommandEnchant;
 import com.aearost.aranarthcore.commands.council.CommandEnchantCompleter;
+import com.aearost.aranarthcore.commands.council.CommandShip;
+import com.aearost.aranarthcore.commands.council.CommandShipCompleter;
 import com.aearost.aranarthcore.commands.council.CommandTrash;
 import com.aearost.aranarthcore.commands.general.CommandAfk;
 import com.aearost.aranarthcore.commands.general.CommandAnvil;
@@ -438,6 +440,7 @@ import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.ResourceWorldUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
+import com.aearost.aranarthcore.utils.ShipUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
 import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
@@ -887,6 +890,8 @@ public class AranarthCore extends JavaPlugin {
         if (Bukkit.getPluginManager().isPluginEnabled("WorldEdit")) {
             WorldEditWorldGuard.enable();
         }
+        // Player ships left in their save files by a shutdown or crash are parked or stored again
+        ShipUtils.enable();
 
         // Start cross-server networking (NetworkManager) now that the DB is already connected.
         // Only on the public server.
@@ -1830,6 +1835,8 @@ public class AranarthCore extends JavaPlugin {
         getCommand("sethome").setExecutor(new CommandSethome());
         getCommand("sethome").setTabCompleter(new CommandSethomeCompleter());
         getCommand("shop").setExecutor(new CommandShop());
+        getCommand("ship").setExecutor(new CommandShip());
+        getCommand("ship").setTabCompleter(new CommandShipCompleter());
         getCommand("shop").setTabCompleter(new CommandShopCompleter());
         getCommand("smithing").setExecutor(new CommandSmithing());
         getCommand("smp").setExecutor(new CommandSMP());
@@ -2159,6 +2166,7 @@ public class AranarthCore extends JavaPlugin {
         DuelUtils.clearAllDuels();
         IllagerOnslaughtUtils.stopAll();
         SitUtils.standUpAll();
+        ShipUtils.removeAll();
         PetRallyUtils.endAllRallies();
         // Relic twins are display-only, so they are taken away before the inventories are saved
         RelicTwinUtils.disable();
