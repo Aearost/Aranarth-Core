@@ -1,11 +1,17 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.DrinkwareType;
 import com.aearost.aranarthcore.enums.RelicType;
+import com.aearost.aranarthcore.items.Drinkware;
+import com.aearost.aranarthcore.items.brew.BrewRecipe;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.LockedContainer;
+import com.destroystokyo.paper.entity.ai.VanillaGoal;
+import com.dre.brewery.api.BreweryApi;
+import com.dre.brewery.recipe.BRecipe;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.HeightMap;
@@ -17,6 +23,7 @@ import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.Chest;
 import org.bukkit.block.data.Waterlogged;
 import org.bukkit.boss.BarColor;
@@ -26,6 +33,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Illusioner;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -33,11 +41,13 @@ import org.bukkit.entity.Raider;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.OminousBottleMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
@@ -45,6 +55,7 @@ import java.io.File;
 import java.io.IOException;
 import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -55,8 +66,8 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Handles Illager Onslaughts: after three to five pillager patrols spawn by a Dominion, the next one is replaced by
- * waves of illagers that the Dominion's members must fight off. A win counts towards the Blue Spirit Mask and pays out
+ * Handles Illager Onslaughts: once three to five captains of pillager patrols sent after a Dominion have died, the
+ * next patrol is replaced by waves of illagers that the Dominion's members must fight off. A win counts towards the Blue Spirit Mask and pays out
  * rewards scaled by the Dominion's level, while a loss costs the Dominion part of its balance.
  */
 public class IllagerOnslaughtUtils {
@@ -89,6 +100,40 @@ public class IllagerOnslaughtUtils {
     private static final int HERO_DURATION_TICKS = 48000; // 40 minutes, as a vanilla raid win
     /** Share of a defender's money that a helper from an allied or truced Dominion earns. */
     private static final double HELPER_REWARD_RATIO = 0.66;
+    /** Random ore clusters in the spoils for each Dominion level. */
+    private static final int CLUSTERS_PER_LEVEL = 2;
+    /** Diamonds and emeralds each at the max Dominion level, as one stack unless the roll turns them into blocks. */
+    private static final int MAX_GEMS = 64;
+    private static final int MAX_GEM_BLOCKS = 16;
+    /** Chance for each Dominion level that a gem comes as blocks, so 20% at the max level. */
+    private static final double GEM_BLOCK_CHANCE_PER_LEVEL = 0.04;
+    /** Chance for each Dominion level that the netherite comes as a whole block, so 10% at the max level. */
+    private static final double NETHERITE_BLOCK_CHANCE_PER_LEVEL = 0.02;
+    /** Totems and Enchanted Golden Apples each for every defender at the max Dominion level. */
+    private static final int PER_DEFENDER_AT_MAX = 2;
+    /** Chance at the max Dominion level that one over-leveled book is two levels past the vanilla maximum. */
+    private static final double PLUS_TWO_BOOK_CHANCE = 0.25;
+    private static final int MAX_OMINOUS_BOTTLES = 3;
+    private static final int MAX_DRINKS = 3;
+    private static final int BREW_QUALITY = 10;
+    /** Trims that are hard to come by, offered as spoils. */
+    private static final List<Material> RARE_TRIMS = List.of(Material.SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.WARD_ARMOR_TRIM_SMITHING_TEMPLATE, Material.EYE_ARMOR_TRIM_SMITHING_TEMPLATE, Material.VEX_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.SPIRE_ARMOR_TRIM_SMITHING_TEMPLATE, Material.RIB_ARMOR_TRIM_SMITHING_TEMPLATE, Material.SNOUT_ARMOR_TRIM_SMITHING_TEMPLATE,
+            Material.TIDE_ARMOR_TRIM_SMITHING_TEMPLATE, Material.FLOW_ARMOR_TRIM_SMITHING_TEMPLATE, Material.BOLT_ARMOR_TRIM_SMITHING_TEMPLATE);
+    /** Cups that suit an illager hoard, either grungy or gilded. */
+    private static final List<DrinkwareType> LOOT_CUPS = List.of(DrinkwareType.GILDED_CHALICE, DrinkwareType.GOBLET,
+            DrinkwareType.GOLDEN_ALE_HORN, DrinkwareType.IRON_ALE_HORN, DrinkwareType.COPPER_ALE_HORN, DrinkwareType.SKULL_MUG);
+    /** Dark, smoky and strong brews that suit an illager hoard. */
+    private static final List<BrewRecipe> LOOT_BREWS = List.of(BrewRecipe.DARK_BEER, BrewRecipe.RAUCHBIER, BrewRecipe.MULLED_MEAD,
+            BrewRecipe.MULLED_WINE, BrewRecipe.RUM, BrewRecipe.BRANDY, BrewRecipe.WHISKEY);
+    private static final int CHEST_SIZE = 27;
+    private static final int CELEBRATION_TICKS = 1200; // 60 seconds
+    /** Chance each step that a firework goes up near each player celebrating in the Dominion's land. */
+    private static final double CELEBRATION_FIREWORK_CHANCE = 0.6;
+    /** How far from a celebrating player a firework may be launched, in blocks. */
+    private static final int CELEBRATION_SPREAD = 32;
+    private static final int CELEBRATION_SPOT_ATTEMPTS = 6;
     /** How far outside the defending Dominion's land a fighter still counts as part of the battle. */
     private static final int BATTLE_RANGE_CHUNKS = 2;
     private static final int VIEWER_RADIUS = 128;
@@ -98,16 +143,20 @@ public class IllagerOnslaughtUtils {
     private static final java.awt.Color DISCORD_VICTORY_COLOR = new java.awt.Color(66, 245, 108);
 
     private static final NamespacedKey ONSLAUGHT_KEY = new NamespacedKey(AranarthCore.getInstance(), "onslaught_dominion");
+    /** Marks a patrol captain with the UUID of the Dominion it was sent after, so its death counts towards an onslaught. */
+    private static final NamespacedKey CAPTAIN_KEY = new NamespacedKey(AranarthCore.getInstance(), "onslaught_captain_dominion");
     private static final Map<UUID, Onslaught> activeOnslaughts = new HashMap<>();
-    /** Dominion UUID - patrols counted since its last onslaught. */
+    /** Dominion UUID - patrol captains that died since its last onslaught, where {@code MAX_PATROLS} means the next patrol is one. */
     private static final Map<UUID, Integer> patrolCounts = new HashMap<>();
+    private static final Set<BukkitTask> celebrationTasks = new HashSet<>();
     private static boolean isPatrolCountLoaded = false;
     private static Location lastTriggerLocation;
     private static int lastTriggerTick = -1;
 
     /**
-     * Counts a patrol spawning by a Dominion member standing in their own land, and replaces it with an Illager
-     * Onslaught once enough patrols have come. Members of a replaced patrol that spawn after its leader are cancelled.
+     * Marks the captain of a patrol spawning by a Dominion member standing in their own land, so its death counts
+     * towards an onslaught, or replaces the patrol with an Illager Onslaught once enough captains have died. Members of
+     * a replaced patrol that spawn after its leader are cancelled.
      *
      * @param e The event.
      */
@@ -132,9 +181,8 @@ public class IllagerOnslaughtUtils {
         }
 
         loadPatrolCounts();
-        int count = patrolCounts.merge(dominion.getId(), 1, Integer::sum);
-        if (!shouldTrigger(count)) {
-            savePatrolCounts();
+        if (patrolCounts.getOrDefault(dominion.getId(), 0) < MAX_PATROLS) {
+            raider.getPersistentDataContainer().set(CAPTAIN_KEY, PersistentDataType.STRING, dominion.getId().toString());
             return;
         }
 
@@ -189,11 +237,45 @@ public class IllagerOnslaughtUtils {
     }
 
     /**
-     * Rolls whether this patrol becomes an onslaught, so the third, fourth and fifth patrol are each equally likely
-     * to be the one replaced.
+     * Counts the death of a marked patrol captain, however it died, towards an onslaught against the Dominion it was
+     * sent after, and tells the Dominion's members how close the illagers are to striking back.
      *
-     * @param count The number of patrols counted, this one included.
-     * @return True if the patrol is replaced.
+     * @param e The event.
+     */
+    public static void handleCaptainDeath(EntityDeathEvent e) {
+        String dominionId = e.getEntity().getPersistentDataContainer().get(CAPTAIN_KEY, PersistentDataType.STRING);
+        if (Objects.isNull(dominionId)) {
+            return;
+        }
+        Dominion dominion = DominionUtils.getDominionById(UUID.fromString(dominionId));
+        if (Objects.isNull(dominion)) {
+            return;
+        }
+        loadPatrolCounts();
+        int count = patrolCounts.getOrDefault(dominion.getId(), 0) + 1;
+        if (count > MAX_PATROLS) {
+            return;
+        }
+
+        boolean isReady = shouldTrigger(count);
+        patrolCounts.put(dominion.getId(), isReady ? MAX_PATROLS : count);
+        savePatrolCounts();
+        for (Player member : getOnlineMembers(dominion)) {
+            if (isReady) {
+                member.sendMessage(ChatUtils.chatMessage(Lang.getFor(member, "onslaught.captain_ready")));
+                member.playSound(member.getLocation(), Sound.EVENT_MOB_EFFECT_BAD_OMEN, SoundCategory.HOSTILE, 1F, 1F);
+            } else {
+                member.sendMessage(ChatUtils.chatMessage(Lang.getFor(member, "onslaught.captain_slain", "count", count)));
+            }
+        }
+    }
+
+    /**
+     * Rolls whether the captain that just died readies an onslaught, so the third, fourth and fifth captain are each
+     * equally likely to be the last one needed.
+     *
+     * @param count The number of captains that died, this one included.
+     * @return True if the next patrol is replaced by an onslaught.
      */
     private static boolean shouldTrigger(int count) {
         if (count < MIN_PATROLS) {
@@ -327,6 +409,11 @@ public class IllagerOnslaughtUtils {
 
         if (onslaught.breakTicks > 0) {
             onslaught.breakTicks -= (int) STEP_TICKS;
+            if (onslaught.breakTicks > 0 && onslaught.breakTicks % 20 == 0) {
+                // War drums once a second that climb in pitch as the next wave draws near
+                float pitch = 0.5F + (float) (BREAK_TICKS - onslaught.breakTicks) / BREAK_TICKS;
+                playToViewers(onslaught, Sound.BLOCK_NOTE_BLOCK_BASEDRUM, pitch);
+            }
             if (onslaught.breakTicks <= 0) {
                 startWave(onslaught, dominion);
             }
@@ -354,10 +441,25 @@ public class IllagerOnslaughtUtils {
                 return;
             }
             onslaught.breakTicks = BREAK_TICKS;
+            playToViewers(onslaught, Sound.ENTITY_PLAYER_LEVELUP, 1F);
+            playToViewers(onslaught, Sound.BLOCK_BELL_USE, 0.8F);
             for (Player viewer : getViewers(onslaught)) {
                 viewer.sendMessage(ChatUtils.chatMessage(Lang.getFor(viewer, "onslaught.wave_cleared", "wave", onslaught.wave,
                         "total", onslaught.totalWaves)));
             }
+        }
+    }
+
+    /**
+     * Plays a sound to every player following the onslaught, at their own location so everyone hears it alike.
+     *
+     * @param onslaught The onslaught.
+     * @param sound The sound.
+     * @param pitch The pitch.
+     */
+    private static void playToViewers(Onslaught onslaught, Sound sound, float pitch) {
+        for (Player viewer : getViewers(onslaught)) {
+            viewer.playSound(viewer.getLocation(), sound, SoundCategory.MASTER, 1F, pitch);
         }
     }
 
@@ -431,6 +533,10 @@ public class IllagerOnslaughtUtils {
         if (mob instanceof Raider raider) {
             raider.setCanJoinRaid(false);
             raider.setPatrolLeader(false);
+        }
+        if (mob instanceof Illusioner illusioner) {
+            // Blinding the whole defence makes onslaughts unplayable, so illusioners keep only their mirror images
+            Bukkit.getMobGoals().removeGoal(illusioner, VanillaGoal.ILLUSIONER_BLINDNESS_SPELL);
         }
 
         EntityEquipment equipment = mob.getEquipment();
@@ -517,7 +623,7 @@ public class IllagerOnslaughtUtils {
     /**
      * Ends the onslaught as a win and hands out its rewards, all scaled by the Dominion's level: money for the
      * Dominion's balance, money and Hero of the Village for every defender, a share of that for every helper from an
-     * allied or truced Dominion, and a chest of spoils.
+     * allied or truced Dominion, and a chest of spoils. Fireworks in the Dominion's colors then go up over its land.
      *
      * @param onslaught The onslaught.
      * @param dominion The defending Dominion.
@@ -539,6 +645,8 @@ public class IllagerOnslaughtUtils {
         String formattedDominionReward = formatter.format(dominionReward);
 
         Lang.broadcast("onslaught.victory_broadcast", "dominion", dominion.getName());
+        playToViewers(onslaught, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1F);
+        playToViewers(onslaught, Sound.ENTITY_VILLAGER_CELEBRATE, 1F);
         for (Player member : getOnlineMembers(dominion)) {
             member.sendMessage(ChatUtils.chatMessage(Lang.getFor(member, "onslaught.reward_dominion", "amount", formattedDominionReward)));
             if (member.getGameMode() == GameMode.SURVIVAL || member.getGameMode() == GameMode.ADVENTURE) {
@@ -549,6 +657,7 @@ public class IllagerOnslaughtUtils {
         rewardFighters(defenders, defenderReward, level, "onslaught.reward_defender", dominion, formatter);
         rewardFighters(helpers, Math.floor(defenderReward * HELPER_REWARD_RATIO), level, "onslaught.reward_helper", dominion, formatter);
         placeSpoilsChest(onslaught, dominion, defenders, level);
+        startCelebration(onslaught, dominion);
 
         DiscordUtils.dominionMessage(dominion, dominion.getName() + " has fought off an Illager Onslaught and earned " + formattedDominionReward + "!",
                 DISCORD_VICTORY_COLOR);
@@ -658,8 +767,10 @@ public class IllagerOnslaughtUtils {
     }
 
     /**
-     * Places a chest of spoils where the illagers came from, locked to the Dominion's members. When that spot is taken
-     * or lies in another Dominion's land, the spoils go straight into the defenders' inventories instead.
+     * Places a chest of spoils where the illagers came from, locked to the Dominion's members, with the loot scattered
+     * across its slots. A hoard too big for one chest gets a double chest when there is room beside it, and whatever
+     * still does not fit goes to the defenders. When the spot is taken or lies in another Dominion's land, all of the
+     * spoils go straight into the defenders' inventories instead.
      *
      * @param onslaught The onslaught.
      * @param dominion The defending Dominion.
@@ -667,65 +778,251 @@ public class IllagerOnslaughtUtils {
      * @param level The Dominion's level.
      */
     private static void placeSpoilsChest(Onslaught onslaught, Dominion dominion, List<Player> defenders, int level) {
-        List<ItemStack> spoils = rollSpoils(level);
+        List<ItemStack> spoils = splitIntoStacks(rollSpoils(level, defenders.size()));
         Block block = onslaught.origin.getBlock();
-        Dominion landDominion = DominionUtils.getDominionOfChunkAnywhere(block.getChunk());
-        boolean isFreeSpot = BlockPositionUtils.isOpenSpace(block)
-                && (Objects.isNull(landDominion) || landDominion.isSameDominion(dominion));
-        if (!isFreeSpot) {
+        if (!isFreeChestSpot(block, dominion)) {
             giveSpoils(spoils, defenders);
             return;
         }
 
-        block.setType(Material.CHEST);
+        Block partner = block.getRelative(BlockFace.EAST);
+        boolean isDouble = spoils.size() > CHEST_SIZE && isFreeChestSpot(partner, dominion);
+        if (isDouble) {
+            // A left half joins the chest clockwise of where it faces, so facing north its partner sits to the east
+            block.setBlockData(Bukkit.createBlockData("minecraft:chest[facing=north,type=left]"));
+            partner.setBlockData(Bukkit.createBlockData("minecraft:chest[facing=north,type=right]"));
+        } else {
+            block.setType(Material.CHEST);
+        }
         if (!(block.getState() instanceof Chest chest)) {
             giveSpoils(spoils, defenders);
             return;
         }
-        chest.getBlockInventory().addItem(spoils.toArray(new ItemStack[0]));
+        giveSpoils(scatter(chest.getInventory(), spoils), defenders);
 
         UUID owner = defenders.isEmpty() ? dominion.getLeader() : defenders.getFirst().getUniqueId();
         List<UUID> trusted = new ArrayList<>(dominion.getMembers());
-        AranarthUtils.addLockedContainer(new LockedContainer(owner, trusted, new Location[]{block.getLocation(), null}));
+        Location partnerLocation = isDouble ? partner.getLocation() : null;
+        AranarthUtils.addLockedContainer(new LockedContainer(owner, trusted, new Location[]{block.getLocation(), partnerLocation}));
         for (Player member : getOnlineMembers(dominion)) {
             member.sendMessage(ChatUtils.chatMessage(Lang.getFor(member, "onslaught.reward_chest", "x", block.getX(), "y", block.getY(),
                     "z", block.getZ())));
         }
     }
 
+    private static boolean isFreeChestSpot(Block block, Dominion dominion) {
+        Dominion landDominion = DominionUtils.getDominionOfChunkAnywhere(block.getChunk());
+        return BlockPositionUtils.isOpenSpace(block) && (Objects.isNull(landDominion) || landDominion.isSameDominion(dominion));
+    }
+
     /**
-     * Rolls the spoils of a won onslaught, growing in amount and value with the Dominion's level.
+     * Splits every item into stacks no bigger than its maximum stack size, so each can fill a single slot.
+     *
+     * @param items The items, some of which may be larger than one stack.
+     * @return The stacks.
+     */
+    private static List<ItemStack> splitIntoStacks(List<ItemStack> items) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (ItemStack item : items) {
+            int remaining = item.getAmount();
+            while (remaining > 0) {
+                ItemStack stack = item.clone();
+                stack.setAmount(Math.min(remaining, item.getMaxStackSize()));
+                remaining -= stack.getAmount();
+                stacks.add(stack);
+            }
+        }
+        return stacks;
+    }
+
+    /**
+     * Puts each stack into a random empty slot, so the chest looks like a real hoard rather than a neat row.
+     *
+     * @param inventory The chest's inventory.
+     * @param stacks The stacks.
+     * @return The stacks that found no empty slot.
+     */
+    private static List<ItemStack> scatter(Inventory inventory, List<ItemStack> stacks) {
+        List<Integer> emptySlots = new ArrayList<>();
+        for (int slot = 0; slot < inventory.getSize(); slot++) {
+            if (Objects.isNull(inventory.getItem(slot))) {
+                emptySlots.add(slot);
+            }
+        }
+        Collections.shuffle(emptySlots);
+
+        List<ItemStack> overflow = new ArrayList<>();
+        for (int i = 0; i < stacks.size(); i++) {
+            if (i < emptySlots.size()) {
+                inventory.setItem(emptySlots.get(i), stacks.get(i));
+            } else {
+                overflow.add(stacks.get(i));
+            }
+        }
+        return overflow;
+    }
+
+    /**
+     * Rolls the spoils of a won onslaught. The amounts and the chances of the best rolls grow with the Dominion's level,
+     * reaching their full size at the max level, and totems and Enchanted Golden Apples also grow with the defenders.
      *
      * @param level The Dominion's level, from 1 to 5.
-     * @return The spoils.
+     * @param defenderCount The number of defenders.
+     * @return The spoils, where an item may be larger than one stack.
      */
-    private static List<ItemStack> rollSpoils(int level) {
+    private static List<ItemStack> rollSpoils(int level, int defenderCount) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
+        double scale = (double) level / DominionLevelUtils.MAX_LEVEL;
         List<ItemStack> spoils = new ArrayList<>();
-        spoils.add(new ItemStack(Material.EMERALD, 8 * level + random.nextInt(9)));
-        spoils.add(new ItemStack(Material.IRON_INGOT, 8 + 4 * level));
-        spoils.add(new ItemStack(Material.DIAMOND, 2 * level));
-        spoils.add(new ItemStack(Material.GOLDEN_APPLE, level));
+        addGems(spoils, Material.DIAMOND, Material.DIAMOND_BLOCK, level);
+        addGems(spoils, Material.EMERALD, Material.EMERALD_BLOCK, level);
+        if (random.nextDouble() < NETHERITE_BLOCK_CHANCE_PER_LEVEL * level) {
+            spoils.add(new ItemStack(Material.NETHERITE_BLOCK));
+        } else {
+            spoils.add(new ItemStack(Material.NETHERITE_INGOT, Math.max(1, rollScaled(2, 5, scale))));
+        }
+
+        int[] clusterCounts = new int[ClusterUtils.CLUSTER_COUNT];
+        for (int i = 0; i < CLUSTERS_PER_LEVEL * level; i++) {
+            clusterCounts[random.nextInt(ClusterUtils.CLUSTER_COUNT)]++;
+        }
+        for (int index = 0; index < clusterCounts.length; index++) {
+            if (clusterCounts[index] > 0) {
+                ItemStack cluster = ClusterUtils.getCluster(index);
+                cluster.setAmount(clusterCounts[index]);
+                spoils.add(cluster);
+            }
+        }
+
+        int defenderShare = Math.max(1, (int) Math.round(PER_DEFENDER_AT_MAX * Math.max(1, defenderCount) * scale));
+        spoils.add(new ItemStack(Material.TOTEM_OF_UNDYING, defenderShare));
+        spoils.add(new ItemStack(Material.ENCHANTED_GOLDEN_APPLE, defenderShare));
+
         for (int i = 0; i < level; i++) {
             // Level 1 books are around a level 14 enchant, level 5 books are always a full level 30 enchant
             int enchantLevels = Math.min(30, 10 + 4 * level + random.nextInt(5));
             spoils.add(Bukkit.getItemFactory().enchantWithLevels(new ItemStack(Material.BOOK), enchantLevels, false, random));
         }
-        if (level >= 2) {
-            spoils.add(new ItemStack(Material.TOTEM_OF_UNDYING, level / 2));
+        addOverLeveledBooks(spoils, scale);
+        addOminousBottles(spoils, level, scale);
+
+        List<Material> trims = new ArrayList<>(RARE_TRIMS);
+        Collections.shuffle(trims, random);
+        int trimCount = rollScaled(2, 3, scale);
+        for (int i = 0; i < trimCount; i++) {
+            spoils.add(new ItemStack(trims.get(i)));
         }
-        if (level >= 3) {
+        int upgradeCount = rollScaled(2, 3, scale);
+        if (upgradeCount > 0) {
+            spoils.add(new ItemStack(Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE, upgradeCount));
+        }
+        addDrinks(spoils, scale);
+        return spoils;
+    }
+
+    /**
+     * Rolls a number between the two values and scales it down by the Dominion's level.
+     *
+     * @param min The lowest number at the max level.
+     * @param max The highest number at the max level.
+     * @param scale The Dominion's level as a share of the max level.
+     * @return The scaled number, which may be 0 at low levels.
+     */
+    private static int rollScaled(int min, int max, double scale) {
+        return (int) Math.round(ThreadLocalRandom.current().nextInt(min, max + 1) * scale);
+    }
+
+    /**
+     * Adds a stack of the gem, or now and then a jackpot of its blocks spread over a few piles so they turn up all over
+     * the chest.
+     *
+     * @param spoils The spoils.
+     * @param gem The gem.
+     * @param block The gem's block.
+     * @param level The Dominion's level.
+     */
+    private static void addGems(List<ItemStack> spoils, Material gem, Material block, int level) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        double scale = (double) level / DominionLevelUtils.MAX_LEVEL;
+        if (random.nextDouble() >= GEM_BLOCK_CHANCE_PER_LEVEL * level) {
+            spoils.add(new ItemStack(gem, Math.max(1, (int) Math.round(MAX_GEMS * scale))));
+            return;
+        }
+
+        int blocks = Math.max(1, (int) Math.round(MAX_GEM_BLOCKS * scale));
+        int piles = Math.min(blocks, 3 + random.nextInt(3));
+        for (int pile = 0; pile < piles; pile++) {
+            spoils.add(new ItemStack(block, blocks / piles + (pile < blocks % piles ? 1 : 0)));
+        }
+    }
+
+    /**
+     * Adds books one level past the vanilla maximum, as Arcane Ascension gives, each of a different enchantment. Now
+     * and then one of them is two levels past it instead.
+     *
+     * @param spoils The spoils.
+     * @param scale The Dominion's level as a share of the max level.
+     */
+    private static void addOverLeveledBooks(List<ItemStack> spoils, double scale) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        List<Enchantment> enchantments = new ArrayList<>(EnchantingUtils.OVER_LEVELED_ENCHANTS);
+        Collections.shuffle(enchantments, random);
+        int count = rollScaled(2, 3, scale);
+        boolean hasPlusTwo = random.nextDouble() < PLUS_TWO_BOOK_CHANCE * scale;
+        for (int i = 0; i < count; i++) {
+            Enchantment enchantment = enchantments.get(i);
+            int bookLevel = i == 0 && hasPlusTwo ? EnchantingUtils.getOverLeveledMax(enchantment) : enchantment.getMaxLevel() + 1;
+            spoils.add(EnchantingUtils.createEnchantedBook(enchantment, bookLevel));
+        }
+    }
+
+    /**
+     * Adds a few Ominous Bottles of different strengths, taken from the top four strengths the Dominion's level reaches,
+     * so the max level always holds a Bad Omen IV or V.
+     *
+     * @param spoils The spoils.
+     * @param level The Dominion's level.
+     * @param scale The Dominion's level as a share of the max level.
+     */
+    private static void addOminousBottles(List<ItemStack> spoils, int level, double scale) {
+        List<Integer> amplifiers = new ArrayList<>();
+        for (int amplifier = Math.max(0, level - 4); amplifier < level; amplifier++) {
+            amplifiers.add(amplifier);
+        }
+        Collections.shuffle(amplifiers);
+        int count = Math.min(amplifiers.size(), (int) Math.ceil(MAX_OMINOUS_BOTTLES * scale));
+        for (int i = 0; i < count; i++) {
             ItemStack ominousBottle = new ItemStack(Material.OMINOUS_BOTTLE);
             if (ominousBottle.getItemMeta() instanceof OminousBottleMeta meta) {
-                meta.setAmplifier(level - 3);
+                meta.setAmplifier(amplifiers.get(i));
                 ominousBottle.setItemMeta(meta);
             }
             spoils.add(ominousBottle);
         }
-        if (level >= DominionLevelUtils.MAX_LEVEL) {
-            spoils.add(new ItemStack(Material.ENCHANTED_GOLDEN_APPLE));
+    }
+
+    /**
+     * Adds cups from the illagers' stores, each holding a top quality brew. Skipped when BreweryX is not running.
+     *
+     * @param spoils The spoils.
+     * @param scale The Dominion's level as a share of the max level.
+     */
+    private static void addDrinks(List<ItemStack> spoils, double scale) {
+        if (!Bukkit.getPluginManager().isPluginEnabled("BreweryX")) {
+            return;
         }
-        return spoils;
+
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        int count = Math.max(1, (int) Math.round(MAX_DRINKS * scale));
+        for (int i = 0; i < count; i++) {
+            BRecipe recipe = BRecipe.getById(LOOT_BREWS.get(random.nextInt(LOOT_BREWS.size())).getId());
+            if (Objects.isNull(recipe)) {
+                continue;
+            }
+            ItemStack brew = BreweryApi.createBrewItem(recipe, BREW_QUALITY);
+            DrinkwareType cup = LOOT_CUPS.get(random.nextInt(LOOT_CUPS.size()));
+            spoils.add(new Drinkware(cup, brew).getItem());
+        }
     }
 
     /**
@@ -745,6 +1042,76 @@ public class IllagerOnslaughtUtils {
                 defender.getWorld().dropItemNaturally(defender.getLocation(), leftover);
             }
         }
+    }
+
+    /**
+     * Sends fireworks up over the Dominion's land for a minute after a win, in its map color with lighter, darker and
+     * white accents. Fireworks only go up near players actively playing in or around that land.
+     *
+     * @param onslaught The won onslaught.
+     * @param dominion The defending Dominion.
+     */
+    private static void startCelebration(Onslaught onslaught, Dominion dominion) {
+        java.awt.Color mapColor = DominionUtils.getMapColor(dominion.getMapColor());
+        org.bukkit.Color primary = toFireworkColor(mapColor);
+        // The map color is listed three times so it leads the show
+        org.bukkit.Color[] colors = {primary, primary, primary, toFireworkColor(mapColor.brighter()), toFireworkColor(mapColor.darker()),
+                org.bukkit.Color.WHITE};
+
+        BukkitTask task = new BukkitRunnable() {
+            private int elapsedTicks = 0;
+
+            @Override
+            public void run() {
+                elapsedTicks += (int) STEP_TICKS;
+                if (elapsedTicks > CELEBRATION_TICKS) {
+                    cancel();
+                    celebrationTasks.removeIf(running -> running.getTaskId() == getTaskId());
+                    return;
+                }
+
+                ThreadLocalRandom random = ThreadLocalRandom.current();
+                for (Player player : Bukkit.getOnlinePlayers()) {
+                    if (random.nextDouble() >= CELEBRATION_FIREWORK_CHANCE || !isActivelyPlaying(player)
+                            || !isInBattle(player.getLocation(), onslaught, dominion)) {
+                        continue;
+                    }
+                    Location launchSpot = findCelebrationSpot(player.getLocation(), dominion);
+                    if (Objects.nonNull(launchSpot)) {
+                        FireworkUtils.launchHarmless(launchSpot, colors, 1 + random.nextInt(2));
+                    }
+                }
+            }
+        }.runTaskTimer(AranarthCore.getInstance(), STEP_TICKS, STEP_TICKS);
+        celebrationTasks.add(task);
+    }
+
+    private static org.bukkit.Color toFireworkColor(java.awt.Color color) {
+        return org.bukkit.Color.fromRGB(color.getRed(), color.getGreen(), color.getBlue());
+    }
+
+    /**
+     * Finds the ground of a loaded spot in the Dominion's land near the player to launch a firework from.
+     *
+     * @param near The player's location.
+     * @param dominion The Dominion.
+     * @return The spot, or null if none of the tries landed in its land.
+     */
+    private static Location findCelebrationSpot(Location near, Dominion dominion) {
+        World world = near.getWorld();
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        for (int attempt = 0; attempt < CELEBRATION_SPOT_ATTEMPTS; attempt++) {
+            int x = near.getBlockX() + random.nextInt(-CELEBRATION_SPREAD, CELEBRATION_SPREAD + 1);
+            int z = near.getBlockZ() + random.nextInt(-CELEBRATION_SPREAD, CELEBRATION_SPREAD + 1);
+            if (!world.isChunkLoaded(x >> 4, z >> 4)) {
+                continue;
+            }
+            Dominion landDominion = DominionUtils.getDominionOfChunkKeyAnywhere(DominionUtils.getChunkKey(world.getName(), x >> 4, z >> 4));
+            if (Objects.nonNull(landDominion) && landDominion.isSameDominion(dominion)) {
+                return new Location(world, x + 0.5, world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES) + 1, z + 0.5);
+            }
+        }
+        return null;
     }
 
     /**
@@ -768,6 +1135,8 @@ public class IllagerOnslaughtUtils {
 
         String formattedLoss = NumberFormat.getCurrencyInstance().format(loss);
         Lang.broadcast("onslaught.defeat_broadcast", "dominion", dominion.getName(), "amount", formattedLoss);
+        playToViewers(onslaught, Sound.ENTITY_PILLAGER_CELEBRATE, 1F);
+        playToViewers(onslaught, Sound.ENTITY_RAVAGER_ROAR, 0.8F);
         DiscordUtils.dominionMessage(dominion, dominion.getName() + " fell to an Illager Onslaught and lost " + formattedLoss, DISCORD_START_COLOR);
         AranarthCore.getInstance().getLogger().info(dominion.getName() + " lost an Illager Onslaught and " + formattedLoss);
     }
@@ -802,12 +1171,16 @@ public class IllagerOnslaughtUtils {
     }
 
     /**
-     * Stops every running onslaught without a winner, for when the plugin is disabled.
+     * Stops every running onslaught without a winner and every victory celebration, for when the plugin is disabled.
      */
     public static void stopAll() {
         for (Onslaught onslaught : new ArrayList<>(activeOnslaughts.values())) {
             endOnslaught(onslaught);
         }
+        for (BukkitTask task : celebrationTasks) {
+            task.cancel();
+        }
+        celebrationTasks.clear();
     }
 
     /**

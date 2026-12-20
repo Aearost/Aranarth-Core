@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.LockedContainer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.ClusterUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -347,7 +348,7 @@ public class ChestSort {
         ItemMeta meta = item.getItemMeta();
         if (Objects.nonNull(meta)) {
             PersistentDataContainer pdc = meta.getPersistentDataContainer();
-            if (pdc.has(CustomKeys.CLUSTER, PersistentDataType.STRING)) {
+            if (ClusterUtils.isCluster(item)) {
                 return TIER_CLUSTERS;
             }
             if (pdc.has(CustomKeys.ARANARTHIUM_INGOT, PersistentDataType.STRING)) {

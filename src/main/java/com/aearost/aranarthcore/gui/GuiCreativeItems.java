@@ -52,14 +52,6 @@ import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumChe
 import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumElytra;
 import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumHelmet;
 import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumLeggings;
-import com.aearost.aranarthcore.items.aranarthium.clusters.CopperCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.DiamondCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.EmeraldCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.GoldCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.IronCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.LapisCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.QuartzCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.RedstoneCluster;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumAquatic;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumArdent;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumDwarven;
@@ -119,6 +111,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.trees.CustomTrees;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.ClusterUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RecipeGuideUtils;
 import org.bukkit.Bukkit;
@@ -217,14 +210,7 @@ public class GuiCreativeItems {
     private static List<ItemStack> createItems() {
         List<ItemStack> list = new ArrayList<>();
         // Clusters and ingots
-        list.add(new CopperCluster().getItem());
-        list.add(new IronCluster().getItem());
-        list.add(new GoldCluster().getItem());
-        list.add(new RedstoneCluster().getItem());
-        list.add(new LapisCluster().getItem());
-        list.add(new QuartzCluster().getItem());
-        list.add(new DiamondCluster().getItem());
-        list.add(new EmeraldCluster().getItem());
+        list.addAll(ClusterUtils.getAllClusters());
         list.add(new AranarthiumIngot().getItem());
         list.add(new AranarthiumAquatic().getItem());
         list.add(new AranarthiumArdent().getItem());

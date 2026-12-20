@@ -22,7 +22,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 
 import java.awt.Color;
 import java.util.ArrayDeque;
@@ -2113,7 +2112,7 @@ public class DominionUtils {
         }
         if (random.nextInt(SWIFT_SNEAK_BOOK_ODDS) == 0) {
             int[] levels = getSwiftSneakLevels(rank);
-            items.add(createSwiftSneakBook(levels[random.nextInt(levels.length)]));
+            items.add(EnchantingUtils.createEnchantedBook(Enchantment.SWIFT_SNEAK, levels[random.nextInt(levels.length)]));
         }
     }
 
@@ -2131,20 +2130,6 @@ public class DominionUtils {
             case 4 -> new int[]{2, 3};
             default -> new int[]{3};
         };
-    }
-
-    /**
-     * Creates an enchanted book with Swift Sneak at the input level.
-     *
-     * @param level The level of Swift Sneak.
-     * @return The enchanted book.
-     */
-    private static ItemStack createSwiftSneakBook(int level) {
-        ItemStack book = new ItemStack(Material.ENCHANTED_BOOK, 1);
-        EnchantmentStorageMeta meta = (EnchantmentStorageMeta) book.getItemMeta();
-        meta.addStoredEnchant(Enchantment.SWIFT_SNEAK, level, true);
-        book.setItemMeta(meta);
-        return book;
     }
 
     private static ItemStack resolveAmount(ResourceDrop drop, Random random) {
@@ -2199,10 +2184,7 @@ public class DominionUtils {
         seaTempleDrops.add(new ResourceDrop(new ItemStack(Material.SEA_LANTERN, 16)));
         SimulationGroup seaTemple = new SimulationGroup("Sea Temple", 8, seaTempleDrops);
 
-        ItemStack mendingBook = new ItemStack(Material.ENCHANTED_BOOK, 1);
-        EnchantmentStorageMeta mendingMeta = (EnchantmentStorageMeta) mendingBook.getItemMeta();
-        mendingMeta.addStoredEnchant(Enchantment.MENDING, 1, true);
-        mendingBook.setItemMeta(mendingMeta);
+        ItemStack mendingBook = EnchantingUtils.createEnchantedBook(Enchantment.MENDING, 1);
         List<ResourceDrop> endCityDrops = new ArrayList<>();
         endCityDrops.add(new ResourceDrop(new ItemStack(Material.END_STONE_BRICKS, 64)));
         endCityDrops.add(new ResourceDrop(new ItemStack(Material.END_STONE_BRICKS, 64)));
@@ -2231,7 +2213,7 @@ public class DominionUtils {
                 "Echo Shard (" + (rank * 10) + "% if simulating Ancient City)", true));
         ancientCityDrops.add(new ResourceDrop(new ItemStack(Material.DISC_FRAGMENT_5, 1), 0, 4,
                 "Disc Fragment (" + formatPct(4) + " if simulating Ancient City)"));
-        ancientCityDrops.add(new ResourceDrop(createSwiftSneakBook(swiftSneakLevels[swiftSneakLevels.length - 1]), 0, 0,
+        ancientCityDrops.add(new ResourceDrop(EnchantingUtils.createEnchantedBook(Enchantment.SWIFT_SNEAK, swiftSneakLevels[swiftSneakLevels.length - 1]), 0, 0,
                 "Swift Sneak " + swiftSneakLevelText + " Book (" + formatPct(SWIFT_SNEAK_BOOK_ODDS) + " if simulating Ancient City)", true));
         SimulationGroup ancientCity = new SimulationGroup("Ancient City", 15, ancientCityDrops);
 
@@ -3757,5 +3739,48 @@ public class DominionUtils {
         }
 
         return 1;
+    }
+
+    /**
+     * Converts a stored map color, a {@code &} code or {@code &#RRGGBB}, into the color the Dominion is drawn in on the
+     * web map.
+     *
+     * @param mapColor The stored map color, which may be empty.
+     * @return The color, cornflower blue when none is set.
+     */
+    public static Color getMapColor(String mapColor) {
+        if (Objects.isNull(mapColor) || mapColor.isEmpty()) {
+            // Cornflower blue - clearly visible on terrain maps
+            return new Color(100, 149, 237);
+        }
+        // Hex - &#RRGGBB
+        if (mapColor.startsWith("&#") && mapColor.length() == 8) {
+            try {
+                return Color.decode("#" + mapColor.substring(2));
+            } catch (NumberFormatException ignored) {
+                // A malformed stored code falls back to white rather than breaking the map
+                return Color.WHITE;
+            }
+        }
+        // Named Minecraft color codes
+        return switch (mapColor) {
+            case "&0" -> new Color(0, 0, 0);
+            case "&1" -> new Color(0, 0, 170);
+            case "&2" -> new Color(0, 170, 0);
+            case "&3" -> new Color(0, 170, 170);
+            case "&4" -> new Color(170, 0, 0);
+            case "&5" -> new Color(170, 0, 170);
+            case "&6" -> new Color(255, 170, 0);
+            case "&7" -> new Color(170, 170, 170);
+            case "&8" -> new Color(85, 85, 85);
+            case "&9" -> new Color(85, 85, 255);
+            case "&a" -> new Color(85, 255, 85);
+            case "&b" -> new Color(85, 255, 255);
+            case "&c" -> new Color(255, 85, 85);
+            case "&d" -> new Color(255, 85, 255);
+            case "&e" -> new Color(255, 255, 85);
+            case "&f" -> Color.WHITE;
+            default -> Color.WHITE;
+        };
     }
 }

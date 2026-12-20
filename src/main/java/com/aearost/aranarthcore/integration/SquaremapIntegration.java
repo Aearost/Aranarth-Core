@@ -173,7 +173,7 @@ public class SquaremapIntegration {
                 continue;
             }
 
-            Color fillColor = parseColor(dominion.getMapColor());
+            Color fillColor = DominionUtils.getMapColor(dominion.getMapColor());
             // Two shades darker for the border so it contrasts against the fill
             Color strokeColor = fillColor.darker().darker();
             String dominionName = ChatUtils.stripColorFormatting(dominion.getName());
@@ -280,7 +280,7 @@ public class SquaremapIntegration {
                 String regionName = regionEntry.getKey();
                 // Regions without their own color use a lighter shade of the Dominion's color
                 String regionMapColor = dominion.getRegionMapColors().get(regionName);
-                Color regionFillColor = Objects.nonNull(regionMapColor) ? parseColor(regionMapColor) : fillColor.brighter();
+                Color regionFillColor = Objects.nonNull(regionMapColor) ? DominionUtils.getMapColor(regionMapColor) : fillColor.brighter();
                 MarkerOptions regionOptions = MarkerOptions.builder()
                         .strokeColor(Color.WHITE)
                         .strokeWeight(1)
@@ -492,43 +492,5 @@ public class SquaremapIntegration {
             points.add(Point.of(p[0], p[1]));
         }
         return points;
-    }
-
-    /**
-     * Converts a stored mapColor string into a Color.
-     */
-    private static Color parseColor(String mapColor) {
-        if (Objects.isNull(mapColor) || mapColor.isEmpty()) {
-            // Cornflower blue - clearly visible on terrain maps
-            return new Color(100, 149, 237);
-        }
-        // Hex - &#RRGGBB
-        if (mapColor.startsWith("&#") && mapColor.length() == 8) {
-            try {
-                return Color.decode("#" + mapColor.substring(2));
-            } catch (NumberFormatException e) {
-                return Color.WHITE;
-            }
-        }
-        // Named Minecraft color codes
-        return switch (mapColor) {
-            case "&0" -> new Color(0, 0, 0);
-            case "&1" -> new Color(0, 0, 170);
-            case "&2" -> new Color(0, 170, 0);
-            case "&3" -> new Color(0, 170, 170);
-            case "&4" -> new Color(170, 0, 0);
-            case "&5" -> new Color(170, 0, 170);
-            case "&6" -> new Color(255, 170, 0);
-            case "&7" -> new Color(170, 170, 170);
-            case "&8" -> new Color(85, 85, 85);
-            case "&9" -> new Color(85, 85, 255);
-            case "&a" -> new Color(85, 255, 85);
-            case "&b" -> new Color(85, 255, 255);
-            case "&c" -> new Color(255, 85, 85);
-            case "&d" -> new Color(255, 85, 255);
-            case "&e" -> new Color(255, 255, 85);
-            case "&f" -> Color.WHITE;
-            default -> Color.WHITE;
-        };
     }
 }

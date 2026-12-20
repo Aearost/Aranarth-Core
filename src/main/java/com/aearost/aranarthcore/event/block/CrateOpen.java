@@ -5,13 +5,6 @@ import com.aearost.aranarthcore.gui.GuiCrate;
 import com.aearost.aranarthcore.items.GodAppleFragment;
 import com.aearost.aranarthcore.items.HoneyGlazedHam;
 import com.aearost.aranarthcore.items.aranarthium.clusters.CopperCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.DiamondCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.EmeraldCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.GoldCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.IronCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.LapisCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.QuartzCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.RedstoneCluster;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumAquatic;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumArdent;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumDwarven;
@@ -42,6 +35,8 @@ import com.aearost.aranarthcore.objects.CrateType;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.BrewRecipeUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.ClusterUtils;
+import com.aearost.aranarthcore.utils.EnchantingUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.gmail.nossr50.datatypes.player.McMMOPlayer;
@@ -63,7 +58,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -673,11 +667,7 @@ public class CrateOpen {
             if (chance <= 12) {
                 displayItem = new ItemStack(Material.GOLD_INGOT);
             } else if (chance <= 24) {
-                ItemStack book = new ItemStack(Material.ENCHANTED_BOOK, 1);
-                EnchantmentStorageMeta mendingMeta = (EnchantmentStorageMeta) book.getItemMeta();
-                mendingMeta.addStoredEnchant(Enchantment.MENDING, 1, true);
-                book.setItemMeta(mendingMeta);
-                displayItem = book;
+                displayItem = EnchantingUtils.createEnchantedBook(Enchantment.MENDING, 1);
             } else if (chance <= 36) {
                 displayItem = new HoneyGlazedHam().getItem();
             } else if (chance <= 48) {
@@ -695,7 +685,7 @@ public class CrateOpen {
             } else if (chance <= 90) {
                 displayItem = new ItemStack(Material.NETHERITE_INGOT, 2);
             } else if (chance <= 95) {
-                displayItem = getCycledCluster(clusterRoll);
+                displayItem = ClusterUtils.getCluster(clusterRoll);
             } else {
                 displayItem = new KeyEpic().getItem();
             }
@@ -729,10 +719,7 @@ public class CrateOpen {
                             ChatUtils.stripColorFormatting(aranarthPlayer.getNickname() + " has rolled $10,000 of In-Game Currency in a Rare Crate"));
                     return;
                 } else if (chance <= 24) {
-                    reward = new ItemStack(Material.ENCHANTED_BOOK, 1);
-                    EnchantmentStorageMeta mendingMeta = (EnchantmentStorageMeta) reward.getItemMeta();
-                    mendingMeta.addStoredEnchant(Enchantment.MENDING, 1, true);
-                    reward.setItemMeta(mendingMeta);
+                    reward = EnchantingUtils.createEnchantedBook(Enchantment.MENDING, 1);
                     name = Lang.key("crate.reward_amount", "name", Lang.key("gui.crate.mending_book"), "amount", 1);
                 } else if (chance <= 36) {
                     reward = new HoneyGlazedHam().getItem();
@@ -776,7 +763,7 @@ public class CrateOpen {
                     name = Lang.key("crate.reward_amount", "name", Lang.key("gui.crate.netherite_ingot"), "amount", 2);
                 } else if (chance <= 95) {
                     // Use pre-rolled clusterRoll
-                    reward = getCycledCluster(clusterRoll);
+                    reward = ClusterUtils.getCluster(clusterRoll);
                     name = reward.getItemMeta().getDisplayName() + " x1";
                 } else {
                     reward = new KeyEpic().getItem();
@@ -862,7 +849,7 @@ public class CrateOpen {
             } else if (chance <= 64) {
                 displayItem = getCycledEpicSpawnEgg(eggRoll);
             } else if (chance <= 72) {
-                displayItem = getCycledCluster(clusterRolls[0]);
+                displayItem = ClusterUtils.getCluster(clusterRolls[0]);
             } else if (chance <= 80) {
                 displayItem = new ItemStack(Material.ENCHANTED_BOOK);
             } else if (chance <= 85) {
@@ -960,10 +947,10 @@ public class CrateOpen {
                     }
                 } else if (chance <= 72) {
                     // Use pre-rolled clusterRolls
-                    ItemStack cluster1 = getCycledCluster(clusterRolls[0]);
-                    ItemStack cluster2 = getCycledCluster(clusterRolls[1]);
-                    ItemStack cluster3 = getCycledCluster(clusterRolls[2]);
-                    ItemStack cluster4 = getCycledCluster(clusterRolls[3]);
+                    ItemStack cluster1 = ClusterUtils.getCluster(clusterRolls[0]);
+                    ItemStack cluster2 = ClusterUtils.getCluster(clusterRolls[1]);
+                    ItemStack cluster3 = ClusterUtils.getCluster(clusterRolls[2]);
+                    ItemStack cluster4 = ClusterUtils.getCluster(clusterRolls[3]);
                     ItemStack[] combined = combineClusters(cluster1, cluster2, cluster3, cluster4);
 
                     for (int i = 0; i < combined.length; i++) {
@@ -1307,27 +1294,6 @@ public class CrateOpen {
         } else {
             return Lang.key("crate.name_vote");
         }
-    }
-
-    /**
-     * Provides the cluster that is associated to the input index.
-     *
-     * @param index The index of the cluster.
-     * @return The cluster.
-     */
-    private ItemStack getCycledCluster(int index) {
-        ItemStack cluster = null;
-        switch (index) {
-            case 1 -> cluster = new IronCluster().getItem();
-            case 2 -> cluster = new GoldCluster().getItem();
-            case 3 -> cluster = new QuartzCluster().getItem();
-            case 4 -> cluster = new LapisCluster().getItem();
-            case 5 -> cluster = new RedstoneCluster().getItem();
-            case 6 -> cluster = new DiamondCluster().getItem();
-            case 7 -> cluster = new EmeraldCluster().getItem();
-            default -> cluster = new CopperCluster().getItem();
-        }
-        return cluster;
     }
 
     /**

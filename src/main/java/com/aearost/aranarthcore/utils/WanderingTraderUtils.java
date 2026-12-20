@@ -21,7 +21,6 @@ import org.bukkit.entity.TraderLlama;
 import org.bukkit.entity.WanderingTrader;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MerchantRecipe;
-import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -638,7 +637,7 @@ public class WanderingTraderUtils {
         Collections.shuffle(shuffledBooks, RANDOM);
         for (int i = 0; i < 2; i++) {
             NormalBook book = shuffledBooks.get(i);
-            trades.add(buy(buildEnchantedBook(book.enchantment(), book.level()), 4, book.price()));
+            trades.add(buy(EnchantingUtils.createEnchantedBook(book.enchantment(), book.level()), 4, book.price()));
         }
 
         // 2 over-leveled trades (1 max use each, a player is locked out of the rest after their first purchase)
@@ -657,7 +656,7 @@ public class WanderingTraderUtils {
             ItemStack tradeItem;
             int price;
             if (RANDOM.nextBoolean()) {
-                tradeItem = buildEnchantedBook(oe.enchantment(), oe.level());
+                tradeItem = EnchantingUtils.createEnchantedBook(oe.enchantment(), oe.level());
                 price = bookPrice;
             } else {
                 Material mat = oe.appliedMaterial();
@@ -702,14 +701,6 @@ public class WanderingTraderUtils {
         meta.addCustomEffect(new PotionEffect(opt.effectType(), ticks, amplifier, false, true, true), true);
         potion.setItemMeta(meta);
         return potion;
-    }
-
-    private static ItemStack buildEnchantedBook(Enchantment enchantment, int level) {
-        ItemStack book = new ItemStack(Material.ENCHANTED_BOOK);
-        EnchantmentStorageMeta meta = (EnchantmentStorageMeta) book.getItemMeta();
-        meta.addStoredEnchant(enchantment, level, true);
-        book.setItemMeta(meta);
-        return book;
     }
 
     private static ItemStack buildEnchantedItem(Material material, Enchantment enchantment, int level) {

@@ -415,6 +415,7 @@ import com.aearost.aranarthcore.utils.EchoArmorUtils;
 import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.aearost.aranarthcore.utils.FireParticleRegistry;
+import com.aearost.aranarthcore.utils.FireworkUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HeadsDatabaseManager;
@@ -458,7 +459,6 @@ import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Color;
-import org.bukkit.FireworkEffect;
 import org.bukkit.GameRules;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
@@ -475,10 +475,7 @@ import org.bukkit.configuration.Configuration;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.meta.FireworkMeta;
-import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -594,7 +591,6 @@ public class AranarthCore extends JavaPlugin {
     public static void launchMonthFireworks(Month month) {
         Color[] colors = getMonthFireworkColors(month);
         Random random = new Random();
-        FireworkEffect.Type[] types = FireworkEffect.Type.values();
 
         new BukkitRunnable() {
             int iterations = 0;
@@ -614,23 +610,7 @@ public class AranarthCore extends JavaPlugin {
                     double offsetZ = (random.nextDouble() - 0.5) * 5;
                     double offsetY = random.nextDouble() * 2 + 2;
                     Location loc = player.getLocation().add(offsetX, offsetY, offsetZ);
-
-                    Firework fw = player.getWorld().spawn(loc, Firework.class);
-                    FireworkMeta meta = fw.getFireworkMeta();
-                    Color mainColor = colors[random.nextInt(colors.length)];
-                    Color fadeColor = colors[random.nextInt(colors.length)];
-                    FireworkEffect effect = FireworkEffect.builder()
-                            .with(types[random.nextInt(types.length)])
-                            .withColor(mainColor)
-                            .withFade(fadeColor)
-                            .trail(random.nextBoolean())
-                            .flicker(random.nextBoolean())
-                            .build();
-                    meta.addEffect(effect);
-                    meta.setPower(0);
-                    fw.setFireworkMeta(meta);
-                    fw.setMetadata("newYearFirework", new FixedMetadataValue(plugin, true));
-                    fw.detonate();
+                    FireworkUtils.launchHarmless(loc, colors, 0);
                 }
                 iterations++;
             }
@@ -678,7 +658,6 @@ public class AranarthCore extends JavaPlugin {
                 Color.RED, Color.ORANGE, Color.YELLOW, Color.GREEN, Color.AQUA,
                 Color.BLUE, Color.PURPLE, Color.FUCHSIA, Color.WHITE, Color.LIME
         };
-        FireworkEffect.Type[] types = FireworkEffect.Type.values();
 
         new BukkitRunnable() {
             int iterations = 0;
@@ -695,22 +674,7 @@ public class AranarthCore extends JavaPlugin {
                         double offsetZ = (random.nextDouble() - 0.5) * 6;
                         double offsetY = random.nextDouble() * 3 + 2;
                         Location loc = player.getLocation().add(offsetX, offsetY, offsetZ);
-
-                        Firework fw = player.getWorld().spawn(loc, Firework.class);
-                        FireworkMeta meta = fw.getFireworkMeta();
-                        FireworkEffect effect = FireworkEffect.builder()
-                                .with(types[random.nextInt(types.length)])
-                                .withColor(brightColors[random.nextInt(brightColors.length)],
-                                        brightColors[random.nextInt(brightColors.length)])
-                                .withFade(brightColors[random.nextInt(brightColors.length)])
-                                .trail(random.nextBoolean())
-                                .flicker(random.nextBoolean())
-                                .build();
-                        meta.addEffect(effect);
-                        meta.setPower(0);
-                        fw.setFireworkMeta(meta);
-                        fw.setMetadata("newYearFirework", new FixedMetadataValue(plugin, true));
-                        fw.detonate();
+                        FireworkUtils.launchHarmless(loc, brightColors, 0);
                     }
                 }
                 iterations++;

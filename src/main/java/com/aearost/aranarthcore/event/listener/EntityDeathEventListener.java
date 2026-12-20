@@ -52,6 +52,7 @@ public class EntityDeathEventListener implements Listener {
         if (IllagerOnslaughtUtils.handleMobDeath(e)) {
             return;
         }
+        IllagerOnslaughtUtils.handleCaptainDeath(e);
 
         if (e.getEntityType() == EntityType.HORSE) {
             new ZombieHorseSpawn().execute(e);

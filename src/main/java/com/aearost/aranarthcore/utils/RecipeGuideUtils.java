@@ -2,7 +2,6 @@ package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.RecipeStation;
-import com.aearost.aranarthcore.items.AranarthItem;
 import com.aearost.aranarthcore.items.ChorusDiamond;
 import com.aearost.aranarthcore.items.GodAppleFragment;
 import com.aearost.aranarthcore.items.SugarcaneBlock;
@@ -46,14 +45,6 @@ import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumChe
 import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumElytra;
 import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumHelmet;
 import com.aearost.aranarthcore.items.aranarthium.armour.SoulboundAranarthiumLeggings;
-import com.aearost.aranarthcore.items.aranarthium.clusters.CopperCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.DiamondCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.EmeraldCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.GoldCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.IronCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.LapisCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.QuartzCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.RedstoneCluster;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumAquatic;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumArdent;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumDwarven;
@@ -412,23 +403,16 @@ public class RecipeGuideUtils {
             case "ac_home_pad" -> substitutions.put(Material.DIAMOND, new ChorusDiamond().getItem());
             case "ac_sugarcane_from_sugarcane_block" -> substitutions.put(Material.BAMBOO_BLOCK, new SugarcaneBlock().getItem());
             case "ac_aranarthium_ingot" -> {
-                substitutions.put(Material.PRISMARINE_CRYSTALS, new DiamondCluster().getItem());
-                substitutions.put(Material.TURTLE_SCUTE, new EmeraldCluster().getItem());
-                substitutions.put(Material.GOLD_NUGGET, new GoldCluster().getItem());
-                substitutions.put(Material.IRON_NUGGET, new IronCluster().getItem());
-                substitutions.put(Material.BLAZE_POWDER, new CopperCluster().getItem());
-                substitutions.put(Material.FERMENTED_SPIDER_EYE, new RedstoneCluster().getItem());
-                substitutions.put(Material.BLUE_DYE, new LapisCluster().getItem());
-                substitutions.put(Material.PHANTOM_MEMBRANE, new QuartzCluster().getItem());
+                for (ItemStack cluster : ClusterUtils.getAllClusters()) {
+                    substitutions.put(cluster.getType(), cluster);
+                }
             }
             default -> {
                 if (ARANARTHIUM_VARIANT_KEYS.contains(key)) {
                     substitutions.put(Material.ECHO_SHARD, new AranarthiumIngot().getItem());
                 } else if (key.startsWith(RecipeEssences.KEY_PREFIX)) {
-                    for (AranarthItem cluster : List.of(new CopperCluster(), new DiamondCluster(), new EmeraldCluster(), new GoldCluster(),
-                            new IronCluster(), new LapisCluster(), new QuartzCluster(), new RedstoneCluster())) {
-                        ItemStack clusterItem = cluster.getItem();
-                        substitutions.put(clusterItem.getType(), clusterItem);
+                    for (ItemStack cluster : ClusterUtils.getAllClusters()) {
+                        substitutions.put(cluster.getType(), cluster);
                     }
                     substitutions.put(Material.PRISMARINE_SHARD, new EssenceBlank().getItem());
                 }

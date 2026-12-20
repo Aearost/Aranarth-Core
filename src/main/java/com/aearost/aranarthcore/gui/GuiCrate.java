@@ -2,14 +2,6 @@ package com.aearost.aranarthcore.gui;
 
 import com.aearost.aranarthcore.items.GodAppleFragment;
 import com.aearost.aranarthcore.items.HoneyGlazedHam;
-import com.aearost.aranarthcore.items.aranarthium.clusters.CopperCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.DiamondCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.EmeraldCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.GoldCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.IronCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.LapisCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.QuartzCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.RedstoneCluster;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumAquatic;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumArdent;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumDwarven;
@@ -34,6 +26,7 @@ import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.objects.CrateType;
 import com.aearost.aranarthcore.utils.BrewRecipeUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.ClusterUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -617,17 +610,7 @@ public class GuiCrate {
         trim.setItemMeta(cycledArmorTrimMeta);
         initializedGui.setItem(15, trim);
 
-        ItemStack cluster = null;
-        switch (clusterIndex) {
-            case 1 -> cluster = new IronCluster().getItem();
-            case 2 -> cluster = new GoldCluster().getItem();
-            case 3 -> cluster = new QuartzCluster().getItem();
-            case 4 -> cluster = new LapisCluster().getItem();
-            case 5 -> cluster = new RedstoneCluster().getItem();
-            case 6 -> cluster = new DiamondCluster().getItem();
-            case 7 -> cluster = new EmeraldCluster().getItem();
-            default -> cluster = new CopperCluster().getItem();
-        }
+        ItemStack cluster = ClusterUtils.getCluster(clusterIndex);
         ItemMeta cycledClusterMeta = cluster.getItemMeta();
         List<String> cycledClusterLore = new ArrayList<>();
         cycledClusterLore.add(Lang.getFor(player, "gui.crate.chance_5"));
@@ -710,17 +693,7 @@ public class GuiCrate {
         initializedGui.setItem(11, egg);
 
         // Cycle through the Clusters
-        ItemStack cluster = null;
-        switch (clusterIndex) {
-            case 1 -> cluster = new IronCluster().getItem();
-            case 2 -> cluster = new GoldCluster().getItem();
-            case 3 -> cluster = new QuartzCluster().getItem();
-            case 4 -> cluster = new LapisCluster().getItem();
-            case 5 -> cluster = new RedstoneCluster().getItem();
-            case 6 -> cluster = new DiamondCluster().getItem();
-            case 7 -> cluster = new EmeraldCluster().getItem();
-            default -> cluster = new CopperCluster().getItem();
-        }
+        ItemStack cluster = ClusterUtils.getCluster(clusterIndex);
         cluster.setAmount(4);
         ItemMeta cycledClusterMeta = cluster.getItemMeta();
         cycledClusterMeta.setDisplayName(cycledClusterMeta.getDisplayName() + Lang.getFor(player, "gui.crate_mix_suffix"));

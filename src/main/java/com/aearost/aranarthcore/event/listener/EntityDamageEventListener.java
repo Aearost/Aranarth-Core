@@ -16,12 +16,12 @@ import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
+import com.aearost.aranarthcore.utils.FireworkUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.ShipUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.EnderDragon;
-import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Tameable;
 import org.bukkit.event.EventHandler;
@@ -68,8 +68,7 @@ public class EntityDamageEventListener implements Listener {
             return;
         }
 
-        if (e.getDamageSource().getDirectEntity() instanceof Firework firework
-                && firework.hasMetadata("newYearFirework")) {
+        if (FireworkUtils.isHarmless(e.getDamageSource().getDirectEntity())) {
             e.setCancelled(true);
             return;
         }
