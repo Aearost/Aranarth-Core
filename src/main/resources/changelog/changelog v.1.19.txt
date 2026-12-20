@@ -51,6 +51,7 @@ Quality of Life
 [+] Added /ft, /gs, /sc and /sm aliases for the Fletching Table, Grindstone, Stonecutter and Sawmill commands
 [+] Implemented a feature to preview randomizer patterns by right-clicking a pattern in /rand
 [+] Server tips are now shown in each player's own language
+[+] Coal can now be crafted into 2 Black Dye, just like Charcoal
 
 Cross-server & Technical
 [+] Created the centralized RankUtils and PrefixUtils classes and moved helper methods into it
