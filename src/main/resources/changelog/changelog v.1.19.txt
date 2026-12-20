@@ -29,6 +29,7 @@ Aranarthium, Items & Crafting
 [~] Increased the duration required to eat a pie, cake, etc
 [+] Custom arrows now show their own model while flying and when stuck in a block
 [~] Elven Aranarthium leaves now fall from below the shoulders so they no longer block the wearer's view
+[~] Throwing Mai's Knives no longer also activates bending abilities
 
 Economy, Jobs & Quests
 [~] Increased the prices to rank up seeing as money has become more accessible

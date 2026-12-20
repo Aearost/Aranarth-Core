@@ -5,6 +5,8 @@ import com.aearost.aranarthcore.enums.RelicType;
 import com.aearost.aranarthcore.items.relic.RelicItemFactory;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.projectkorra.projectkorra.ability.CoreAbility;
+import com.projectkorra.projectkorra.ability.PassiveAbility;
+import com.projectkorra.projectkorra.event.AbilityStartEvent;
 import com.projectkorra.projectkorra.region.RegionProtection;
 import com.projectkorra.projectkorra.util.DamageHandler;
 import io.papermc.paper.persistence.PersistentDataContainerView;
@@ -93,12 +95,16 @@ public class KnivesRelicUtils {
     private static final double PIN_KNIFE_HEIGHT = 0.6;
     private static final float CHARGED_SOUND_VOLUME = 0.8F;
     private static final float CHARGED_SOUND_PITCH = 1.4F;
+    /** How many ticks after a right-click with the Knives no bending ability may start, so the arm swing it sends never bends. */
+    private static final int THROW_CLICK_TICKS = 1;
 
     private static final List<ThrownKnife> thrownKnives = new ArrayList<>();
     /** Throw id - when it was thrown and the targets it already hit. */
     private static final Map<UUID, VolleyHits> volleyHits = new HashMap<>();
     /** Player UUID - the server tick from which they may throw again. */
     private static final Map<UUID, Integer> throwReadyTicks = new HashMap<>();
+    /** Player UUID - the server tick of their last right-click that the Knives used. */
+    private static final Map<UUID, Integer> throwClickTicks = new HashMap<>();
     /** Player UUID - the knife count last shown on their action bar. */
     private static final Map<UUID, Integer> shownCounts = new HashMap<>();
     /** Entity UUID - its current pin and immunity. */
@@ -152,6 +158,7 @@ public class KnivesRelicUtils {
         volleyHits.clear();
         chargeStartTicks.clear();
         chargedPlayers.clear();
+        throwClickTicks.clear();
     }
 
     /**
@@ -344,7 +351,39 @@ public class KnivesRelicUtils {
         }
 
         e.setCancelled(true);
+        throwClickTicks.put(player.getUniqueId(), Bukkit.getCurrentTick());
         throwKnives(player, AranarthUtils.isPhysicallySneaking(player.getUniqueId()));
+    }
+
+    /**
+     * Determines if the player right-clicked with the Knives just now. The client follows that right-click with an arm
+     * swing, which would otherwise count as a left-click for bending.
+     *
+     * @param player The player.
+     * @return True if the Knives used a right-click of the player this tick or the one before.
+     */
+    public static boolean isThrowClick(Player player) {
+        Integer clickTick = throwClickTicks.get(player.getUniqueId());
+        return Objects.nonNull(clickTick) && Bukkit.getCurrentTick() - clickTick <= THROW_CLICK_TICKS;
+    }
+
+    /**
+     * Prevents a right-click with the Knives, or the arm swing that follows it, from also starting a bending ability.
+     *
+     * @param e The event.
+     */
+    public static void handleAbilityStart(AbilityStartEvent e) {
+        if (!(e.getAbility() instanceof CoreAbility ability) || ability instanceof PassiveAbility) {
+            return;
+        }
+        Player player = ability.getPlayer();
+        if (Objects.isNull(player) || !isThrowClick(player)) {
+            return;
+        }
+
+        e.setCancelled(true);
+        // Some abilities apply their cooldown before starting, and the ability could not have started while already on cooldown
+        ability.getBendingPlayer().removeCooldown(ability.getName());
     }
 
     private static void throwKnives(Player player, boolean isSneaking) {
@@ -882,6 +921,7 @@ public class KnivesRelicUtils {
         }
         knockbacks.remove(uuid);
         throwReadyTicks.remove(uuid);
+        throwClickTicks.remove(uuid);
         shownCounts.remove(uuid);
         chargeStartTicks.remove(uuid);
         chargedPlayers.remove(uuid);

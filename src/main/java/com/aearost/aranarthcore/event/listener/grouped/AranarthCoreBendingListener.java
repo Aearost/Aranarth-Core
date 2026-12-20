@@ -93,6 +93,7 @@ import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
+import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
@@ -275,6 +276,16 @@ public class AranarthCoreBendingListener implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onMaskAbilityStart(AbilityStartEvent e) {
         MaskRelicUtils.handleAbilityStart(e);
+    }
+
+    /**
+     * Handles preventing a throw of Mai's Knives from also starting a bending ability.
+     *
+     * @param e The event.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onKnivesAbilityStart(AbilityStartEvent e) {
+        KnivesRelicUtils.handleAbilityStart(e);
     }
 
     /**
@@ -1336,6 +1347,10 @@ public class AranarthCoreBendingListener implements Listener {
         Player player = e.getPlayer();
 
         if (BloodGrip.isControlled(player.getUniqueId())) {
+            return;
+        }
+        // The arm swing that follows a throw of Mai's Knives is not a left-click
+        if (KnivesRelicUtils.isThrowClick(player)) {
             return;
         }
 
