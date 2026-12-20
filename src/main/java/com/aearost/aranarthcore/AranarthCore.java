@@ -143,6 +143,7 @@ import com.aearost.aranarthcore.commands.general.CommandToggle;
 import com.aearost.aranarthcore.commands.general.CommandToggleCompleter;
 import com.aearost.aranarthcore.commands.general.CommandTopDeaths;
 import com.aearost.aranarthcore.commands.general.CommandTopGuesses;
+import com.aearost.aranarthcore.commands.general.CommandTopGuessesCompleter;
 import com.aearost.aranarthcore.commands.general.CommandTopKills;
 import com.aearost.aranarthcore.commands.general.CommandTpAccept;
 import com.aearost.aranarthcore.commands.general.CommandTpDeny;
@@ -397,6 +398,7 @@ import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.ArrowModelUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.BrewRecipeUtils;
+import com.aearost.aranarthcore.utils.ChatGameStatsUtils;
 import com.aearost.aranarthcore.utils.ChatGameUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CouponUtils;
@@ -982,6 +984,7 @@ public class AranarthCore extends JavaPlugin {
                 PersistenceUtils.saveKillDeathCount();
                 if (!isSmpServer()) {
                     PersistenceUtils.saveChatGameGuesses();
+                    ChatGameStatsUtils.saveToFile();
                 }
                 PersistenceUtils.saveQuestState();
                 PersistenceUtils.saveQuestProgress();
@@ -1394,8 +1397,10 @@ public class AranarthCore extends JavaPlugin {
         }
         if (db) {
             PersistenceUtils.loadChatGameGuessesFromDatabase();
+            ChatGameStatsUtils.loadFromDatabase();
         } else {
             PersistenceUtils.loadChatGameGuesses();
+            ChatGameStatsUtils.loadFromFile();
         }
         if (db) {
             PersistenceUtils.loadQuestStateFromDatabase();
@@ -1824,6 +1829,7 @@ public class AranarthCore extends JavaPlugin {
         getCommand("topdeaths").setExecutor(new CommandTopDeaths());
         getCommand("topkills").setExecutor(new CommandTopKills());
         getCommand("topguesses").setExecutor(new CommandTopGuesses());
+        getCommand("topguesses").setTabCompleter(new CommandTopGuessesCompleter());
         getCommand("tpaccept").setExecutor(new CommandTpAccept());
         getCommand("tpdeny").setExecutor(new CommandTpDeny());
         getCommand("tphere").setExecutor(new CommandTpHere());
@@ -2302,6 +2308,7 @@ public class AranarthCore extends JavaPlugin {
         PersistenceUtils.saveKillDeathCount();
         if (!isSmpServer()) {
             PersistenceUtils.saveChatGameGuesses();
+            ChatGameStatsUtils.saveToFile();
         }
         PersistenceUtils.saveAranarthPlayers();
         PersistenceUtils.saveShops();

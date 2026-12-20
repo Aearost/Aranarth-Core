@@ -3,8 +3,8 @@ package com.aearost.aranarthcore.enums;
 import java.util.Locale;
 
 /**
- * Represents the actions that Simon Says can ask players to do. {@code FREEZE} is the "STOP!!!" round, where every
- * active player who stays still is rewarded instead of the first to act.
+ * Represents the actions that Simon Says can ask players to do. {@code FREEZE} is the "STOP!!!" round, won by the first
+ * active player who was moving and then stays still long enough.
  */
 public enum SimonSaysTask {
     JUMP(3),

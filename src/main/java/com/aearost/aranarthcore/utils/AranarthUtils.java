@@ -4764,13 +4764,6 @@ public class AranarthUtils {
     }
 
     /**
-     * Provides the map of personal best unscramble times for all players (0 = unset).
-     */
-    public static HashMap<UUID, Double> getChatGameBestTimes() {
-        return chatGameBestTimes;
-    }
-
-    /**
      * Returns the player's personal best unscramble time in seconds, or 0 if never set.
      */
     public static double getChatGameBestTime(UUID uuid) {
@@ -4803,20 +4796,6 @@ public class AranarthUtils {
      */
     public static void setChatGameHighestStreak(UUID uuid, int streak) {
         chatGameHighestStreaks.put(uuid, streak);
-    }
-
-    /**
-     * Provides a list of UUIDs sorted by total chat game earnings descending.
-     */
-    public static List<UUID> getTopGuesses() {
-        return chatGameGuesses.entrySet()
-                .stream()
-                .filter(e -> e.getValue() > 0)
-                .sorted((a, b) -> Double.compare(
-                        chatGameEarnings.getOrDefault(b.getKey(), 0.0),
-                        chatGameEarnings.getOrDefault(a.getKey(), 0.0)))
-                .map(Map.Entry::getKey)
-                .toList();
     }
 
     /**

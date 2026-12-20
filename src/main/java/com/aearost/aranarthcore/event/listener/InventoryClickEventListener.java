@@ -12,6 +12,7 @@ import com.aearost.aranarthcore.event.player.GuiBlacklistEditorClick;
 import com.aearost.aranarthcore.event.player.GuiBlacklistSelectClick;
 import com.aearost.aranarthcore.event.player.GuiBrewBookClick;
 import com.aearost.aranarthcore.event.player.GuiBrewShopClick;
+import com.aearost.aranarthcore.event.player.GuiChatGameStatsClick;
 import com.aearost.aranarthcore.event.player.GuiCompressorClick;
 import com.aearost.aranarthcore.event.player.GuiCrateClick;
 import com.aearost.aranarthcore.event.player.GuiCreativeItemsClick;
@@ -335,6 +336,8 @@ public class InventoryClickEventListener implements Listener {
                 new GuiTopKillsClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.topguesses.title"))) {
                 new GuiTopGuessesClick().execute(e);
+            } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.chatgamestats.title"))) {
+                new GuiChatGameStatsClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.quests.title"))) {
                 new GuiQuestsClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.jobs.title"))) {

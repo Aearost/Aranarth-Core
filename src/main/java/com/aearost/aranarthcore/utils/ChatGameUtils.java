@@ -291,12 +291,10 @@ public class ChatGameUtils {
 
             String origin = NetworkManager.isActive() ? NetworkManager.getInstance().getThisServer() : "local";
             beginRound(round, origin);
-            // A STOP round ends itself through SimonSaysUtils instead of timing out
-            if (!SimonSaysUtils.isFreezeRound(round)) {
-                String answer = round.answer();
-                // Schedule the timeout inside the lock so a winner can never miss it
-                timeoutTask = Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> handleTimeout(answer), type.getTimeoutTicks());
-            }
+            String answer = round.answer();
+            int timeoutTicks = SimonSaysUtils.isFreezeRound(round) ? SimonSaysUtils.FREEZE_TIMEOUT_TICKS : type.getTimeoutTicks();
+            // Schedule the timeout inside the lock so a winner can never miss it
+            timeoutTask = Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> handleTimeout(answer), timeoutTicks);
         }
 
         announceStart(round);
@@ -393,29 +391,6 @@ public class ChatGameUtils {
             NetworkManager.getInstance().publishChatGameExpire(type, expectedAnswer);
         }
         scheduleNextGame();
-    }
-
-    /**
-     * Ends a Simon Says STOP round on this server, which every server does on its own timer, and schedules the next
-     * round if this server started it.
-     *
-     * @param expectedAnswer The answer of the STOP round.
-     * @return True if the round was still active and has now ended.
-     */
-    static boolean finishFreezeRound(String expectedAnswer) {
-        boolean wasOrigin;
-        synchronized (gameLock) {
-            if (!expectedAnswer.equals(currentAnswer)) {
-                return false;
-            }
-            wasOrigin = isThisServer(currentGameOrigin);
-            clearRound();
-        }
-
-        if (wasOrigin) {
-            scheduleNextGame();
-        }
-        return true;
     }
 
     /**
@@ -739,6 +714,7 @@ public class ChatGameUtils {
         payReward(winner, aranarthPlayer, reward);
         AranarthUtils.addChatGameGuess(uuid);
         AranarthUtils.addChatGameEarnings(uuid, reward);
+        ChatGameStatsUtils.recordWin(uuid, type, reward, elapsedSeconds);
         QuestUtils.progress(winner, QuestTrigger.CHAT_GAME, "WIN", 1);
         // Increment in the DB so /topguesses is always accurate across servers
         if (DatabaseManager.isActive()) {
@@ -746,7 +722,8 @@ public class ChatGameUtils {
                     DatabaseManager.getInstance().incrementChatGameGuessCount(uuid, reward));
         }
 
-        // Answer times are only comparable within Unscramble, so the other games do not set personal bests
+        // The overall personal best stays Unscramble-only, as it feeds the global record. Every game's own fastest
+        // time is kept in its per-game record
         double personalBest = AranarthUtils.getChatGameBestTime(uuid);
         if (type == ChatGameType.UNSCRAMBLE && (personalBest == 0 || elapsedSeconds < personalBest)) {
             AranarthUtils.setChatGameBestTime(uuid, elapsedSeconds);
@@ -870,7 +847,7 @@ public class ChatGameUtils {
      * @param amount The amount.
      * @return The formatted amount.
      */
-    static String formatMoney(double amount) {
+    public static String formatMoney(double amount) {
         NumberFormat numberFormat = NumberFormat.getNumberInstance(Locale.US);
         numberFormat.setMaximumFractionDigits(0);
         return "$" + numberFormat.format(Math.round(amount));

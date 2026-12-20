@@ -2,320 +2,296 @@ package com.aearost.aranarthcore.gui;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.database.DatabaseManager;
-import com.aearost.aranarthcore.network.NetworkManager;
-import com.aearost.aranarthcore.network.NetworkPlayer;
-import com.aearost.aranarthcore.objects.AranarthPlayer;
-import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.enums.ChatGameType;
+import com.aearost.aranarthcore.objects.ChatGameStat;
+import com.aearost.aranarthcore.utils.ChatGameStatsUtils;
+import com.aearost.aranarthcore.utils.ChatGameUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
-import java.text.NumberFormat;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/**
+ * Displays the Top Guesses GUI, which ranks players by their chat game wins overall or in one game, and shows the
+ * network totals of each game on its filter buttons.
+ */
 public class GuiTopGuesses {
 
-    private static final ExecutorService SKIN_EXECUTOR = Executors.newFixedThreadPool(8);
-
     public static final String TITLE_KEY = "gui.topguesses.title";
+    public static final int PAGE_SIZE = 45;
+    public static final int PREVIOUS_SLOT = 45;
+    public static final int ALL_GAMES_SLOT = 46;
+    public static final int EXIT_SLOT = 49;
+    public static final int NEXT_SLOT = 53;
 
-    // Caches the most recent total player count per viewer
-    private static final Map<UUID, Integer> totalCountCache = new HashMap<>();
+    private static final ExecutorService skinExecutor = Executors.newFixedThreadPool(8);
+    /** Viewer UUID - what their board currently shows, for the click handler. */
+    private static final Map<UUID, BoardView> boardViews = new ConcurrentHashMap<>();
 
-    public static int getCachedTotalCount(UUID viewerUuid) {
-        return totalCountCache.getOrDefault(viewerUuid, AranarthUtils.getTopGuesses().size());
-    }
-
-    private final Player player;
-    private final Inventory initializedGui;
-
-    private GuiTopGuesses(Player player, int pageNum, List<UUID> sortedUuids,
-            Map<UUID, DatabaseManager.ChatGameEntry> dbData,
-            Map<UUID, PlayerProfile> profiles) {
-        this.player = player;
-        this.initializedGui = initializeGui(pageNum, sortedUuids, dbData, profiles);
-    }
-
-    public void openGui() {
-        player.closeInventory();
-        if (Objects.nonNull(initializedGui)) {
-            player.openInventory(initializedGui);
-        }
+    private GuiTopGuesses() {
     }
 
     /**
-     * Opens the GUI showing player heads sorted by most chat game guesses.
+     * Loads the leaderboard and the skins of the page async, then shows the board to the player, updating it in place
+     * if the player already has it open.
+     *
+     * @param player The player viewing the GUI.
+     * @param requestedPage The page, starting at 0.
+     * @param filter The game to rank by, or null to rank by the overall totals.
      */
-    public static void open(Player player, int pageNum) {
+    public static void open(Player player, int requestedPage, ChatGameType filter) {
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
-            // Fetch cross-server data from DB when available
-            Map<UUID, DatabaseManager.ChatGameEntry> dbData;
-            List<UUID> sortedUuids;
-            if (DatabaseManager.isActive()) {
-                dbData = DatabaseManager.getInstance().loadAllChatGameGuesses();
-                sortedUuids = dbData.entrySet().stream()
-                        .filter(e -> e.getValue().guessCount() > 0)
-                        .sorted((a, b) -> Integer.compare(b.getValue().guessCount(), a.getValue().guessCount()))
-                        .map(Map.Entry::getKey)
-                        .toList();
-            } else {
-                dbData = Collections.emptyMap();
-                sortedUuids = AranarthUtils.getTopGuesses();
-            }
+            ChatGameStatsUtils.Leaderboard leaderboard = ChatGameStatsUtils.loadLeaderboard();
+            List<UUID> sortedUuids = leaderboard.getSortedPlayers(filter);
+            BoardView boardView = new BoardView(filter, sortedUuids, 0);
+            // The board may have shrunk since the page was picked
+            int pageNum = Math.max(0, Math.min(requestedPage, boardView.getPageCount() - 1));
+            int startIndex = pageNum * PAGE_SIZE;
+            List<UUID> pageUuids = sortedUuids.subList(Math.min(startIndex, sortedUuids.size()), Math.min(startIndex + PAGE_SIZE, sortedUuids.size()));
 
-            int startIndex = pageNum * 45;
-            List<UUID> pageUuids = new ArrayList<>();
-            for (int i = startIndex; i < Math.min(startIndex + 45, sortedUuids.size()); i++) {
-                pageUuids.add(sortedUuids.get(i));
-            }
-
-            int totalCount = sortedUuids.size();
-
-            List<CompletableFuture<Map.Entry<UUID, PlayerProfile>>> futures = new ArrayList<>();
-            for (UUID uuid : pageUuids) {
-                futures.add(CompletableFuture.supplyAsync(() -> {
-                    OfflinePlayer op = Bukkit.getOfflinePlayer(uuid);
-                    PlayerProfile profile = Bukkit.createProfile(uuid, op.getName());
-                    profile.complete(true);
-                    return Map.entry(uuid, profile);
-                }, SKIN_EXECUTOR));
-            }
-
-            CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).thenRun(() -> {
-                Map<UUID, PlayerProfile> profiles = new LinkedHashMap<>();
-                for (CompletableFuture<Map.Entry<UUID, PlayerProfile>> f : futures) {
-                    Map.Entry<UUID, PlayerProfile> entry = f.join();
-                    profiles.put(entry.getKey(), entry.getValue());
+            loadProfiles(pageUuids).thenAccept(profiles -> Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+                if (!player.isOnline()) {
+                    return;
                 }
-                Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
-                    totalCountCache.put(player.getUniqueId(), totalCount);
-                    AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-                    aranarthPlayer.setCurrentGuiPageNum(pageNum);
-                    AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                    String openTitle = ChatUtils.stripColorFormatting(player.getOpenInventory().getTitle());
-                    if (player.isOnline() && GuiHolder.isGui(player.getOpenInventory()) &&
-                            openTitle.equals(ChatUtils.stripColorFormatting(Lang.getFor(player, TITLE_KEY)))) {
-                        populate(player, player.getOpenInventory().getTopInventory(), pageNum, sortedUuids, dbData, profiles);
-                    } else {
-                        new GuiTopGuesses(player, pageNum, sortedUuids, dbData, profiles).openGui();
-                    }
-                });
-            });
+                boardViews.put(player.getUniqueId(), new BoardView(filter, sortedUuids, pageNum));
+
+                if (isOpen(player)) {
+                    populate(player, player.getOpenInventory().getTopInventory(), leaderboard, sortedUuids, pageNum, filter, profiles);
+                } else {
+                    Inventory gui = GuiHolder.create(player, 54, Lang.getFor(player, TITLE_KEY));
+                    populate(player, gui, leaderboard, sortedUuids, pageNum, filter, profiles);
+                    player.openInventory(gui);
+                }
+            }));
         });
     }
 
-    private static void populate(Player player, Inventory gui, int pageNum, List<UUID> sortedUuids,
-            Map<UUID, DatabaseManager.ChatGameEntry> dbData,
-            Map<UUID, PlayerProfile> profiles) {
-        int startIndex = pageNum * 45;
-
-        ItemStack blank = new ItemStack(Material.LIGHT_GRAY_STAINED_GLASS_PANE);
-        ItemMeta blankMeta = blank.getItemMeta();
-        if (Objects.nonNull(blankMeta)) {
-            blankMeta.setDisplayName(ChatUtils.translateToColor("&f"));
-            blank.setItemMeta(blankMeta);
+    /**
+     * Fetches the skins of the given players on a separate pool, as each one can take a web request.
+     *
+     * @param uuids The UUIDs of the players.
+     * @return The completed profiles of each player, once all are fetched.
+     */
+    static CompletableFuture<Map<UUID, PlayerProfile>> loadProfiles(List<UUID> uuids) {
+        List<CompletableFuture<PlayerProfile>> futures = new ArrayList<>();
+        for (UUID uuid : uuids) {
+            futures.add(CompletableFuture.supplyAsync(() -> {
+                PlayerProfile profile = Bukkit.createProfile(uuid, Bukkit.getOfflinePlayer(uuid).getName());
+                profile.complete(true);
+                return profile;
+            }, skinExecutor));
         }
+        return CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).thenApply(ignored -> {
+            Map<UUID, PlayerProfile> profiles = new HashMap<>();
+            for (int i = 0; i < uuids.size(); i++) {
+                profiles.put(uuids.get(i), futures.get(i).join());
+            }
+            return profiles;
+        });
+    }
 
-        NumberFormat nf = NumberFormat.getNumberInstance(Locale.US);
-        nf.setMaximumFractionDigits(0);
+    private static boolean isOpen(Player player) {
+        String openTitle = ChatUtils.stripColorFormatting(player.getOpenInventory().getTitle());
+        return GuiHolder.isGui(player.getOpenInventory()) && openTitle.equals(ChatUtils.stripColorFormatting(Lang.getFor(player, TITLE_KEY)));
+    }
 
-        for (int i = 0; i < 45; i++) {
-            if (startIndex + i >= sortedUuids.size()) {
-                gui.setItem(i, blank);
+    private static void populate(Player player, Inventory gui, ChatGameStatsUtils.Leaderboard leaderboard, List<UUID> sortedUuids, int pageNum,
+            ChatGameType filter, Map<UUID, PlayerProfile> profiles) {
+        ItemStack blank = createItem(Material.LIGHT_GRAY_STAINED_GLASS_PANE, ChatUtils.translateToColor("&f"), List.of());
+        int startIndex = pageNum * PAGE_SIZE;
+        for (int slot = 0; slot < PAGE_SIZE; slot++) {
+            if (startIndex + slot >= sortedUuids.size()) {
+                gui.setItem(slot, blank);
                 continue;
             }
+            UUID uuid = sortedUuids.get(startIndex + slot);
+            gui.setItem(slot, createHead(player, leaderboard, uuid, filter, profiles.get(uuid)));
+        }
 
-            UUID uuid = sortedUuids.get(startIndex + i);
-            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
-            SkullMeta skullMeta = (SkullMeta) head.getItemMeta();
-
-            PlayerProfile profile = profiles.get(uuid);
-            if (Objects.nonNull(profile)) {
-                skullMeta.setPlayerProfile(profile);
-            }
-
-            String displayName;
-            AranarthPlayer localPlayer = AranarthUtils.getPlayer(uuid);
-            if (Objects.nonNull(localPlayer)) {
-                displayName = localPlayer.getNickname();
-            } else {
-                NetworkPlayer remote = NetworkManager.isActive()
-                        ? NetworkManager.getInstance().getRemotePlayer(uuid) : null;
-                if (Objects.nonNull(remote) && !remote.getNickname().isEmpty()) {
-                    displayName = remote.getNickname();
-                } else {
-                    DatabaseManager.ChatGameEntry entry = dbData.get(uuid);
-                    if (Objects.nonNull(entry) && !entry.nickname().isEmpty()) {
-                        displayName = ChatUtils.stripColorFormatting(entry.nickname());
-                    } else if (Objects.nonNull(entry) && !entry.username().isEmpty()) {
-                        displayName = entry.username();
-                    } else {
-                        displayName = uuid.toString();
-                    }
-                }
-            }
-
-            int guessCount;
-            double earnings;
-            double bestTime;
-            int highestStreak;
-            if (!dbData.isEmpty()) {
-                DatabaseManager.ChatGameEntry entry = dbData.get(uuid);
-                guessCount = Objects.nonNull(entry) ? entry.guessCount() : 0;
-                earnings = Objects.nonNull(entry) ? entry.totalEarnings() : 0.0;
-                bestTime = Objects.nonNull(entry) ? entry.bestTime() : 0.0;
-                highestStreak = Objects.nonNull(entry) ? entry.highestStreak() : 0;
-            } else {
-                guessCount = AranarthUtils.getChatGameGuesses().getOrDefault(uuid, 0);
-                earnings = AranarthUtils.getChatGameEarnings().getOrDefault(uuid, 0.0);
-                bestTime = AranarthUtils.getChatGameBestTimes().getOrDefault(uuid, 0.0);
-                highestStreak = AranarthUtils.getChatGameHighestStreak(uuid);
-            }
-
-            skullMeta.setDisplayName(ChatUtils.translateToColor("&e" + displayName));
-            List<String> lore = new ArrayList<>();
-            lore.add(Lang.getFor(player, "gui.topguesses.correct", "count", String.valueOf(guessCount)));
-            lore.add(Lang.getFor(player, "gui.topguesses.fastest", "time", bestTime > 0 ? String.format("%.2f", bestTime) + "s" : "N/A"));
-            lore.add(Lang.getFor(player, "gui.topguesses.streak", "streak", highestStreak > 0 ? highestStreak + "x" : "N/A"));
-            lore.add(Lang.getFor(player, "gui.topguesses.earned", "earnings", nf.format(Math.round(earnings))));
-            skullMeta.setLore(lore);
-            head.setItemMeta(skullMeta);
-            gui.setItem(i, head);
+        for (int slot = PAGE_SIZE; slot < 54; slot++) {
+            gui.setItem(slot, blank);
+        }
+        gui.setItem(PREVIOUS_SLOT, createItem(Material.RED_WOOL, Lang.getFor(player, "gui.page_prev"), List.of()));
+        gui.setItem(EXIT_SLOT, createItem(Material.BARRIER, Lang.getFor(player, "gui.exit"), List.of()));
+        gui.setItem(NEXT_SLOT, createItem(Material.LIME_WOOL, Lang.getFor(player, "gui.page_next"), List.of()));
+        gui.setItem(ALL_GAMES_SLOT, createFilterButton(player, leaderboard, null, Objects.isNull(filter)));
+        for (ChatGameType type : ChatGameType.values()) {
+            gui.setItem(getGameSlot(type), createFilterButton(player, leaderboard, type, type == filter));
         }
     }
 
-    private Inventory initializeGui(int pageNum, List<UUID> sortedUuids,
-            Map<UUID, DatabaseManager.ChatGameEntry> dbData,
-            Map<UUID, PlayerProfile> profiles) {
-        int startIndex = pageNum * 45;
-        Inventory gui = GuiHolder.create(player, 54, Lang.getFor(player, TITLE_KEY));
-
-        ItemStack previous = new ItemStack(Material.RED_WOOL);
-        ItemStack barrier = new ItemStack(Material.BARRIER);
-        ItemStack next = new ItemStack(Material.LIME_WOOL);
-        ItemStack blank = new ItemStack(Material.LIGHT_GRAY_STAINED_GLASS_PANE);
-
-        ItemMeta previousMeta = previous.getItemMeta();
-        if (Objects.nonNull(previousMeta)) {
-            previousMeta.setDisplayName(Lang.getFor(player, "gui.page_prev"));
-            previous.setItemMeta(previousMeta);
-        }
-
-        ItemMeta barrierMeta = barrier.getItemMeta();
-        if (Objects.nonNull(barrierMeta)) {
-            barrierMeta.setDisplayName(Lang.getFor(player, "gui.exit"));
-            barrier.setItemMeta(barrierMeta);
-        }
-
-        ItemMeta nextMeta = next.getItemMeta();
-        if (Objects.nonNull(nextMeta)) {
-            nextMeta.setDisplayName(Lang.getFor(player, "gui.page_next"));
-            next.setItemMeta(nextMeta);
-        }
-
-        ItemMeta blankMeta = blank.getItemMeta();
-        if (Objects.nonNull(blankMeta)) {
-            blankMeta.setDisplayName(ChatUtils.translateToColor("&f"));
-            blank.setItemMeta(blankMeta);
-        }
-
-        gui.setItem(45, previous);
-        gui.setItem(46, blank);
-        gui.setItem(47, blank);
-        gui.setItem(48, blank);
-        gui.setItem(49, barrier);
-        gui.setItem(50, blank);
-        gui.setItem(51, blank);
-        gui.setItem(52, blank);
-        gui.setItem(53, next);
-
-        NumberFormat nf = NumberFormat.getNumberInstance(Locale.US);
-        nf.setMaximumFractionDigits(0);
-
-        for (int i = 0; i < 45; i++) {
-            if (startIndex + i >= sortedUuids.size()) {
-                gui.setItem(i, blank);
-                continue;
-            }
-
-            UUID uuid = sortedUuids.get(startIndex + i);
-            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
-            SkullMeta skullMeta = (SkullMeta) head.getItemMeta();
-
-            PlayerProfile profile = profiles.get(uuid);
-            if (Objects.nonNull(profile)) {
-                skullMeta.setPlayerProfile(profile);
-            }
-
-            // Resolve display name
-            String displayName;
-            AranarthPlayer localPlayer = AranarthUtils.getPlayer(uuid);
-            if (Objects.nonNull(localPlayer)) {
-                displayName = localPlayer.getNickname();
-            } else {
-                NetworkPlayer remote = NetworkManager.isActive()
-                        ? NetworkManager.getInstance().getRemotePlayer(uuid) : null;
-                if (Objects.nonNull(remote) && !remote.getNickname().isEmpty()) {
-                    displayName = remote.getNickname();
-                } else {
-                    DatabaseManager.ChatGameEntry entry = dbData.get(uuid);
-                    if (Objects.nonNull(entry) && !entry.nickname().isEmpty()) {
-                        displayName = ChatUtils.stripColorFormatting(entry.nickname());
-                    } else if (Objects.nonNull(entry) && !entry.username().isEmpty()) {
-                        displayName = entry.username();
-                    } else {
-                        displayName = uuid.toString();
-                    }
-                }
-            }
-
-            // Resolve stats
-            int guessCount;
-            double earnings;
-            double bestTime;
-            int highestStreak;
-            if (!dbData.isEmpty()) {
-                DatabaseManager.ChatGameEntry entry = dbData.get(uuid);
-                guessCount = Objects.nonNull(entry) ? entry.guessCount() : 0;
-                earnings = Objects.nonNull(entry) ? entry.totalEarnings() : 0.0;
-                bestTime = Objects.nonNull(entry) ? entry.bestTime() : 0.0;
-                highestStreak = Objects.nonNull(entry) ? entry.highestStreak() : 0;
-            } else {
-                guessCount = AranarthUtils.getChatGameGuesses().getOrDefault(uuid, 0);
-                earnings = AranarthUtils.getChatGameEarnings().getOrDefault(uuid, 0.0);
-                bestTime = AranarthUtils.getChatGameBestTimes().getOrDefault(uuid, 0.0);
-                highestStreak = AranarthUtils.getChatGameHighestStreak(uuid);
-            }
-
-            skullMeta.setDisplayName(ChatUtils.translateToColor("&e" + displayName));
-            List<String> lore = new ArrayList<>();
-            lore.add(Lang.getFor(player, "gui.topguesses.correct", "count", String.valueOf(guessCount)));
-            lore.add(Lang.getFor(player, "gui.topguesses.fastest", "time", bestTime > 0 ? String.format("%.2f", bestTime) + "s" : "N/A"));
+    private static ItemStack createHead(Player player, ChatGameStatsUtils.Leaderboard leaderboard, UUID uuid, ChatGameType filter, PlayerProfile profile) {
+        List<String> lore = new ArrayList<>();
+        if (Objects.isNull(filter)) {
+            DatabaseManager.ChatGameEntry totals = leaderboard.getTotals(uuid);
+            int highestStreak = Objects.nonNull(totals) ? totals.highestStreak() : 0;
+            lore.add(Lang.getFor(player, "gui.topguesses.correct", "count", String.valueOf(Objects.nonNull(totals) ? totals.guessCount() : 0)));
             lore.add(Lang.getFor(player, "gui.topguesses.streak", "streak", highestStreak > 0 ? highestStreak + "x" : "N/A"));
-            lore.add(Lang.getFor(player, "gui.topguesses.earned", "earnings", nf.format(Math.round(earnings))));
-            skullMeta.setLore(lore);
-            head.setItemMeta(skullMeta);
-            gui.setItem(i, head);
+            lore.add(Lang.getFor(player, "gui.topguesses.earned", "earnings", ChatGameUtils.formatMoney(Objects.nonNull(totals) ? totals.totalEarnings() : 0)));
+            lore.add("");
+            for (ChatGameType type : ChatGameType.values()) {
+                ChatGameStat stat = leaderboard.getStat(uuid, type);
+                lore.add(Lang.getFor(player, "gui.topguesses.game_line", "game", Lang.getFor(player, type.getNameLangKey()),
+                        "wins", String.valueOf(stat.wins()), "time", formatTime(stat.bestTime())));
+            }
+        } else {
+            ChatGameStat stat = leaderboard.getStat(uuid, filter);
+            lore.add(Lang.getFor(player, "gui.topguesses.correct", "count", String.valueOf(stat.wins())));
+            lore.add(Lang.getFor(player, "gui.topguesses.fastest", "time", formatTime(stat.bestTime())));
+            lore.add(Lang.getFor(player, "gui.topguesses.earned", "earnings", ChatGameUtils.formatMoney(stat.earnings())));
         }
-        return gui;
+        lore.add("");
+        lore.add(Lang.getFor(player, "gui.topguesses.view_stats"));
+
+        ItemStack head = createItem(Material.PLAYER_HEAD, ChatUtils.translateToColor("&e" + leaderboard.getDisplayName(uuid)), lore);
+        if (Objects.nonNull(profile) && head.getItemMeta() instanceof SkullMeta skullMeta) {
+            skullMeta.setPlayerProfile(profile);
+            head.setItemMeta(skullMeta);
+        }
+        return head;
+    }
+
+    /**
+     * Creates the button that ranks the board by a game, showing that game's network totals.
+     *
+     * @param player The player viewing the GUI.
+     * @param leaderboard The leaderboard.
+     * @param type The game, or null for every game.
+     * @param isSelected True if the board is ranked by this button's game.
+     * @return The button.
+     */
+    private static ItemStack createFilterButton(Player player, ChatGameStatsUtils.Leaderboard leaderboard, ChatGameType type, boolean isSelected) {
+        String gameName = Lang.getFor(player, Objects.isNull(type) ? "gui.topguesses.all_games" : type.getNameLangKey());
+        List<String> lore = new ArrayList<>();
+        lore.add(Lang.getFor(player, "gui.topguesses.rounds_won", "count", String.valueOf(leaderboard.getRoundsWon(type))));
+        lore.add(Lang.getFor(player, "gui.topguesses.paid_out", "earnings", ChatGameUtils.formatMoney(leaderboard.getPaidOut(type))));
+        if (Objects.nonNull(type)) {
+            UUID holder = leaderboard.getRecordHolder(type);
+            if (Objects.nonNull(holder)) {
+                lore.add(Lang.getFor(player, "gui.topguesses.record", "time", formatTime(leaderboard.getStat(holder, type).bestTime()),
+                        "player", leaderboard.getDisplayName(holder)));
+            }
+        }
+        lore.add("");
+        lore.add(Lang.getFor(player, isSelected ? "gui.topguesses.showing" : "gui.topguesses.click_sort"));
+
+        ItemStack button = createItem(getIcon(type), Lang.getFor(player, "gui.topguesses.button", "game", gameName), lore);
+        ItemMeta meta = button.getItemMeta();
+        if (Objects.nonNull(meta)) {
+            meta.setEnchantmentGlintOverride(isSelected);
+            button.setItemMeta(meta);
+        }
+        return button;
+    }
+
+    /**
+     * Provides the icon of a game, used on the board's buttons and in the player stats GUI.
+     *
+     * @param type The game, or null for every game.
+     * @return The icon.
+     */
+    static Material getIcon(ChatGameType type) {
+        if (Objects.isNull(type)) {
+            return Material.NETHER_STAR;
+        }
+        return switch (type) {
+            case UNSCRAMBLE -> Material.PAPER;
+            case MISSING_LETTERS -> Material.NAME_TAG;
+            case QUICK_MATH -> Material.CLOCK;
+            case TRIVIA -> Material.BOOK;
+            case SIMON_SAYS -> Material.NOTE_BLOCK;
+        };
+    }
+
+    /**
+     * Provides the bottom row slot of a game's button.
+     *
+     * @param type The game.
+     * @return The slot.
+     */
+    public static int getGameSlot(ChatGameType type) {
+        return switch (type) {
+            case UNSCRAMBLE -> 47;
+            case MISSING_LETTERS -> 48;
+            case QUICK_MATH -> 50;
+            case TRIVIA -> 51;
+            case SIMON_SAYS -> 52;
+        };
+    }
+
+    /**
+     * Creates a GUI item with a name and lore.
+     *
+     * @param material The item's material.
+     * @param name The translated name.
+     * @param lore The translated lore lines.
+     * @return The item.
+     */
+    static ItemStack createItem(Material material, String name, List<String> lore) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        if (Objects.isNull(meta)) {
+            return item;
+        }
+        meta.setDisplayName(name);
+        meta.setLore(lore);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    /**
+     * Formats a chat game time to two decimals, such as {@code 2.31s}.
+     *
+     * @param seconds The time in seconds, or 0 if there is none.
+     * @return The formatted time, or {@code N/A} if there is none.
+     */
+    static String formatTime(double seconds) {
+        return seconds > 0 ? String.format("%.2f", seconds) + "s" : "N/A";
+    }
+
+    /**
+     * Provides what the player's board currently shows.
+     *
+     * @param viewerUuid The UUID of the player.
+     * @return The view, or null if the player has not opened the board.
+     */
+    public static BoardView getBoardView(UUID viewerUuid) {
+        return boardViews.get(viewerUuid);
+    }
+
+    /**
+     * Represents what a player's board shows.
+     *
+     * @param filter The game the board is ranked by, or null for the overall totals.
+     * @param sortedUuids Every ranked player in order, across all pages.
+     * @param pageNum The page shown, starting at 0.
+     */
+    public record BoardView(ChatGameType filter, List<UUID> sortedUuids, int pageNum) {
+
+        /**
+         * Provides how many pages the board has.
+         *
+         * @return The page count, at least 1.
+         */
+        public int getPageCount() {
+            return Math.max(1, (sortedUuids.size() + PAGE_SIZE - 1) / PAGE_SIZE);
+        }
     }
 }

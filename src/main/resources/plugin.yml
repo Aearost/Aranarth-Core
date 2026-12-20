@@ -316,7 +316,8 @@ commands:
     aliases: [ td ]
     permission: aranarth.topdeaths
   topguesses:
-    description: Shows the players with the most correct chat game guesses
+    description: Shows the chat game leaderboard overall, by game, or for one player
+    usage: /topguesses [game|player]
     aliases: [ tg ]
     permission: aranarth.topguesses
   tpaccept:

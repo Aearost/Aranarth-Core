@@ -1,10 +1,12 @@
 package com.aearost.aranarthcore.database;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.ChatGameType;
 import com.aearost.aranarthcore.enums.RelicDestroyCause;
 import com.aearost.aranarthcore.enums.RelicStatus;
 import com.aearost.aranarthcore.enums.RelicType;
 import com.aearost.aranarthcore.network.NetworkPlayer;
+import com.aearost.aranarthcore.objects.ChatGameStat;
 import com.aearost.aranarthcore.objects.Coupon;
 import com.aearost.aranarthcore.objects.Relic;
 import com.aearost.aranarthcore.objects.RelicProgress;
@@ -19,6 +21,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -235,6 +238,16 @@ public class DatabaseManager {
             CREATE TABLE IF NOT EXISTS player_chat_game_guesses (
                 uuid VARCHAR(36) PRIMARY KEY,
                 guess_count INT NOT NULL DEFAULT 0
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+                """
+            CREATE TABLE IF NOT EXISTS player_chat_game_stats (
+                uuid VARCHAR(36) NOT NULL,
+                game VARCHAR(32) NOT NULL,
+                wins INT NOT NULL DEFAULT 0,
+                earnings DOUBLE NOT NULL DEFAULT 0,
+                best_time DOUBLE NOT NULL DEFAULT 0,
+                PRIMARY KEY (uuid, game)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """,
                 """
@@ -1100,6 +1113,59 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load chat game guesses: " + e.getMessage());
+        }
+        return result;
+    }
+
+    /**
+     * Adds a win to a player's record in one chat game, keeping the faster of the two best times. Safe for concurrent
+     * updates from multiple servers.
+     *
+     * @param uuid The UUID of the winner.
+     * @param type The game.
+     * @param earned The money earned from the win.
+     * @param seconds How long the win took, in seconds.
+     */
+    public void recordChatGameWin(UUID uuid, ChatGameType type, double earned, double seconds) {
+        String sql = """
+                INSERT INTO player_chat_game_stats (uuid, game, wins, earnings, best_time)
+                VALUES (?, ?, 1, ?, ?)
+                ON DUPLICATE KEY UPDATE wins = wins + 1, earnings = earnings + VALUES(earnings),
+                    best_time = IF(best_time = 0 OR VALUES(best_time) < best_time, VALUES(best_time), best_time)
+                """;
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, uuid.toString());
+            ps.setString(2, type.name());
+            ps.setDouble(3, earned);
+            ps.setDouble(4, seconds);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to record chat game win for " + uuid + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Loads every player's record in each chat game across all servers.
+     *
+     * @return The records of each player by game. Rows for games that no longer exist are skipped.
+     */
+    public Map<UUID, Map<ChatGameType, ChatGameStat>> loadAllChatGameStats() {
+        String sql = "SELECT uuid, game, wins, earnings, best_time FROM player_chat_game_stats";
+        Map<UUID, Map<ChatGameType, ChatGameStat>> result = new HashMap<>();
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                ChatGameType type = ChatGameType.fromName(rs.getString("game"));
+                if (Objects.isNull(type)) {
+                    continue;
+                }
+                ChatGameStat stat = new ChatGameStat(rs.getInt("wins"), rs.getDouble("earnings"), rs.getDouble("best_time"));
+                result.computeIfAbsent(UUID.fromString(rs.getString("uuid")), uuid -> new EnumMap<>(ChatGameType.class)).put(type, stat);
+            }
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load chat game stats: " + e.getMessage());
         }
         return result;
     }

@@ -12,7 +12,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
@@ -20,15 +19,17 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Handles the Simon Says chat game: counting the actions Simon asks for, and the STOP round where every active player
- * who stays still is rewarded.
+ * Handles the Simon Says chat game: counting the actions Simon asks for, and the STOP round, won by the first active
+ * player who was moving and then stays still long enough.
  */
 public class SimonSaysUtils {
 
-    /** The share of the rank reward that each player who stays still in a STOP round earns. */
-    private static final double FREEZE_REWARD_SHARE = 0.5;
-    /** How long a STOP round lasts, in ticks. */
-    private static final int FREEZE_TICKS = 100;
+    /** How long a STOP round lasts before nobody wins, in ticks (20 seconds). */
+    static final int FREEZE_TIMEOUT_TICKS = 400;
+    /** How long a player must stay still after moving to win a STOP round, in milliseconds. */
+    private static final long FREEZE_HOLD_MILLIS = 3000;
+    /** How often a STOP round checks for a winner, in ticks. */
+    private static final int FREEZE_CHECK_TICKS = 2;
     /** Players idle for longer than this many seconds when a STOP round starts cannot earn from it. */
     private static final int FREEZE_MAX_IDLE_SECONDS = 60;
     /** How far a player may drift during a STOP round before counting as moved, squared (0.2 blocks). */
@@ -39,9 +40,11 @@ public class SimonSaysUtils {
     private static final Random random = new Random();
     /** Player UUID - how many times they have done the current task. */
     private static final Map<UUID, Integer> taskProgress = new ConcurrentHashMap<>();
-    /** Player UUID - where they stood when the current STOP round started, for players still in it. */
-    private static final Map<UUID, Location> frozenPlayers = new ConcurrentHashMap<>();
-    /** Enrolls the players in a STOP round, then rewards the ones who stayed still once it ends. */
+    /** Player UUID - where they stood when the current STOP round started or when they last moved, for every player in it. */
+    private static final Map<UUID, Location> freezeAnchors = new ConcurrentHashMap<>();
+    /** Player UUID - when they last moved in milliseconds, for the players in the STOP round who have moved, so their stop was intentional. */
+    private static final Map<UUID, Long> freezeLastMoves = new ConcurrentHashMap<>();
+    /** Enrolls the players in a STOP round, then checks for a winner. */
     private static volatile BukkitTask freezeTask = null;
 
     private SimonSaysUtils() {
@@ -97,7 +100,7 @@ public class SimonSaysUtils {
     }
 
     /**
-     * Determines whether a round is a STOP round, which rewards every player who stays still instead of timing out.
+     * Determines whether a round is a STOP round, which has its own shorter time limit.
      *
      * @param round The round.
      * @return True if the round is a STOP round.
@@ -112,7 +115,8 @@ public class SimonSaysUtils {
      */
     static void reset() {
         taskProgress.clear();
-        frozenPlayers.clear();
+        freezeAnchors.clear();
+        freezeLastMoves.clear();
         if (Objects.nonNull(freezeTask)) {
             freezeTask.cancel();
             freezeTask = null;
@@ -139,18 +143,17 @@ public class SimonSaysUtils {
     }
 
     /**
-     * Handles a player moving during a Simon Says round: looking up or down for the look tasks, or leaving a STOP
-     * round by moving.
+     * Handles a player moving during a Simon Says round: looking up or down for the look tasks, or restarting their
+     * still time in a STOP round.
      *
      * @param e The event.
      */
     public static void handleMove(PlayerMoveEvent e) {
         Player player = e.getPlayer();
-        if (!frozenPlayers.isEmpty() && e.hasChangedPosition()) {
-            Location start = frozenPlayers.get(player.getUniqueId());
-            if (Objects.nonNull(start) && hasMovedFrom(start, e.getTo()) && Objects.nonNull(frozenPlayers.remove(player.getUniqueId()))) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "chatgame.simon_freeze_moved")));
-                ChatGameUtils.playFailSound(player);
+        if (!freezeAnchors.isEmpty() && e.hasChangedPosition()) {
+            Location anchor = freezeAnchors.get(player.getUniqueId());
+            if (Objects.nonNull(anchor) && hasMovedFrom(anchor, e.getTo())) {
+                markMoved(player.getUniqueId(), e.getTo());
             }
         }
 
@@ -166,19 +169,30 @@ public class SimonSaysUtils {
     }
 
     /**
-     * Determines whether a player has moved too far from where they stood when a STOP round started.
+     * Records that a player in the STOP round moved, so they can win once they stay still long enough.
      *
-     * @param start Where the player stood when the round started.
-     * @param current Where the player is now.
-     * @return True if the player moved.
+     * @param uuid The UUID of the player.
+     * @param location Where the player is now.
      */
-    private static boolean hasMovedFrom(Location start, Location current) {
-        return !Objects.equals(start.getWorld(), current.getWorld()) || start.distanceSquared(current) > FREEZE_MOVE_TOLERANCE_SQUARED;
+    private static void markMoved(UUID uuid, Location location) {
+        freezeAnchors.put(uuid, location.clone());
+        freezeLastMoves.put(uuid, System.currentTimeMillis());
     }
 
     /**
-     * Starts a STOP round on this server: every active player here is in until they move, and when the round ends the
-     * players still in are rewarded.
+     * Determines whether a player has moved too far from where they stood.
+     *
+     * @param anchor Where the player stood.
+     * @param current Where the player is now.
+     * @return True if the player moved.
+     */
+    private static boolean hasMovedFrom(Location anchor, Location current) {
+        return !Objects.equals(anchor.getWorld(), current.getWorld()) || anchor.distanceSquared(current) > FREEZE_MOVE_TOLERANCE_SQUARED;
+    }
+
+    /**
+     * Starts a STOP round on this server: every active player here takes part, and the first of them to move and then
+     * stay still long enough wins.
      *
      * @param answer The answer of the round.
      */
@@ -189,7 +203,7 @@ public class SimonSaysUtils {
 
     /**
      * Enrolls every active player on this server in the STOP round, tells the others why they are left out, and
-     * schedules the end of the round.
+     * starts checking for a winner.
      *
      * @param answer The answer of the round.
      */
@@ -200,17 +214,16 @@ public class SimonSaysUtils {
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (isActiveForFreeze(player)) {
-                frozenPlayers.put(player.getUniqueId(), player.getLocation());
+                freezeAnchors.put(player.getUniqueId(), player.getLocation());
             } else {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "chatgame.simon_freeze_idle")));
             }
         }
-        freezeTask = Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> endFreeze(answer), FREEZE_TICKS);
+        freezeTask = Bukkit.getScheduler().runTaskTimer(AranarthCore.getInstance(), () -> checkFreezeWinner(answer), FREEZE_CHECK_TICKS, FREEZE_CHECK_TICKS);
     }
 
     /**
-     * Determines whether a player may take part in a STOP round, which keeps AFK players from earning by standing
-     * still.
+     * Determines whether a player may take part in a STOP round, which keeps AFK players from winning it.
      *
      * @param player The player.
      * @return True if the player is not AFK and pressed a key recently.
@@ -225,31 +238,43 @@ public class SimonSaysUtils {
     }
 
     /**
-     * Ends a STOP round on this server and rewards the players here who stayed still. Each server rewards its own
-     * players, so no message is sent across the network.
+     * Wins the STOP round for the first player here who moved and has since stayed still long enough. Players on
+     * other servers race through the normal win claim, so the server that started the round picks one winner.
      *
-     * @param expectedAnswer The answer of the round that ended.
+     * @param answer The answer of the round.
      */
-    private static void endFreeze(String expectedAnswer) {
-        // Ending the round clears the tracked players, so they are copied first
-        Map<UUID, Location> stillPlayers = new HashMap<>(frozenPlayers);
-        freezeTask = null;
-        if (!ChatGameUtils.finishFreezeRound(expectedAnswer)) {
+    private static void checkFreezeWinner(String answer) {
+        if (!answer.equals(ChatGameUtils.getCurrentAnswer())) {
             return;
         }
 
-        for (Map.Entry<UUID, Location> entry : stillPlayers.entrySet()) {
-            Player player = Bukkit.getPlayer(entry.getKey());
-            // Teleports do not fire a move event, so the position is checked once more
-            if (Objects.isNull(player) || hasMovedFrom(entry.getValue(), player.getLocation())) {
+        long now = System.currentTimeMillis();
+        UUID winnerUUID = null;
+        long earliestMove = Long.MAX_VALUE;
+        for (Map.Entry<UUID, Long> entry : freezeLastMoves.entrySet()) {
+            UUID uuid = entry.getKey();
+            Player player = Bukkit.getPlayer(uuid);
+            Location anchor = freezeAnchors.get(uuid);
+            if (Objects.isNull(player) || Objects.isNull(anchor)) {
                 continue;
             }
+            // Teleports and vehicles move players without a move event, so the position is checked here too
+            if (hasMovedFrom(anchor, player.getLocation())) {
+                markMoved(uuid, player.getLocation());
+                continue;
+            }
+            if (now - entry.getValue() >= FREEZE_HOLD_MILLIS && entry.getValue() < earliestMove) {
+                earliestMove = entry.getValue();
+                winnerUUID = uuid;
+            }
+        }
 
-            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(entry.getKey());
-            double reward = ChatGameUtils.getRankReward(aranarthPlayer) * FREEZE_REWARD_SHARE;
-            ChatGameUtils.payReward(player, aranarthPlayer, reward);
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "chatgame.simon_freeze_win", "reward", ChatGameUtils.formatMoney(reward))));
-            ChatGameUtils.playWinSound(player);
+        if (Objects.isNull(winnerUUID)) {
+            return;
+        }
+        Player winner = Bukkit.getPlayer(winnerUUID);
+        if (Objects.nonNull(winner)) {
+            ChatGameUtils.claimWin(winner, answer);
         }
     }
 }
