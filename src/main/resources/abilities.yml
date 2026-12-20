@@ -558,6 +558,31 @@ RootRush:
   RecedeDuration: 250
   HitRadius: 1.2
 
+RootRide:
+  Cooldown: 6000
+  # How long the ride lasts once sneak is released
+  Duration: 3000
+  # Blocks travelled per tick at the start of the ride, slowing to a stop as the ride runs out
+  Speed: 1.5
+  # How far away the trees can be to draw on
+  SourceRange: 16.0
+  # Number of nearby log pillars needed to count as a forest
+  MinWoodPillars: 2
+  # Roots that gather beneath the player, with any that no nearby tree can give coming from the ground around them
+  Roots: 5
+  # How long the roots take to gather beneath the player
+  GatherDuration: 1000
+  # How long the gathered roots wait for sneak to be released before falling apart
+  GatheredTimeout: 5000
+  # How far from the player the roots start when there are fewer trees than roots
+  GatherRadius: 6.0
+  # Fall damage taken off the landing after the ride ends
+  FallDamageReduction: 4.0
+  # How long anyone the rider passes over is rooted in place
+  RootDuration: 2000
+  # How far to the side of the rider an entity can be and still be ridden over
+  RootRadius: 1.5
+
 RootSnare:
   Damage: 4.0
   Cooldown: 8000

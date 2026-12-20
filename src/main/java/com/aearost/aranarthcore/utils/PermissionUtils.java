@@ -298,6 +298,7 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.leafscythe", true);
             perms.setPermission("bending.ability.rootsnare", true);
             perms.setPermission("bending.ability.rootrush", true);
+            perms.setPermission("bending.ability.rootride", true);
             perms.setPermission("bending.ability.petalrush", true);
             perms.setPermission("bending.ability.petalshots", true);
             perms.setPermission("bending.ability.sapstrike", true);
@@ -436,6 +437,7 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.leafscythe", true);
         perms.setPermission("bending.ability.rootsnare", true);
         perms.setPermission("bending.ability.rootrush", true);
+        perms.setPermission("bending.ability.rootride", true);
         perms.setPermission("bending.ability.petalrush", true);
         perms.setPermission("bending.ability.petalshots", true);
         perms.setPermission("bending.ability.sapstrike", true);
@@ -864,6 +866,7 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.leafscythe", true);
         perms.setPermission("bending.ability.rootsnare", true);
         perms.setPermission("bending.ability.rootrush", true);
+        perms.setPermission("bending.ability.rootride", true);
         perms.setPermission("bending.ability.petalrush", true);
         perms.setPermission("bending.ability.petalshots", true);
         perms.setPermission("bending.ability.sapstrike", true);
@@ -1028,6 +1031,7 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.leafscythe", true);          // plant
             perms.setPermission("bending.ability.rootsnare", true);           // plant
             perms.setPermission("bending.ability.rootrush", true); // plant
+            perms.setPermission("bending.ability.rootride", true); // plant
             perms.setPermission("bending.ability.petalshots", true);          // plant
             perms.setPermission("bending.ability.sapstrike", true);           // plant
             perms.setPermission("bending.earth.sandbending", true);

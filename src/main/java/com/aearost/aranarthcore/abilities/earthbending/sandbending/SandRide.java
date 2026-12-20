@@ -17,7 +17,6 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
@@ -66,8 +65,6 @@ public class SandRide extends SandAbility implements AddonAbility {
     private static final Map<UUID, SandRide> activeInstances = new HashMap<>();
     private static final Map<UUID, Block> pendingSources = new HashMap<>();
     private static final Map<UUID, BukkitTask> indicatorTasks = new HashMap<>();
-    /** Players who just came off a ride, mapped to when their softened landing expires. */
-    private static final Map<UUID, Long> landingGraces = new HashMap<>();
 
     private final Random random = new Random();
     /** Recent wave crest points, newest first, that the trailing part of the wave is drawn along. */
@@ -117,13 +114,13 @@ public class SandRide extends SandAbility implements AddonAbility {
         maxDrop = AbilityConfig.getDouble("SandRide.MaxDrop");
 
         location = player.getLocation();
-        Double surface = findSurface(location.getWorld(), location.getX(), location.getZ(), location.getY() + 0.5,
+        Double surface = AranarthBendingUtils.findGroundSurface(location.getWorld(), location.getX(), location.getZ(), location.getY() + 0.5,
                 rideHeight + maxRise + 1);
         if (Objects.isNull(surface)) {
             return;
         }
 
-        direction = getHorizontalDirection(location);
+        direction = AranarthBendingUtils.getHorizontalDirection(location);
         // Starts at the rider's feet so the wave lifts them smoothly up to the ride height over the first few ticks
         rideY = Math.max(location.getY(), surface + MIN_CLEARANCE);
         dustPalette = AranarthBendingUtils.pickSandDustPalette(source.getType());
@@ -160,11 +157,11 @@ public class SandRide extends SandAbility implements AddonAbility {
 
         player.setFlying(false);
         location = player.getLocation();
-        direction = getHorizontalDirection(location);
+        direction = AranarthBendingUtils.getHorizontalDirection(location);
         World world = location.getWorld();
 
         double maxHeight = rideHeight + maxRise + maxDrop;
-        Double surfaceBelow = findSurface(world, location.getX(), location.getZ(), location.getY() + 0.5, maxHeight + 1);
+        Double surfaceBelow = AranarthBendingUtils.findGroundSurface(world, location.getX(), location.getZ(), location.getY() + 0.5, maxHeight + 1);
         if (Objects.isNull(surfaceBelow) || location.getY() - surfaceBelow > maxHeight) {
             remove();
             return;
@@ -247,7 +244,7 @@ public class SandRide extends SandAbility implements AddonAbility {
             double z = location.getZ() + direction.getZ() * distance;
             double reachable = rideY + climbRate * distance;
             // Capped a block above the rider so tree canopies ahead are not mistaken for ground
-            Double surface = findSurface(world, x, z, Math.min(reachable, rideY + 1), rideHeight + maxRise + 1);
+            Double surface = AranarthBendingUtils.findGroundSurface(world, x, z, Math.min(reachable, rideY + 1), rideHeight + maxRise + 1);
             if (Objects.isNull(surface)) {
                 continue;
             }
@@ -412,7 +409,8 @@ public class SandRide extends SandAbility implements AddonAbility {
             flightHandler.removeInstance(player, getName());
             if (player.isOnline()) {
                 bPlayer.addCooldown(this);
-                landingGraces.put(player.getUniqueId(), System.currentTimeMillis() + LANDING_GRACE);
+                // Takes up to the wave's full height off the landing, so ending a ride high up is not punished
+                AranarthBendingUtils.grantLandingGrace(player, rideHeight + maxRise, LANDING_GRACE);
                 player.getWorld().playSound(player.getLocation(), Sound.BLOCK_SAND_BREAK, 1.0F, 0.5F);
             }
         }
@@ -482,65 +480,6 @@ public class SandRide extends SandAbility implements AddonAbility {
     }
 
     /**
-     * Returns the top of the first ground block, solid or liquid, found scanning down from a height.
-     *
-     * @param world The world to scan in.
-     * @param x The X coordinate.
-     * @param z The Z coordinate.
-     * @param fromY The height to start scanning down from.
-     * @param depth How far down to scan.
-     * @return The Y of the ground's top surface, or null if there is no ground within the depth.
-     */
-    private static Double findSurface(World world, double x, double z, double fromY, double depth) {
-        int blockX = (int) Math.floor(x);
-        int blockZ = (int) Math.floor(z);
-        int startY = Math.min((int) Math.floor(fromY), world.getMaxHeight() - 1);
-        int endY = Math.max((int) Math.floor(fromY - depth), world.getMinHeight());
-        for (int y = startY; y >= endY; y--) {
-            Block block = world.getBlockAt(blockX, y, blockZ);
-            if (block.isLiquid()) {
-                return y + 1.0;
-            }
-            if (!block.isPassable()) {
-                BoundingBox box = block.getBoundingBox();
-                return box.getHeight() > 0 ? box.getMaxY() : y + 1.0;
-            }
-        }
-        return null;
-    }
-
-    private static Vector getHorizontalDirection(Location location) {
-        Location level = location.clone();
-        level.setPitch(0);
-        return level.getDirection().setY(0).normalize();
-    }
-
-    /**
-     * Takes up to the wave's full height off the fall damage of a player who just came off a ride, so ending a ride
-     * high up is not punished while bigger falls still hurt.
-     *
-     * @param e The event.
-     */
-    public static void softenLanding(EntityDamageEvent e) {
-        if (e.getCause() != EntityDamageEvent.DamageCause.FALL || !(e.getEntity() instanceof Player player)) {
-            return;
-        }
-
-        Long expiry = landingGraces.remove(player.getUniqueId());
-        if (Objects.isNull(expiry) || System.currentTimeMillis() > expiry) {
-            return;
-        }
-
-        double reduction = AbilityConfig.getDouble("SandRide.RideHeight") + AbilityConfig.getDouble("SandRide.MaxRise");
-        double damage = e.getDamage() - reduction;
-        if (damage <= 0) {
-            e.setCancelled(true);
-        } else {
-            e.setDamage(damage);
-        }
-    }
-
-    /**
      * Drops the player's sourced sand block and stops its particles.
      *
      * @param uuid The player's UUID.
@@ -551,16 +490,6 @@ public class SandRide extends SandAbility implements AddonAbility {
         if (Objects.nonNull(task)) {
             task.cancel();
         }
-    }
-
-    /**
-     * Clears everything stored for a player who left or died.
-     *
-     * @param uuid The player's UUID.
-     */
-    public static void clearPlayer(UUID uuid) {
-        clearPendingSource(uuid);
-        landingGraces.remove(uuid);
     }
 
     public static boolean hasActiveInstance(UUID uuid) {

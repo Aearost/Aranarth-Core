@@ -26,6 +26,7 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.Tag;
 import org.bukkit.Vibration;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -38,11 +39,13 @@ import org.bukkit.entity.PigZombie;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Witch;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
@@ -190,6 +193,10 @@ public class AranarthBendingUtils {
      */
     public static final Particle.DustOptions LIGHTNING_DUST_BLUE =
             new Particle.DustOptions(Color.fromRGB(100, 200, 255), 1.0f);
+    /** Brown dust that plantbending roots are drawn with. */
+    public static final Particle.DustOptions ROOT_DUST = new Particle.DustOptions(Color.fromRGB(89, 52, 9), 0.75f);
+    /** Darker brown dust mixed into plantbending roots so they read as bark. */
+    public static final Particle.DustOptions ROOT_DUST_DARK = new Particle.DustOptions(Color.fromRGB(52, 28, 5), 0.65f);
     /**
      * The dust of ProjectKorra's Lightningbending particle.
      */
@@ -258,6 +265,16 @@ public class AranarthBendingUtils {
     );
 
     private static final Map<UUID, Long> ELECTROCUTED_ENTITIES = new HashMap<>();
+    /** Distance between the points of a swivelling root path along the ground. */
+    private static final double ROOT_PATH_STEP = 0.4;
+    /** Furthest a root path may swivel to either side of its straight line. */
+    private static final double ROOT_PATH_MAX_JITTER = 0.6;
+    /** How far above the origin a root path looks for the ground it creeps along. */
+    private static final double ROOT_PATH_GROUND_SEARCH_UP = 3;
+    private static final int ROOT_PATH_GROUND_SEARCH_DEPTH = 15;
+
+    /** Players who just came off a riding ability, mapped to how much of their next fall is softened and until when. */
+    private static final Map<UUID, LandingGrace> landingGraces = new HashMap<>();
 
     private static final Set<Material> METAL_ARMOR_PIECES = EnumSet.of(
             Material.IRON_HELMET, Material.IRON_CHESTPLATE, Material.IRON_LEGGINGS, Material.IRON_BOOTS,
@@ -720,6 +737,175 @@ public class AranarthBendingUtils {
     }
 
     /**
+     * Builds a root that creeps along the ground from an origin towards a destination, swivelling randomly from side to
+     * side so it reads as a living root rather than a straight line.
+     *
+     * @param origin Where the root starts.
+     * @param destination Where the root creeps towards.
+     * @param maxLength The longest the root can grow horizontally.
+     * @return The points of the root from its origin outwards, each as {@code {x, y, z}} just above the ground.
+     */
+    public static List<double[]> buildRootPath(Location origin, Location destination, double maxLength) {
+        double dx = destination.getX() - origin.getX();
+        double dz = destination.getZ() - origin.getZ();
+        double distance = Math.sqrt(dx * dx + dz * dz);
+        double length = Math.max(0.5, Math.min(distance, maxLength));
+        Vector direction = distance > 0.01 ? new Vector(dx, 0, dz).normalize() : new Vector(1, 0, 0);
+        Vector side = new Vector(-direction.getZ(), 0, direction.getX());
+
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        World world = origin.getWorld();
+        List<double[]> points = new ArrayList<>();
+        double lateralOffset = 0;
+        double lateralVelocity = 0;
+        for (double along = 0; along <= length; along += ROOT_PATH_STEP) {
+            // A damped random walk, so the root curves smoothly instead of zigzagging
+            lateralVelocity += (random.nextDouble() - 0.5) * 0.65;
+            lateralVelocity = Math.max(-0.38, Math.min(0.38, lateralVelocity)) * 0.72;
+            lateralOffset = Math.max(-ROOT_PATH_MAX_JITTER, Math.min(ROOT_PATH_MAX_JITTER, lateralOffset + lateralVelocity));
+
+            double x = origin.getX() + direction.getX() * along + side.getX() * lateralOffset;
+            double z = origin.getZ() + direction.getZ() * along + side.getZ() * lateralOffset;
+            Double groundY = findRootGroundLevel(world, x, origin.getY() + ROOT_PATH_GROUND_SEARCH_UP, z);
+            points.add(new double[]{x, (Objects.nonNull(groundY) ? groundY : origin.getY()) + 0.1, z});
+        }
+        return points;
+    }
+
+    /**
+     * Provides how far apart the points of a root path from {@link #buildRootPath} are.
+     *
+     * @return The distance between two points, in blocks.
+     */
+    public static double getRootPathStep() {
+        return ROOT_PATH_STEP;
+    }
+
+    /**
+     * Finds the top of the ground a root creeps along, skipping tree trunks and leaves so roots run beneath trees
+     * rather than over them.
+     *
+     * @return The Y of the ground's top, or null if there is no ground within the search depth.
+     */
+    private static Double findRootGroundLevel(World world, double x, double startY, double z) {
+        int blockX = (int) Math.floor(x);
+        int blockZ = (int) Math.floor(z);
+        for (int y = (int) startY; y >= (int) startY - ROOT_PATH_GROUND_SEARCH_DEPTH; y--) {
+            Material material = world.getBlockAt(blockX, y, blockZ).getType();
+            if (material.isSolid() && !isUnstrippedLog(material) && !Tag.LEAVES.isTagged(material)) {
+                return y + 1.0;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Draws a root path from its origin up to the given point, with a few loose fibres at its tip.
+     *
+     * @param world The world to draw in.
+     * @param points The points of the root, from {@link #buildRootPath}.
+     * @param endIndex The last point to draw.
+     */
+    public static void renderRootPath(World world, List<double[]> points, int endIndex) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        for (int i = 0; i <= endIndex && i < points.size(); i++) {
+            double[] point = points.get(i);
+            Particle.DustOptions dust = (i % 3 == 0) ? ROOT_DUST_DARK : ROOT_DUST;
+            spawnParticle(world, Particle.DUST, point[0], point[1], point[2], 1, 0, 0, 0, 0, dust);
+            if (i >= endIndex - 1) {
+                spawnParticle(world, Particle.DUST, point[0] + (random.nextDouble() - 0.5) * 0.12,
+                        point[1] + 0.05 + random.nextDouble() * 0.14, point[2] + (random.nextDouble() - 0.5) * 0.12,
+                        1, 0, 0, 0, 0, ROOT_DUST);
+            }
+        }
+    }
+
+    /**
+     * Returns the top of the first ground block, solid or liquid, found scanning down from a height. Riding abilities
+     * use it to keep their rider a set height above the ground.
+     *
+     * @param world The world to scan in.
+     * @param x The X coordinate.
+     * @param z The Z coordinate.
+     * @param fromY The height to start scanning down from.
+     * @param depth How far down to scan.
+     * @return The Y of the ground's top surface, or null if there is no ground within the depth.
+     */
+    public static Double findGroundSurface(World world, double x, double z, double fromY, double depth) {
+        int blockX = (int) Math.floor(x);
+        int blockZ = (int) Math.floor(z);
+        int startY = Math.min((int) Math.floor(fromY), world.getMaxHeight() - 1);
+        int endY = Math.max((int) Math.floor(fromY - depth), world.getMinHeight());
+        for (int y = startY; y >= endY; y--) {
+            Block block = world.getBlockAt(blockX, y, blockZ);
+            if (block.isLiquid()) {
+                return y + 1.0;
+            }
+            if (!block.isPassable()) {
+                BoundingBox box = block.getBoundingBox();
+                return box.getHeight() > 0 ? box.getMaxY() : y + 1.0;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Provides the direction a location faces, flattened onto the horizontal plane.
+     *
+     * @param location The location.
+     * @return The horizontal unit direction.
+     */
+    public static Vector getHorizontalDirection(Location location) {
+        Location level = location.clone();
+        level.setPitch(0);
+        return level.getDirection().setY(0).normalize();
+    }
+
+    /**
+     * Softens the next fall of a player who just came off a riding ability, so ending a ride in the air is not punished.
+     *
+     * @param player The player who came off the ride.
+     * @param reduction How much fall damage is taken off their next fall.
+     * @param duration How long the softened landing lasts, in milliseconds.
+     */
+    public static void grantLandingGrace(Player player, double reduction, long duration) {
+        landingGraces.put(player.getUniqueId(), new LandingGrace(System.currentTimeMillis() + duration, reduction));
+    }
+
+    /**
+     * Takes the landing grace off the fall damage of a player who just came off a riding ability, so ending a ride
+     * high up is not punished while bigger falls still hurt.
+     *
+     * @param e The event.
+     */
+    public static void softenLanding(EntityDamageEvent e) {
+        if (e.getCause() != EntityDamageEvent.DamageCause.FALL || !(e.getEntity() instanceof Player player)) {
+            return;
+        }
+
+        LandingGrace grace = landingGraces.remove(player.getUniqueId());
+        if (Objects.isNull(grace) || System.currentTimeMillis() > grace.expiry()) {
+            return;
+        }
+
+        double damage = e.getDamage() - grace.reduction();
+        if (damage <= 0) {
+            e.setCancelled(true);
+        } else {
+            e.setDamage(damage);
+        }
+    }
+
+    /**
+     * Drops the softened landing of a player who left or died.
+     *
+     * @param uuid The player's UUID.
+     */
+    public static void clearLandingGrace(UUID uuid) {
+        landingGraces.remove(uuid);
+    }
+
+    /**
      * Finds the sourceable flower closest to the player's look direction.
      *
      * @param ability The ability sourcing the flower.
@@ -1113,5 +1299,11 @@ public class AranarthBendingUtils {
         Element abilityElement = ability.getElement();
         return abilityElement.equals(element)
                 || (abilityElement instanceof Element.SubElement subElement && subElement.getParentElement().equals(element));
+    }
+
+    /**
+     * Stores when a player's softened landing expires and how much fall damage it takes off.
+     */
+    private record LandingGrace(long expiry, double reduction) {
     }
 }

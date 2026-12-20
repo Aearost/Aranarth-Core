@@ -14,6 +14,7 @@ Bending & Abilities
 [+] Sandbending abilities now use the color of the concrete powder they are bent from for their particles
 [+] Implemented an AranarthCore-based Crumble ability
 [+] Implemented the RootRush ability for plantbenders
+[+] Implemented the RootRide ability for plantbenders
 [~] SandRing and WaterRing now aim at close targets properly, end when sneak is released, and fire twice as fast
 [~] MagmaWave can no longer hit or trap its user
 

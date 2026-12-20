@@ -68,6 +68,7 @@ import com.aearost.aranarthcore.abilities.waterbending.plantbending.PetalShots;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.PetalStorm;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.RazorLeaves;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.Regrowth;
+import com.aearost.aranarthcore.abilities.waterbending.plantbending.RootRide;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.RootRush;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.RootSnare;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.SapStrike;
@@ -950,6 +951,16 @@ public class AranarthCoreBendingListener implements Listener {
             return;
         }
 
+        // Tapping sneak mid-ride ends RootRide, cancelled so the press cannot start anything else
+        RootRide rootRide = RootRide.getActiveInstance(player.getUniqueId());
+        if (Objects.nonNull(rootRide) && rootRide.isRiding()) {
+            e.setCancelled(true);
+            if (e.isSneaking()) {
+                rootRide.remove();
+            }
+            return;
+        }
+
         // Sneak press during FIRING - cancel so PK cannot activate IceSpike via SHIFT_DOWN
         if (e.isSneaking()) {
             IceDiscs iceDiscs = IceDiscs.getActiveInstance(player.getUniqueId());
@@ -1159,6 +1170,10 @@ public class AranarthCoreBendingListener implements Listener {
                         if (!RootRush.hasActiveInstance(player.getUniqueId())) {
                             new RootRush(player);
                         }
+                    } else if (abilityName.equalsIgnoreCase("rootride")) {
+                        if (!RootRide.hasActiveInstance(player.getUniqueId())) {
+                            new RootRide(player);
+                        }
                     } else if (abilityName.equalsIgnoreCase("regrowth")) {
                         if (!Regrowth.hasActiveInstance(player.getUniqueId())) {
                             new Regrowth(player);
@@ -1328,6 +1343,13 @@ public class AranarthCoreBendingListener implements Listener {
         SandRide sandRide = SandRide.getActiveInstance(player.getUniqueId());
         if (Objects.nonNull(sandRide)) {
             sandRide.remove();
+            return;
+        }
+
+        // RootRide: left-clicking ends it, whether the roots are still gathering or already carrying the player
+        RootRide rootRide = RootRide.getActiveInstance(player.getUniqueId());
+        if (Objects.nonNull(rootRide)) {
+            rootRide.remove();
             return;
         }
 
@@ -1991,6 +2013,10 @@ public class AranarthCoreBendingListener implements Listener {
         if (Objects.nonNull(rootRushSlot)) {
             rootRushSlot.cancelFromSlotChange();
         }
+        RootRide rootRideSlot = RootRide.getActiveInstance(e.getPlayer().getUniqueId());
+        if (Objects.nonNull(rootRideSlot)) {
+            rootRideSlot.remove();
+        }
         Regrowth regrowth = Regrowth.getActiveInstance(e.getPlayer().getUniqueId());
         if (Objects.nonNull(regrowth)) {
             regrowth.remove();
@@ -2111,7 +2137,8 @@ public class AranarthCoreBendingListener implements Listener {
         IceShards iceShards = IceShards.getActiveInstance(uuid);
         boolean rooted = (Objects.nonNull(sandstorm) && sandstorm.isCasting())
                 || (Objects.nonNull(iceShards) && iceShards.isCharging())
-                || RootSnare.isSnaredPlayer(uuid);
+                || RootSnare.isSnaredPlayer(uuid)
+                || RootRide.isRootedPlayer(uuid);
 
         if (!rooted) {
             return;
@@ -2738,7 +2765,9 @@ public class AranarthCoreBendingListener implements Listener {
             pastLivesDeath.endAbility(true);
         }
         SandWave.clearPendingSource(player.getUniqueId());
-        SandRide.clearPlayer(player.getUniqueId());
+        SandRide.clearPendingSource(player.getUniqueId());
+        AranarthBendingUtils.clearLandingGrace(player.getUniqueId());
+        RootRide.clearRooted(player.getUniqueId());
         MagmaWave.clearPendingSource(player.getUniqueId());
         HealingHelix.clearPendingSource(player.getUniqueId());
         CorruptingHelix.clearPendingSource(player.getUniqueId());
@@ -2784,7 +2813,9 @@ public class AranarthCoreBendingListener implements Listener {
             pastLivesQuit.endAbility(false);
         }
         SandWave.clearPendingSource(player.getUniqueId());
-        SandRide.clearPlayer(player.getUniqueId());
+        SandRide.clearPendingSource(player.getUniqueId());
+        AranarthBendingUtils.clearLandingGrace(player.getUniqueId());
+        RootRide.clearRooted(player.getUniqueId());
         MagmaWave.clearPendingSource(player.getUniqueId());
         HealingHelix.clearPendingSource(player.getUniqueId());
         CorruptingHelix.clearPendingSource(player.getUniqueId());

@@ -6,9 +6,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.PlantAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
-import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -61,13 +59,6 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     private int minWoodPillars;
     private int maxTargets;
     private static final int DECORATIVE_PATHS = 3;
-    private static final double PATH_STEP = 0.4;
-    private static final double MAX_JITTER = 0.6;
-
-    private static final Particle.DustOptions ROOT_DUST =
-            new Particle.DustOptions(Color.fromRGB(89, 52, 9), 0.75f);
-    private static final Particle.DustOptions ROOT_DUST_DARK =
-            new Particle.DustOptions(Color.fromRGB(52, 28, 5), 0.65f);
 
     private static final Map<UUID, RootSnare> activeInstances = new HashMap<>();
     private static final Set<UUID> snaredPlayers = new HashSet<>();
@@ -186,7 +177,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
         for (RootPath path : rootPaths) {
             int frontIndex = Math.min(path.points.size() - 1,
                     (int) (travelFraction * path.points.size()));
-            renderPath(path, 0, frontIndex);
+            AranarthBendingUtils.renderRootPath(player.getWorld(), path.points, frontIndex);
             checkPathHit(path, frontIndex);
         }
 
@@ -205,7 +196,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
 
     private void progressSnaring() {
         for (RootPath path : rootPaths) {
-            renderPath(path, 0, path.points.size() - 1);
+            AranarthBendingUtils.renderRootPath(player.getWorld(), path.points, path.points.size() - 1);
         }
         tickSnaredMobVelocity();
         if (System.currentTimeMillis() - snareStartTime >= snareDuration) {
@@ -225,30 +216,13 @@ public class RootSnare extends PlantAbility implements AddonAbility {
             int frontIndex = Math.max(0,
                     (int) ((1.0 - recedeFraction) * path.points.size()) - 1);
             if (frontIndex > 0) {
-                renderPath(path, 0, frontIndex);
+                AranarthBendingUtils.renderRootPath(player.getWorld(), path.points, frontIndex);
             }
         }
 
         if (elapsed >= spreadDuration) {
             bPlayer.addCooldown(this);
             remove();
-        }
-    }
-
-    private void renderPath(RootPath path, int startIdx, int endIdx) {
-        World world = player.getWorld();
-        List<double[]> pts = path.points;
-        for (int i = startIdx; i <= endIdx && i < pts.size(); i++) {
-            double[] pt = pts.get(i);
-            Particle.DustOptions dust = (i % 3 == 0) ? ROOT_DUST_DARK : ROOT_DUST;
-            AranarthBendingUtils.spawnParticle(world, Particle.DUST, pt[0], pt[1], pt[2], 1, 0, 0, 0, 0, dust);
-            if (i >= endIdx - 1) {
-                AranarthBendingUtils.spawnParticle(world, Particle.DUST,
-                        pt[0] + (random.nextDouble() - 0.5) * 0.12,
-                        pt[1] + 0.05 + random.nextDouble() * 0.14,
-                        pt[2] + (random.nextDouble() - 0.5) * 0.12,
-                        1, 0, 0, 0, 0, ROOT_DUST);
-            }
         }
     }
 
@@ -278,7 +252,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
             snaredPlayers.add(snaredPlayer.getUniqueId());
         }
         AranarthBendingUtils.spawnParticle(entity.getWorld(), Particle.DUST,
-                entity.getLocation().add(0, 0.1, 0), 20, 0.5, 0.15, 0.5, 0, ROOT_DUST);
+                entity.getLocation().add(0, 0.1, 0), 20, 0.5, 0.15, 0.5, 0, AranarthBendingUtils.ROOT_DUST);
         entity.getWorld().playSound(entity.getLocation(), Sound.BLOCK_GRASS_BREAK, 0.8f, 0.45f);
         entity.getWorld().playSound(entity.getLocation(), Sound.BLOCK_GRASS_STEP, 0.6f, 0.4f);
     }
@@ -314,54 +288,16 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     }
 
     private RootPath buildPath(Location origin, Location destination, LivingEntity target) {
-        double dx = destination.getX() - origin.getX();
-        double dz = destination.getZ() - origin.getZ();
-        double targetDistXZ = Math.sqrt(dx * dx + dz * dz);
-        double totalDist = Math.min(targetDistXZ, range);
-        if (totalDist < 0.5) {
-            totalDist = 0.5;
+        List<double[]> points = AranarthBendingUtils.buildRootPath(origin, destination, range);
+        if (Objects.isNull(target)) {
+            return new RootPath(points, null, points.size() - 1);
         }
 
-        Vector dir = totalDist > 0.01
-                ? new Vector(dx, 0, dz).normalize()
-                : new Vector(1, 0, 0);
-        Vector perp = new Vector(-dir.getZ(), 0, dir.getX());
-
-        World world = origin.getWorld();
-        int segments = (int) (totalDist / PATH_STEP) + 2;
-        List<double[]> points = new ArrayList<>(segments);
-        double lateralOffset = 0;
-        double lateralVel = 0;
-        int targetReachIndex = -1;
-
-        for (int i = 0; i < segments; i++) {
-            double d = i * PATH_STEP;
-            if (d > totalDist) {
-                break;
-            }
-
-            lateralVel += (random.nextDouble() - 0.5) * 0.65;
-            lateralVel = Math.max(-0.38, Math.min(0.38, lateralVel));
-            lateralVel *= 0.72;
-            lateralOffset += lateralVel;
-            lateralOffset = Math.max(-MAX_JITTER, Math.min(MAX_JITTER, lateralOffset));
-
-            double px = origin.getX() + dir.getX() * d + perp.getX() * lateralOffset;
-            double pz = origin.getZ() + dir.getZ() * d + perp.getZ() * lateralOffset;
-
-            Location ground = findGroundLevel(world, px, origin.getY() + 3, pz);
-            double groundY = Objects.nonNull(ground) ? ground.getY() : origin.getY();
-            points.add(new double[]{px, groundY + 0.1, pz});
-
-            if (Objects.nonNull(target) && targetReachIndex == -1 && d >= targetDistXZ - PATH_STEP) {
-                targetReachIndex = i;
-            }
-        }
-
-        if (targetReachIndex == -1) {
-            targetReachIndex = Math.max(0, points.size() - 1);
-        }
-        return new RootPath(points, target, targetReachIndex);
+        // The root reaches its target one step before the point level with it
+        double targetDistance = Math.hypot(destination.getX() - origin.getX(), destination.getZ() - origin.getZ());
+        double step = AranarthBendingUtils.getRootPathStep();
+        int targetReachIndex = (int) Math.max(0, Math.ceil((targetDistance - step) / step));
+        return new RootPath(points, target, Math.min(targetReachIndex, points.size() - 1));
     }
 
     private List<Location> findTreeOrigins() {
@@ -415,18 +351,6 @@ public class RootSnare extends PlantAbility implements AddonAbility {
         return nearest;
     }
 
-    private static Location findGroundLevel(World world, double px, double startY, double pz) {
-        int bx = (int) Math.floor(px);
-        int bz = (int) Math.floor(pz);
-        for (int y = (int) startY; y >= (int) startY - 15; y--) {
-            Material mat = world.getBlockAt(bx, y, bz).getType();
-            if (mat.isSolid() && !AranarthBendingUtils.isUnstrippedLog(mat) && !mat.name().endsWith("_LEAVES")) {
-                return new Location(world, px, y + 1.0, pz);
-            }
-        }
-        return null;
-    }
-
     private void spawnChargeParticles(double chargeFraction) {
         Location base = player.getLocation().add(0, 0.1, 0);
         World world = player.getWorld();
@@ -436,7 +360,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
             double angle = 2.0 * Math.PI * i / pointCount;
             AranarthBendingUtils.spawnParticle(world, Particle.DUST,
                     base.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius),
-                    1, 0, 0, 0, 0, ROOT_DUST);
+                    1, 0, 0, 0, 0, AranarthBendingUtils.ROOT_DUST);
         }
     }
 

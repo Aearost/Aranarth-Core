@@ -10,7 +10,6 @@ import com.projectkorra.projectkorra.ability.PlantAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.DamageHandler;
 import com.projectkorra.projectkorra.util.TempBlock;
-import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -47,7 +46,6 @@ public class RootRush extends PlantAbility implements AddonAbility {
     private static final int GROUND_SEARCH_UP = 3;
     private static final int GROUND_SEARCH_DOWN = 6;
     private static final int CHARGE_PARTICLES_PER_TREE = 4;
-    private static final Particle.DustOptions ROOT_DUST = new Particle.DustOptions(Color.fromRGB(89, 52, 9), 0.75f);
 
     /** Player UUID - their active RootRush. */
     private static final Map<UUID, RootRush> activeInstances = new HashMap<>();
@@ -532,7 +530,7 @@ public class RootRush extends PlantAbility implements AddonAbility {
             for (int i = 0; i < CHARGE_PARTICLES_PER_TREE; i++) {
                 double along = ThreadLocalRandom.current().nextDouble() * chargeFraction;
                 Location point = from.clone().add(path.clone().multiply(along));
-                AranarthBendingUtils.spawnParticle(player.getWorld(), Particle.DUST, point, 1, 0.1, 0.05, 0.1, 0, ROOT_DUST);
+                AranarthBendingUtils.spawnParticle(player.getWorld(), Particle.DUST, point, 1, 0.1, 0.05, 0.1, 0, AranarthBendingUtils.ROOT_DUST);
             }
         }
     }
