@@ -465,6 +465,7 @@ public class AranarthCoreBendingListener implements Listener {
         new ArrayList<>(CoreAbility.getAbilities(CorruptingHelix.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(Eruption.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(MagmaWave.class)).forEach(CoreAbility::remove);
+        new ArrayList<>(CoreAbility.getAbilities(RootSnare.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(MoltenBlast.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(Burial.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(Jolt.class)).forEach(CoreAbility::remove);
@@ -847,7 +848,9 @@ public class AranarthCoreBendingListener implements Listener {
         if (Objects.isNull(player)) {
             return;
         }
-        if (isBendingRestricted(player, player.getLocation())) {
+        // A laid RootSnare trap stays put wherever its caster goes, so only its own location matters
+        boolean placedTrap = e.getAbility() instanceof RootSnare rootSnare && rootSnare.isPlacedTrap();
+        if (!placedTrap && isBendingRestricted(player, player.getLocation())) {
             e.getAbility().remove();
             return;
         }
@@ -1566,6 +1569,14 @@ public class AranarthCoreBendingListener implements Listener {
             }
         }
 
+        // RootSnare: left-clicking ground connected to a tree picks where the next trap is laid
+        BendingPlayer bpRootSnare = BendingPlayer.getBendingPlayer(player);
+        if (Objects.nonNull(bpRootSnare) && bpRootSnare.getBoundAbilityName().equalsIgnoreCase("rootsnare")
+                && bpRootSnare.isElementToggled(Element.WATER)) {
+            RootSnare.trySelectTrapSource(player);
+            return;
+        }
+
         // MagmaGlaives: left-click fires the next glaive (right first, then left)
         MagmaGlaives magmaGlaives = MagmaGlaives.getActiveInstance(player.getUniqueId());
         if (Objects.nonNull(magmaGlaives)) {
@@ -2071,6 +2082,7 @@ public class AranarthCoreBendingListener implements Listener {
             }
         }
         MagmaWave.clearPendingSource(e.getPlayer().getUniqueId());
+        RootSnare.clearPendingTrapSource(e.getPlayer().getUniqueId());
         MagmaWave magmaWave = MagmaWave.getActiveInstance(e.getPlayer().getUniqueId());
         if (Objects.nonNull(magmaWave)) {
             magmaWave.endWithCooldown();
@@ -2784,6 +2796,7 @@ public class AranarthCoreBendingListener implements Listener {
         AranarthBendingUtils.clearLandingGrace(player.getUniqueId());
         RootRide.clearRooted(player.getUniqueId());
         MagmaWave.clearPendingSource(player.getUniqueId());
+        RootSnare.clearPendingTrapSource(player.getUniqueId());
         HealingHelix.clearPendingSource(player.getUniqueId());
         CorruptingHelix.clearPendingSource(player.getUniqueId());
         Jolt.clearPendingCharge(player.getUniqueId());
@@ -2832,6 +2845,7 @@ public class AranarthCoreBendingListener implements Listener {
         AranarthBendingUtils.clearLandingGrace(player.getUniqueId());
         RootRide.clearRooted(player.getUniqueId());
         MagmaWave.clearPendingSource(player.getUniqueId());
+        RootSnare.clearPendingTrapSource(player.getUniqueId());
         HealingHelix.clearPendingSource(player.getUniqueId());
         CorruptingHelix.clearPendingSource(player.getUniqueId());
         Jolt.clearPendingCharge(player.getUniqueId());

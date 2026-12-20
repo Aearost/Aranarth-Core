@@ -595,6 +595,17 @@ RootSnare:
   # Number of nearby log pillars needed to count as a forest
   MinWoodPillars: 2
   MaxTargets: 5
+  # Trap: left-click ground connected to a tree, then hold sneak to hide a root trap there
+  # 2 damage = 1 heart, dealt when the trap springs and again every TrapDamageInterval while the victim is rooted
+  TrapDamage: 2.0
+  TrapDamageInterval: 500
+  TrapRootDuration: 3000
+  # How long a trap waits in the ground before it is removed (5 minutes)
+  TrapDuration: 300000
+  # Traps one player may have in a world at once, the oldest is removed when another is laid
+  MaxTraps: 9
+  # How long a picked trap source stays picked before it is forgotten
+  TrapSourceTimeout: 10000
 
 SapStrike:
   # 6 damage = 3 hearts, only dealt once per target no matter how many darts strike them

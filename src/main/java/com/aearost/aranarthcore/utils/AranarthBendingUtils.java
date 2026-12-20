@@ -57,6 +57,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 
 public class AranarthBendingUtils {
 
@@ -1119,6 +1120,32 @@ public class AranarthBendingUtils {
     }
 
     /**
+     * Spawns a bending particle with data for only the viewers that pass the filter, scaled per viewer by their
+     * /particles value. Used for effects that only some players may see, such as a hidden trap.
+     *
+     * @param world The world to spawn the particle in.
+     * @param particle The particle to spawn.
+     * @param location The location to spawn the particle at.
+     * @param count The base number of particles, before scaling.
+     * @param offsetX The X offset.
+     * @param offsetY The Y offset.
+     * @param offsetZ The Z offset.
+     * @param extra The extra particle data, typically the speed.
+     * @param data The particle data.
+     * @param viewerFilter Decides which players see the particle.
+     */
+    public static <T> void spawnParticle(World world, Particle particle, Location location, int count,
+            double offsetX, double offsetY, double offsetZ, double extra, T data, Predicate<Player> viewerFilter) {
+        spawnParticle(world, particle, location.getX(), location.getY(), location.getZ(), count, offsetX, offsetY, offsetZ, extra, data, false,
+                viewerFilter);
+    }
+
+    private static <T> void spawnParticle(World world, Particle particle, double x, double y, double z, int count,
+            double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force) {
+        spawnParticle(world, particle, x, y, z, count, offsetX, offsetY, offsetZ, extra, data, force, null);
+    }
+
+    /**
      * Sends a bending particle to each viewer in range, matching the reach of World#spawnParticle.
      * A count of 0 is a single directional particle using the offsets as its velocity, so the
      * packet is repeated or skipped rather than having its count changed.
@@ -1135,11 +1162,15 @@ public class AranarthBendingUtils {
      * @param extra The extra particle data, typically the speed.
      * @param data The particle data.
      * @param force Whether the particle is sent to viewers at the extended range.
+     * @param viewerFilter Decides which players see the particle, or null for every player in range.
      */
     private static <T> void spawnParticle(World world, Particle particle, double x, double y, double z, int count,
-            double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force) {
+            double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force, Predicate<Player> viewerFilter) {
         double maxDistanceSquared = force ? PARTICLE_FORCED_RANGE_SQUARED : PARTICLE_RANGE_SQUARED;
         for (Player viewer : world.getPlayers()) {
+            if (Objects.nonNull(viewerFilter) && !viewerFilter.test(viewer)) {
+                continue;
+            }
             Location viewerLocation = viewer.getLocation();
             double distanceX = viewerLocation.getX() - x;
             double distanceY = viewerLocation.getY() - y;
