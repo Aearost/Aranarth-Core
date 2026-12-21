@@ -121,7 +121,7 @@ public class ScorchedArmorUtils {
     }
 
     /**
-     * Shows flames and lava sparks around a wearer in the Nether, with an occasional crackle for the wearer.
+     * Shows flames and rising smoke around a wearer in the Nether, with an occasional crackle for the wearer.
      *
      * @param player The player.
      */
@@ -132,7 +132,7 @@ public class ScorchedArmorUtils {
 
         Location location = player.getLocation();
         AranarthiumUtils.spawn(player, Particle.FLAME, location, 3, 0.3, 0.15, 0.3, 0.02, null);
-        AranarthiumUtils.spawn(player, Particle.LAVA, location, 1, 0.25, 0.1, 0.25, 0, null);
+        AranarthiumUtils.spawn(player, Particle.SMOKE, location.clone().add(0, 0.6, 0), 1, 0.25, 0.3, 0.25, 0.01, null);
         if (ThreadLocalRandom.current().nextInt(20) == 0) {
             AranarthiumUtils.playWearerSound(player, location, Sound.BLOCK_FIRE_AMBIENT, 0.3f, 1.0f);
         }

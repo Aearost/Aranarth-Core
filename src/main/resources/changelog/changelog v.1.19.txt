@@ -40,6 +40,7 @@ Aranarthium, Items & Crafting
 [~] Throwing Mai's Knives no longer also activates bending abilities
 [+] Coal can now be crafted into 2 Black Dye, just like Charcoal
 [~] Retextured all Aranarthium Ingots, clusters, and other miscellaneous items
+[~] Retextured Scorched Aranarthium to be fire-based and not lava-based, to distinguish it from the Lavabending sub-element
 
 Economy, Jobs & Quests
 [~] Increased the prices to rank up seeing as money has become more accessible
