@@ -11,6 +11,7 @@ import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
+import com.aearost.aranarthcore.utils.ShulkerUtils;
 import com.aearost.aranarthcore.utils.SpawnBoostUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -59,6 +60,16 @@ public class PlayerRespawnEventListener implements Listener {
         EntityDamageEvent lastDamage = player.getLastDamageCause();
         String cause = Objects.nonNull(lastDamage) ? lastDamage.getCause().name() : "UNKNOWN";
         AranarthCore.getInstance().getLogger().info("Suppressed a duplicate death of " + player.getName() + " (cause: " + cause + ")");
+    }
+
+    /**
+     * Saves a held shulker GUI the player has open, before anything reads the drops.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPlayerDeathSaveHeldShulker(PlayerDeathEvent e) {
+        ShulkerUtils.saveOnDeath(e);
     }
 
     /**
