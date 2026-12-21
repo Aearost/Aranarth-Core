@@ -55,6 +55,7 @@ Quality of Life
 [+] Implemented a feature to preview randomizer patterns by right-clicking a pattern in /rand
 [+] Server tips are now shown in each player's own language
 [~] Fixed issue where dying with a held shulker GUI open dropped both the shulker's old contents and the items taken out of it
+[+] The block randomizer now works in creative mode
 
 Cross-server & Technical
 [+] Created the centralized RankUtils and PrefixUtils classes and moved helper methods into it

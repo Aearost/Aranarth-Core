@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.ShulkerBox;
@@ -40,7 +41,8 @@ public class PlayerAutoReplenishSlot {
     public void execute(BlockPlaceEvent e) {
         Player player = e.getPlayer();
 
-        if (!player.hasPermission("aranarth.inventory")) {
+        // Creative placements never use up the stack, so there is nothing to replenish
+        if (!player.hasPermission("aranarth.inventory") || player.getGameMode() == GameMode.CREATIVE) {
             return;
         }
 
