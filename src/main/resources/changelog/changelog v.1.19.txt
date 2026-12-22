@@ -14,6 +14,7 @@ World & Events
 [~] Snow and ice now fade out gradually near hot biomes
 [~] Fixed patches of water being in river biomes, breaking up the cold
 [~] Fixed issue where Green Thumb and Green Terra were not re-planting fully grown crops when harvesting without sneaking
+[~] Fixed wild Sniffers, Ravagers, Happy Ghasts and Polar Bears not dropping any heads
 
 Bending & Abilities
 [+] Bending ability variables now scale with your rank in Survival, and each variable is toggleable with /toggle rankboost
@@ -49,6 +50,7 @@ Aranarthium, Items & Crafting
 
 Economy, Jobs & Quests
 [~] Increased the prices to rank up seeing as money has become more accessible
+[+] Added a Sell Heads menu to /heads to sell mob heads for money
 
 Chat, UI & Sounds
 [+] Overhauled Chat Games, by adding in Simon Says, Fill in the Blanks, Trivia, and Quick Math

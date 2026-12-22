@@ -4,13 +4,12 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.database.DatabaseManager;
 import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.gui.GuiReaper;
-import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BalanceUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.ItemUtils;
 import com.aearost.aranarthcore.utils.Lang;
-import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.ReaperManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -116,7 +115,7 @@ public class GuiReaperClick {
 
             // Charge first so the money cannot be spent while the claim is checked, and refund if the
             // Reaper Inventory was already claimed
-            adjustBalance(player, -cost);
+            BalanceUtils.adjustBalance(player.getUniqueId(), -cost);
             claim(player, deathTime, record, () -> {
                 // Give items back - drop at feet if no space
                 for (ItemStack item : drops) {
@@ -136,7 +135,7 @@ public class GuiReaperClick {
                 }
                 player.playSound(player, Sound.ENTITY_PLAYER_LEVELUP, 1.0F, 1.0F);
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "player.inventory_recovered")));
-            }, () -> adjustBalance(player, cost));
+            }, () -> BalanceUtils.adjustBalance(player.getUniqueId(), cost));
         }
     }
 
@@ -190,16 +189,6 @@ public class GuiReaperClick {
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().severe("Could not restore the Reaper Inventory of "
                     + player.getName() + ": " + e.getMessage());
-        }
-    }
-
-    private void adjustBalance(Player player, double delta) {
-        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        aranarthPlayer.setBalance(aranarthPlayer.getBalance() + delta);
-        AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-        PersistenceUtils.saveAranarthPlayerImmediately(player.getUniqueId());
-        if (NetworkManager.isActive()) {
-            NetworkManager.getInstance().publishBalanceAdjust(player.getUniqueId(), delta);
         }
     }
 }

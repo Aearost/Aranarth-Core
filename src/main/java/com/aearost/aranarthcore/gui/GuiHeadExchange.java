@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.gui;
 
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.HeadEntry;
+import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.HeadsDatabaseManager;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MobHeadUtils;
@@ -31,6 +32,7 @@ public class GuiHeadExchange {
     public static final int SLOT_PREV_VARIANT = 6;
     public static final int SLOT_EXIT = 18;
     public static final int SLOT_NEXT_VARIANT = 24;
+    public static final int SLOT_SELL = 26;
 
     public static final Map<UUID, Integer> playerVariantIndex = new HashMap<>();
     public static final Map<UUID, Material> playerCurrentMaterial = new HashMap<>();
@@ -55,6 +57,7 @@ public class GuiHeadExchange {
         gui.setItem(SLOT_PREV_VARIANT, makeGlass());
         gui.setItem(SLOT_EXIT, makeExit(player));
         gui.setItem(SLOT_NEXT_VARIANT, makeGlass());
+        gui.setItem(SLOT_SELL, makeSell(player));
 
         player.openInventory(gui);
     }
@@ -186,6 +189,15 @@ public class GuiHeadExchange {
         meta.setDisplayName(Lang.getFor(player, "gui.page_next"));
         pane.setItemMeta(meta);
         return pane;
+    }
+
+    private static ItemStack makeSell(Player player) {
+        ItemStack ingot = new ItemStack(Material.GOLD_INGOT);
+        ItemMeta meta = ingot.getItemMeta();
+        meta.setDisplayName(ChatUtils.translateToColor(Lang.getFor(player, "gui.headsell.button")));
+        meta.setLore(List.of(ChatUtils.translateToColor(Lang.getFor(player, "gui.headsell.button_lore"))));
+        ingot.setItemMeta(meta);
+        return ingot;
     }
 
     private static ItemStack makeExit(Player player) {

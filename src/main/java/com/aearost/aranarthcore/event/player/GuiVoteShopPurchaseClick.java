@@ -6,15 +6,14 @@ import com.aearost.aranarthcore.items.key.KeyEpic;
 import com.aearost.aranarthcore.items.key.KeyGodly;
 import com.aearost.aranarthcore.items.key.KeyRare;
 import com.aearost.aranarthcore.items.key.KeyVote;
-import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Boost;
 import com.aearost.aranarthcore.objects.Perk;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
+import com.aearost.aranarthcore.utils.BalanceUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
-import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.gmail.nossr50.datatypes.player.McMMOPlayer;
 import com.gmail.nossr50.datatypes.player.PlayerProfile;
 import com.gmail.nossr50.datatypes.skills.PrimarySkillType;
@@ -238,12 +237,7 @@ public class GuiVoteShopPurchaseClick {
                         }
                     } else if (clicked.getType() == Material.GOLD_INGOT) {
                         // $15000 money
-                        aranarthPlayer.setBalance(aranarthPlayer.getBalance() + 15000);
-                        AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
-                        PersistenceUtils.saveAranarthPlayerImmediately(player.getUniqueId());
-                        if (NetworkManager.isActive()) {
-                            NetworkManager.getInstance().publishBalanceAdjust(player.getUniqueId(), 15000);
-                        }
+                        BalanceUtils.adjustBalance(player.getUniqueId(), 15000);
                     } else if (clicked.getType() == Material.PINK_CONCRETE_POWDER) {
                         // Acolyte
                         Bukkit.dispatchCommand(Bukkit.getServer().getConsoleSender(), "ac rankset saintmonth " + player.getUniqueId() + " 1 silent");

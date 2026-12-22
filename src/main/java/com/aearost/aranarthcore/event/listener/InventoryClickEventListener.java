@@ -30,6 +30,7 @@ import com.aearost.aranarthcore.event.player.GuiDominionResourceFiltersClick;
 import com.aearost.aranarthcore.event.player.GuiDominionResourcesClick;
 import com.aearost.aranarthcore.event.player.GuiDominionResourcesPreviewClick;
 import com.aearost.aranarthcore.event.player.GuiHeadExchangeClick;
+import com.aearost.aranarthcore.event.player.GuiHeadSellClick;
 import com.aearost.aranarthcore.event.player.GuiHeadsAdminClick;
 import com.aearost.aranarthcore.event.player.GuiHomepadClick;
 import com.aearost.aranarthcore.event.player.GuiHomesClick;
@@ -91,6 +92,7 @@ import com.aearost.aranarthcore.gui.GuiDominionResourceFilters;
 import com.aearost.aranarthcore.gui.GuiDominionResources;
 import com.aearost.aranarthcore.gui.GuiDominionResourcesPreview;
 import com.aearost.aranarthcore.gui.GuiHeadExchange;
+import com.aearost.aranarthcore.gui.GuiHeadSell;
 import com.aearost.aranarthcore.gui.GuiHeads;
 import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.gui.GuiMarketValue;
@@ -375,6 +377,8 @@ public class InventoryClickEventListener implements Listener {
                 new GuiPetFoodClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, GuiHeadExchange.TITLE_KEY))) {
                 new GuiHeadExchangeClick().execute(e);
+            } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, GuiHeadSell.TITLE_KEY))) {
+                new GuiHeadSellClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, GuiHeads.ADMIN_TITLE_KEY))) {
                 new GuiHeadsAdminClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, GuiMarketValue.TITLE_KEY))) {

@@ -711,7 +711,7 @@ public class ChatGameUtils {
         double multiplier = Math.min(1.0 + 0.1 * (streak - 1), 2.0);
         double reward = getRankReward(aranarthPlayer) * multiplier;
 
-        payReward(winner, aranarthPlayer, reward);
+        BalanceUtils.adjustBalance(uuid, reward);
         AranarthUtils.addChatGameGuess(uuid);
         AranarthUtils.addChatGameEarnings(uuid, reward);
         ChatGameStatsUtils.recordWin(uuid, type, reward, elapsedSeconds);
@@ -758,21 +758,6 @@ public class ChatGameUtils {
     static double getRankReward(AranarthPlayer aranarthPlayer) {
         int rank = Math.min(aranarthPlayer.getRank(), RANK_REWARDS.length - 1);
         return RANK_REWARDS[rank];
-    }
-
-    /**
-     * Adds money to a player's balance, saves it and syncs it to the other servers.
-     *
-     * @param player The player.
-     * @param aranarthPlayer The player's data.
-     * @param reward The amount.
-     */
-    static void payReward(Player player, AranarthPlayer aranarthPlayer, double reward) {
-        aranarthPlayer.setBalance(aranarthPlayer.getBalance() + reward);
-        PersistenceUtils.saveAranarthPlayerImmediately(player.getUniqueId());
-        if (NetworkManager.isActive()) {
-            NetworkManager.getInstance().publishBalanceAdjust(player.getUniqueId(), reward);
-        }
     }
 
     /**
