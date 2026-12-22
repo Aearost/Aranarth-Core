@@ -14,7 +14,10 @@ through its row below. Mention the set interaction to the user and say which cal
 - **Attributes:** the stat boosts that scale abilities (Scorched Nether pressure, Soulbound Night reach) change
   `@Attribute` fields while PK recalculates them in `start()`. A stat only gets the boost if it is an `@Attribute` field
   with one of the standard names below, and the ability reads it only after `start()`. Anything applied before `start()`
-  misses the boost (EnergyBurst's fall burst had to be reordered for this).
+  misses the boost (EnergyBurst's fall burst had to be reordered for this). An ability that has to pick its target or
+  source first calls `AranarthBendingUtils.calculateAttributesEarly(this)` right after reading its config. The rank scaling
+  (`RankBoostUtils`) works the same way for every element, grouping stats by the end of their name (`...Range`,
+  `...Radius`, `...Speed`, `...Duration`), so check that a new name lands in the right group.
 - **Damage through `DamageHandler.damageEntity(target, damage, this)`**, which fires `AbilityDamageEntityEvent`. The
   damage hooks (Ardent, Elven, Scorched Blast-proof) never see a direct `entity.damage()` or `setHealth()`.
 - **Gate checks:** `AranarthiumUtils.hasSubElement(player, Element.X)`, which wraps `BendingPlayer.hasSubElement`

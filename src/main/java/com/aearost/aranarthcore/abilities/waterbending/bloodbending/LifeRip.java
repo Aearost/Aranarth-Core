@@ -84,6 +84,7 @@ public class LifeRip extends BloodAbility implements AddonAbility {
         this.range = AbilityConfig.getDouble("LifeRip.Range");
         this.castDuration = AbilityConfig.getLong("LifeRip.Duration");
         this.casterMaxHealthGain = AbilityConfig.getDouble("LifeRip.CasterMaxHealthGain");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         Player found = findTarget();
         if (Objects.isNull(found)) {

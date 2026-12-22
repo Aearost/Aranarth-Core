@@ -102,6 +102,7 @@ public class SandRing extends SandAbility implements AddonAbility, ComboAbility,
         formDuration = AbilityConfig.getLong("SandRing.FormDuration");
         shotInterval = AbilityConfig.getLong("SandRing.ShotInterval");
         maxShots = AbilityConfig.getInt("SandRing.MaxShots");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         Block source = findSource(player);
         if (Objects.isNull(source)) {

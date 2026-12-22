@@ -180,6 +180,7 @@ public class RootRide extends PlantAbility implements AddonAbility {
         treeCheckInterval = AbilityConfig.getLong("RootRide.TreeCheckInterval");
         rootDuration = AbilityConfig.getLong("RootRide.RootDuration");
         rootRadius = AbilityConfig.getDouble("RootRide.RootRadius");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         location = player.getLocation();
         List<Block> trunks = AranarthBendingUtils.findTreeTrunks(location, sourceRange);

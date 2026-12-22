@@ -98,6 +98,7 @@ public class Burial extends SandAbility implements AddonAbility {
         duration = AbilityConfig.getLong("Burial.Duration");
         damageInterval = AbilityConfig.getLong("Burial.DamageInterval");
         speed = AbilityConfig.getDouble("Burial.Speed");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         LivingEntity foundTarget = findTarget();
         if (Objects.isNull(foundTarget)) {

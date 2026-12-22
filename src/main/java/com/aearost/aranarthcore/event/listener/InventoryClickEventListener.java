@@ -52,6 +52,7 @@ import com.aearost.aranarthcore.event.player.GuiQuestsClick;
 import com.aearost.aranarthcore.event.player.GuiQuiverClick;
 import com.aearost.aranarthcore.event.player.GuiRandomizerClick;
 import com.aearost.aranarthcore.event.player.GuiRandomizerPreviewClick;
+import com.aearost.aranarthcore.event.player.GuiRankBoostClick;
 import com.aearost.aranarthcore.event.player.GuiRanksClick;
 import com.aearost.aranarthcore.event.player.GuiRankupClick;
 import com.aearost.aranarthcore.event.player.GuiReaperClick;
@@ -355,6 +356,8 @@ public class InventoryClickEventListener implements Listener {
                 new GuiToggleClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.trees.title"))) {
                 new GuiTreesClick().execute(e);
+            } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.rankboost.title"))) {
+                new GuiRankBoostClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.sitcolor.title"))) {
                 new GuiSitColorClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.prefix.title"))) {

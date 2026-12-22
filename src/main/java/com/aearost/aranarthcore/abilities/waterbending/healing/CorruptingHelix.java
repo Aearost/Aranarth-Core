@@ -115,6 +115,7 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
         this.hitRadius = AbilityConfig.getDouble("CorruptingHelix.HitRadius");
         this.waterDuration = AbilityConfig.getLong("CorruptingHelix.WaterDuration");
         this.purpleDuration = AbilityConfig.getLong("CorruptingHelix.CorruptedDuration");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         LivingEntity found = findTarget();
         if (Objects.isNull(found)) {

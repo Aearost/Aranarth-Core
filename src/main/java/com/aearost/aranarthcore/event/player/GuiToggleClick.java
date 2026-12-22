@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.event.player;
 
 import com.aearost.aranarthcore.enums.FireType;
 import com.aearost.aranarthcore.event.listener.misc.InvisibleArmorManager;
+import com.aearost.aranarthcore.gui.GuiRankBoost;
 import com.aearost.aranarthcore.gui.GuiToggle;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Perk;
@@ -44,6 +45,11 @@ public class GuiToggleClick {
             // Exit
             case 49 -> {
                 player.closeInventory();
+                player.playSound(player, Sound.UI_BUTTON_CLICK, 1F, 0.8F);
+            }
+            // Rank Boosts
+            case GuiToggle.SLOT_RANK_BOOSTS -> {
+                new GuiRankBoost(player).openGui();
                 player.playSound(player, Sound.UI_BUTTON_CLICK, 1F, 0.8F);
             }
             // Blacklist

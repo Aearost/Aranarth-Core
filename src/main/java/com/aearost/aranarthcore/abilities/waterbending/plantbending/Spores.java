@@ -144,6 +144,7 @@ public class Spores extends PlantAbility implements AddonAbility {
         effectInterval = AbilityConfig.getLong("Spores.EffectInterval");
         effectDurationTicks = AbilityConfig.getInt("Spores.EffectDurationTicks");
         poisonAmplifier = AbilityConfig.getInt("Spores.PoisonAmplifier");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         sourceBlock = findNearestFlower();
         if (Objects.isNull(sourceBlock)) {

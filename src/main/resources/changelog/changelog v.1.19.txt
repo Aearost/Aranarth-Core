@@ -16,6 +16,7 @@ World & Events
 [~] Fixed issue where Green Thumb and Green Terra were not re-planting fully grown crops when harvesting without sneaking
 
 Bending & Abilities
+[+] Bending ability variables now scale with your rank in Survival, and each variable is toggleable with /toggle rankboost
 [+] Sandbending abilities now use the color of the concrete powder they are bent from for their particles
 [+] Implemented an AranarthCore-based Crumble ability
 [+] Implemented the RootRush ability for plantbenders

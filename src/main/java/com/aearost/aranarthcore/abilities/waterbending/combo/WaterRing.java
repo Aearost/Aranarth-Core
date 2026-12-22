@@ -103,6 +103,7 @@ public class WaterRing extends IceAbility implements AddonAbility, ComboAbility,
         formDuration = AbilityConfig.getLong("WaterRing.FormDuration");
         shotInterval = AbilityConfig.getLong("WaterRing.ShotInterval");
         maxShots = AbilityConfig.getInt("WaterRing.MaxShots");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         Block source = findSource(player);
         if (Objects.isNull(source)) {

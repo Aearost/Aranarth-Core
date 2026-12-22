@@ -130,6 +130,7 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
         this.hitRadius = AbilityConfig.getDouble("HealingHelix.HitRadius");
         this.waterDuration = AbilityConfig.getLong("HealingHelix.WaterDuration");
         this.goldenDuration = AbilityConfig.getLong("HealingHelix.GoldenDuration");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         LivingEntity found = findTarget();
         if (Objects.isNull(found)) {

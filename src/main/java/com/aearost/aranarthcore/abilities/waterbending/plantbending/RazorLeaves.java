@@ -91,6 +91,7 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         leavesRemaining = AbilityConfig.getInt("RazorLeaves.Leaves");
         speed = AbilityConfig.getDouble("RazorLeaves.Speed");
         hitRadius = AbilityConfig.getDouble("RazorLeaves.HitRadius");
+        AranarthBendingUtils.calculateAttributesEarly(this);
         phase = Phase.SOURCED;
 
         Block found = BlockSource.getWaterSourceBlock(player, selectRange, ClickType.SHIFT_DOWN, false, false, bPlayer.canPlantbend());

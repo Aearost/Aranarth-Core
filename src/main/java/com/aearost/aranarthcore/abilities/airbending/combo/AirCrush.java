@@ -75,6 +75,7 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
         this.streams = AbilityConfig.getInt("AirCrush.Streams");
         this.outerRadius = AbilityConfig.getDouble("AirCrush.OuterRadius");
         this.innerRadius = AbilityConfig.getDouble("AirCrush.InnerRadius");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         // The Suffocate from the combo's final SHIFT_DOWN is blocked by the bending listener
         this.target = findTarget();

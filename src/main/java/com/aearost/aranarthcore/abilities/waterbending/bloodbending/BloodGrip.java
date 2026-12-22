@@ -102,6 +102,7 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
         this.hitRadius = AbilityConfig.getDouble("BloodGrip.HitRadius");
         this.chargeDuration = AbilityConfig.getLong("BloodGrip.ChargeDuration");
         this.controlDuration = AbilityConfig.getLong("BloodGrip.Duration");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         LivingEntity found = findTarget();
         if (Objects.isNull(found)) {

@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.commands.general;
 
+import com.aearost.aranarthcore.enums.RankBoost;
 import com.aearost.aranarthcore.gui.GuiTrees;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -18,7 +19,7 @@ public class CommandToggleCompleter implements TabCompleter {
             "aranarthium", "barbarian", "blacklist", "changeclaim", "chat", "chestlock",
             "emoji", "firetype", "compressor", "daymessage", "dmsgcompact", "gate",
             "gradientchat", "inventory", "invisiblearmor", "jobsmsg", "messages", "pethurt",
-            "randomizer", "reaper", "shulker", "shulkerbulk", "sit", "size", "spawnboost", "teleport", "tree", "weathermessage"
+            "randomizer", "rankboost", "reaper", "shulker", "shulkerbulk", "sit", "size", "spawnboost", "teleport", "tree", "weathermessage"
     );
 
     /**
@@ -39,6 +40,13 @@ public class CommandToggleCompleter implements TabCompleter {
             }
             if (args[0].equalsIgnoreCase("blacklist")) {
                 return filter(List.of("off", "ignore", "trash"), args[1]);
+            }
+            if (args[0].equalsIgnoreCase("rankboost")) {
+                List<String> boosts = new ArrayList<>(List.of("all", "none"));
+                for (RankBoost boost : RankBoost.values()) {
+                    boosts.add(boost.getId());
+                }
+                return filter(boosts, args[1]);
             }
             if (args[0].equalsIgnoreCase("tree") || args[0].equalsIgnoreCase("bigtree")) {
                 return filter(GuiTrees.toggleable().stream().map(variant -> variant.name().toLowerCase()).toList(), args[1]);

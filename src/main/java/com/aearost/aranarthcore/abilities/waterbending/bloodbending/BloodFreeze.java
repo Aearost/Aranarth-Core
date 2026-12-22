@@ -95,6 +95,7 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
         this.hitRadius = AbilityConfig.getDouble("BloodFreeze.HitRadius");
         this.chargeDuration = AbilityConfig.getLong("BloodFreeze.ChargeDuration");
         this.castDuration = AbilityConfig.getLong("BloodFreeze.Duration");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         LivingEntity found = findTarget();
         if (Objects.isNull(found)) {

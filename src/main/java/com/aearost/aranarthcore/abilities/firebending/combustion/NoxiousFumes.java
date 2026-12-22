@@ -179,6 +179,7 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         entityPullDuration = AbilityConfig.getLong("NoxiousFumes.EntityPullDuration");
         effectInterval = AbilityConfig.getLong("NoxiousFumes.EffectInterval");
         baseEffectDurationTicks = AbilityConfig.getInt("NoxiousFumes.BaseEffectDurationTicks");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         if (player.getFireTicks() > 0) {
             selfOnFire = true;

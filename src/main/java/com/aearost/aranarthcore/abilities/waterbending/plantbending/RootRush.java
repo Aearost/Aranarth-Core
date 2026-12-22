@@ -115,6 +115,7 @@ public class RootRush extends PlantAbility implements AddonAbility {
         holdDuration = AbilityConfig.getLong("RootRush.HoldDuration");
         recedeDuration = AbilityConfig.getLong("RootRush.RecedeDuration");
         tipHitRadius = AbilityConfig.getDouble("RootRush.TipHitRadius");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         Location playerLocation = player.getLocation();
         List<Block> nearbyTrunks = AranarthBendingUtils.findTreeTrunks(playerLocation, sourceRange);

@@ -104,6 +104,7 @@ public class PetalShots extends PlantAbility implements AddonAbility {
         readyDuration = AbilityConfig.getLong("PetalShots.ReadyDuration");
         minLineDuration = AbilityConfig.getLong("PetalShots.MinLineDuration");
         maxLineDuration = AbilityConfig.getLong("PetalShots.MaxLineDuration");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         Block flower = AranarthBendingUtils.findTargetedFlower(this, player, sourceRange, sourceAngle);
         if (Objects.isNull(flower)) {

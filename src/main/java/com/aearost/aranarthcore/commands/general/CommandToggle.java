@@ -1,7 +1,9 @@
 package com.aearost.aranarthcore.commands.general;
 
 import com.aearost.aranarthcore.enums.FireType;
+import com.aearost.aranarthcore.enums.RankBoost;
 import com.aearost.aranarthcore.event.listener.misc.InvisibleArmorManager;
+import com.aearost.aranarthcore.gui.GuiRankBoost;
 import com.aearost.aranarthcore.gui.GuiToggle;
 import com.aearost.aranarthcore.gui.GuiTrees;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
@@ -14,6 +16,7 @@ import com.aearost.aranarthcore.utils.GateUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.RandomizerUtils;
+import com.aearost.aranarthcore.utils.RankBoostUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
 import com.aearost.aranarthcore.utils.SpawnBoostUtils;
 import org.bukkit.command.Command;
@@ -468,6 +471,8 @@ public class CommandToggle implements CommandExecutor {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.bigtree_disabled")));
                     }
                     AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+                } else if (args[0].equalsIgnoreCase("rankboost")) {
+                    toggleRankBoost(player, aranarthPlayer, args);
                 } else if (args[0].equalsIgnoreCase("sit")) {
                     if (!player.hasPermission("aranarth.sit.toggle")) {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.no_permission")));
@@ -495,6 +500,38 @@ public class CommandToggle implements CommandExecutor {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
             return true;
         }
+    }
+
+    /**
+     * Turns one or all of the player's rank boosts on or off, or opens the rank boosts GUI if none was given.
+     */
+    private void toggleRankBoost(Player player, AranarthPlayer aranarthPlayer, String[] args) {
+        if (args.length == 1) {
+            new GuiRankBoost(player).openGui();
+            return;
+        }
+
+        if (args[1].equalsIgnoreCase("all") || args[1].equalsIgnoreCase("none")) {
+            boolean isDisabling = args[1].equalsIgnoreCase("none");
+            RankBoostUtils.setAllDisabled(aranarthPlayer, isDisabling);
+            AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player,
+                    isDisabling ? "toggle.rankboost_all_disabled" : "toggle.rankboost_all_enabled")));
+            return;
+        }
+
+        RankBoost boost = RankBoost.fromId(args[1]);
+        if (Objects.isNull(boost)) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.rankboost_unknown")));
+            return;
+        }
+
+        boolean isDisabling = !aranarthPlayer.isRankBoostDisabled(boost);
+        aranarthPlayer.setRankBoostDisabled(boost, isDisabling);
+        AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+        String boostName = ChatUtils.stripColorFormatting(ChatUtils.translateToColor(Lang.getFor(player, "gui.rankboost." + boost.getId())));
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player,
+                isDisabling ? "toggle.rankboost_disabled" : "toggle.rankboost_enabled", "boost", boostName)));
     }
 
     private boolean hasAnyFirePerk(AranarthPlayer aranarthPlayer) {

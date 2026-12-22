@@ -168,6 +168,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
         maxTraps = AbilityConfig.getInt("RootSnare.MaxTraps");
         trapDuration = AbilityConfig.getLong("RootSnare.TrapDuration");
         trapDamageInterval = AbilityConfig.getLong("RootSnare.TrapDamageInterval");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         // The source stays picked until the trap forms, so a cancelled charge can be tried again
         trapBlock = pendingTrapSources.get(player.getUniqueId());

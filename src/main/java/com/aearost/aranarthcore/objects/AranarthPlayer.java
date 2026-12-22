@@ -4,12 +4,14 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.FireType;
 import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.enums.Pronouns;
+import com.aearost.aranarthcore.enums.RankBoost;
 import org.bukkit.Location;
 import org.bukkit.MusicInstrument;
 import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -134,6 +136,7 @@ public class AranarthPlayer {
     private boolean isBigTreeDisabled = false;
     private boolean isAranarthiumParticlesDisabled = false;
     private final Set<String> disabledTrees = new HashSet<>();
+    private final Set<RankBoost> disabledRankBoosts = EnumSet.noneOf(RankBoost.class);
     private boolean isArmorHidden = false;
     private String sitCushionColor = "WHITE";
     private PrefixStyle councilPrefixStyle = PrefixStyle.SYMBOL;
@@ -2320,6 +2323,30 @@ public class AranarthPlayer {
             if (!variant.isBlank()) {
                 disabledTrees.add(variant.trim());
             }
+        }
+    }
+
+    /**
+     * Provides whether the player has turned off the bonus their rank gives to a group of bending stats.
+     *
+     * @param boost The group of stats.
+     * @return True if the bonus is turned off.
+     */
+    public boolean isRankBoostDisabled(RankBoost boost) {
+        return disabledRankBoosts.contains(boost);
+    }
+
+    /**
+     * Turns the bonus the player's rank gives to a group of bending stats off or back on.
+     *
+     * @param boost The group of stats.
+     * @param disabled True to turn the bonus off.
+     */
+    public void setRankBoostDisabled(RankBoost boost, boolean disabled) {
+        if (disabled) {
+            disabledRankBoosts.add(boost);
+        } else {
+            disabledRankBoosts.remove(boost);
         }
     }
 

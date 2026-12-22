@@ -121,6 +121,7 @@ public class SapStrike extends PlantAbility implements AddonAbility {
         fireClickGap = AbilityConfig.getLong("SapStrike.FireClickGap");
         slownessDuration = AbilityConfig.getInt("SapStrike.SlownessDurationTicks");
         slownessAmplifier = AbilityConfig.getInt("SapStrike.SlownessAmplifier");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         RayTraceResult hit = traceTarget();
         if (Objects.isNull(hit) || Objects.isNull(hit.getHitBlock()) || Objects.isNull(hit.getHitBlockFace())) {

@@ -127,6 +127,7 @@ public class Crumble extends SandAbility implements AddonAbility {
         stompDelay = AbilityConfig.getLong("Crumble.StompDelay");
         sneakWindow = AbilityConfig.getLong("Crumble.SneakWindow");
         edgeVariation = AbilityConfig.getDouble("Crumble.EdgeVariation");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         Block source = findSource();
         if (Objects.isNull(source)) {

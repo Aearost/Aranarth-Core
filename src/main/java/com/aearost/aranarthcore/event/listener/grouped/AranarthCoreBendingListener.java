@@ -97,6 +97,7 @@ import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
+import com.aearost.aranarthcore.utils.RankBoostUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
@@ -247,14 +248,15 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
-     * Handles applying the per-world bending overrides from world-bending.yml, then the relic and Aranarthium attribute
-     * buffs, when an ability's attributes are calculated.
+     * Handles applying the per-world bending overrides from world-bending.yml, then the rank, relic and Aranarthium
+     * attribute buffs, when an ability's attributes are calculated.
      *
      * @param e The event.
      */
     @EventHandler
     public void onAbilityRecalculateAttribute(AbilityRecalculateAttributeEvent e) {
         WorldBendingUtils.applyOverride(e);
+        RankBoostUtils.applyAttributeBoost(e);
         FansRelicUtils.applyAttributeBuff(e);
         ScorchedArmorUtils.applyNetherPressure(e);
         SoulboundArmorUtils.applyNightReach(e);
@@ -428,6 +430,16 @@ public class AranarthCoreBendingListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onWorldBendingCooldown(PlayerCooldownChangeEvent e) {
         WorldBendingUtils.applyCooldownOverride(e);
+    }
+
+    /**
+     * Handles scaling ability cooldowns by the rank of the player.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onRankCooldown(PlayerCooldownChangeEvent e) {
+        RankBoostUtils.applyCooldownBoost(e);
     }
 
     /**
@@ -2937,24 +2949,13 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
-     * Scales bending damage based on the caster's rank.
-     * Peasant (rank 0) deals 1x damage, scaling up to 2.5x at Emperor (rank 8).
+     * Handles scaling bending damage by the rank of the caster.
+     *
+     * @param e The event.
      */
     @EventHandler
     public void onRankBendingDamage(AbilityDamageEntityEvent e) {
-        if (e.getEntity().getWorld().getName().equalsIgnoreCase("arena")) {
-            return;
-        }
-
-        Player player = e.getAbility().getPlayer();
-        if (Objects.isNull(player)) {
-            return;
-        }
-
-        double multiplier = AranarthBendingUtils.getRankDamageMultiplier(player);
-        if (multiplier != 1.0) {
-            e.setDamage(e.getDamage() * multiplier);
-        }
+        RankBoostUtils.applyDamageBoost(e);
     }
 
     /**

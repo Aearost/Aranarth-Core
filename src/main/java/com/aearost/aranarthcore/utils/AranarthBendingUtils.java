@@ -13,6 +13,7 @@ import com.projectkorra.projectkorra.ability.AirAbility;
 import com.projectkorra.projectkorra.ability.CoreAbility;
 import com.projectkorra.projectkorra.ability.LightningAbility;
 import com.projectkorra.projectkorra.ability.SandAbility;
+import com.projectkorra.projectkorra.attribute.AttributeCache;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
 import com.projectkorra.projectkorra.util.Cooldown;
 import com.projectkorra.projectkorra.util.DamageHandler;
@@ -81,9 +82,6 @@ public class AranarthBendingUtils {
             Color.fromRGB(140, 30, 200),  // Purple - Blindness
             Color.fromRGB(220, 200, 30),   // Yellow - Nausea
     };
-
-    /** Bending damage multiplier per rank, from Peasant (rank 0) to Emperor (rank 8). */
-    private static final double[] RANK_DAMAGE_MULTIPLIERS = {1.0, 1.05, 1.15, 1.3, 1.5, 1.75, 2.0, 2.25, 2.5};
 
     /** Raw ability damage from which a sneaking shield block no longer stops a hit. */
     private static final double SHIELD_BLOCK_MAX_DAMAGE = 10.0; // 5 hearts
@@ -1310,17 +1308,25 @@ public class AranarthBendingUtils {
     }
 
     /**
-     * Provides the bending damage multiplier of the player's rank, from 1x at Peasant up to 2.5x at Emperor.
+     * Calculates the attributes of an ability that picks its target or source before it starts, so that it does so with
+     * the same range that it checks afterwards. Call it once the attributes hold their configured values, which start()
+     * calculates from again. ProjectKorra only forgets the attributes of abilities that are removed, so those of an
+     * ability that did not start, such as one without a target, are cleared a tick later.
      *
-     * @param player The player.
-     * @return The multiplier, 1 if the player has no data.
+     * @param ability The ability being created.
      */
-    public static double getRankDamageMultiplier(Player player) {
-        AranarthPlayer aranarthPlayer = AranarthUtils.getAranarthPlayers().get(player.getUniqueId());
-        if (Objects.isNull(aranarthPlayer) || aranarthPlayer.getRank() <= 0) {
-            return 1.0;
-        }
-        return RANK_DAMAGE_MULTIPLIERS[Math.min(aranarthPlayer.getRank(), RANK_DAMAGE_MULTIPLIERS.length - 1)];
+    public static void calculateAttributesEarly(CoreAbility ability) {
+        ability.recalculateAttributes();
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            if (ability.isStarted()) {
+                return;
+            }
+
+            for (AttributeCache attributeCache : CoreAbility.getAttributeCache(ability).values()) {
+                attributeCache.getInitialValues().remove(ability);
+                attributeCache.getCurrentModifications().remove(ability);
+            }
+        });
     }
 
     /**

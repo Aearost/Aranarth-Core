@@ -88,6 +88,7 @@ public class Disalignment extends BloodAbility implements AddonAbility {
         this.hitRadius = AbilityConfig.getDouble("Disalignment.HitRadius");
         this.chargeDuration = AbilityConfig.getLong("Disalignment.ChargeDuration");
         this.disalignmentDuration = AbilityConfig.getLong("Disalignment.Duration");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         LivingEntity found = findTarget();
         if (Objects.isNull(found)) {

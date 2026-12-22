@@ -131,6 +131,7 @@ public class Eruption extends LavaAbility implements AddonAbility {
         clickWindow = AbilityConfig.getLong("Eruption.ClickWindow");
         baseKnockup = AbilityConfig.getDouble("Eruption.BaseKnockup");
         maxKnockup = AbilityConfig.getDouble("Eruption.MaxKnockup");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         targetLocation = findTargetLocation();
         firstClickTime = 0;

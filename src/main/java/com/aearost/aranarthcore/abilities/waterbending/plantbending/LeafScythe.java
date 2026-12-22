@@ -119,6 +119,7 @@ public class LeafScythe extends PlantAbility implements AddonAbility {
         sourcedTimeout = AbilityConfig.getLong("LeafScythe.SourcedTimeout");
         hitRadius = AbilityConfig.getDouble("LeafScythe.HitRadius");
         bladeDamageMultiplier = AbilityConfig.getDouble("LeafScythe.BladeDamageMultiplier");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         Block found = BlockSource.getWaterSourceBlock(player, selectRange, ClickType.LEFT_CLICK, false, false, bPlayer.canPlantbend());
         if (Objects.isNull(found) || !isValidPlantSource(found)) {
