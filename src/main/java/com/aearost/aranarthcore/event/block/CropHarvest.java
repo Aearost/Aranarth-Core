@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.event.block;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
@@ -12,9 +13,16 @@ import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.gmail.nossr50.datatypes.player.McMMOPlayer;
+import com.gmail.nossr50.datatypes.skills.PrimarySkillType;
+import com.gmail.nossr50.datatypes.skills.SubSkillType;
 import com.gmail.nossr50.mcMMO;
 import com.gmail.nossr50.skills.herbalism.HerbalismManager;
 import com.gmail.nossr50.util.EventUtils;
+import com.gmail.nossr50.util.ItemUtils;
+import com.gmail.nossr50.util.Permissions;
+import com.gmail.nossr50.util.random.ProbabilityUtil;
+import com.gmail.nossr50.util.skills.ParticleEffectUtils;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
@@ -22,6 +30,7 @@ import org.bukkit.block.data.Ageable;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.metadata.FixedMetadataValue;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -32,10 +41,18 @@ import java.util.concurrent.ThreadLocalRandom;
  * Allows for the full harvest of a crop and automatic re-plant.
  * Drop quantities are scaled by the current month's yield multiplier,
  * rounding up in warm months and down in cold months.
- * This can be triggered by left-clicking on the crop while sneaking.
+ * The re-plant is triggered by left-clicking on the crop while sneaking, or by mcMMO's Green Thumb and Green Terra when not sneaking.
  */
 public class CropHarvest {
 
+    private static final String REPLANTED_KEY = "green_thumb_replanted";
+    private static final long REPLANT_PROTECTION_TICKS = 30L;
+
+    /**
+     * Handles the harvest of a crop, along with its drops, mcMMO experience, and re-plant.
+     *
+     * @param e The event.
+     */
     public void execute(BlockBreakEvent e) {
         if (AranarthUtils.isProtectedSpawnLocation(e.getBlock().getLocation())) {
             return;
@@ -74,6 +91,10 @@ public class CropHarvest {
 
         // Only apply logic to fully grown crops
         if (!CropUtils.getIsMature(block)) {
+            // Holding left-click would otherwise break the crop again right after Green Thumb re-plants it
+            if (block.hasMetadata(REPLANTED_KEY)) {
+                e.setCancelled(true);
+            }
             return;
         }
 
@@ -109,8 +130,12 @@ public class CropHarvest {
             drop.setAmount(CropUtils.capVanillaHarvest(drop.getType(), Math.max(1, base + (ThreadLocalRandom.current().nextDouble() < frac ? 1 : 0))));
         }
 
-        // Auto-replant functionality
-        if (isSneaking) {
+        e.setCancelled(true);
+        McMMOPlayer mcmmoPlayer = EventUtils.getMcMMOPlayer(player);
+        boolean isGreenThumb = !isSneaking && Objects.nonNull(mcmmoPlayer) && rollGreenThumb(mcmmoPlayer, block.getType());
+        boolean isReplanting = isSneaking || isGreenThumb;
+
+        if (isReplanting) {
             // Consume one seed from the drops for replanting
             Material seedMaterial = CropUtils.getSeedMaterial(block.getType());
             for (ItemStack drop : drops) {
@@ -119,42 +144,70 @@ public class CropHarvest {
                     break;
                 }
             }
+        }
 
-            for (ItemStack drop : drops) {
-                if (drop.getAmount() > 0) {
-                    block.getWorld().dropItemNaturally(block.getLocation(), drop);
-                }
-            }
-            block.getWorld().playSound(block.getLocation(), Sound.BLOCK_CROP_BREAK, 1.3F, 2.0F);
-            crop.setAge(0);
-
-            McMMOPlayer mcmmoPlayer = EventUtils.getMcMMOPlayer(player);
-            if (Objects.nonNull(mcmmoPlayer)) {
-                HerbalismManager herbalismManager = new HerbalismManager(mcmmoPlayer);
-                HashSet<Block> brokenBlocks = new HashSet<>();
-                brokenBlocks.add(e.getBlock());
-                herbalismManager.awardXPForPlantBlocks(brokenBlocks);
-            }
-
-            // The event is cancelled, so the crop must be reset even without an mcMMO profile or it would stay ripe
-            block.setBlockData(crop);
-        } else {
-            // Non-sneaking crop destruction
-            e.setCancelled(true);
-
-            for (ItemStack drop : drops) {
+        for (ItemStack drop : drops) {
+            if (drop.getAmount() > 0) {
                 block.getWorld().dropItemNaturally(block.getLocation(), drop);
             }
-
-            McMMOPlayer mcmmoPlayer = EventUtils.getMcMMOPlayer(player);
-            if (Objects.nonNull(mcmmoPlayer)) {
-                HerbalismManager herbalismManager = new HerbalismManager(mcmmoPlayer);
-                HashSet<Block> brokenBlocks = new HashSet<>();
-                brokenBlocks.add(e.getBlock());
-                herbalismManager.awardXPForPlantBlocks(brokenBlocks);
-            }
-            block.setType(Material.AIR);
         }
+
+        // The experience is based on the ripe crop, so it must be awarded before the block changes
+        if (Objects.nonNull(mcmmoPlayer)) {
+            HerbalismManager herbalismManager = new HerbalismManager(mcmmoPlayer);
+            HashSet<Block> brokenBlocks = new HashSet<>();
+            brokenBlocks.add(block);
+            herbalismManager.awardXPForPlantBlocks(brokenBlocks);
+        }
+
+        if (!isReplanting) {
+            block.setType(Material.AIR);
+            return;
+        }
+
+        block.getWorld().playSound(block.getLocation(), Sound.BLOCK_CROP_BREAK, 1.3F, 2.0F);
+        crop.setAge(0);
+        block.setBlockData(crop);
+
+        if (isGreenThumb) {
+            ParticleEffectUtils.playGreenThumbEffect(block.getLocation());
+            protectReplantedCrop(block);
+        }
+    }
+
+    /**
+     * Determines whether mcMMO's Green Thumb re-plants the crop, which Green Terra guarantees.
+     * mcMMO ignores the harvest because its event is cancelled, so its own checks and the Green Terra activation are repeated here.
+     *
+     * @param mcmmoPlayer The mcMMO profile of the player harvesting the crop.
+     * @param cropType The block type of the crop.
+     * @return True if the crop should be re-planted.
+     */
+    private boolean rollGreenThumb(McMMOPlayer mcmmoPlayer, Material cropType) {
+        Player player = mcmmoPlayer.getPlayer();
+        HerbalismManager herbalismManager = mcmmoPlayer.getHerbalismManager();
+        if (herbalismManager.canActivateAbility()) {
+            mcmmoPlayer.checkAbilityActivation(PrimarySkillType.HERBALISM);
+        }
+
+        ItemStack heldItem = player.getInventory().getItemInMainHand();
+        boolean isValidTool = ItemUtils.isHoe(heldItem) || (cropType == Material.COCOA && ItemUtils.isAxe(heldItem));
+        if (!isValidTool || !Permissions.greenThumbPlant(player, cropType) || !mcMMO.p.getGeneralConfig().isGreenThumbReplantableCrop(cropType)) {
+            return false;
+        }
+
+        return herbalismManager.isGreenTerraActive() || ProbabilityUtil.isSkillRNGSuccessful(SubSkillType.HERBALISM_GREEN_THUMB, mcmmoPlayer);
+    }
+
+    /**
+     * Prevents a crop that Green Thumb just re-planted from being broken for a short moment.
+     *
+     * @param block The re-planted crop.
+     */
+    private void protectReplantedCrop(Block block) {
+        AranarthCore plugin = AranarthCore.getInstance();
+        block.setMetadata(REPLANTED_KEY, new FixedMetadataValue(plugin, true));
+        Bukkit.getScheduler().runTaskLater(plugin, () -> block.removeMetadata(REPLANTED_KEY, plugin), REPLANT_PROTECTION_TICKS);
     }
 
     /**

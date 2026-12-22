@@ -13,6 +13,7 @@ World & Events
 [~] Snow melting off trees no longer carpets taiga floors with grass, and seasonal grass growth now stops once an area is dense enough
 [~] Snow and ice now fade out gradually near hot biomes
 [~] Fixed patches of water being in river biomes, breaking up the cold
+[~] Fixed issue where Green Thumb and Green Terra were not re-planting fully grown crops when harvesting without sneaking
 
 Bending & Abilities
 [+] Sandbending abilities now use the color of the concrete powder they are bent from for their particles
