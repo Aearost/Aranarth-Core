@@ -31,7 +31,7 @@ import java.util.function.Predicate;
 
 /**
  * Provides the displays that plantbending roots are drawn with: Hanging Roots tufts that poke out of the ground and
- * bind a creature's legs, strands of Hanging Roots, and solid roots of wood.
+ * bind a creature's legs, strands of Hanging Roots, solid roots of wood, and cushions of leaves that catch a fall.
  */
 public class RootDisplayUtils {
 
@@ -58,6 +58,19 @@ public class RootDisplayUtils {
     /** Share of the Hanging Roots texture past its longest tips that is see-through, which sits on top of a flipped tuft. */
     private static final float EMPTY_TEXTURE_SHARE = 5f / 16f;
     private static final int BIND_ROOT_COUNT = 4;
+    /** How many tufts of roots spring up around a caught landing, and how far from its middle, in blocks. */
+    private static final int CUSHION_ROOT_COUNT = 8;
+    private static final double CUSHION_ROOT_RADIUS = 1.1;
+    /** How many clumps of leaves ring the one in the middle of a cushion, and how far from it, in blocks. */
+    private static final int CUSHION_CLUMP_COUNT = 6;
+    private static final double CUSHION_CLUMP_RADIUS = 0.6;
+    private static final float CUSHION_CLUMP_WIDTH = 0.75f;
+    /** Height of a clump as it appears, puffed up to catch the fall and pressed down by the weight. Only half shows above ground. */
+    private static final float CLUMP_FLAT_HEIGHT = 0.05f;
+    private static final float CLUMP_PUFFED_HEIGHT = 1.2f;
+    private static final float CLUMP_PRESSED_HEIGHT = 0.45f;
+    /** Highest a clump sits above the ground, so neighbouring clumps are uneven and do not flicker into each other. */
+    private static final double CLUMP_HEIGHT_JITTER = 0.08;
     /** Players further than this from a root that only some may see are not shown it. */
     private static final double VIEWER_RANGE_SQUARED = 64 * 64;
     private static final BlockData ROOT_BLOCK_DATA = Material.HANGING_ROOTS.createBlockData();
@@ -94,10 +107,10 @@ public class RootDisplayUtils {
     }
 
     /**
-     * Spawns a solid root of wood. It is never saved with its chunk, and moves smoothly when it is teleported.
+     * Spawns a solid root of wood, or a clump of leaves. It is never saved with its chunk, and moves smoothly when it is teleported.
      *
      * @param location The middle of the root.
-     * @param wood The wood the root is made of.
+     * @param wood The wood the root is made of, or the leaves of the clump.
      * @param transformation The transformation of the root, such as from {@link #getBeamTransformation}.
      * @return The display.
      */
@@ -195,20 +208,73 @@ public class RootDisplayUtils {
      * @return The roots, which {@link #sinkRoots} can sink sooner.
      */
     public static List<ItemDisplay> bindLegs(LivingEntity living, long duration) {
-        ThreadLocalRandom random = ThreadLocalRandom.current();
         Location feet = living.getLocation();
-        double spread = living.getWidth() / 2 + 0.1;
-        List<ItemDisplay> roots = new ArrayList<>();
-        for (int i = 0; i < BIND_ROOT_COUNT; i++) {
-            double angle = 2 * Math.PI * i / BIND_ROOT_COUNT + (random.nextDouble() - 0.5) * 0.8;
-            Location location = new Location(feet.getWorld(), feet.getX() + Math.cos(angle) * spread, feet.getY(),
-                    feet.getZ() + Math.sin(angle) * spread, random.nextFloat() * 360f, 0f);
-            roots.add(spawnRoot(location, getTuftTransformation(TUFT_SCALE, BURIED_EXPOSURE), null));
-        }
-
+        List<ItemDisplay> roots = spawnTuftRing(feet, BIND_ROOT_COUNT, living.getWidth() / 2 + 0.1);
         riseThenSink(roots, getTuftTransformation(BIND_SCALE, BIND_EXPOSURE), duration);
         spawnRootBits(feet.clone().add(0, 0.2, 0), 12, 0.35);
         playRipSound(feet, 1.0f);
+        return roots;
+    }
+
+    /**
+     * Catches a landing on a cushion of leaves that puffs up and gives under the weight, with roots springing up around
+     * it, until the given duration has passed and it all shrinks back into the ground.
+     *
+     * @param feet Where the feet of whoever landed are.
+     * @param leaves The leaves the cushion is made of.
+     * @param duration How long the cushion stays, in milliseconds.
+     */
+    public static void cushionLanding(Location feet, Material leaves, long duration) {
+        BlockData leavesData = leaves.createBlockData();
+        List<Display> clumps = new ArrayList<>();
+        clumps.add(spawnClump(feet, leavesData));
+        for (int i = 0; i < CUSHION_CLUMP_COUNT; i++) {
+            double angle = 2 * Math.PI * i / CUSHION_CLUMP_COUNT;
+            clumps.add(spawnClump(feet.clone().add(Math.cos(angle) * CUSHION_CLUMP_RADIUS, 0, Math.sin(angle) * CUSHION_CLUMP_RADIUS), leavesData));
+        }
+
+        // The clumps need a tick on the client before they can grow, or they would appear fully grown
+        long pressDelay = 1L + SPRING_TICKS;
+        long shrinkDelay = Math.max(pressDelay + SETTLE_TICKS, duration / 50);
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(),
+                () -> moveSmoothly(clumps, getClumpTransformation(CLUMP_PUFFED_HEIGHT), SPRING_TICKS), 1L);
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(),
+                () -> moveSmoothly(clumps, getClumpTransformation(CLUMP_PRESSED_HEIGHT), SETTLE_TICKS), pressDelay);
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> clumps.forEach(RootDisplayUtils::shrinkAway), shrinkDelay);
+        riseThenSink(spawnTuftRing(feet, CUSHION_ROOT_COUNT, CUSHION_ROOT_RADIUS), getTuftTransformation(BIND_SCALE, BIND_EXPOSURE), duration);
+
+        Location burst = feet.clone().add(0, 0.4, 0);
+        AranarthBendingUtils.spawnParticle(feet.getWorld(), Particle.BLOCK, burst, 40, 0.8, 0.3, 0.8, 0, leavesData);
+        spawnRootBits(burst, 12, 0.8);
+        playRipSound(feet, 0.5f);
+        feet.getWorld().playSound(feet, Sound.BLOCK_AZALEA_LEAVES_BREAK, 1.0f, 0.7f);
+        feet.getWorld().playSound(feet, Sound.BLOCK_AZALEA_LEAVES_FALL, 1.0f, 0.8f);
+    }
+
+    private static Display spawnClump(Location location, BlockData leaves) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        Location clumpLocation = location.clone().add(0, random.nextDouble() * CLUMP_HEIGHT_JITTER, 0);
+        clumpLocation.setYaw(random.nextFloat() * 360f);
+        clumpLocation.setPitch(0f);
+        return spawnWoodRoot(clumpLocation, leaves, getClumpTransformation(CLUMP_FLAT_HEIGHT));
+    }
+
+    private static Transformation getClumpTransformation(float height) {
+        return getBeamTransformation(new Vector(0, 1, 0), CUSHION_CLUMP_WIDTH, height);
+    }
+
+    /**
+     * Spawns a ring of tufts around a point, still buried in the ground and ready to rise.
+     */
+    private static List<ItemDisplay> spawnTuftRing(Location center, int count, double radius) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        List<ItemDisplay> roots = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            double angle = 2 * Math.PI * i / count + (random.nextDouble() - 0.5) * 0.8;
+            Location location = new Location(center.getWorld(), center.getX() + Math.cos(angle) * radius, center.getY(),
+                    center.getZ() + Math.sin(angle) * radius, random.nextFloat() * 360f, 0f);
+            roots.add(spawnRoot(location, getTuftTransformation(TUFT_SCALE, BURIED_EXPOSURE), null));
+        }
         return roots;
     }
 

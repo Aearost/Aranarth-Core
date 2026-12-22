@@ -299,6 +299,7 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.rootsnare", true);
             perms.setPermission("bending.ability.rootrush", true);
             perms.setPermission("bending.ability.rootride", true);
+            perms.setPermission("bending.ability.leafage", true);
             perms.setPermission("bending.ability.petalrush", true);
             perms.setPermission("bending.ability.petalshots", true);
             perms.setPermission("bending.ability.sapstrike", true);
@@ -438,6 +439,7 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.rootsnare", true);
         perms.setPermission("bending.ability.rootrush", true);
         perms.setPermission("bending.ability.rootride", true);
+        perms.setPermission("bending.ability.leafage", true);
         perms.setPermission("bending.ability.petalrush", true);
         perms.setPermission("bending.ability.petalshots", true);
         perms.setPermission("bending.ability.sapstrike", true);
@@ -451,8 +453,9 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.metalshots", true);
         perms.setPermission("bending.ability.metalstrips", true);
         perms.setPermission("bending.ability.magneticfield", true);
-        // PK checks bending.<element>.passive for passives, and metal has none of its own by default
+        // PK checks bending.<element>.passive for passives, and metal and plant have none of their own by default
         perms.setPermission("bending.metal.passive", true);
+        perms.setPermission("bending.plant.passive", true);
         perms.setPermission("bending.ability.metalblade", true);
         perms.setPermission("bending.ability.cablethrash", true);
         perms.setPermission("bending.ability.daggervolley", true);
@@ -869,6 +872,7 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.rootsnare", true);
         perms.setPermission("bending.ability.rootrush", true);
         perms.setPermission("bending.ability.rootride", true);
+        perms.setPermission("bending.ability.leafage", true);
         perms.setPermission("bending.ability.petalrush", true);
         perms.setPermission("bending.ability.petalshots", true);
         perms.setPermission("bending.ability.sapstrike", true);
@@ -1034,6 +1038,7 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.rootsnare", true);           // plant
             perms.setPermission("bending.ability.rootrush", true); // plant
             perms.setPermission("bending.ability.rootride", true); // plant
+            perms.setPermission("bending.ability.leafage", true); // plant
             perms.setPermission("bending.ability.petalshots", true);          // plant
             perms.setPermission("bending.ability.sapstrike", true);           // plant
             perms.setPermission("bending.earth.sandbending", true);

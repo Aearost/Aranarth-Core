@@ -428,6 +428,14 @@ JetStream:
 
 # ==================== Water - Plant ====================
 
+Leafage:
+  # How far away the trees can be to catch a fall
+  SourceRange: 16.0
+  # Number of nearby log pillars needed to count as a forest
+  MinWoodPillars: 2
+  # How long the cushion of leaves and roots stays after catching a fall
+  CushionDuration: 1200
+
 LeafScythe:
   # 6 damage = 3 hearts
   Damage: 6.0

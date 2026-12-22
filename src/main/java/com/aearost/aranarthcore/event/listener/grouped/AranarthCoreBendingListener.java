@@ -63,6 +63,7 @@ import com.aearost.aranarthcore.abilities.waterbending.healing.CorruptingHelix;
 import com.aearost.aranarthcore.abilities.waterbending.healing.HealingHelix;
 import com.aearost.aranarthcore.abilities.waterbending.healing.MendingWaters;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.LeafScythe;
+import com.aearost.aranarthcore.abilities.waterbending.plantbending.Leafage;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.PetalRush;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.PetalShots;
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.PetalStorm;
@@ -2312,6 +2313,17 @@ public class AranarthCoreBendingListener implements Listener {
         if (Objects.nonNull(bloodFreeze)) {
             bloodFreeze.cancelFromDamage();
         }
+    }
+
+    /**
+     * Handles Leafage catching plantbenders who fall near trees. It runs after ProjectKorra's own fall passives, so they
+     * go first, and before mcMMO, so a fall that never hurt grants no Acrobatics XP.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onLeafageLanding(EntityDamageEvent e) {
+        Leafage.catchLanding(e);
     }
 
     /**

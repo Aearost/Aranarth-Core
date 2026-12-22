@@ -24,4 +24,18 @@ public class WoodUtils {
         }
         return null;
     }
+
+    /**
+     * Provides the leaves that grow on the same tree as a log or wood block.
+     *
+     * @param type The log or wood block.
+     * @return The matching leaves, or null if the type is not a log or wood block of a tree with leaves.
+     */
+    public static Material getLeavesVariant(Material type) {
+        String name = type.name();
+        if (!name.endsWith("_LOG") && !name.endsWith("_WOOD")) {
+            return null;
+        }
+        return Material.matchMaterial(name.substring(0, name.lastIndexOf('_')) + "_LEAVES");
+    }
 }

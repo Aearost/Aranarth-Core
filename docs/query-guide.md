@@ -27,7 +27,7 @@ Each ability's file can be opened directly at `https://raw.githubusercontent.com
 | Air: soundbending | `airbending/soundbending` | Amplification, DeafeningScream, SonicBoom, SonicClap, SonicPulse |
 | Air: spiritual | `airbending/spiritual` | AngeredSpirits, AstralProjection, AstralShot, EnergyBurst, LightOfRaava, PastLives |
 | Air: combos | `airbending/combo` | AirSnipe, JetStream |
-| Water: plantbending | `waterbending/plantbending` | LeafScythe, PetalRush, PetalShots, PetalStorm, RazorLeaves, Regrowth, RootRide, RootRush, RootSnare, SapStrike, Spores, VineWhip |
+| Water: plantbending | `waterbending/plantbending` | Leafage, LeafScythe, PetalRush, PetalShots, PetalStorm, RazorLeaves, Regrowth, RootRide, RootRush, RootSnare, SapStrike, Spores, VineWhip |
 | Water: healing | `waterbending/healing` | CorruptingHelix, HealingHelix, MendingWaters |
 | Water: bloodbending | `waterbending/bloodbending` | BloodFreeze, BloodGrip, Disalignment, LifeRip |
 | Water: combos | `waterbending/combo` | IceDiscs, IceShards |
