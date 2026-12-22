@@ -92,10 +92,12 @@ public class DateUtils {
     private static final long COLD_COVER_SALT = 0x5C01DC0FL;
     /** Size in blocks of the patches that snow and ice form in the fade near a hot biome. */
     private static final double COLD_COVER_NOISE_SCALE = 12;
-    /** TEMP for testing - multiplies snow, ice and melt attempts and shrinks the weather radius so winter peaks within a minute or two. */
-    private static final boolean WEATHER_TEST_MODE = true;
-    /** TEMP for testing - how many times more snow, ice and melt attempts run while {@code WEATHER_TEST_MODE} is on. */
-    private static final int WEATHER_TEST_MULTIPLIER = 20;
+    /** How many times more snow, ice and melt attempts run while full snow is on. */
+    private static final int FULL_SNOW_MULTIPLIER = 20;
+    /** Blocks from a player that snow, ice and melt attempts reach while full snow is on, so their surroundings fill in quickly. */
+    private static final int FULL_SNOW_RADIUS = 64;
+    /** Whether full snow is on, read by the async snow, ice and melt tasks. Always off after a restart. */
+    private static volatile boolean isFullSnow = false;
 
     static {
         INVALID_SURFACE_BLOCKS = EnumSet.of(
@@ -1243,8 +1245,8 @@ public class DateUtils {
      * @return The radius that weather should apply.
      */
     private int getWeatherRadius() {
-        if (WEATHER_TEST_MODE) {
-            return 64;
+        if (isFullSnow) {
+            return FULL_SNOW_RADIUS;
         }
 
         int onlinePlayers = Bukkit.getOnlinePlayers().size();
@@ -1260,6 +1262,15 @@ public class DateUtils {
 
         // Do not go lower than 50 blocks
         return 50;
+    }
+
+    /**
+     * Provides how many times more snow, ice and melt attempts should run than normal.
+     *
+     * @return The multiplier, being 1 unless full snow is on.
+     */
+    private static int getAttemptMultiplier() {
+        return isFullSnow ? FULL_SNOW_MULTIPLIER : 1;
     }
 
     /**
@@ -1501,7 +1512,7 @@ public class DateUtils {
             List<Block> toSnow = new ArrayList<>();
             List<Block> tallGrassToSnow = new ArrayList<>();
             Map<Long, Double> shareCache = new HashMap<>();
-            int snowAmountToCreate = bigFlakeDensity * 2 * (WEATHER_TEST_MODE ? WEATHER_TEST_MULTIPLIER : 1);
+            int snowAmountToCreate = bigFlakeDensity * 2 * getAttemptMultiplier();
             ThreadLocalRandom tlr = ThreadLocalRandom.current();
 
             for (int count = 0; count < snowAmountToCreate; count++) {
@@ -1691,7 +1702,7 @@ public class DateUtils {
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             List<Block> toFreeze = new ArrayList<>();
             Map<Long, Double> shareCache = new HashMap<>();
-            int iceAmountToCreate = bigFlakeDensity * 2 * (WEATHER_TEST_MODE ? WEATHER_TEST_MULTIPLIER : 1);
+            int iceAmountToCreate = bigFlakeDensity * 2 * getAttemptMultiplier();
             ThreadLocalRandom tlr = ThreadLocalRandom.current();
 
             for (int count = 0; count < iceAmountToCreate; count++) {
@@ -1806,7 +1817,7 @@ public class DateUtils {
                             Location loc = locs.get(pi);
                             World world = loc.getWorld();
                             List<Location> toMelt = new ArrayList<>();
-                            int amountToMelt = meltMultiplier * 50 * (WEATHER_TEST_MODE ? WEATHER_TEST_MULTIPLIER : 1);
+                            int amountToMelt = meltMultiplier * 50 * getAttemptMultiplier();
 
                             for (int count = 0; count < amountToMelt; count++) {
                                 Location locToMelt = loc.clone();
@@ -2777,5 +2788,13 @@ public class DateUtils {
                 WorldEventManager.getInstance().tryApplyLunarisObscuraBlindness();
             }
         }
+    }
+
+    public static boolean isFullSnow() {
+        return isFullSnow;
+    }
+
+    public static void setFullSnow(boolean isEnabled) {
+        isFullSnow = isEnabled;
     }
 }

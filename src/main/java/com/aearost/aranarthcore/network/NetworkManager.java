@@ -143,6 +143,7 @@ public class NetworkManager {
     public static final String CH_TRANSFER = "aranarth:transfer";
     public static final String CH_SYNC_TIME = "aranarth:sync_time";
     public static final String CH_SYNC_WEATHER = "aranarth:sync_weather";
+    public static final String CH_FULL_SNOW = "aranarth:full_snow";
     public static final String CH_NEW_DAY = "aranarth:new_day";
     public static final String CH_DM = "aranarth:dm";
     public static final String CH_SLEEP = "aranarth:sleep";
@@ -659,6 +660,7 @@ public class NetworkManager {
             case CH_TRANSFER -> handleTransfer(json);
             case CH_SYNC_TIME -> handleSyncTime(json);
             case CH_SYNC_WEATHER -> handleSyncWeather(json);
+            case CH_FULL_SNOW -> handleFullSnow(json);
             case CH_NEW_DAY -> handleNewDay(json);
             case CH_DM -> handleDirectMessage(json);
             case CH_SLEEP -> handleSleepMessage(json);
@@ -1088,6 +1090,18 @@ public class NetworkManager {
         json.addProperty("stormDuration", stormDuration);
         json.addProperty("stormDelay", stormDelay);
         publish(CH_SYNC_WEATHER, json);
+    }
+
+    /**
+     * Tells the other server to turn full snow on or off.
+     *
+     * @param isEnabled Whether full snow is on.
+     */
+    public void publishFullSnow(boolean isEnabled) {
+        JsonObject json = new JsonObject();
+        json.addProperty("server", thisServer);
+        json.addProperty("enabled", isEnabled);
+        publish(CH_FULL_SNOW, json);
     }
 
     /**
@@ -2851,6 +2865,15 @@ public class NetworkManager {
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () ->
                 DateUtils.applyNewDay(dayNum, weekdayNum, month, yearNum, isNewMonth)
         );
+    }
+
+    private void handleFullSnow(JsonObject json) {
+        String originServer = json.get("server").getAsString();
+        if (originServer.equals(thisServer)) {
+            return;
+        }
+
+        DateUtils.setFullSnow(json.get("enabled").getAsBoolean());
     }
 
     private void handleSyncWeather(JsonObject json) {

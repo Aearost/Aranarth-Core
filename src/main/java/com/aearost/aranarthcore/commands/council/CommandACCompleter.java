@@ -48,7 +48,7 @@ public class CommandACCompleter implements TabCompleter {
 
     private static final List<String> COUNCIL_OPTIONS = List.of(
             "admin", "architect", "ban", "broadcast", "clearchat", "dateset", "disable", "discordreload", "dominionrank",
-            "enable", "give", "home", "invsee", "invswap", "msg", "mute", "og", "perks", "punishments", "questnpc", "rankset",
+            "enable", "fullsnow", "give", "home", "invsee", "invswap", "msg", "mute", "og", "perks", "punishments", "questnpc", "rankset",
             "reload", "resetquest", "schemtransfer", "speed", "spy", "sudo", "time", "tp", "tpf", "tpw", "u", "unban", "unmute",
             "unscramble", "user", "vanish", "vpedit", "warn", "weather", "whereis", "worldevent"
     );

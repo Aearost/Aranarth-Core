@@ -27,7 +27,7 @@ public class CommandAC implements CommandExecutor {
      * Sub-commands that are destructive or affect the whole server, limited to Council rank 3 and the console.
      */
     public static final Set<String> OWNER_SUBCOMMANDS = Set.of("disband", "reload", "reloadlang", "dateset", "discordreload", "dominionrank", "disable",
-            "enable");
+            "enable", "fullsnow");
 
     /**
      * @param sender The user that entered the command.
@@ -139,6 +139,8 @@ public class CommandAC implements CommandExecutor {
             commandResult = CommandVanish.onCommand(sender, args);
         } else if (args[0].equalsIgnoreCase("weather")) {
             commandResult = CommandWeather.onCommand(sender, args);
+        } else if (args[0].equalsIgnoreCase("fullsnow")) {
+            commandResult = CommandFullSnow.onCommand(sender, args);
         } else if (args[0].equalsIgnoreCase("resetquest")) {
             commandResult = CommandResetQuest.onCommand(sender, args);
         } else if (args[0].equalsIgnoreCase("questnpc")) {
