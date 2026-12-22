@@ -1,12 +1,15 @@
 package com.aearost.aranarthcore.abilities.waterbending.plantbending;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.objects.GnarledRoot;
+import com.aearost.aranarthcore.objects.RootStrand;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthiumUtils;
 import com.aearost.aranarthcore.utils.BlockPositionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.RootDisplayUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.CoreAbility;
@@ -18,30 +21,24 @@ import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.ArmorStand;
-import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BoundingBox;
-import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -51,6 +48,8 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 
 /**
  * Represents RootSnare, which draws on the roots of nearby trees to snare every enemy around the plantbender, or lays a
@@ -65,11 +64,16 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     private static final int MAX_CONNECTION_SEARCH = 2048;
     /** Blocks above and below the source block that the search for a connected tree may wander. */
     private static final int CONNECTION_VERTICAL_REACH = 2;
-    private static final float TRAP_ROOT_SCALE = 0.6f;
-    private static final float SPRUNG_ROOT_SCALE = 0.9f;
-    /** How far the armed roots stick out of the ground, in blocks. */
-    private static final float ARMED_ROOT_EXPOSURE = 0.12f;
-    private static final int SPRING_INTERPOLATION_TICKS = 3;
+    /** How thick a root sent at a target is where it leaves its tree, thinning by the taper with every piece. */
+    private static final float TARGET_ROOT_BASE_THICKNESS = 0.45f;
+    private static final float TARGET_ROOT_TIP_THICKNESS = 0.25f;
+    private static final float TARGET_ROOT_TAPER = 0.015f;
+    /** How far the tips of a trap's roots pop up out of the ground as it is picked or laid, before settling back down. */
+    private static final float TRAP_POP_EXPOSURE = 0.35f;
+    /** How loud the roots of a picked trap source are as they rip up out of the ground. */
+    private static final float TRAP_RIP_VOLUME = 0.6f;
+    /** Most roots that creep in from the trees while a snare or trap charges. */
+    private static final int CHARGE_ROOT_COUNT = 4;
     /** Shortest time between two trap source searches of one player, as each search scans the trees around the block. */
     private static final long SOURCE_SEARCH_INTERVAL = 250; // milliseconds
     /** How often a trap checks who may see it, as PvP rules change with where players stand. */
@@ -83,6 +87,8 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     /** Armed and springing traps of each player, oldest first. */
     private static final Map<UUID, List<RootSnare>> activeTraps = new HashMap<>();
     private static final Map<UUID, Block> pendingTrapSources = new HashMap<>();
+    /** Player UUID - the roots marking their picked trap source. */
+    private static final Map<UUID, List<ItemDisplay>> pendingTrapMarkers = new HashMap<>();
     private static final Map<UUID, BukkitTask> pendingTrapSourceTasks = new HashMap<>();
     private static final Map<UUID, Long> lastSourceSearchTimes = new HashMap<>();
 
@@ -90,8 +96,10 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     private long cooldown;
     @Attribute(Attribute.RANGE)
     private double range;
+    /** Damage of the one crush the snare deals on left-click. The arena lowers it through world-bending.yml. */
     @Attribute(Attribute.DAMAGE)
-    private double damage;
+    private double crushDamage;
+    /** Longest the snare holds its targets, as it otherwise holds them for as long as sneak is held. */
     @Attribute("SnareDuration")
     private long snareDuration;
     @Attribute("SpreadDuration")
@@ -105,7 +113,6 @@ public class RootSnare extends PlantAbility implements AddonAbility {
 
     private Phase phase;
     private long chargeStartTime;
-    private long chargedStartTime;
     private long spreadStartTime;
     private long snareStartTime;
     private long recedeStartTime;
@@ -113,9 +120,14 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     private final List<RootPath> rootPaths = new ArrayList<>();
     private final Set<UUID> snaredEntities = new HashSet<>();
     private final Map<UUID, LivingEntity> snaredEntityRefs = new HashMap<>();
+    /** The roots creeping in from the trees while the snare or trap charges. */
+    private final List<RootStrand> chargeRoots = new ArrayList<>();
+    /** The roots wrapped around the legs of everything the snare holds. */
+    private final List<ItemDisplay> boundRoots = new ArrayList<>();
+    /** Whether the snare has already crushed what it holds, which it only does once. */
+    private boolean crushed;
 
     private long chargeDuration;
-    private long chargedTimeout;
     private int minWoodPillars;
     private int maxTargets;
     private long trapDuration;
@@ -145,11 +157,10 @@ public class RootSnare extends PlantAbility implements AddonAbility {
 
         cooldown = AbilityConfig.getLong("RootSnare.Cooldown");
         range = AbilityConfig.getDouble("RootSnare.Range");
-        damage = AbilityConfig.getDouble("RootSnare.Damage");
-        snareDuration = AbilityConfig.getLong("RootSnare.SnareDuration");
+        crushDamage = AbilityConfig.getDouble("RootSnare.CrushDamage");
+        snareDuration = AbilityConfig.getLong("RootSnare.MaxSnareDuration");
         spreadDuration = AbilityConfig.getLong("RootSnare.SpreadDuration");
         chargeDuration = AbilityConfig.getLong("RootSnare.ChargeDuration");
-        chargedTimeout = AbilityConfig.getLong("RootSnare.ChargedTimeout");
         minWoodPillars = AbilityConfig.getInt("RootSnare.MinWoodPillars");
         maxTargets = AbilityConfig.getInt("RootSnare.MaxTargets");
         trapDamage = AbilityConfig.getDouble("RootSnare.TrapDamage");
@@ -160,6 +171,11 @@ public class RootSnare extends PlantAbility implements AddonAbility {
 
         // The source stays picked until the trap forms, so a cancelled charge can be tried again
         trapBlock = pendingTrapSources.get(player.getUniqueId());
+        if (Objects.isNull(trapBlock)) {
+            buildChargeRoots(player.getLocation(), null);
+        } else {
+            buildChargeRoots(trapBlock.getLocation().add(0.5, 1.0, 0.5), viewer -> canSeeTrap(player, viewer));
+        }
 
         phase = Phase.CHARGING;
         chargeStartTime = System.currentTimeMillis();
@@ -201,8 +217,9 @@ public class RootSnare extends PlantAbility implements AddonAbility {
 
         clearPendingTrapSource(uuid);
         pendingTrapSources.put(uuid, block);
+        pendingTrapMarkers.put(uuid, spawnTrapMarker(player, block));
         Location top = block.getLocation().add(0.5, 1.0, 0.5);
-        playTrapSound(player, top, Sound.BLOCK_ROOTED_DIRT_PLACE, 0.8f, 0.7f);
+        RootDisplayUtils.playRipSound(top, TRAP_RIP_VOLUME, viewer -> canSeeTrap(player, viewer));
 
         long timeout = AbilityConfig.getLong("RootSnare.TrapSourceTimeout");
         long selectedAt = System.currentTimeMillis();
@@ -221,10 +238,9 @@ public class RootSnare extends PlantAbility implements AddonAbility {
                 if (expired || tooFar || !isTrapGround(player, block)) {
                     pendingTrapSources.remove(uuid);
                     pendingTrapSourceTasks.remove(uuid);
+                    removeTrapMarker(uuid);
                     cancel();
-                    return;
                 }
-                spawnSourceParticles(player, block);
             }
         }.runTaskTimer(AranarthCore.getInstance(), 0L, 2L);
         pendingTrapSourceTasks.put(uuid, task);
@@ -238,6 +254,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     public static void clearPendingTrapSource(UUID uuid) {
         pendingTrapSources.remove(uuid);
         lastSourceSearchTimes.remove(uuid);
+        removeTrapMarker(uuid);
         BukkitTask task = pendingTrapSourceTasks.remove(uuid);
         if (Objects.nonNull(task)) {
             task.cancel();
@@ -304,12 +321,32 @@ public class RootSnare extends PlantAbility implements AddonAbility {
         return false;
     }
 
-    private static void spawnSourceParticles(Player caster, Block block) {
-        Location top = block.getLocation().add(0.5, 1.05, 0.5);
-        AranarthBendingUtils.spawnParticle(block.getWorld(), Particle.DUST, top, 4, 0.3, 0.02, 0.3, 0, AranarthBendingUtils.ROOT_DUST,
-                viewer -> canSeeTrap(caster, viewer));
-        AranarthBendingUtils.spawnParticle(block.getWorld(), Particle.DUST, top, 2, 0.3, 0.02, 0.3, 0, AranarthBendingUtils.ROOT_DUST_DARK,
-                viewer -> canSeeTrap(caster, viewer));
+    /**
+     * Marks a picked trap source with the tips of roots just breaking its ground, seen only by those who may see the
+     * caster's traps.
+     *
+     * @param caster The player who picked the source.
+     * @param block The source block.
+     * @return The roots of the marker.
+     */
+    private static List<ItemDisplay> spawnTrapMarker(Player caster, Block block) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        List<ItemDisplay> marker = new ArrayList<>();
+        for (int i = 0; i < TRAP_ROOT_COUNT; i++) {
+            Location location = block.getLocation().add(0.15 + random.nextDouble() * 0.7, 1.0, 0.15 + random.nextDouble() * 0.7);
+            location.setYaw(random.nextFloat() * 360f);
+            marker.add(RootDisplayUtils.spawnRoot(location, RootDisplayUtils.getTuftTransformation(RootDisplayUtils.TUFT_SCALE, 0f),
+                    viewer -> canSeeTrap(caster, viewer)));
+        }
+        RootDisplayUtils.popAndSettle(marker, RootDisplayUtils.TUFT_SCALE, TRAP_POP_EXPOSURE, RootDisplayUtils.BURIED_EXPOSURE, () -> true);
+        return marker;
+    }
+
+    private static void removeTrapMarker(UUID uuid) {
+        List<ItemDisplay> marker = pendingTrapMarkers.remove(uuid);
+        if (Objects.nonNull(marker)) {
+            marker.forEach(ItemDisplay::remove);
+        }
     }
 
     /**
@@ -331,17 +368,6 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     }
 
     /**
-     * Plays a sound of the caster's trap that only the players who may see the trap hear.
-     */
-    private static void playTrapSound(Player caster, Location location, Sound sound, float volume, float pitch) {
-        for (Player viewer : location.getWorld().getPlayers()) {
-            if (viewer.getLocation().distanceSquared(location) <= VISIBILITY_RANGE_SQUARED && canSeeTrap(caster, viewer)) {
-                viewer.playSound(location, sound, volume, pitch);
-            }
-        }
-    }
-
-    /**
      * Advances the snare or the trap through its current phase. A laid trap only ends early when its caster logs off,
      * so it keeps waiting while they die or travel.
      */
@@ -355,7 +381,6 @@ public class RootSnare extends PlantAbility implements AddonAbility {
 
         switch (phase) {
             case CHARGING -> progressCharging();
-            case CHARGED -> progressCharged();
             case SPREADING -> progressSpreading();
             case SNARING -> progressSnaring();
             case RECEDING -> progressReceding();
@@ -377,7 +402,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
             return;
         }
 
-        spawnChargeParticles(chargeFraction);
+        growChargeRoots(chargeFraction);
         if (elapsed < chargeDuration) {
             return;
         }
@@ -385,15 +410,12 @@ public class RootSnare extends PlantAbility implements AddonAbility {
             remove();
             return;
         }
-        phase = Phase.CHARGED;
-        chargedStartTime = System.currentTimeMillis();
-        player.getWorld().playSound(player.getLocation(), Sound.BLOCK_GRASS_BREAK, 0.8f, 0.45f);
-        player.getWorld().playSound(player.getLocation(), Sound.BLOCK_GRASS_STEP, 1.0f, 0.5f);
+        sendOutRoots();
     }
 
     /**
-     * Gathers root particles in on the trap's source block while the player holds sneak, then forms the trap once fully
-     * charged.
+     * Creeps roots in from the trees to the trap's source block while the player holds sneak, then forms the trap once
+     * fully charged.
      */
     private void progressTrapCharging(double chargeFraction) {
         if (!trapBlock.equals(pendingTrapSources.get(player.getUniqueId())) || !isTrapGround(player, trapBlock) || isTrapBlock(trapBlock)) {
@@ -401,15 +423,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
             return;
         }
 
-        Location base = trapBlock.getLocation().add(0.5, 1.05, 0.5);
-        int pointCount = (int) (8 * chargeFraction) + 4;
-        double radius = 1.2 * (1.0 - chargeFraction * 0.85);
-        for (int i = 0; i < pointCount; i++) {
-            double angle = 2.0 * Math.PI * i / pointCount;
-            AranarthBendingUtils.spawnParticle(trapBlock.getWorld(), Particle.DUST,
-                    base.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius), 1, 0, 0, 0, 0, AranarthBendingUtils.ROOT_DUST,
-                    viewer -> canSeeTrap(player, viewer));
-        }
+        growChargeRoots(chargeFraction);
 
         if (chargeFraction >= 1.0) {
             formTrap();
@@ -422,6 +436,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     private void formTrap() {
         UUID uuid = player.getUniqueId();
         clearPendingTrapSource(uuid);
+        clearChargeRoots();
         activeInstances.remove(uuid, this);
 
         List<RootSnare> traps = activeTraps.computeIfAbsent(uuid, key -> new ArrayList<>());
@@ -441,37 +456,25 @@ public class RootSnare extends PlantAbility implements AddonAbility {
         spawnTrapRoots();
         bPlayer.addCooldown(this);
 
-        Location top = trapBlock.getLocation().add(0.5, 1.0, 0.5);
-        playTrapSound(player, top, Sound.BLOCK_ROOTED_DIRT_BREAK, 1.0f, 0.6f);
-        playTrapSound(player, top, Sound.BLOCK_GRASS_STEP, 0.8f, 0.5f);
-        AranarthBendingUtils.spawnParticle(trapBlock.getWorld(), Particle.DUST, top, 12, 0.3, 0.05, 0.3, 0, AranarthBendingUtils.ROOT_DUST_DARK,
-                viewer -> canSeeTrap(player, viewer));
+        RootDisplayUtils.playRipSound(trapBlock.getLocation().add(0.5, 1.0, 0.5), 1.0f, viewer -> canSeeTrap(player, viewer));
     }
 
     /**
      * Spawns the roots of the trap, flipped so they grow upwards and sunk so only their tips poke out of the ground.
      */
     private void spawnTrapRoots() {
-        World world = trapBlock.getWorld();
-        Block above = trapBlock.getRelative(BlockFace.UP);
-        Display.Brightness brightness = new Display.Brightness(above.getLightFromBlocks(), above.getLightFromSky());
-        ItemStack rootItem = new ItemStack(Material.HANGING_ROOTS);
-
         for (int i = 0; i < TRAP_ROOT_COUNT; i++) {
             double offsetX = 0.15 + random.nextDouble() * 0.7;
             double offsetZ = 0.15 + random.nextDouble() * 0.7;
             Location location = trapBlock.getLocation().add(offsetX, 1.0, offsetZ);
             location.setYaw(random.nextFloat() * 360f);
-            ItemDisplay display = world.spawn(location, ItemDisplay.class, spawned -> {
-                spawned.setItemStack(rootItem);
-                spawned.setTransformation(getRootTransformation(TRAP_ROOT_SCALE, ARMED_ROOT_EXPOSURE));
-                spawned.setBrightness(brightness);
-                spawned.setPersistent(false);
-                spawned.setVisibleByDefault(false);
-            });
-            trapRoots.add(display);
+            trapRoots.add(RootDisplayUtils.spawnRoot(location,
+                    RootDisplayUtils.getTuftTransformation(RootDisplayUtils.TUFT_SCALE, 0f), viewer -> false));
         }
         refreshTrapVisibility();
+        // A creature springing the trap straight away moves the roots itself, so they only settle while still armed
+        RootDisplayUtils.popAndSettle(trapRoots, RootDisplayUtils.TUFT_SCALE, TRAP_POP_EXPOSURE, RootDisplayUtils.BURIED_EXPOSURE,
+                () -> phase == Phase.ARMED);
     }
 
     /**
@@ -497,16 +500,6 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     }
 
     /**
-     * Provides the transformation of a trap root of the given size that sticks the given height out of the ground.
-     */
-    private static Transformation getRootTransformation(float scale, float exposure) {
-        // The item is centred on its origin, so half its height is lowered before raising the exposed part
-        Vector3f translation = new Vector3f(0, exposure - scale / 2f, 0);
-        Quaternionf upsideDown = new Quaternionf().rotateZ((float) Math.PI);
-        return new Transformation(translation, upsideDown, new Vector3f(scale, scale, scale), new Quaternionf());
-    }
-
-    /**
      * Waits for a creature to step on the trap, ending it once it has been laid for its full duration or its ground is
      * gone.
      */
@@ -526,7 +519,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
         }
 
         // A hit that is cancelled, such as against a player with PvP off, leaves the trap armed
-        if (!damageTrapTarget(target)) {
+        if (!damageHeldTarget(target, trapDamage)) {
             return;
         }
         trapTarget = target;
@@ -542,10 +535,8 @@ public class RootSnare extends PlantAbility implements AddonAbility {
         springTrapRoots();
 
         Location location = target.getLocation();
-        target.getWorld().playSound(location, Sound.BLOCK_ROOTED_DIRT_BREAK, 1.2f, 0.5f);
-        target.getWorld().playSound(location, Sound.BLOCK_GRASS_BREAK, 0.8f, 0.45f);
-        AranarthBendingUtils.spawnParticle(target.getWorld(), Particle.DUST, location.clone().add(0, 0.1, 0), 20, 0.4, 0.15, 0.4, 0,
-                AranarthBendingUtils.ROOT_DUST);
+        RootDisplayUtils.playRipSound(location, 1.0f);
+        RootDisplayUtils.spawnRootBits(location.clone().add(0, 0.2, 0), 16, 0.4);
     }
 
     /**
@@ -597,8 +588,8 @@ public class RootSnare extends PlantAbility implements AddonAbility {
                 viewer.showEntity(AranarthCore.getInstance(), root);
             }
             root.setInterpolationDelay(0);
-            root.setInterpolationDuration(SPRING_INTERPOLATION_TICKS);
-            root.setTransformation(getRootTransformation(SPRUNG_ROOT_SCALE, SPRUNG_ROOT_SCALE * 0.85f));
+            root.setInterpolationDuration(RootDisplayUtils.SPRING_TICKS);
+            root.setTransformation(RootDisplayUtils.getTuftTransformation(RootDisplayUtils.BIND_SCALE, RootDisplayUtils.BIND_EXPOSURE));
         }
     }
 
@@ -617,70 +608,104 @@ public class RootSnare extends PlantAbility implements AddonAbility {
             return;
         }
         lastTrapDamageTime += trapDamageInterval;
-        damageTrapTarget(trapTarget);
-        AranarthBendingUtils.spawnParticle(trapTarget.getWorld(), Particle.DUST, trapTarget.getLocation().add(0, 0.3, 0), 8, 0.3, 0.2, 0.3, 0,
-                AranarthBendingUtils.ROOT_DUST_DARK);
+        damageHeldTarget(trapTarget, trapDamage);
+        RootDisplayUtils.spawnRootBits(trapTarget.getLocation().add(0, 0.3, 0), 8, 0.3);
         trapTarget.getWorld().playSound(trapTarget.getLocation(), Sound.BLOCK_ROOTED_DIRT_HIT, 0.8f, 0.6f);
     }
 
     /**
-     * Deals one hit of trap damage without knocking the target out of the roots. Damage goes through ProjectKorra so it
-     * scales with the caster's rank outside the arena.
+     * Deals one hit to a creature held by the roots without knocking it out of them. Damage goes through ProjectKorra
+     * so it scales with the caster's rank outside the arena.
      *
      * @return True if the hit landed.
      */
-    private boolean damageTrapTarget(LivingEntity target) {
+    private boolean damageHeldTarget(LivingEntity target, double amount) {
         double healthBefore = target.getHealth() + target.getAbsorptionAmount();
         // The hits come faster than the target's invulnerability frames wear off
         target.setNoDamageTicks(0);
-        DamageHandler.damageEntity(target, trapDamage, this);
+        DamageHandler.damageEntity(target, amount, this);
         target.setVelocity(new Vector(0, Math.min(0, target.getVelocity().getY()), 0));
         return target.isDead() || target.getHealth() + target.getAbsorptionAmount() < healthBefore;
     }
 
-    private void progressCharged() {
-        if (System.currentTimeMillis() - chargedStartTime >= chargedTimeout) {
-            remove();
-            return;
+    /**
+     * Sends the roots out from the trees at every enemy around the player once the snare is charged.
+     */
+    private void sendOutRoots() {
+        clearChargeRoots();
+        buildRootPaths();
+        phase = Phase.SPREADING;
+        spreadStartTime = System.currentTimeMillis();
+        RootDisplayUtils.playRipSound(player.getLocation(), 1.0f);
+        for (RootPath path : rootPaths) {
+            if (Objects.nonNull(path.target)) {
+                double[] origin = path.points.getFirst();
+                RootDisplayUtils.playRipSound(new Location(player.getWorld(), origin[0], origin[1], origin[2]), 1.0f);
+            }
         }
-        spawnChargeParticles(1.0);
     }
 
     /**
-     * Sends the roots out once the player lets go of sneak with the snare charged. Letting go early cancels it.
+     * Lets go of the snare once the player stops sneaking. Letting go before it is charged cancels it without a
+     * cooldown, while letting go of roots already sent out pulls them back into the ground.
      */
     public void onSneakRelease() {
         if (phase == Phase.CHARGING) {
             remove();
-            return;
+        } else if (phase == Phase.SPREADING || phase == Phase.SNARING) {
+            startReceding();
         }
-        if (phase != Phase.CHARGED) {
-            return;
-        }
-        buildRootPaths();
-        phase = Phase.SPREADING;
-        spreadStartTime = System.currentTimeMillis();
-        player.getWorld().playSound(player.getLocation(), Sound.BLOCK_GRASS_BREAK, 1.2f, 0.35f);
-        player.getWorld().playSound(player.getLocation(), Sound.BLOCK_GRASS_STEP, 1.0f, 0.3f);
     }
 
     /**
-     * Cancels the snare when the player switches slots before the roots are sent out.
+     * Cancels the snare when the player switches slots, pulling back any roots already sent out.
      */
     public void cancelFromSlotChange() {
-        if (phase == Phase.CHARGING || phase == Phase.CHARGED) {
-            remove();
+        onSneakRelease();
+    }
+
+    /**
+     * Crushes everything the snare holds with its roots, once per snare. Clicking before the roots have caught anything
+     * does not use up the crush.
+     */
+    public void onLeftClick() {
+        if (crushed || (phase != Phase.SPREADING && phase != Phase.SNARING)) {
+            return;
+        }
+
+        List<LivingEntity> held = new ArrayList<>();
+        for (LivingEntity entity : snaredEntityRefs.values()) {
+            if (entity.isValid() && !entity.isDead()) {
+                held.add(entity);
+            }
+        }
+        if (held.isEmpty()) {
+            return;
+        }
+
+        crushed = true;
+        for (LivingEntity entity : held) {
+            damageHeldTarget(entity, crushDamage);
+            Location location = entity.getLocation();
+            RootDisplayUtils.spawnRootBits(location.clone().add(0, 0.4, 0), 16, 0.4);
+            entity.getWorld().playSound(location, Sound.BLOCK_WOOD_BREAK, 1.0f, 0.6f);
+            entity.getWorld().playSound(location, Sound.BLOCK_ROOTED_DIRT_HIT, 1.0f, 0.5f);
         }
     }
 
     private void progressSpreading() {
+        if (!player.isSneaking()) {
+            startReceding();
+            return;
+        }
+
         long elapsed = System.currentTimeMillis() - spreadStartTime;
         double travelFraction = Math.min(1.0, (double) elapsed / spreadDuration);
 
         for (RootPath path : rootPaths) {
-            int frontIndex = Math.min(path.points.size() - 1,
-                    (int) (travelFraction * path.points.size()));
-            AranarthBendingUtils.renderRootPath(player.getWorld(), path.points, frontIndex);
+            int frontIndex = Math.min(path.pointCount - 1,
+                    (int) (travelFraction * path.pointCount));
+            path.reachTo(frontIndex);
             checkPathHit(path, frontIndex);
         }
 
@@ -697,30 +722,43 @@ public class RootSnare extends PlantAbility implements AddonAbility {
         }
     }
 
+    /**
+     * Holds everything the roots caught for as long as the player keeps sneaking, up to the snare duration.
+     */
     private void progressSnaring() {
+        if (!player.isSneaking() || System.currentTimeMillis() - snareStartTime >= snareDuration) {
+            startReceding();
+            return;
+        }
+
         for (RootPath path : rootPaths) {
-            AranarthBendingUtils.renderRootPath(player.getWorld(), path.points, path.points.size() - 1);
+            path.reachTo(path.pointCount - 1);
         }
         tickSnaredMobVelocity();
-        if (System.currentTimeMillis() - snareStartTime >= snareDuration) {
-            phase = Phase.RECEDING;
-            recedeStartTime = System.currentTimeMillis();
-            player.getWorld().playSound(player.getLocation(), Sound.BLOCK_GRASS_BREAK, 0.8f, 0.6f);
-            player.getWorld().playSound(player.getLocation(), Sound.BLOCK_GRASS_STEP, 0.6f, 0.65f);
+    }
+
+    /**
+     * Lets go of everything the snare holds and starts pulling its roots back to their trees.
+     */
+    private void startReceding() {
+        phase = Phase.RECEDING;
+        recedeStartTime = System.currentTimeMillis();
+        RootDisplayUtils.sinkRoots(boundRoots);
+        boundRoots.clear();
+        releaseSnared();
+        for (RootPath path : rootPaths) {
+            path.startReceding(spreadDuration);
         }
+        player.getWorld().playSound(player.getLocation(), Sound.BLOCK_ROOTED_DIRT_PLACE, 0.8f, 0.6f);
     }
 
     private void progressReceding() {
         long elapsed = System.currentTimeMillis() - recedeStartTime;
         double recedeFraction = Math.min(1.0, (double) elapsed / spreadDuration);
 
-        // Tips retract back toward the tree origins
+        // Tips retract back toward the tree origins, from as far as each root had grown
         for (RootPath path : rootPaths) {
-            int frontIndex = Math.max(0,
-                    (int) ((1.0 - recedeFraction) * path.points.size()) - 1);
-            if (frontIndex > 0) {
-                AranarthBendingUtils.renderRootPath(player.getWorld(), path.points, frontIndex);
-            }
+            path.reachTo((int) ((1.0 - recedeFraction) * (path.recedeFromIndex + 1)) - 1);
         }
 
         if (elapsed >= spreadDuration) {
@@ -750,14 +788,12 @@ public class RootSnare extends PlantAbility implements AddonAbility {
         UUID id = entity.getUniqueId();
         snaredEntities.add(id);
         snaredEntityRefs.put(id, entity);
-        entity.damage(damage, player);
         if (entity instanceof Player snaredPlayer) {
             snaredPlayers.add(snaredPlayer.getUniqueId());
         }
-        AranarthBendingUtils.spawnParticle(entity.getWorld(), Particle.DUST,
-                entity.getLocation().add(0, 0.1, 0), 20, 0.5, 0.15, 0.5, 0, AranarthBendingUtils.ROOT_DUST);
-        entity.getWorld().playSound(entity.getLocation(), Sound.BLOCK_GRASS_BREAK, 0.8f, 0.45f);
-        entity.getWorld().playSound(entity.getLocation(), Sound.BLOCK_GRASS_STEP, 0.6f, 0.4f);
+        // The roots hold until the snare starts to recede, which sinks them sooner if it comes first
+        long holdDuration = spreadStartTime + spreadDuration + snareDuration - System.currentTimeMillis();
+        boundRoots.addAll(RootDisplayUtils.bindLegs(entity, holdDuration));
     }
 
     private void tickSnaredMobVelocity() {
@@ -793,14 +829,19 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     private RootPath buildPath(Location origin, Location destination, LivingEntity target) {
         List<double[]> points = AranarthBendingUtils.buildRootPath(origin, destination, range);
         if (Objects.isNull(target)) {
-            return new RootPath(points, null, points.size() - 1);
+            return new RootPath(points, new RootStrand(origin.getWorld(), points), null, null, points.size() - 1);
         }
 
         // The root reaches its target one step before the point level with it
         double targetDistance = Math.hypot(destination.getX() - origin.getX(), destination.getZ() - origin.getZ());
         double step = AranarthBendingUtils.getRootPathStep();
         int targetReachIndex = (int) Math.max(0, Math.ceil((targetDistance - step) / step));
-        return new RootPath(points, target, Math.min(targetReachIndex, points.size() - 1));
+        // A root sent at a target is solid wood of the tree it came from, rising out of the ground as it creeps
+        Material trunkType = origin.getBlock().getType();
+        Material wood = AranarthBendingUtils.isUnstrippedLog(trunkType) ? AranarthBendingUtils.getRootWood(trunkType) : Material.OAK_WOOD;
+        GnarledRoot body = new GnarledRoot(origin.getWorld(), wood.createBlockData(), TARGET_ROOT_BASE_THICKNESS, TARGET_ROOT_TIP_THICKNESS,
+                TARGET_ROOT_TAPER, false);
+        return new RootPath(points, null, body, target, Math.min(targetReachIndex, points.size() - 1));
     }
 
     private List<Location> findTreeOrigins() {
@@ -854,17 +895,30 @@ public class RootSnare extends PlantAbility implements AddonAbility {
         return nearest;
     }
 
-    private void spawnChargeParticles(double chargeFraction) {
-        Location base = player.getLocation().add(0, 0.1, 0);
-        World world = player.getWorld();
-        int pointCount = (int) (8 * chargeFraction) + 4;
-        double radius = 1.5 * (1.0 - chargeFraction * 0.8);
-        for (int i = 0; i < pointCount; i++) {
-            double angle = 2.0 * Math.PI * i / pointCount;
-            AranarthBendingUtils.spawnParticle(world, Particle.DUST,
-                    base.clone().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius),
-                    1, 0, 0, 0, 0, AranarthBendingUtils.ROOT_DUST);
+    /**
+     * Starts a root creeping from each of the nearest trees towards the given location.
+     *
+     * @param destination Where the roots creep towards.
+     * @param viewerFilter Which players may see the roots, or null for everyone.
+     */
+    private void buildChargeRoots(Location destination, Predicate<Player> viewerFilter) {
+        List<Block> trunks = AranarthBendingUtils.findTreeTrunks(destination, range);
+        trunks.sort(Comparator.comparingDouble(block -> block.getLocation().distanceSquared(destination)));
+        for (Block trunk : trunks.subList(0, Math.min(CHARGE_ROOT_COUNT, trunks.size()))) {
+            Location origin = trunk.getLocation().add(0.5, 0, 0.5);
+            chargeRoots.add(new RootStrand(destination.getWorld(), AranarthBendingUtils.buildRootPath(origin, destination, range), viewerFilter));
         }
+    }
+
+    private void growChargeRoots(double chargeFraction) {
+        for (RootStrand root : chargeRoots) {
+            root.reachTo((int) Math.round(chargeFraction * (root.getPointCount() - 1)));
+        }
+    }
+
+    private void clearChargeRoots() {
+        chargeRoots.forEach(RootStrand::remove);
+        chargeRoots.clear();
     }
 
     private boolean hasForestNearby() {
@@ -893,6 +947,24 @@ public class RootSnare extends PlantAbility implements AddonAbility {
             }
         }
         return false;
+    }
+
+    /**
+     * Frees everything this RootSnare holds, unless another RootSnare holds it too.
+     */
+    private void releaseSnared() {
+        for (UUID uuid : snaredEntities) {
+            if (isSnaredByAnother(uuid)) {
+                continue;
+            }
+            snaredPlayers.remove(uuid);
+            LivingEntity entity = snaredEntityRefs.get(uuid);
+            if (Objects.nonNull(entity) && entity.isValid() && !(entity instanceof Player)) {
+                entity.removePotionEffect(PotionEffectType.SLOWNESS);
+            }
+        }
+        snaredEntities.clear();
+        snaredEntityRefs.clear();
     }
 
     /**
@@ -939,23 +1011,17 @@ public class RootSnare extends PlantAbility implements AddonAbility {
      */
     @Override
     public void remove() {
-        for (UUID uuid : snaredEntities) {
-            if (isSnaredByAnother(uuid)) {
-                continue;
-            }
-            snaredPlayers.remove(uuid);
-            LivingEntity entity = snaredEntityRefs.get(uuid);
-            if (Objects.nonNull(entity) && entity.isValid() && !(entity instanceof Player)) {
-                entity.removePotionEffect(PotionEffectType.SLOWNESS);
-            }
-        }
-        snaredEntities.clear();
-        snaredEntityRefs.clear();
-
+        releaseSnared();
         for (ItemDisplay root : trapRoots) {
             root.remove();
         }
         trapRoots.clear();
+        clearChargeRoots();
+        RootDisplayUtils.sinkRoots(boundRoots);
+        boundRoots.clear();
+        for (RootPath path : rootPaths) {
+            path.remove();
+        }
 
         List<RootSnare> traps = activeTraps.get(player.getUniqueId());
         if (Objects.nonNull(traps)) {
@@ -1018,7 +1084,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     public String getDescription() {
         return "Draw power from the roots of nearby trees, and snare any nearby enemies. You can also hide a root trap in the ground beside a tree, "
                 + "which roots and wounds the first creature to step on it.\n"
-                + ChatUtils.translateToColor("&fUsage: Hold Sneak (charge when nearby trees) > Sneak (release)\n")
+                + ChatUtils.translateToColor("&fUsage: Hold Sneak (near trees, keep holding to root) > Left-click (crush)\n")
                 + ChatUtils.translateToColor("&fTrap: Left-click ground connected to a tree > Hold Sneak");
     }
 
@@ -1031,7 +1097,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
      * armed on the ground and then springs on its victim.
      */
     public enum Phase {
-        CHARGING, CHARGED, SPREADING, SNARING, RECEDING, ARMED, SPRUNG
+        CHARGING, SPREADING, SNARING, RECEDING, ARMED, SPRUNG
     }
 
     /**
@@ -1040,15 +1106,85 @@ public class RootSnare extends PlantAbility implements AddonAbility {
     private static class RootPath {
 
         final List<double[]> points;
+        final int pointCount;
+        /** The tufts the root is drawn as, or null when it is drawn as solid wood. */
+        final RootStrand strand;
+        /** The solid wood the root is drawn as, or null when it is drawn as tufts. */
+        final GnarledRoot body;
         final LivingEntity target;
         final int targetReachIndex;
         boolean targetSnared;
+        /** The last point of the path the solid root has grown to. */
+        int grownIndex = -1;
+        /** The last point of the path the root reached, and the point it reached when it started receding. */
+        int reachedIndex = -1;
+        int recedeFromIndex = -1;
+        boolean receding;
 
-        RootPath(List<double[]> points, LivingEntity target, int targetReachIndex) {
+        RootPath(List<double[]> points, RootStrand strand, GnarledRoot body, LivingEntity target, int targetReachIndex) {
             this.points = points;
+            this.pointCount = points.size();
+            this.strand = strand;
+            this.body = body;
             this.target = target;
             this.targetReachIndex = targetReachIndex;
             this.targetSnared = false;
+        }
+
+        /**
+         * Grows or shrinks the root to the given point of its path. A solid root only grows, as it retracts on its own
+         * once it starts receding.
+         *
+         * @param endIndex The last point of the path the root reaches.
+         */
+        void reachTo(int endIndex) {
+            if (!receding) {
+                reachedIndex = Math.max(reachedIndex, Math.min(endIndex, pointCount - 1));
+            }
+            if (Objects.nonNull(strand)) {
+                strand.reachTo(endIndex);
+                return;
+            }
+            if (receding) {
+                return;
+            }
+
+            for (int i = grownIndex + 1; i <= endIndex && i < pointCount; i++) {
+                double[] point = points.get(i);
+                body.extendTo(new Vector(point[0], point[1], point[2]));
+                grownIndex = i;
+            }
+        }
+
+        /**
+         * Starts the root pulling back to its tree from as far as it grew. A solid root is first finished right up to
+         * the furthest point it grew to.
+         *
+         * @param duration How long the root takes to retract, in milliseconds.
+         */
+        void startReceding(long duration) {
+            if (receding) {
+                return;
+            }
+
+            receding = true;
+            recedeFromIndex = reachedIndex;
+            if (Objects.isNull(body)) {
+                return;
+            }
+            if (grownIndex >= 0) {
+                double[] point = points.get(grownIndex);
+                body.finishAt(new Vector(point[0], point[1], point[2]));
+            }
+            body.retract(duration);
+        }
+
+        void remove() {
+            if (Objects.nonNull(strand)) {
+                strand.remove();
+            } else {
+                body.remove();
+            }
         }
     }
 }

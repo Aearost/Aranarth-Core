@@ -554,18 +554,21 @@ RootRush:
   EmergeDistance: 5.0
   # How long a root takes to reach its target
   StrikeDuration: 300
+  # How long a root stays where it struck before sinking back
+  HoldDuration: 300
   # How long a root takes to sink back into the ground
   RecedeDuration: 250
-  HitRadius: 1.2
+  # How close the tip of a root must come to a target's body to strike it
+  TipHitRadius: 0.35
 
 RootRide:
   Cooldown: 6000
-  # How long the ride lasts once sneak is released
-  Duration: 3000
-  # Blocks travelled per tick at the start of the ride, slowing to a stop as the ride runs out
-  Speed: 1.5
-  # How far away the trees can be to draw on
+  # Blocks travelled per tick. The ride goes on while trees are near and ends once the rider leaves the forest or sneaks
+  Speed: 1.7
+  # How far away the trees can be to draw on, and to keep the ride going
   SourceRange: 16.0
+  # How often the ride checks that the rider is still near enough trees
+  TreeCheckInterval: 1000
   # Number of nearby log pillars needed to count as a forest
   MinWoodPillars: 2
   # Roots that gather beneath the player, with any that no nearby tree can give coming from the ground around them
@@ -584,14 +587,14 @@ RootRide:
   RootRadius: 1.5
 
 RootSnare:
-  Damage: 4.0
+  # Dealt once on left-click to everything the snare holds: 6 damage = 3 hearts (the arena's Damage in world-bending.yml is 1 heart)
+  CrushDamage: 6.0
   Cooldown: 8000
   Range: 16.0
-  SnareDuration: 2000
+  # The snare holds its targets for as long as sneak is held, up to this long (10 seconds)
+  MaxSnareDuration: 10000
   SpreadDuration: 750
   ChargeDuration: 1000
-  # How long the charge is held before it is lost
-  ChargedTimeout: 5000
   # Number of nearby log pillars needed to count as a forest
   MinWoodPillars: 2
   MaxTargets: 5

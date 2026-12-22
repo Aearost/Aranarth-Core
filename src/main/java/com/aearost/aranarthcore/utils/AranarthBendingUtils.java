@@ -198,10 +198,6 @@ public class AranarthBendingUtils {
      */
     public static final Particle.DustOptions LIGHTNING_DUST_BLUE =
             new Particle.DustOptions(Color.fromRGB(100, 200, 255), 1.0f);
-    /** Brown dust that plantbending roots are drawn with. */
-    public static final Particle.DustOptions ROOT_DUST = new Particle.DustOptions(Color.fromRGB(89, 52, 9), 0.75f);
-    /** Darker brown dust mixed into plantbending roots so they read as bark. */
-    public static final Particle.DustOptions ROOT_DUST_DARK = new Particle.DustOptions(Color.fromRGB(52, 28, 5), 0.65f);
     /**
      * The dust of ProjectKorra's Lightningbending particle.
      */
@@ -758,6 +754,17 @@ public class AranarthBendingUtils {
     }
 
     /**
+     * Provides the wood block of a tree's own type, so that a root drawn from it has bark on every side.
+     *
+     * @param trunkType The material of the sourced trunk.
+     * @return The matching wood block, or the trunk's own material when it is already wood.
+     */
+    public static Material getRootWood(Material trunkType) {
+        Material wood = WoodUtils.getWoodVariant(trunkType);
+        return Objects.nonNull(wood) ? wood : trunkType;
+    }
+
+    /**
      * Finds the trunks of the trees around a location, taken as the lowest unstripped log of every block column within
      * the range. Plant abilities that draw on nearby trees count these trunks to decide whether the player is in a
      * forest.
@@ -852,27 +859,6 @@ public class AranarthBendingUtils {
             }
         }
         return null;
-    }
-
-    /**
-     * Draws a root path from its origin up to the given point, with a few loose fibres at its tip.
-     *
-     * @param world The world to draw in.
-     * @param points The points of the root, from {@link #buildRootPath}.
-     * @param endIndex The last point to draw.
-     */
-    public static void renderRootPath(World world, List<double[]> points, int endIndex) {
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        for (int i = 0; i <= endIndex && i < points.size(); i++) {
-            double[] point = points.get(i);
-            Particle.DustOptions dust = (i % 3 == 0) ? ROOT_DUST_DARK : ROOT_DUST;
-            spawnParticle(world, Particle.DUST, point[0], point[1], point[2], 1, 0, 0, 0, 0, dust);
-            if (i >= endIndex - 1) {
-                spawnParticle(world, Particle.DUST, point[0] + (random.nextDouble() - 0.5) * 0.12,
-                        point[1] + 0.05 + random.nextDouble() * 0.14, point[2] + (random.nextDouble() - 0.5) * 0.12,
-                        1, 0, 0, 0, 0, ROOT_DUST);
-            }
-        }
     }
 
     /**

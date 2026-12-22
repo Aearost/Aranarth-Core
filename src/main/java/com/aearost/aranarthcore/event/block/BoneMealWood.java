@@ -1,11 +1,14 @@
 package com.aearost.aranarthcore.event.block;
 
+import com.aearost.aranarthcore.utils.WoodUtils;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+
+import java.util.Objects;
 
 /**
  * Allows for bone meal to re-add bark to stripped logs, and make logs 6-sided bark.
@@ -20,16 +23,9 @@ public class BoneMealWood {
                 if (name.startsWith("STRIPPED_")) {
                     String nonStrippedItem = name.substring(9);
                     e.getClickedBlock().setType(Material.valueOf(nonStrippedItem));
-                } else if (name.endsWith("_LOG")) {
-                    // Turning logs into six-sided wood
-                    String nonLog = name.substring(0, name.length() - 4);
-                    String asWood = nonLog + "_WOOD";
-                    e.getClickedBlock().setType(Material.valueOf(asWood));
-                } else if (e.getClickedBlock().getType() == Material.CRIMSON_STEM || e.getClickedBlock().getType() == Material.WARPED_STEM) {
-                    // Nether mushroom stems
-                    String nonStem = name.substring(0, name.length() - 5);
-                    String asHyphae = nonStem + "_HYPHAE";
-                    e.getClickedBlock().setType(Material.valueOf(asHyphae));
+                } else if (Objects.nonNull(WoodUtils.getWoodVariant(e.getClickedBlock().getType()))) {
+                    // Turning logs into six-sided wood, and nether mushroom stems into hyphae
+                    e.getClickedBlock().setType(WoodUtils.getWoodVariant(e.getClickedBlock().getType()));
                 } else {
                     // Only apply when clicking on wood
                     return;

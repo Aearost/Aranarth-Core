@@ -20,6 +20,8 @@ Bending & Abilities
 [+] Implemented the RootRush ability for plantbenders
 [+] Implemented the RootRide ability for plantbenders
 [+] RootSnare can now hide root traps in the ground beside trees
+[~] Reworked the visuals and controls of the root abilities to display Hanging Roots and roots of the nearby trees' wood
+[~] RootSnare now roots targets while sneak is held and crushes them on left-click, and its traps pop up and stay visible to those allowed to see them
 [~] SandRing and WaterRing now aim at close targets properly, end when sneak is released, and fire twice as fast
 [~] MagmaWave can no longer hit or trap its user
 [~] AirStream no longer ends the moment it touches terrain, so it now properly grabs and carries players and mobs

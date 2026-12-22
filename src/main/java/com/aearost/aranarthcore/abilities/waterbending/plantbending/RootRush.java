@@ -1,9 +1,12 @@
 package com.aearost.aranarthcore.abilities.waterbending.plantbending;
 
+import com.aearost.aranarthcore.objects.GnarledRoot;
+import com.aearost.aranarthcore.objects.RootStrand;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.RootDisplayUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.PlantAbility;
@@ -11,7 +14,6 @@ import com.projectkorra.projectkorra.attribute.Attribute;
 import com.projectkorra.projectkorra.util.DamageHandler;
 import com.projectkorra.projectkorra.util.TempBlock;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -40,12 +42,17 @@ public class RootRush extends PlantAbility implements AddonAbility {
 
     /** Distance between the points sampled along a root's curve. */
     private static final double PATH_STEP = 0.2;
+    /** How thick a root is where it bursts out of the ground, thinning by the taper with every piece up to its tip. */
+    private static final float ROOT_BASE_THICKNESS = 0.5f;
+    private static final float ROOT_TIP_THICKNESS = 0.25f;
+    private static final float ROOT_TAPER = 0.03f;
+    /** How far below the ground a root starts, so it bursts up out of it. */
+    private static final double ROOT_DEPTH = 0.4;
     /** Random angles tried around the target before a root bursts out right beneath it. */
     private static final int EMERGE_ATTEMPTS = 8;
     /** How far above and below the aimed spot a root looks for ground to burst out of. */
     private static final int GROUND_SEARCH_UP = 3;
     private static final int GROUND_SEARCH_DOWN = 6;
-    private static final int CHARGE_PARTICLES_PER_TREE = 4;
 
     /** Player UUID - their active RootRush. */
     private static final Map<UUID, RootRush> activeInstances = new HashMap<>();
@@ -67,8 +74,9 @@ public class RootRush extends PlantAbility implements AddonAbility {
     private double targetAngle;
     private double emergeDistance;
     private long strikeDuration;
+    private long holdDuration;
     private long recedeDuration;
-    private double hitRadius;
+    private double tipHitRadius;
 
     private Phase phase;
     private long chargeStartTime;
@@ -77,6 +85,8 @@ public class RootRush extends PlantAbility implements AddonAbility {
     private List<Block> trunks;
     private int rootsFired;
     private final List<Root> roots = new ArrayList<>();
+    /** The roots creeping in from each sourced tree towards the player as the charge builds. */
+    private final List<RootStrand> chargeRoots = new ArrayList<>();
 
     /**
      * Starts charging RootRush from the nearest trees, as long as the player stands in a forest. Each tree column
@@ -102,8 +112,9 @@ public class RootRush extends PlantAbility implements AddonAbility {
         targetAngle = AbilityConfig.getDouble("RootRush.TargetAngle");
         emergeDistance = AbilityConfig.getDouble("RootRush.EmergeDistance");
         strikeDuration = AbilityConfig.getLong("RootRush.StrikeDuration");
+        holdDuration = AbilityConfig.getLong("RootRush.HoldDuration");
         recedeDuration = AbilityConfig.getLong("RootRush.RecedeDuration");
-        hitRadius = AbilityConfig.getDouble("RootRush.HitRadius");
+        tipHitRadius = AbilityConfig.getDouble("RootRush.TipHitRadius");
 
         Location playerLocation = player.getLocation();
         List<Block> nearbyTrunks = AranarthBendingUtils.findTreeTrunks(playerLocation, sourceRange);
@@ -113,6 +124,10 @@ public class RootRush extends PlantAbility implements AddonAbility {
 
         nearbyTrunks.sort(Comparator.comparingDouble(block -> block.getLocation().distanceSquared(playerLocation)));
         trunks = new ArrayList<>(nearbyTrunks.subList(0, Math.min(maxRoots, nearbyTrunks.size())));
+        for (Block trunk : trunks) {
+            Location origin = trunk.getLocation().add(0.5, 0, 0.5);
+            chargeRoots.add(new RootStrand(playerLocation.getWorld(), AranarthBendingUtils.buildRootPath(origin, playerLocation, sourceRange)));
+        }
         phase = Phase.CHARGING;
         chargeStartTime = System.currentTimeMillis();
         activeInstances.put(player.getUniqueId(), this);
@@ -152,7 +167,7 @@ public class RootRush extends PlantAbility implements AddonAbility {
         }
 
         long elapsed = System.currentTimeMillis() - chargeStartTime;
-        spawnChargeParticles(Math.min(1.0, (double) elapsed / chargeDuration));
+        growChargeRoots(Math.min(1.0, (double) elapsed / chargeDuration));
         if (elapsed < chargeDuration) {
             return;
         }
@@ -170,7 +185,7 @@ public class RootRush extends PlantAbility implements AddonAbility {
             return;
         }
 
-        spawnChargeParticles(1.0);
+        growChargeRoots(1.0);
     }
 
     /**
@@ -204,6 +219,7 @@ public class RootRush extends PlantAbility implements AddonAbility {
 
         if (rootsFired > 0) {
             phase = Phase.FINISHING;
+            clearChargeRoots();
         }
     }
 
@@ -275,11 +291,12 @@ public class RootRush extends PlantAbility implements AddonAbility {
             return;
         }
 
-        roots.add(new Root(base, target, aimLocation, getRootMaterial(trunk.getType()).createBlockData()));
+        BlockData wood = AranarthBendingUtils.getRootWood(trunk.getType()).createBlockData();
+        GnarledRoot body = new GnarledRoot(base.getWorld(), wood, ROOT_BASE_THICKNESS, ROOT_TIP_THICKNESS, ROOT_TAPER, true);
+        body.extendTo(base.toVector().subtract(new Vector(0, ROOT_DEPTH, 0)));
+        roots.add(new Root(base, target, aimLocation, wood, body));
         rootsFired++;
-        World world = base.getWorld();
-        world.playSound(base, Sound.BLOCK_ROOTED_DIRT_BREAK, 1.0f, 0.8f);
-        world.playSound(base, Sound.BLOCK_WOOD_PLACE, 0.8f, 0.6f);
+        RootDisplayUtils.playRipSound(base, 1.0f);
         spawnDirt(base, 16);
     }
 
@@ -301,6 +318,7 @@ public class RootRush extends PlantAbility implements AddonAbility {
         }
 
         phase = Phase.FINISHING;
+        clearChargeRoots();
     }
 
     /**
@@ -325,12 +343,13 @@ public class RootRush extends PlantAbility implements AddonAbility {
             root.progress = Math.min(fraction, root.progress + stepT);
             Location point = getCurvePoint(root.base, control, end, root.progress);
             if (strikeNearby(root, point)) {
+                root.body.finishAt(point.toVector());
                 startReceding(root);
                 return false;
             }
 
             Block block = point.getBlock();
-            if (!root.blocks.isEmpty() && block.equals(root.blocks.getLast().getBlock())) {
+            if (block.equals(root.lastBlock)) {
                 continue;
             }
 
@@ -339,53 +358,54 @@ public class RootRush extends PlantAbility implements AddonAbility {
                 startReceding(root);
                 return false;
             }
-            if (canGrowInto(block)) {
-                root.blocks.add(new TempBlock(block, root.data, this));
-                if (ThreadLocalRandom.current().nextInt(3) == 0) {
-                    block.getWorld().playSound(block.getLocation(), Sound.BLOCK_WOOD_STEP, 0.4f, 0.7f);
-                }
+            root.lastBlock = block;
+            root.body.extendTo(point.toVector());
+            if (ThreadLocalRandom.current().nextInt(3) == 0) {
+                block.getWorld().playSound(block.getLocation(), Sound.BLOCK_WOOD_STEP, 0.4f, 0.7f);
             }
         }
 
         if (fraction >= 1.0) {
+            root.body.finishAt(getCurvePoint(root.base, control, end, 1.0).toVector());
             startReceding(root);
         }
         return false;
     }
 
+    /**
+     * Holds a finished root where it ended for a moment, so it is seen reaching what it struck, then pulls it back into
+     * the ground.
+     *
+     * @param root The root.
+     * @return True if the root has fully sunk back into the ground.
+     */
     private boolean progressReceding(Root root) {
-        long elapsed = System.currentTimeMillis() - root.phaseStartTime;
-        int targetRemoved = (int) Math.ceil((double) elapsed / recedeDuration * root.startingBlocks);
-
-        // The tip sinks first, so the root pulls back into the ground it came from
-        while (root.removed < targetRemoved && !root.blocks.isEmpty()) {
-            TempBlock tempBlock = root.blocks.removeLast();
-            revertRootBlock(tempBlock);
-            root.removed++;
-        }
-
         spawnDirt(root.base, 2);
-        return root.blocks.isEmpty() && elapsed >= recedeDuration;
+        long elapsed = System.currentTimeMillis() - root.phaseStartTime;
+        if (!root.retracting && elapsed >= holdDuration) {
+            root.retracting = true;
+            // The tip sinks first, so the root pulls back into the ground it came from
+            root.body.retract(recedeDuration);
+        }
+        return elapsed >= holdDuration + recedeDuration;
     }
 
     private void startReceding(Root root) {
         root.receding = true;
         root.phaseStartTime = System.currentTimeMillis();
-        root.startingBlocks = root.blocks.size();
-        root.removed = 0;
-        root.base.getWorld().playSound(root.base, Sound.BLOCK_ROOTED_DIRT_PLACE, 0.8f, 0.9f);
     }
 
     /**
-     * Damages the entity the root touches at the given point. A root fired at a target only strikes that target, so
-     * that every root of a strike hits its own foe; a root fired at a spot strikes the first entity it touches.
+     * Damages the entity the tip of the root touches at the given point, so a root only strikes once it has visibly
+     * reached its foe. A root fired at a target only strikes that target, so that every root of a strike hits its own
+     * foe; a root fired at a spot strikes the first entity it touches.
      *
      * @param root The root.
      * @param point The point the root has reached.
      * @return True if an entity was struck.
      */
     private boolean strikeNearby(Root root, Location point) {
-        for (Entity entity : GeneralMethods.getEntitiesAroundPoint(point, hitRadius)) {
+        for (Entity entity : GeneralMethods.getEntitiesAroundPoint(point, tipHitRadius)) {
             if (!(entity instanceof LivingEntity living) || living instanceof ArmorStand || !canHit(living)) {
                 continue;
             }
@@ -483,13 +503,6 @@ public class RootRush extends PlantAbility implements AddonAbility {
         return block.isReplaceable() && !block.isLiquid() && !TempBlock.isTempBlock(block);
     }
 
-    private void revertRootBlock(TempBlock tempBlock) {
-        // A block placed over the root removes the TempBlock, and must not be overwritten by what the root replaced
-        if (!tempBlock.isReverted() && TempBlock.isTempBlock(tempBlock.getBlock())) {
-            tempBlock.revertBlock();
-        }
-    }
-
     /**
      * Provides a point on the quadratic curve that bends a root up out of the ground and over to its target.
      *
@@ -517,38 +530,20 @@ public class RootRush extends PlantAbility implements AddonAbility {
     }
 
     /**
-     * Draws roots creeping from the base of every sourced tree towards the player as the charge builds, showing how
+     * Grows the roots creeping from the base of every sourced tree towards the player as the charge builds, showing how
      * many roots the strike will have.
      *
      * @param chargeFraction How far the charge has progressed, from 0 to 1.
      */
-    private void spawnChargeParticles(double chargeFraction) {
-        Location to = player.getLocation().add(0, 0.1, 0);
-        for (Block trunk : trunks) {
-            Location from = trunk.getLocation().add(0.5, 0.1, 0.5);
-            Vector path = to.toVector().subtract(from.toVector());
-            for (int i = 0; i < CHARGE_PARTICLES_PER_TREE; i++) {
-                double along = ThreadLocalRandom.current().nextDouble() * chargeFraction;
-                Location point = from.clone().add(path.clone().multiply(along));
-                AranarthBendingUtils.spawnParticle(player.getWorld(), Particle.DUST, point, 1, 0.1, 0.05, 0.1, 0, AranarthBendingUtils.ROOT_DUST);
-            }
+    private void growChargeRoots(double chargeFraction) {
+        for (RootStrand root : chargeRoots) {
+            root.reachTo((int) Math.round(chargeFraction * (root.getPointCount() - 1)));
         }
     }
 
-    /**
-     * Provides the wood block of the tree's own type, so that a root has bark on every side.
-     *
-     * @param trunkType The material of the sourced trunk.
-     * @return The matching wood block, or the trunk's own material when it is already wood.
-     */
-    private static Material getRootMaterial(Material trunkType) {
-        String name = trunkType.name();
-        if (!name.endsWith("_LOG")) {
-            return trunkType;
-        }
-
-        Material wood = Material.matchMaterial(name.substring(0, name.length() - "_LOG".length()) + "_WOOD");
-        return Objects.nonNull(wood) ? wood : trunkType;
+    private void clearChargeRoots() {
+        chargeRoots.forEach(RootStrand::remove);
+        chargeRoots.clear();
     }
 
     public static boolean hasActiveInstance(UUID uuid) {
@@ -566,10 +561,10 @@ public class RootRush extends PlantAbility implements AddonAbility {
     public void remove() {
         super.remove();
         for (Root root : roots) {
-            root.blocks.forEach(this::revertRootBlock);
-            root.blocks.clear();
+            root.body.remove();
         }
         roots.clear();
+        clearChargeRoots();
         activeInstances.remove(player.getUniqueId());
     }
 
@@ -642,18 +637,22 @@ public class RootRush extends PlantAbility implements AddonAbility {
         private final Location aimLocation;
         /** The wood of the tree the root was drawn from. */
         private final BlockData data;
-        private final List<TempBlock> blocks = new ArrayList<>();
+        /** The gnarled wood the root is drawn as. */
+        private final GnarledRoot body;
+        /** The last block the root grew through, so each block is only checked once. */
+        private Block lastBlock;
         private long phaseStartTime;
         private double progress;
+        /** Whether the root has finished growing, and whether it has started pulling back into the ground after its hold. */
         private boolean receding;
-        private int startingBlocks;
-        private int removed;
+        private boolean retracting;
 
-        private Root(Location base, LivingEntity target, Location aimLocation, BlockData data) {
+        private Root(Location base, LivingEntity target, Location aimLocation, BlockData data, GnarledRoot body) {
             this.base = base;
             this.target = target;
             this.aimLocation = aimLocation;
             this.data = data;
+            this.body = body;
             this.phaseStartTime = System.currentTimeMillis();
         }
     }

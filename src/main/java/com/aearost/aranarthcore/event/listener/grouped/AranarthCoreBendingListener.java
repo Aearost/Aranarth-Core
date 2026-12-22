@@ -1604,11 +1604,16 @@ public class AranarthCoreBendingListener implements Listener {
             }
         }
 
-        // RootSnare: left-clicking ground connected to a tree picks where the next trap is laid
+        // RootSnare: left-click crushes everything the held snare roots, otherwise picks ground connected to a tree for the next trap
         BendingPlayer bpRootSnare = BendingPlayer.getBendingPlayer(player);
         if (Objects.nonNull(bpRootSnare) && bpRootSnare.getBoundAbilityName().equalsIgnoreCase("rootsnare")
                 && bpRootSnare.isElementToggled(Element.WATER)) {
-            RootSnare.trySelectTrapSource(player);
+            RootSnare rootSnareClick = RootSnare.getActiveInstance(player.getUniqueId());
+            if (Objects.nonNull(rootSnareClick)) {
+                rootSnareClick.onLeftClick();
+            } else {
+                RootSnare.trySelectTrapSource(player);
+            }
             return;
         }
 
