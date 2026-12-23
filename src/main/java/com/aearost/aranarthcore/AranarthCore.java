@@ -14,6 +14,7 @@ import com.aearost.aranarthcore.commands.council.CommandShip;
 import com.aearost.aranarthcore.commands.council.CommandShipCompleter;
 import com.aearost.aranarthcore.commands.council.CommandTrash;
 import com.aearost.aranarthcore.commands.general.CommandAfk;
+import com.aearost.aranarthcore.commands.general.CommandAfkCompleter;
 import com.aearost.aranarthcore.commands.general.CommandAnvil;
 import com.aearost.aranarthcore.commands.general.CommandAranarth;
 import com.aearost.aranarthcore.commands.general.CommandAranarthCompleter;
@@ -1712,6 +1713,7 @@ public class AranarthCore extends JavaPlugin {
         getCommand("ac").setExecutor(new CommandAC());
         getCommand("ac").setTabCompleter(new CommandACCompleter());
         getCommand("afk").setExecutor(new CommandAfk());
+        getCommand("afk").setTabCompleter(new CommandAfkCompleter());
         getCommand("anvil").setExecutor(new CommandAnvil());
         getCommand("aranarth").setExecutor(new CommandAranarth());
         getCommand("aranarth").setTabCompleter(new CommandAranarthCompleter());
