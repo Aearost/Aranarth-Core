@@ -15,6 +15,7 @@ World & Events
 [~] Fixed patches of water being in river biomes, breaking up the cold
 [~] Fixed issue where Green Thumb and Green Terra were not re-planting fully grown crops when harvesting without sneaking
 [~] Fixed wild Sniffers, Ravagers, Happy Ghasts and Polar Bears not dropping any heads
+[+] Added fruit saplings to the Wandering Lumberjack's trades
 
 Bending & Abilities
 [+] Bending ability variables now scale with your rank in Survival, and each variable is toggleable with /toggle rankboost
