@@ -31,6 +31,7 @@ import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.LoginStreakUtils;
 import com.aearost.aranarthcore.utils.MailUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
+import com.aearost.aranarthcore.utils.NametagUtils;
 import com.aearost.aranarthcore.utils.PastryUtils;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
@@ -292,6 +293,7 @@ public class PlayerServerJoinListener implements Listener {
 
         RelicMissionUtils.handleJoin(player);
         MaskRelicUtils.handleJoin(player);
+        NametagUtils.handleJoin(player);
         ShipUtils.notifyStoredShip(player);
         ArrowModelUtils.hideArrowsFrom(player);
         // Migrate any pre-#420 Incantation items in the player's inventory to Essences.

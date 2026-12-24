@@ -20,6 +20,7 @@ import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.LoginStreakUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
+import com.aearost.aranarthcore.utils.NametagUtils;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
@@ -89,6 +90,7 @@ public class PlayerServerQuitListener implements Listener {
         GliderRelicUtils.handleQuit(player);
         HookSwordsRelicUtils.handleQuit(player);
         MaskRelicUtils.handleQuit(player);
+        NametagUtils.handleQuit(player);
         GauntletRelicUtils.handleQuit(player);
         RelicPairSwingUtils.handleQuit(player);
         KnivesRelicUtils.handleQuit(player);

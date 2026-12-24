@@ -220,6 +220,7 @@ import com.aearost.aranarthcore.event.listener.PlayerItemHeldEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerMoveEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerShearEntityEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerSwapHandItemsEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerUntrackEntityEventListener;
 import com.aearost.aranarthcore.event.listener.ProjectileHitEventListener;
 import com.aearost.aranarthcore.event.listener.ProjectileLaunchEventListener;
 import com.aearost.aranarthcore.event.listener.RaidFinishEventListener;
@@ -434,6 +435,7 @@ import com.aearost.aranarthcore.utils.MarketUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.MobHeadUtils;
 import com.aearost.aranarthcore.utils.MountUtils;
+import com.aearost.aranarthcore.utils.NametagUtils;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PetRallyUtils;
@@ -1419,6 +1421,7 @@ public class AranarthCore extends JavaPlugin {
         RelicPairSwingUtils.initialize(this);
         HookSwordsRelicUtils.initialize(this);
         MaskRelicUtils.initialize(this);
+        NametagUtils.initialize(this);
         MobHeadUtils.initialize(this);
         HeadsDatabaseManager.initialize(this);
         CouponUtils.initialize(getDataFolder());
@@ -1515,6 +1518,7 @@ public class AranarthCore extends JavaPlugin {
         new BlockFromToEventListener(this);
         new ProjectileHitEventListener(this);
         new GenericGameEventListener(this);
+        new PlayerUntrackEntityEventListener(this);
         new ProjectileLaunchEventListener(this);
         new PlayerCommandPreprocessEventListener(this);
         new EntityBreedEventListener(this);
@@ -2149,6 +2153,7 @@ public class AranarthCore extends JavaPlugin {
         HookSwordsRelicUtils.disable();
         RelicPairSwingUtils.disable();
         MaskRelicUtils.disable();
+        NametagUtils.disable();
         saveAll();
 
         EchoArmorUtils.disable();

@@ -48,12 +48,14 @@ Aranarthium, Items & Crafting
 [+] Coal can now be crafted into 2 Black Dye, just like Charcoal
 [~] Retextured all Aranarthium Ingots, clusters, and other miscellaneous items
 [~] Retextured Scorched Aranarthium to be fire-based and not lava-based, to distinguish it from the Lavabending sub-element
+[+] Added support to properly hide players' nametags when wearing the Blue Spirit mask
 
 Economy, Jobs & Quests
 [~] Increased the prices to rank up seeing as money has become more accessible
 [+] Added a Sell Heads menu to /heads to sell mob heads for money
 
 Chat, UI & Sounds
+[+] Added custom nametags that show a player's Dominion, prefix, nickname, and hearts
 [+] Overhauled Chat Games, by adding in Simon Says, Fill in the Blanks, Trivia, and Quick Math
 [+] Added support to all chat games under /topguesses
 [~] Changed the order of the tables in /tables
