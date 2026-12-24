@@ -81,7 +81,7 @@ public class CropHarvest {
             return;
         }
 
-        // A bending-disabled Dominion cancels the sneak press, so player.isSneaking() would stay false there
+        // Some bending abilities cancel the sneak press, so player.isSneaking() can stay false while the key is held
         boolean isSneaking = AranarthUtils.isPhysicallySneaking(player.getUniqueId());
 
         // Prevent block destruction if sneaking (protects immature Ageable crops)

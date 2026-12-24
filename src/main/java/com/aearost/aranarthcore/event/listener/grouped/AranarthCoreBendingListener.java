@@ -198,8 +198,10 @@ import org.bukkit.util.Vector;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -209,6 +211,8 @@ public class AranarthCoreBendingListener implements Listener {
 
     private static Field airBlastOriginsField;
     private static final String AIR_BLAST_ARROW = "airblastarrow";
+    /** Players holding a sneak that was withheld from bending, as they pressed it where bending is restricted. */
+    private static final Set<UUID> restrictedSneakers = new HashSet<>();
 
     static {
         try {
@@ -917,11 +921,45 @@ public class AranarthCoreBendingListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPlayerSneakTrack(PlayerToggleSneakEvent e) {
         AranarthUtils.setPhysicallySneaking(e.getPlayer().getUniqueId(), e.isSneaking());
+        if (e.isSneaking()) {
+            restrictedSneakers.remove(e.getPlayer().getUniqueId());
+        }
     }
 
+    /**
+     * Makes the player crouch, or stand back up, when their sneak was only cancelled to keep it from bending. It runs after
+     * every other handler, as ProjectKorra reads the state from before the key press.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRestrictedSneak(PlayerToggleSneakEvent e) {
+        Player player = e.getPlayer();
+        if (e.isSneaking()) {
+            if (restrictedSneakers.contains(player.getUniqueId())) {
+                player.setSneaking(true);
+            }
+        } else if (restrictedSneakers.remove(player.getUniqueId())) {
+            player.setSneaking(false);
+        }
+    }
+
+    /**
+     * Clears the sneak state of a leaving player.
+     *
+     * @param e The event.
+     */
     @EventHandler
     public void onPlayerQuitClearSneak(PlayerQuitEvent e) {
         AranarthUtils.setPhysicallySneaking(e.getPlayer().getUniqueId(), false);
+        restrictedSneakers.remove(e.getPlayer().getUniqueId());
+    }
+
+    /**
+     * Determines if the player is sneaking and may use that sneak for bending.
+     */
+    private boolean isSneakingToBend(Player player) {
+        return player.isSneaking() && !restrictedSneakers.contains(player.getUniqueId());
     }
 
     /**
@@ -1096,19 +1134,18 @@ public class AranarthCoreBendingListener implements Listener {
                 if (SitUtils.isSitting(player)) {
                     SitUtils.standUp(player);
                 }
-                // Cancel the sneak-press event to prevent PK from sourcing abilities.
-                // Physical sneak state is tracked separately (onPlayerSneakTrack at LOWEST
-                // priority) so shop and shulker handlers can still detect the key-press.
-                // Also clear any stale AirBlast origin so particles don't persist.
+                // Cancel the sneak-press event to prevent PK from sourcing abilities, while onRestrictedSneak still makes
+                // the player crouch. Also clear any stale AirBlast origin so particles don't persist
                 airBlastClearOrigin(player);
+                restrictedSneakers.add(player.getUniqueId());
                 e.setCancelled(true);
                 return;
             }
-        } else if (isBendingRestricted(player, player.getLocation()) && !player.isSneaking()) {
-            // When the sneak-press was cancelled, the server never set isSneaking=true.
-            // On release, player.isSneaking() is therefore still false - PK's handler
-            // (ignoreCancelled=true) would see sneaking=false and call AirBlast.setOrigin.
-            // Cancel the release event too to prevent this.
+        } else if (restrictedSneakers.contains(player.getUniqueId())
+                || (isBendingRestricted(player, player.getLocation()) && !player.isSneaking())) {
+            // PK never saw the press, so it must not see the release either, also when the player has since left the
+            // restricted area. A press that was cancelled for another reason leaves isSneaking() false, which PK would
+            // mistake for a new press and source an AirBlast
             airBlastClearOrigin(player);
             e.setCancelled(true);
             return;
@@ -1729,7 +1766,7 @@ public class AranarthCoreBendingListener implements Listener {
         // Tremorsense: sneak + left-click on an unbound slot reveals the smoke and starts the earth passive's entity glow.
         // It takes priority over Illumination, so an Avatar only lights Illumination while Earth is toggled off
         BendingPlayer bpTremorsense = BendingPlayer.getBendingPlayer(player);
-        boolean tremorsenseClicked = player.isSneaking() && Objects.nonNull(bpTremorsense) && Tremorsense.isSlotFree(bpTremorsense);
+        boolean tremorsenseClicked = isSneakingToBend(player) && Objects.nonNull(bpTremorsense) && Tremorsense.isSlotFree(bpTremorsense);
         if (tremorsenseClicked && bpTremorsense.isElementToggled(Element.EARTH)) {
             Tremorsense.onLeftClick(player);
             return;
@@ -1737,7 +1774,7 @@ public class AranarthCoreBendingListener implements Listener {
 
         // Illumination: sneak + left-click on an unbound slot lights the fire passive or makes it brighter
         BendingPlayer bpIllumination = BendingPlayer.getBendingPlayer(player);
-        if (player.isSneaking() && Objects.nonNull(bpIllumination) && Illumination.isSlotFree(bpIllumination)) {
+        if (isSneakingToBend(player) && Objects.nonNull(bpIllumination) && Illumination.isSlotFree(bpIllumination)) {
             Illumination.onLeftClick(player);
             return;
         }

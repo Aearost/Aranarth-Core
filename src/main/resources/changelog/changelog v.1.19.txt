@@ -73,6 +73,7 @@ Cross-server & Technical
 [+] Commands now run successfully no matter how they are capitalized
 [+] Centralized ore cluster lookups and checks into ClusterUtils
 [+] Added /ac fullsnow to toggle faster snow, ice and melting
+[~] Fixed issue where players could not be seen sneaking in areas where bending is restricted, such as spawn
 
 Miscellaneous
 [+] Added security integration with GrimAC, integrated with AranarthCore's punishments system
