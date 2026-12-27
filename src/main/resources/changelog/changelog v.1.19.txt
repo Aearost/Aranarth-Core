@@ -74,6 +74,9 @@ Cross-server & Technical
 [+] Centralized ore cluster lookups and checks into ClusterUtils
 [+] Added /ac fullsnow to toggle faster snow, ice and melting
 [~] Fixed issue where players could not be seen sneaking in areas where bending is restricted, such as spawn
+[+] Added safeguards and automated tests to prevent player data from being lost or overwritten when it fails to load
+[~] The server now retries MySQL for 2 minutes at startup and locks if it cannot connect
+[~] Fixed mutes being removed when a player's data is reloaded
 
 Miscellaneous
 [+] Added security integration with GrimAC, integrated with AranarthCore's punishments system

@@ -22,6 +22,7 @@ import com.aearost.aranarthcore.utils.AranarthiumUtils;
 import com.aearost.aranarthcore.utils.ArrowModelUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.DataSafetyUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DominionSiegeUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
@@ -82,6 +83,22 @@ public class PlayerServerJoinListener implements Listener {
 
     public PlayerServerJoinListener(AranarthCore plugin) {
         Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
+
+    /**
+     * Refuses a player whose stored data cannot be read, as joining would replace it with that of a new player.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPreLoginDataCheck(AsyncPlayerPreLoginEvent e) {
+        if (e.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED || PersistenceUtils.isPlayerDataReadable(e.getUniqueId())) {
+            return;
+        }
+
+        AranarthCore.getInstance().getLogger().severe("[Join] Refused connection for " + e.getName() + ": their stored data could not be read");
+        e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+                ChatUtils.translateToColor(Lang.getFor(e.getUniqueId(), "join.data_unavailable")));
     }
 
     /**
@@ -344,11 +361,17 @@ public class PlayerServerJoinListener implements Listener {
         }
 
         boolean isNewPlayer = false;
-        if (!AranarthUtils.hasPlayedBefore(player)) {
+        if (!AranarthUtils.hasPlayedBefore(player) || DataSafetyUtils.isPlayerHeld(player.getUniqueId())) {
             // Player is not in this server's memory - try loading from the shared DB first.
             // They may have played on Survival (or the other server) but never joined this one.
-            if (DatabaseManager.isActive()) {
-                PersistenceUtils.reloadPlayerFromDatabase(player.getUniqueId());
+            if (!PersistenceUtils.loadJoiningPlayer(player.getUniqueId())) {
+                // They are being disconnected, and nothing about them is saved until their data can be read.
+                // The blank player only keeps the quit handlers working
+                if (!AranarthUtils.hasPlayedBefore(player)) {
+                    AranarthUtils.addPlayer(player.getUniqueId(), new AranarthPlayer(player.getName()));
+                }
+                e.setJoinMessage(null);
+                return;
             }
             if (!AranarthUtils.hasPlayedBefore(player)) {
                 // Truly new to the network - no data anywhere

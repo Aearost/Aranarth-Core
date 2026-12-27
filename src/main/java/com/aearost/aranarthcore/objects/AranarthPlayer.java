@@ -290,7 +290,7 @@ public class AranarthPlayer {
         this.architectRank = architectRank;
         this.pendingDominion = null;
         this.homes = homes;
-        this.muteEndDate = "";
+        this.muteEndDate = muteEndDate;
         this.teleportFromUuid = null;
         this.teleportToUuid = null;
         this.lastKnownTeleportLocation = null;
