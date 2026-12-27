@@ -39,6 +39,7 @@ Dominion
 [~] Dominion resource claims now give 1/4 yields to most drops, with the exception of Natural Blocks, Miscellaneous Blocks, and Food
 [+] Leaving a Dominion with /d leave now requires entering the command a second time within 30 seconds to confirm
 [+] Dominions at maximum age can now buy extra chunks at a flat $10,000 each
+[~] Simplified the Dominion resource claim messages and made it clearer which disabled categories will not give any resources
 
 Aranarthium, Items & Crafting
 [+] Smoothed the textures of clusters and redesigned all Aranarthium Ingots with unique animations
