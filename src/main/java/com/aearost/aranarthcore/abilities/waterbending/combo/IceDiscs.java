@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.waterbending.combo;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -377,6 +378,7 @@ public class IceDiscs extends IceAbility implements AddonAbility, ComboAbility {
         // Ice break sound at a random pitch between 1.15 and 1.35
         float pitch = 1.15f + new Random().nextFloat() * 0.20f;
         this.player.getWorld().playSound(eyeLoc, Sound.BLOCK_GLASS_BREAK, 1.0f, pitch);
+        BendingMotionUtils.play(this);
     }
 
     public void cancelWithCooldown() {

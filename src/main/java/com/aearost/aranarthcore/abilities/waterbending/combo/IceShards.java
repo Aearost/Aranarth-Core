@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.enums.Weather;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.projectkorra.projectkorra.Element;
@@ -360,6 +361,7 @@ public class IceShards extends IceAbility implements AddonAbility, ComboAbility 
 
         this.player.getWorld().playSound(centre, Sound.BLOCK_GLASS_BREAK, 2.0f, 0.5f);
         this.player.getWorld().playSound(centre, Sound.BLOCK_GLASS_BREAK, 1.5f, 0.8f);
+        BendingMotionUtils.play(this);
 
         Random rng = new Random();
         int count = 15 + rng.nextInt(6);

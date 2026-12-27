@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.earthbending.sandbending;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.GeneralMethods;
@@ -73,7 +74,8 @@ public class Crumble extends SandAbility implements AddonAbility {
     private static final Map<Material, Material> CURATED_TYPES = buildCuratedTypes();
     /** Every material Crumble can create, compared by map color for blocks without a hand-picked sand. */
     private static final List<Material> FALLBACK_TYPES = buildFallbackTypes();
-    /** ProjectAddons' listener, which starts its own Crumble for anyone with an ability named Crumble bound. */
+    /** Abilities of AranarthCore that ProjectAddons has a disabled ability of the same name for. */
+    private static final Set<String> PROJECT_ADDONS_SHARED_NAMES = Set.of("BloodGrip", "Crumble");
     private static final String PROJECT_ADDONS_LISTENER = "me.simplicitee.project.addons.MainListener";
 
     private static final Map<UUID, Crumble> activeInstances = new HashMap<>();
@@ -241,6 +243,7 @@ public class Crumble extends SandAbility implements AddonAbility {
             ringRadius = 0;
             tickCount = 0;
             phase = Phase.CRUMBLING;
+            BendingMotionUtils.play(this);
             return;
         }
 
@@ -625,8 +628,9 @@ public class Crumble extends SandAbility implements AddonAbility {
     }
 
     /**
-     * Wraps ProjectAddons' click and sneak handlers so they skip players with Crumble bound. ProjectAddons looks the
-     * ability up by name, finds this Crumble and then fails to start its own disabled one, logging an error every time.
+     * Wraps ProjectAddons' click and sneak handlers so they skip players with an ability bound that both plugins
+     * have. ProjectAddons looks the ability up by name, finds the one of AranarthCore and then fails to start its own disabled
+     * one, logging an error every time.
      */
     public static void blockProjectAddonsTrigger() {
         wrapProjectAddonsHandlers(PlayerInteractEvent.getHandlerList());
@@ -640,7 +644,7 @@ public class Crumble extends SandAbility implements AddonAbility {
             }
 
             EventExecutor executor = (listener, event) -> {
-                if (event instanceof PlayerEvent playerEvent && isCrumbleBound(playerEvent.getPlayer())) {
+                if (event instanceof PlayerEvent playerEvent && isSharedAbilityBound(playerEvent.getPlayer())) {
                     return;
                 }
                 try {
@@ -655,9 +659,9 @@ public class Crumble extends SandAbility implements AddonAbility {
         }
     }
 
-    private static boolean isCrumbleBound(Player player) {
+    private static boolean isSharedAbilityBound(Player player) {
         BendingPlayer bendingPlayer = BendingPlayer.getBendingPlayer(player);
-        return Objects.nonNull(bendingPlayer) && "Crumble".equalsIgnoreCase(bendingPlayer.getBoundAbilityName());
+        return Objects.nonNull(bendingPlayer) && PROJECT_ADDONS_SHARED_NAMES.contains(bendingPlayer.getBoundAbilityName());
     }
 
     public static boolean hasActiveInstance(UUID uuid) {

@@ -1,11 +1,13 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
 import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 
 /**
@@ -33,5 +35,16 @@ public class PlayerArmSwingEventListener implements Listener {
         RelicPairSwingUtils.handleArmSwing(e);
         // The same goes for the Blue Spirit with a sword in each hand
         MaskRelicUtils.handleArmSwing(e);
+    }
+
+    /**
+     * Handles showing the motion of a bending ability in place of the swing that fired it, once every bending plugin has
+     * seen the left-click.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onBendingArmSwing(PlayerArmSwingEvent e) {
+        BendingMotionUtils.handleArmSwing(e);
     }
 }

@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.DominionRank;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
@@ -144,6 +145,7 @@ public class LightOfRaava extends AvatarAbility implements AddonAbility {
 
         player.getWorld().playSound(burstCenter, Sound.ENTITY_ALLAY_AMBIENT_WITH_ITEM, 1.0f, 0.4f);
         player.getWorld().playSound(burstCenter, Sound.BLOCK_AMETHYST_CLUSTER_BREAK, 0.7f, 2.0f);
+        BendingMotionUtils.play(this);
 
         player.addPotionEffect(new PotionEffect(PotionEffectType.INSTANT_HEALTH, 1, 2));
         player.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, regenerationDurationTicks, 4));

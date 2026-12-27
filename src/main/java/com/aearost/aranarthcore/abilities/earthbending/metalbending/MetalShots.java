@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.earthbending.metalbending;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -277,6 +278,7 @@ public class MetalShots extends MetalAbility implements AddonAbility {
 
         player.getWorld().playSound(fireFrom, Sound.BLOCK_METAL_HIT, 0.9f, 1.8f);
         player.getWorld().playSound(fireFrom, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.6f, 2.0f);
+        BendingMotionUtils.play(this);
 
         if (source.shotsRemaining <= 0) {
             returnSourceBlock(source);

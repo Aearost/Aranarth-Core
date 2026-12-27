@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.airbending.combo;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
@@ -107,6 +108,7 @@ public class JetStream extends AirAbility implements AddonAbility, ComboAbility 
         startGliding(player);
 
         this.start();
+        BendingMotionUtils.play(this);
     }
 
     @Override

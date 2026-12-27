@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.earthbending.sandbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.SandAbility;
@@ -110,6 +111,7 @@ public class Sandstorm extends SandAbility implements AddonAbility {
         lastSoundTime = System.currentTimeMillis();
 
         spawnFeetParticles();
+        BendingMotionUtils.play(this);
     }
 
     public void cancelFromSlotChange() {
@@ -178,6 +180,7 @@ public class Sandstorm extends SandAbility implements AddonAbility {
         }
 
         spawnDomeParticles();
+        BendingMotionUtils.playChannel(this);
         refreshEntityTracking();
 
         if (now - lastDamageTime >= damageInterval) {

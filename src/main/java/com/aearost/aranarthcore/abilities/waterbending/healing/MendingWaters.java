@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
@@ -343,6 +344,7 @@ public class MendingWaters extends HealingAbility implements AddonAbility {
         shotsRemaining--;
 
         player.getWorld().playSound(origin, Sound.BLOCK_WATER_AMBIENT, 0.5f, 1.4f);
+        BendingMotionUtils.play(this);
     }
 
     /**

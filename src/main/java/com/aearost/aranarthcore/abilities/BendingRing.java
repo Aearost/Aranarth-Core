@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.abilities;
 
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.CoreAbility;
@@ -208,6 +209,7 @@ public class BendingRing {
         shots.add(new Shot(origin, direction.clone().multiply(settings.speed()), visuals.spawnShotEntity(origin, direction)));
         visuals.spawnShotBurst(origin);
         visuals.playShotSound(origin);
+        BendingMotionUtils.play(ability);
         return true;
     }
 

@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.airbending.combo;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
@@ -253,6 +254,7 @@ public class AirCrush extends AirAbility implements AddonAbility, ComboAbility {
         // Deeper, louder crush the longer it was charged
         center.getWorld().playSound(center, Sound.ENTITY_BREEZE_WIND_BURST, (float) (0.8 + chargeProgress * 0.7), (float) (1.2 - chargeProgress * 0.6));
         center.getWorld().playSound(center, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1.0f, 0.8f);
+        BendingMotionUtils.play(this);
 
         DamageHandler.damageEntity(this.target, this.minDamage + (this.damage - this.minDamage) * chargeProgress, this);
         this.remove();

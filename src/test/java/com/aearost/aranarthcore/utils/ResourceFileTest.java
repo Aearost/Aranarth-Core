@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.utils;
 
+import com.aearost.aranarthcore.enums.BendingMotion;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.stream.JsonReader;
@@ -18,9 +19,11 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests that every bundled configuration, resource pack and language file can be read.
@@ -50,6 +53,29 @@ class ResourceFileTest {
     Stream<DynamicTest> yamlFilesCanBeRead() throws IOException {
         return find(".yml").stream().map(file -> DynamicTest.dynamicTest(RESOURCES.relativize(file).toString(),
                 () -> new YamlConfiguration().loadFromString(Files.readString(file))));
+    }
+
+    @TestFactory
+    Stream<DynamicTest> abilityMotionsAreKnown() {
+        return Stream.of(DynamicTest.dynamicTest("abilities.yml", () -> {
+            YamlConfiguration abilities = new YamlConfiguration();
+            abilities.loadFromString(Files.readString(RESOURCES.resolve("abilities.yml")));
+            Set<String> known = Stream.of(BendingMotion.values()).map(BendingMotion::name).collect(Collectors.toSet());
+            List<String> unknown = new ArrayList<>();
+            int motionCount = 0;
+            for (String path : abilities.getKeys(true)) {
+                if (!path.endsWith(".Motion") && !path.endsWith(".ChannelMotion")) {
+                    continue;
+                }
+                motionCount++;
+                String motion = abilities.getString(path);
+                if (!known.contains(motion)) {
+                    unknown.add(path + ": " + motion);
+                }
+            }
+            assertEquals(List.of(), unknown);
+            assertTrue(motionCount > 0);
+        }));
     }
 
     @TestFactory

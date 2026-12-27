@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.airbending.soundbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -142,6 +143,7 @@ public class DeafeningScream extends SoundAbility implements AddonAbility {
         player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 80, 2, false, true));
 
         spawnBurstWave();
+        BendingMotionUtils.play(this);
 
         bPlayer.addCooldown(this);
         remove();

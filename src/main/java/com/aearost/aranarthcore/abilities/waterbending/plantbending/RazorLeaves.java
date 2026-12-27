@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.waterbending.plantbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.PlantAbility;
@@ -172,6 +173,7 @@ public class RazorLeaves extends PlantAbility implements AddonAbility {
         Location sourceLocation = sourceBlock.getLocation();
         float pitch = 0.8F + ThreadLocalRandom.current().nextFloat() * (1.1F - 0.8F);
         sourceLocation.getWorld().playSound(sourceLocation, Sound.ENTITY_BREEZE_LAND, 2.0f, pitch);
+        BendingMotionUtils.play(this);
     }
 
     /**

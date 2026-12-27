@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.objects.GnarledRoot;
 import com.aearost.aranarthcore.objects.RootStrand;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -305,6 +306,7 @@ public class RootRide extends PlantAbility implements AddonAbility {
         RootDisplayUtils.playRipSound(location, 1.0f);
         AranarthBendingUtils.spawnParticle(world, Particle.BLOCK, location.clone().add(0, 0.1, 0), 20, 0.5, 0.2, 0.5, 0,
                 location.clone().subtract(0, 0.5, 0).getBlock().getBlockData());
+        BendingMotionUtils.play(this);
     }
 
     /**

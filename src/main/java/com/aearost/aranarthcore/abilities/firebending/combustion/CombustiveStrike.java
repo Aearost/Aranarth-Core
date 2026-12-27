@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.firebending.combustion;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
@@ -205,6 +206,7 @@ public class CombustiveStrike extends CombustionAbility implements AddonAbility 
         origin.getWorld().playSound(origin, Sound.ENTITY_FIREWORK_ROCKET_BLAST, 2.5f, 0.01f);
         origin.getWorld().playSound(origin, Sound.ENTITY_WITHER_SHOOT, 1.5f, 1.8f);
         spawnBurstRing(origin.clone(), strikeDirection);
+        BendingMotionUtils.play(this);
 
         phase = Phase.TRAVELING;
     }

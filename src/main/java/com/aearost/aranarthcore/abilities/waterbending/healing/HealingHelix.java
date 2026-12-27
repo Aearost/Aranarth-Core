@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.waterbending.healing;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
@@ -181,6 +182,7 @@ public class HealingHelix extends HealingAbility implements AddonAbility {
             infusingPotion = null;
         }
 
+        BendingMotionUtils.playChannel(this);
         switch (phase) {
             case WATER -> progressWater();
             case GOLDEN -> progressGolden();

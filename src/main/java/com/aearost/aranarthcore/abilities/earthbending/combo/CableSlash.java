@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.earthbending.combo;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.ComboAbility;
@@ -82,6 +83,7 @@ public class CableSlash extends MetalAbility implements AddonAbility, ComboAbili
         player.getWorld().playSound(loc, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.9f, 1.8f);
 
         this.start();
+        BendingMotionUtils.play(this);
 
         // MetalCable fires before the combo is recognised- suppress it so the player isn't penalised.
         AranarthBendingUtils.suppressComboTrigger(this.bPlayer, this.player, "MetalCable");

@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.earthbending.lavabending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.LavaAbility;
@@ -306,6 +307,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
             flyingGlaive1 = new FlyingGlaive(startPos, initialDir, right);
             glaive1Fired = true;
             playThrowSound(startPos);
+            BendingMotionUtils.play(this);
             phase = Phase.FLYING;
         } else if (!glaive2Fired) {
             Location startPos = eyeLoc.clone()
@@ -315,6 +317,7 @@ public class MagmaGlaives extends LavaAbility implements AddonAbility {
             flyingGlaive2 = new FlyingGlaive(startPos, initialDir, right);
             glaive2Fired = true;
             playThrowSound(startPos);
+            BendingMotionUtils.play(this);
             // Both glaives are now in the air - start the cooldown immediately
             bPlayer.addCooldown(this);
         }

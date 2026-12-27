@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.firebending.combustion;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
@@ -223,6 +224,7 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         lastTravelerLaunchTime = 0;
         activeSourceCount = (selfOnFire || Objects.nonNull(entitySource)) ? 1 : Math.max(1, sourceLocations.size());
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.5f, 0.6f);
+        BendingMotionUtils.play(this);
     }
 
     public void endChanneling() {
@@ -350,6 +352,7 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
             launchTraveler();
             lastTravelerLaunchTime = now;
         }
+        BendingMotionUtils.playChannel(this);
 
         // Smoke pulled from an entity is already in the hand, so there is no line left to draw
         if (Objects.isNull(entitySource)) {

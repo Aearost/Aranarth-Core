@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.earthbending.sandbending;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -139,6 +140,7 @@ public class SandRide extends SandAbility implements AddonAbility {
         World world = location.getWorld();
         world.playSound(location, Sound.BLOCK_SAND_BREAK, 1.2F, 0.6F);
         world.playSound(location, Sound.ENTITY_BREEZE_WIND_BURST, 0.6F, 0.7F);
+        BendingMotionUtils.play(this);
         AranarthBendingUtils.spawnParticle(world, Particle.BLOCK, source.getLocation().add(0.5, 1.0, 0.5), 30,
                 0.5, 0.4, 0.5, 0.1, sandData);
     }

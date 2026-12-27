@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.waterbending.healing;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.FaeArmorUtils;
@@ -169,6 +170,7 @@ public class CorruptingHelix extends HealingAbility implements AddonAbility {
             isInfusionEarned = true;
         }
 
+        BendingMotionUtils.playChannel(this);
         switch (phase) {
             case WATER -> progressWater();
             case PURPLE -> progressPurple();

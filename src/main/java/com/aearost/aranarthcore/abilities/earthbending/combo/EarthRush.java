@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.earthbending.combo;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -367,6 +368,7 @@ public class EarthRush extends EarthAbility implements AddonAbility, ComboAbilit
         ACTIVE_INSTANCES.remove(player.getUniqueId());
 
         boulderCenter.getWorld().playSound(boulderCenter, Sound.ENTITY_GHAST_SHOOT, 1.0f, 0.8f);
+        BendingMotionUtils.play(this);
 
         AranarthBendingUtils.suppressComboTrigger(bPlayer, player, "RaiseEarth");
 

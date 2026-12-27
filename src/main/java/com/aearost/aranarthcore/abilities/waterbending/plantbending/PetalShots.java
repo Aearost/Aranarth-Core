@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.waterbending.plantbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
@@ -275,6 +276,7 @@ public class PetalShots extends PlantAbility implements AddonAbility {
         float pitch = 0.8f + ThreadLocalRandom.current().nextFloat() * 0.6f;
         origin.getWorld().playSound(origin, Sound.ENTITY_BREEZE_LAND, 1.0f, pitch);
         origin.getWorld().playSound(origin, Sound.BLOCK_PINK_PETALS_BREAK, 1.0f, pitch);
+        BendingMotionUtils.play(this);
     }
 
     /**

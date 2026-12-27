@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.waterbending.plantbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
@@ -341,6 +342,7 @@ public class SapStrike extends PlantAbility implements AddonAbility {
         bPlayer.addCooldown(this);
         player.getWorld().playSound(hand, Sound.ENTITY_ARROW_SHOOT, 1.0f, 1.4f);
         player.getWorld().playSound(hand, Sound.BLOCK_GLASS_HIT, 1.0f, 1.6f);
+        BendingMotionUtils.play(this);
     }
 
     /**

@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.earthbending.sandbending;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.SandAbility;
@@ -136,6 +137,7 @@ public class SandWave extends SandAbility implements AddonAbility {
 
         activeInstances.put(player.getUniqueId(), this);
         start();
+        BendingMotionUtils.play(this);
     }
 
     @Override

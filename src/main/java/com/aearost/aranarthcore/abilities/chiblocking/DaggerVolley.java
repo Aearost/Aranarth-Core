@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ArrowModelUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.SpecialArrowUtils;
@@ -70,6 +71,7 @@ public class DaggerVolley extends ChiAbility implements AddonAbility {
         if (!isRemoved()) {
             if (fire()) {
                 bPlayer.addCooldown(this);
+                BendingMotionUtils.play(this);
             } else {
                 remove();
             }

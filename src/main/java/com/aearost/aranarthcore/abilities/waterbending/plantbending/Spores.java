@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.waterbending.plantbending;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -171,6 +172,7 @@ public class Spores extends PlantAbility implements AddonAbility {
         channelingStartTime = System.currentTimeMillis();
         lastTravelerLaunchTime = 0;
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_GRASS_BREAK, 0.8f, 0.4f);
+        BendingMotionUtils.play(this);
     }
 
     public void endChanneling() {
@@ -233,6 +235,7 @@ public class Spores extends PlantAbility implements AddonAbility {
             launchTraveler();
             lastTravelerLaunchTime = now;
         }
+        BendingMotionUtils.playChannel(this);
 
         drawSourceLine(1.0);
         tickTravelers();

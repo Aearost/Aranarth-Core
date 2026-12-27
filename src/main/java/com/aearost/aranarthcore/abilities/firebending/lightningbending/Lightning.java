@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.firebending.lightningbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ProjectKorra;
@@ -382,6 +383,7 @@ public class Lightning extends LightningAbility implements AddonAbility {
                 } else {
                     this.state = State.MAINBOLT;
                     this.bPlayer.addCooldown(this);
+                    BendingMotionUtils.play(this);
                     Entity target = GeneralMethods.getTargetedEntity(this.player, this.range);
                     this.origin = this.player.getEyeLocation();
 

@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.objects.RootStrand;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthiumUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.BlockPositionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
@@ -685,6 +686,7 @@ public class RootSnare extends PlantAbility implements AddonAbility {
         }
 
         crushed = true;
+        BendingMotionUtils.play(this);
         for (LivingEntity entity : held) {
             damageHeldTarget(entity, crushDamage);
             Location location = entity.getLocation();

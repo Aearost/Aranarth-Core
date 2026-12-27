@@ -9,6 +9,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CreativeSwapUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
@@ -93,6 +94,7 @@ public class PlayerServerQuitListener implements Listener {
         NametagUtils.handleQuit(player);
         GauntletRelicUtils.handleQuit(player);
         RelicPairSwingUtils.handleQuit(player);
+        BendingMotionUtils.handleQuit(player);
         KnivesRelicUtils.handleQuit(player);
         RandomizerUtils.handleQuit(player.getUniqueId());
         // Anyone still editing this player's ender chest would be changing a copy that was already saved

@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.abilities.earthbending.metalbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -386,6 +387,7 @@ public class MetalShred extends MetalAbility implements AddonAbility {
 
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1.0f, 0.8f);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_METAL_HIT, 0.9f, 0.6f);
+        BendingMotionUtils.play(this);
     }
 
     public void cancelInstantly() {

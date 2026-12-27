@@ -5,6 +5,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -53,6 +54,18 @@ public class AbilityConfig {
     public static boolean getBoolean(String path) {
         checkPath(path);
         return config.getBoolean(path);
+    }
+
+    /**
+     * Provides the text at the path.
+     *
+     * @param path The path of the value.
+     * @return The text, or an empty string if there is none.
+     */
+    public static String getString(String path) {
+        checkPath(path);
+        // Passing a fallback to the config itself would skip the bundled copy
+        return Objects.requireNonNullElse(config.getString(path), "");
     }
 
     /**

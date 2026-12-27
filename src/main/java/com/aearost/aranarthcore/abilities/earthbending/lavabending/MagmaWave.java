@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.earthbending.lavabending;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.LavaAbility;
@@ -109,6 +110,7 @@ public class MagmaWave extends LavaAbility implements AddonAbility {
         slw.playSound(sl, Sound.BLOCK_BASALT_BREAK, 1.0f, 0.25f);
 
         start();
+        BendingMotionUtils.play(this);
     }
 
     @Override

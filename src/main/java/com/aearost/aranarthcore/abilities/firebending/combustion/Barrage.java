@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.firebending.combustion;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
@@ -106,6 +107,7 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         activeInstances.put(player.getUniqueId(), this);
         fireBurst();
         start();
+        BendingMotionUtils.play(this);
     }
 
     @Override
@@ -127,6 +129,7 @@ public class Barrage extends CombustionAbility implements AddonAbility {
             long now = System.currentTimeMillis();
             if (now - lastBurstTime >= burstInterval) {
                 fireBurst();
+                BendingMotionUtils.play(this);
                 lastBurstTime = now;
             }
         }

@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.earthbending.metalbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -296,6 +297,7 @@ public class CableWhip extends MetalAbility implements AddonAbility {
         Location loc = player.getLocation();
         player.getWorld().playSound(loc, Sound.BLOCK_CHAIN_STEP, 0.7f, 1.6f);
         player.getWorld().playSound(loc, Sound.ENTITY_IRON_GOLEM_ATTACK, 0.85f, 2.0f);
+        BendingMotionUtils.play(this);
     }
 
     public void cancelInstantly() {

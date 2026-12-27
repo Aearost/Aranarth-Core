@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.abilities.waterbending.plantbending.PetalRush.Ru
 import com.aearost.aranarthcore.abilities.waterbending.plantbending.PetalRush.SourcedFlower;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
@@ -241,6 +242,7 @@ public class PetalStorm extends PlantAbility implements AddonAbility, ComboAbili
         float pitch = 0.8f + random.nextFloat() * 0.6f;
         origin.getWorld().playSound(origin, Sound.ENTITY_BREEZE_SLIDE, 1.0f, pitch);
         origin.getWorld().playSound(origin, Sound.BLOCK_PINK_PETALS_BREAK, 1.0f, pitch);
+        BendingMotionUtils.play(this);
 
         if (petals.isEmpty()) {
             endFiring();

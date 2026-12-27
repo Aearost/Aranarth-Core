@@ -131,7 +131,8 @@ public class ChatGameListener implements Listener {
      *
      * @param e The event.
      */
-    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    // Before the swing of a bending ability is cancelled to show its own motion instead
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onArmSwing(PlayerArmSwingEvent e) {
         if (SimonSaysUtils.isActive()) {
             SimonSaysUtils.progressTask(e.getPlayer(), SimonSaysTask.SWING);

@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.objects.GnarledRoot;
 import com.aearost.aranarthcore.objects.RootStrand;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.RootDisplayUtils;
@@ -221,6 +222,7 @@ public class RootRush extends PlantAbility implements AddonAbility {
         if (rootsFired > 0) {
             phase = Phase.FINISHING;
             clearChargeRoots();
+            BendingMotionUtils.play(this);
         }
     }
 

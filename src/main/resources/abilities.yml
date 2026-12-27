@@ -3,6 +3,12 @@
 # All distances are in blocks, and 2 damage = 1 heart
 # Run /ac reload to apply changes - abilities that are already active keep the values they were started with
 # This file is separate on each server, so keep it identical on Survival and SMP
+#
+# Motion is how the arms move when the ability is released, and ChannelMotion repeats for as long as it is channeled:
+#   PUNCH, SLAM (a slow punch), THRUST (a twist of the torso), WEAVE (slow waves of the arms) or NONE
+#   DOUBLE_PUNCH uses both hands, one right after the other
+#   DOUBLE_SLAM brings both arms down together, for the heaviest abilities
+#   ALTERNATING_PUNCHES switches hands with every shot
 
 # ==================== Fire ====================
 
@@ -37,6 +43,7 @@ Discharge:
   StunChance: 0.25
   StunDuration: 1000
   Knockback: 0.8
+  Motion: PUNCH
 
 ElectricStrike:
   Damage: 12.0
@@ -48,6 +55,7 @@ ElectricStrike:
   AoeRadius: 3.5
   # Entities caught in the impact area (other than the one directly hit) take this fraction of the damage
   AoeDamageMultiplier: 0.5
+  Motion: PUNCH
 
 JetBolt:
   Damage: 3.0
@@ -71,6 +79,7 @@ Jolt:
   ChargeDuration: 500
   Speed: 4.0
   HitRadius: 0.8
+  Motion: PUNCH
 
 Lightning:
   Damage: 10.0
@@ -94,6 +103,7 @@ Lightning:
   ArcOnCopper: true
   AllowOnFireJet: true
   ChainLightningRods: true
+  Motion: PUNCH
 
 LightningBurst:
   Damage: 10.0
@@ -104,6 +114,7 @@ LightningBurst:
   Radius: 12.0
   StunChance: 0.25
   StunDuration: 1000
+  Motion: DOUBLE_PUNCH
 
 Static:
   Damage: 3.0
@@ -118,6 +129,7 @@ Static:
   BounceDelayTicks: 5
   StunChance: 0.1
   StunDuration: 500
+  Motion: PUNCH
 
 # ==================== Fire - Combustion ====================
 
@@ -135,6 +147,7 @@ Barrage:
   # Blocks travelled per tick
   Speed: 2.5
   HitRadius: 0.8
+  Motion: THRUST
 
 CombustiveStrike:
   # 20 damage = 10 hearts
@@ -150,6 +163,7 @@ CombustiveStrike:
   # Blocks travelled per tick
   Speed: 2.5
   HitRadius: 0.8
+  Motion: THRUST
 
 NoxiousFumes:
   Cooldown: 7000
@@ -168,6 +182,8 @@ NoxiousFumes:
   # How often entities in the fumes receive stronger effects
   EffectInterval: 500
   BaseEffectDurationTicks: 60
+  Motion: PUNCH
+  ChannelMotion: WEAVE
 
 # ==================== Fire - Combos ====================
 
@@ -223,6 +239,7 @@ DeafeningScream:
   Radius: 7.0
   SlownessDurationTicks: 150
   DarknessDurationTicks: 100
+  Motion: THRUST
 
 SonicBoom:
   # Damage scales from MaxDamage at point-blank down to MinDamage at max range
@@ -234,6 +251,7 @@ SonicBoom:
   HitRadius: 2.5
   # Blocks travelled per tick
   Speed: 1.5
+  Motion: THRUST
 
 SonicClap:
   # Damage against players, multiplied by MobDamageMultiplier against mobs
@@ -245,6 +263,7 @@ SonicClap:
   Speed: 1.5
   HitRadiusHorizontal: 1.2
   HitRadiusVertical: 1.55
+  Motion: DOUBLE_PUNCH
 
 SonicPulse:
   Cooldown: 6000
@@ -266,6 +285,7 @@ SonicPulse:
   MaxRecoilDistance: 4.0
   RecoilHorizontal: 1.5
   RecoilVertical: 0.6
+  Motion: ALTERNATING_PUNCHES
 
 # Debuff applied by most Sound abilities on hit (20 ticks = 1 second)
 SoundDebuff:
@@ -294,6 +314,7 @@ AngeredSpirits:
   # Each spirit travels a random distance between MinRange and MaxRange
   MinRange: 16.0
   MaxRange: 24.0
+  Motion: ALTERNATING_PUNCHES
 
 AstralProjection:
   Cooldown: 20000
@@ -320,6 +341,7 @@ AstralShot:
   Speed: 2.0
   HitRadius: 1.5
   EffectDurationTicks: 60
+  Motion: PUNCH
 
 AvatarState:
   # The Avatar State auto activates at or below this health if bound (6.0 = 3 hearts)
@@ -339,6 +361,7 @@ EnergyBurst:
   FallBurstTriggerDistance: 15.0
   FallBurstMaxDistance: 75.0
   FallBurstMinDamage: 1.0
+  Motion: SLAM
 
 LightOfRaava:
   Cooldown: 12000
@@ -349,6 +372,7 @@ LightOfRaava:
   BurstDuration: 750
   WitherDurationTicks: 200
   RegenerationDurationTicks: 100
+  Motion: THRUST
 
 PastLives:
   # 5 seconds
@@ -394,6 +418,7 @@ AirCrush:
   # Distance of the streams from the target when they first form, tightening to InnerRadius once charged
   OuterRadius: 1.6
   InnerRadius: 0.7
+  Motion: DOUBLE_PUNCH
 
 AirSnipe:
   Damage: 12.0
@@ -401,6 +426,7 @@ AirSnipe:
   Range: 40.0
   Speed: 20.0
   HitRadius: 0.5
+  Motion: PUNCH
 
 JetStream:
   Cooldown: 8000
@@ -423,6 +449,7 @@ JetStream:
   ParticleLead: 9.0
   # How long the caster and carried entities stay protected from fall damage after release
   FallProtection: 5000
+  Motion: THRUST
 
 # ==================== Water - Plant ====================
 
@@ -446,6 +473,7 @@ LeafScythe:
   HitRadius: 1.5
   # How long a selected source stays valid
   SourcedTimeout: 5000
+  Motion: SLAM
 
 PetalRush:
   # The damage and cooldown of each cast are these values multiplied by the flowers sourced
@@ -494,6 +522,7 @@ PetalRush:
   MaxPetalSize: 0.7
   # Each petal in the cone is randomly sized from its scaled size up to this many times larger
   MaxPetalSizeMultiplier: 1.5
+  Motion: DOUBLE_PUNCH
 
 PetalShots:
   # 2 damage = 1 heart
@@ -521,6 +550,7 @@ PetalShots:
   HeldPetalSize: 0.5
   # The size of the petals in each shot's trail
   ShotPetalSize: 0.6
+  Motion: ALTERNATING_PUNCHES
 
 RazorLeaves:
   Damage: 2.0
@@ -532,6 +562,7 @@ RazorLeaves:
   # Blocks travelled per tick
   Speed: 2.5
   HitRadius: 0.8
+  Motion: ALTERNATING_PUNCHES
 
 Regrowth:
   Cooldown: 3000
@@ -539,6 +570,7 @@ Regrowth:
   GrowingRadius: 5.0
   StreamSpeed: 0.4
   WaveRadius: 4.0
+  ChannelMotion: WEAVE
 
 RootRush:
   Damage: 4.0
@@ -566,6 +598,7 @@ RootRush:
   RecedeDuration: 250
   # How close the tip of a root must come to a target's body to strike it
   TipHitRadius: 0.35
+  Motion: SLAM
 
 RootRide:
   Cooldown: 6000
@@ -591,6 +624,7 @@ RootRide:
   RootDuration: 2000
   # How far to the side of the rider an entity can be and still be ridden over
   RootRadius: 1.5
+  Motion: THRUST
 
 RootSnare:
   # Dealt once on left-click to everything the snare holds: 6 damage = 3 hearts (the arena's Damage in world-bending.yml is 1 heart)
@@ -615,6 +649,7 @@ RootSnare:
   MaxTraps: 9
   # How long a picked trap source stays picked before it is forgotten
   TrapSourceTimeout: 10000
+  Motion: SLAM
 
 SapStrike:
   # 6 damage = 3 hearts, only dealt once per target no matter how many darts strike them
@@ -641,6 +676,7 @@ SapStrike:
   SlownessDurationTicks: 60
   # 0 = Slowness I
   SlownessAmplifier: 0
+  Motion: PUNCH
 
 Spores:
   Cooldown: 7000
@@ -656,6 +692,8 @@ Spores:
   EffectDurationTicks: 80
   # 2 = Poison III
   PoisonAmplifier: 2
+  Motion: THRUST
+  ChannelMotion: WEAVE
 
 VineWhip:
   Damage: 4.0
@@ -664,6 +702,7 @@ VineWhip:
   Range: 25
   FullExtendDuration: 750
   HoldDuration: 500
+  Motion: PUNCH
 
 ElvenArmor:
   # Hits of one Plant ability cast that send out a Regrowth pulse; each pulse sprouts fewer plants than the last
@@ -694,6 +733,7 @@ CorruptingHelix:
   HitRadius: 0.6
   WaterDuration: 4000
   CorruptedDuration: 4000
+  ChannelMotion: WEAVE
 
 HealingHelix:
   # HP healed every HealInterval
@@ -708,6 +748,7 @@ HealingHelix:
   HitRadius: 0.6
   WaterDuration: 4000
   GoldenDuration: 4000
+  ChannelMotion: WEAVE
 
 MendingWaters:
   # Heal per shot in HP (2 = 1 heart), multiplied based on the caster's rank
@@ -721,6 +762,7 @@ MendingWaters:
   # Blocks travelled per tick
   Speed: 1.5
   HitRadius: 0.8
+  Motion: ALTERNATING_PUNCHES
 
 FaeArmor:
   # Duration multiplier of the effects a Healing ability passes on from a potion, so a potion is never worth more as a source than drunk
@@ -756,6 +798,7 @@ BloodFreeze:
   ChargeDuration: 1000
   Duration: 3000
   MaxSlowness: 5
+  Motion: PUNCH
 
 BloodGrip:
   Cooldown: 5000
@@ -769,6 +812,7 @@ BloodGrip:
   MaxFlingVertical: 1.0
   # Reduces fling strength based on the target's armor weight
   FlingArmorDrag: 0.35
+  Motion: SLAM
 
 Disalignment:
   Cooldown: 8000
@@ -777,6 +821,7 @@ Disalignment:
   ChargeDuration: 3000
   # How long the target stays disaligned
   Duration: 7000
+  Motion: DOUBLE_PUNCH
 
 LifeRip:
   Cooldown: 12000
@@ -790,6 +835,7 @@ LifeRip:
   # Max health gained by the caster per drain, up to CasterMaxGainCap in total
   CasterMaxHealthGain: 2.0
   CasterMaxGainCap: 20.0
+  Motion: SLAM
 
 # Aquatic Aranarthium boosts to every Blood ability
 AquaticArmor:
@@ -813,6 +859,7 @@ IceDiscs:
   DiscCooldown: 100
   Speed: 3.0
   HitRadius: 0.7
+  Motion: ALTERNATING_PUNCHES
 
 IceShards:
   Damage: 12.0
@@ -824,6 +871,7 @@ IceShards:
   # Blocks travelled per tick
   Speed: 2.5
   ProjectileMaxLifetime: 5000
+  Motion: DOUBLE_SLAM
 
 PetalStorm:
   # 2 damage = 1 heart
@@ -852,6 +900,7 @@ PetalStorm:
   WispPetalSize: 0.35
   # How far the smaller petals scatter from the line
   WispSpread: 0.3
+  Motion: ALTERNATING_PUNCHES
 
 WaterRing:
   # 2 damage = 1 heart, per shot
@@ -871,6 +920,7 @@ WaterRing:
   # Blocks travelled per tick
   Speed: 4
   HitRadius: 1.0
+  Motion: ALTERNATING_PUNCHES
 
 # ==================== Earth ====================
 
@@ -892,6 +942,7 @@ CableThrash:
   Cooldown: 5000
   Radius: 4.0
   Duration: 1500
+  Motion: ALTERNATING_PUNCHES
 
 CableWhip:
   Damage: 4.0
@@ -902,6 +953,7 @@ CableWhip:
   ReadyDuration: 5000
   Whips: 3
   HitRadius: 0.8
+  Motion: SLAM
 
 MagneticField:
   # Distance metal items are pulled from in Pull mode
@@ -939,6 +991,7 @@ MetalShots:
   HitRadius: 0.6
   ShotCooldown: 200
   Duration: 30000
+  Motion: ALTERNATING_PUNCHES
 
 MetalShred:
   Damage: 10.0
@@ -948,6 +1001,7 @@ MetalShred:
   # How long the shred stays extended
   Duration: 5000
   DamageRadius: 2.0
+  Motion: PUNCH
 
 MetalStrips:
   # Damage of an iron ingot, quartz and copper deal 0.5x, gold 1.5x and netherite 3x (3 damage = 1.5 hearts)
@@ -959,6 +1013,7 @@ MetalStrips:
   # Shots that can be fired in one burst, within BurstWindowTicks (20 ticks = 1 second)
   BurstShots: 8
   BurstWindowTicks: 50
+  Motion: ALTERNATING_PUNCHES
 
 # Ardent Aranarthium boosts to every Metal ability, and its Shrapnel technique
 ArdentArmor:
@@ -1008,6 +1063,7 @@ Eruption:
   # Knock-up scales from BaseKnockup to MaxKnockup based on the geyser's height
   BaseKnockup: 1.2
   MaxKnockup: 2.0
+  Motion: DOUBLE_SLAM
 
 MagmaGlaives:
   Damage: 6.0
@@ -1021,6 +1077,7 @@ MagmaGlaives:
   # Blocks travelled per tick
   Speed: 1.2
   HitRadius: 1.8
+  Motion: ALTERNATING_PUNCHES
 
 MagmaWave:
   Damage: 10.0
@@ -1034,6 +1091,7 @@ MagmaWave:
   SourceRange: 3
   # Blocks kept clear of lava around the caster: the wave never forms inside this space and Sneak holds it just outside, following the caster's aim
   SelfClearance: 2.5
+  Motion: DOUBLE_SLAM
 
 DwarvenArmor:
   # Time taken off the wearer's Lava cooldowns by each mace smash attack or axe critical hit, in milliseconds
@@ -1061,6 +1119,7 @@ Burial:
   # Chance per damage tick to blind the target
   BlindChance: 0.2
   BlindDuration: 1000
+  Motion: DOUBLE_SLAM
 
 Crumble:
   Cooldown: 5000
@@ -1078,6 +1137,7 @@ Crumble:
   SneakWindow: 1500
   # Most the edge strays in or out from a clean circle, as a share of the radius (0 = perfect circle)
   EdgeVariation: 0.25
+  Motion: SLAM
 
 Sandstorm:
   # Damage starts at BaseDamage and increases by DamageIncrement each DamageInterval, up to MaxDamagePerInterval
@@ -1094,6 +1154,8 @@ Sandstorm:
   # Chance per damage tick to blind each entity in the storm
   BlindChance: 0.1
   BlindDuration: 1000
+  Motion: DOUBLE_PUNCH
+  ChannelMotion: WEAVE
 
 SandRide:
   Cooldown: 5000
@@ -1110,6 +1172,7 @@ SandRide:
   # How far the ground may fall away below the wave's maximum height before the ride ends
   MaxDrop: 2.0
   SelectSourceRange: 5.0
+  Motion: THRUST
 
 SandWave:
   Damage: 6.0
@@ -1121,6 +1184,7 @@ SandWave:
   Duration: 1500
   BlindChance: 0.8
   BlindDuration: 2500
+  Motion: DOUBLE_SLAM
 
 # ==================== Earth - Combos ====================
 
@@ -1130,6 +1194,7 @@ CableSlash:
   Range: 10.0
   Knockback: 0.3
   HitRadius: 1.5
+  Motion: SLAM
 
 EarthRush:
   Damage: 5.0
@@ -1141,6 +1206,7 @@ EarthRush:
   # How long a formed boulder waits to be fired
   LoadedTimeout: 8000
   HitRadius: 1.5
+  Motion: DOUBLE_SLAM
 
 MoltenBlast:
   # Damage scales from MinDamage to MaxDamage
@@ -1157,6 +1223,7 @@ MoltenBlast:
   # Solid blocks the ball can pass through before stopping
   MaxBlocksThrough: 2
   SplatterRadius: 7.0
+  Motion: DOUBLE_SLAM
 
 SandRing:
   # 2 damage = 1 heart, per shot
@@ -1176,6 +1243,7 @@ SandRing:
   # Blocks travelled per tick
   Speed: 4
   HitRadius: 1.0
+  Motion: ALTERNATING_PUNCHES
 
 # ==================== Chi ====================
 
@@ -1187,6 +1255,7 @@ DaggerThrow:
   Shots: 5
   ShotWindow: 750
   ShotCooldown: 100
+  Motion: ALTERNATING_PUNCHES
 
 DaggerVolley:
   # Each arrow randomly deals either MinDamage or MaxDamage
@@ -1196,6 +1265,7 @@ DaggerVolley:
   # Cooldown applied per arrow fired
   CooldownPerArrow: 1000
   Speed: 2.5
+  Motion: DOUBLE_PUNCH
 
 HighJump:
   Cooldown: 1250
