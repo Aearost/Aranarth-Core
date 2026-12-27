@@ -21,7 +21,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Represents the Illumination fire passive, which keeps a small flame by the player's hand that lights up dark areas
+ * Represents the Illumination fire passive, which keeps a small flame by the player's hand that lights up the area
  * while they sneak and grows brighter with each left-click.
  */
 public class Illumination extends FireAbility implements AddonAbility, PassiveAbility {
@@ -34,7 +34,6 @@ public class Illumination extends FireAbility implements AddonAbility, PassiveAb
 
     private static final Map<UUID, Illumination> activeInstances = new HashMap<>();
 
-    private int darkThreshold;
     private int lightPerClick;
     private int maxLightLevel;
     private long refreshWindow;
@@ -52,7 +51,7 @@ public class Illumination extends FireAbility implements AddonAbility, PassiveAb
     private int sentLightLevel;
 
     /**
-     * Lights the flame for the player if they are sneaking in a dark area.
+     * Lights the flame for the player if they are sneaking.
      *
      * @param player The player.
      */
@@ -66,16 +65,12 @@ public class Illumination extends FireAbility implements AddonAbility, PassiveAb
             return;
         }
 
-        darkThreshold = AbilityConfig.getInt("Illumination.DarkThreshold");
         lightPerClick = AbilityConfig.getInt("Illumination.LightPerClick");
         maxLightLevel = Math.min(MAX_BLOCK_LIGHT, AbilityConfig.getInt("Illumination.MaxLightLevel"));
         refreshWindow = AbilityConfig.getLong("Illumination.RefreshWindow");
         idleFadeInterval = AbilityConfig.getLong("Illumination.IdleFadeInterval");
         releaseFadeInterval = AbilityConfig.getLong("Illumination.ReleaseFadeInterval");
         anchorRange = AbilityConfig.getDouble("Illumination.AnchorRange");
-        if (!isDark()) {
-            return;
-        }
 
         lightLevel = Math.min(maxLightLevel, AbilityConfig.getInt("Illumination.StartLightLevel"));
         lastClickTime = System.currentTimeMillis();
@@ -122,8 +117,8 @@ public class Illumination extends FireAbility implements AddonAbility, PassiveAb
     }
 
     /**
-     * Keeps the flame by the player's hand, fades it while idle, after releasing sneak or in bright areas, and moves the
-     * client-side light block along with the hand.
+     * Keeps the flame by the player's hand, fades it while idle or after releasing sneak, and moves the client-side light
+     * block along with the hand.
      */
     @Override
     public void progress() {
@@ -158,19 +153,18 @@ public class Illumination extends FireAbility implements AddonAbility, PassiveAb
     }
 
     /**
-     * Lowers the light level one step at a time, quickly once sneak is released or the area is bright, and slowly once
-     * the player has gone too long without clicking.
+     * Lowers the light level one step at a time, quickly once sneak is released, and slowly once the player has gone too
+     * long without clicking.
      */
     private void updateLightLevel() {
         long now = System.currentTimeMillis();
-        boolean fastFade = released || !isDark();
         boolean idle = now - lastClickTime >= refreshWindow;
-        if (!fastFade && !idle) {
+        if (!released && !idle) {
             lastFadeTime = now;
             return;
         }
 
-        long interval = fastFade ? releaseFadeInterval : idleFadeInterval;
+        long interval = released ? releaseFadeInterval : idleFadeInterval;
         if (now - lastFadeTime >= interval) {
             lightLevel--;
             lastFadeTime = now;
@@ -241,10 +235,6 @@ public class Illumination extends FireAbility implements AddonAbility, PassiveAb
         sentLightLevel = 0;
     }
 
-    private boolean isDark() {
-        return player.getEyeLocation().getBlock().getLightLevel() < darkThreshold;
-    }
-
     @Override
     public void remove() {
         super.remove();
@@ -307,7 +297,7 @@ public class Illumination extends FireAbility implements AddonAbility, PassiveAb
 
     @Override
     public String getDescription() {
-        return "Hold a flame in your hand to light up the darkness. While sneaking in a dark area, " +
+        return "Hold a flame in your hand to light up the darkness. While sneaking, " +
                 "left-click numerous times with an unbound slot to light the flame, clicking to keep it lit. The flame slowly " +
                 "fades if you stop clicking for 5 seconds, and quickly dies out once you release sneak.";
     }
