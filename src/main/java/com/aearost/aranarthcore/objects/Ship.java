@@ -1,11 +1,16 @@
 package com.aearost.aranarthcore.objects;
 
+import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.BlockPositionUtils;
+import com.aearost.aranarthcore.utils.PlacedFoodUtils;
 import com.aearost.aranarthcore.utils.ShipUtils;
+import com.projectkorra.projectkorra.util.TempBlock;
 import org.bukkit.Input;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -72,6 +77,10 @@ public class Ship {
     private static final double DRAG = 0.97;
     /** Speed under which a drifting ship stops. */
     private static final double MIN_SPEED = 0.002;
+    /** The share of its full sail speed a ship needs to break through ice. */
+    private static final double ICE_BREAK_SPEED_SHARE = 0.5;
+    /** How far away breaking ice can be heard, in blocks. */
+    private static final double ICE_BREAK_SOUND_RANGE = 16;
     /** Degrees per tick the ship turns at standstill. */
     private static final float MIN_TURN_RATE = 0.8F;
     /** Degrees per tick the ship turns at full sail. */
@@ -130,6 +139,8 @@ public class Ship {
     private boolean isTurnUpdatePending;
     /** The blocks the ship fills at its current pose, kept until it moves. */
     private Set<Long> filledBlocks;
+    /** The ice in the way of the move being checked, broken once the whole move turns out to be possible. */
+    private final Set<Block> iceInTheWay = new HashSet<>();
     private boolean hasJustStopped;
 
     /**
@@ -403,6 +414,7 @@ public class Ship {
             }
         }
 
+        breakIce();
         // Standing players are not carried, so the deck lets go of them instead of shoving them around
         removeColliders();
         stillTicks = 0;
@@ -442,7 +454,40 @@ public class Ship {
     }
 
     /**
-     * Checks the ship against the world at every step between where it is and where it is going this tick.
+     * Breaks the ice the ship is sailing into: open water in the hull's way, and nothing above the water line.
+     */
+    private void breakIce() {
+        if (iceInTheWay.isEmpty()) {
+            return;
+        }
+
+        for (Block block : iceInTheWay) {
+            world.spawnParticle(Particle.BLOCK, block.getLocation().add(0.5, 0.5, 0.5), 10, 0.3, 0.3, 0.3, Material.ICE.createBlockData());
+            block.setType(block.getY() <= waterBlockY ? Material.WATER : Material.AIR);
+        }
+        // One sound for all of it, as a wide bow breaks many blocks at once
+        playIceBreakSound(iceInTheWay.iterator().next().getLocation());
+        iceInTheWay.clear();
+    }
+
+    /**
+     * Plays the sound of breaking ice to everyone nearby, each at their own Transportation volume from {@code /sounds}.
+     *
+     * @param location Where the ice broke.
+     */
+    private void playIceBreakSound(Location location) {
+        for (Player listener : world.getNearbyPlayers(location, ICE_BREAK_SOUND_RANGE)) {
+            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(listener.getUniqueId());
+            int percent = Objects.isNull(aranarthPlayer) ? 100 : aranarthPlayer.getTransportationSoundVolume();
+            if (percent > 0) {
+                listener.playSound(location, Sound.BLOCK_GLASS_BREAK, SoundCategory.BLOCKS, percent / 100F, 0.8F);
+            }
+        }
+    }
+
+    /**
+     * Checks the ship against the world at every step between where it is and where it is going this tick, noting the
+     * ice it would break on the way.
      *
      * @param newX The X the ship is going to.
      * @param newZ The Z the ship is going to.
@@ -450,6 +495,7 @@ public class Ship {
      * @return True if the ship fits all along the way.
      */
     private boolean fitsAlongTheWay(double newX, double newZ, float newYaw) {
+        iceInTheWay.clear();
         // The ends of a long ship sweep further than its center when it turns
         double sweep = Math.max(Math.hypot(newX - x, newZ - z), blueprint.getRadius() * Math.toRadians(Math.abs(newYaw - yaw)));
         int steps = Math.max(1, (int) Math.ceil(sweep / MAX_CHECK_STEP));
@@ -459,13 +505,48 @@ public class Ship {
                 return false;
             }
         }
+        return canBreakIceInTheWay();
+    }
+
+    /**
+     * Provides whether the helmsman may break all the ice in the way, so a ship cannot damage protected land.
+     *
+     * @return True if there is no ice in the way or the helmsman may break all of it.
+     */
+    private boolean canBreakIceInTheWay() {
+        if (iceInTheWay.isEmpty()) {
+            return true;
+        }
+        Player helmsman = getHelmsman();
+        if (Objects.isNull(helmsman)) {
+            return false;
+        }
+
+        for (Block block : iceInTheWay) {
+            if (!PlacedFoodUtils.canBuild(helmsman, block)) {
+                return false;
+            }
+        }
         return true;
+    }
+
+    /**
+     * Provides whether the ship is fast enough to break the block and it is regular ice. Ice from bending is left
+     * alone as it reverts by itself, and so is ice at the water line over air, where its water would pour down.
+     *
+     * @param block The block in the way.
+     * @return True if the ship can break the block.
+     */
+    private boolean isBreakableIce(Block block) {
+        return block.getType() == Material.ICE && Math.abs(speed) >= maxSpeed * ICE_BREAK_SPEED_SHARE && !TempBlock.isTempBlock(block)
+                && (block.getY() > waterBlockY || !block.getRelative(BlockFace.DOWN).isEmpty());
     }
 
     /**
      * Provides whether the outside of the ship would float on loaded open water with nothing solid in its way and no
      * other ship there. A sailing ship moves less than a block between checks, so whatever it runs into meets its
-     * outside first, and checking only those cells keeps big ships cheap to sail.
+     * outside first, and checking only those cells keeps big ships cheap to sail. Ice the ship can break is noted
+     * instead of being in the way.
      *
      * @param centerX The X of the ship's center.
      * @param centerZ The Z of the ship's center.
@@ -484,9 +565,13 @@ public class Ship {
             }
             Block block = world.getBlockAt(blockX, waterBlockY + 1 + cell.y(), blockZ);
             boolean isClear = cell.y() < 0 ? isOpenWater(block) : block.getType().isAir() || block.isPassable();
-            if (!isClear) {
+            if (isClear) {
+                continue;
+            }
+            if (!isBreakableIce(block)) {
                 return false;
             }
+            iceInTheWay.add(block);
         }
         return !ShipUtils.isBlockedByOtherShip(world, blueprint, waterBlockY, centerX, centerZ, shipYaw, this);
     }

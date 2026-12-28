@@ -1038,6 +1038,30 @@ public class ShipUtils {
     }
 
     /**
+     * Provides whether the block is filled by a ship or right beside one, where water must not freeze or the ship
+     * would be stuck in the new ice.
+     *
+     * @param block The block.
+     * @return True if a ship is in the block or beside it.
+     */
+    public static boolean isAtShip(Block block) {
+        for (Ship ship : ships) {
+            if (ship.getWorld() != block.getWorld()) {
+                continue;
+            }
+            Set<Long> filled = ship.getFilledBlocks();
+            for (int offsetX = -1; offsetX <= 1; offsetX++) {
+                for (int offsetZ = -1; offsetZ <= 1; offsetZ++) {
+                    if (filled.contains(BlockPositionUtils.pack(block.getX() + offsetX, block.getY(), block.getZ() + offsetZ))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * Stops the entity pushing players. A mob pushes the players it overlaps on the server alone, which a player
      * swimming under a ship's deck shulkers gets as knockback their client never takes, and the anti-cheat flags.
      * The team's collision rule skips that pushing while the shulkers stay solid to stand on and can still be clicked.

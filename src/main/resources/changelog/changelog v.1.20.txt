@@ -1,6 +1,7 @@
 AranarthCore v. 1.20
 
 World & Events
+[~] Ships can now break through regular ice when sailing
 
 Bending & Abilities
 

@@ -5896,6 +5896,7 @@ public class PersistenceUtils {
             obj.addProperty("lowHealthSoundVolume", ap.getLowHealthSoundVolume());
             obj.addProperty("voiceChatSoundVolume", ap.getVoiceChatSoundVolume());
             obj.addProperty("relicSoundVolume", ap.getRelicSoundVolume());
+            obj.addProperty("transportationSoundVolume", ap.getTransportationSoundVolume());
             obj.addProperty("interactiveChat", ap.isInteractiveChatEnabled());
             obj.addProperty("emojiEnabled", ap.isEmojiEnabled());
             obj.addProperty("sizeScaleEnabled", ap.isSizeScaleEnabled());
@@ -8033,6 +8034,9 @@ public class PersistenceUtils {
                 if (obj.has("relicSoundVolume")) {
                     ap.setRelicSoundVolume(obj.get("relicSoundVolume").getAsInt());
                 }
+                if (obj.has("transportationSoundVolume")) {
+                    ap.setTransportationSoundVolume(obj.get("transportationSoundVolume").getAsInt());
+                }
                 if (obj.has("interactiveChat")) {
                     ap.setInteractiveChatEnabled(obj.get("interactiveChat").getAsBoolean());
                 }
@@ -8133,6 +8137,7 @@ public class PersistenceUtils {
         obj.addProperty("lowHealthSoundVolume", ap.getLowHealthSoundVolume());
         obj.addProperty("voiceChatSoundVolume", ap.getVoiceChatSoundVolume());
         obj.addProperty("relicSoundVolume", ap.getRelicSoundVolume());
+        obj.addProperty("transportationSoundVolume", ap.getTransportationSoundVolume());
         obj.addProperty("interactiveChat", ap.isInteractiveChatEnabled());
         obj.addProperty("emojiEnabled", ap.isEmojiEnabled());
         obj.addProperty("sizeScaleEnabled", ap.isSizeScaleEnabled());
@@ -8288,6 +8293,9 @@ public class PersistenceUtils {
             }
             if (obj.has("relicSoundVolume")) {
                 ap.setRelicSoundVolume(obj.get("relicSoundVolume").getAsInt());
+            }
+            if (obj.has("transportationSoundVolume")) {
+                ap.setTransportationSoundVolume(obj.get("transportationSoundVolume").getAsInt());
             }
             if (obj.has("adminMode")) {
                 ap.setInAdminMode(obj.get("adminMode").getAsBoolean());

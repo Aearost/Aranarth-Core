@@ -109,6 +109,8 @@ public class GuiSounds {
                 buildVolumeItem(player, Material.TOTEM_OF_UNDYING, Lang.getFor(player, "gui.sounds.low_health"), aranarthPlayer.getLowHealthSoundVolume()));
         gui.setItem(26, buildVolumeItem(player, Material.GOAT_HORN, Lang.getFor(player, "gui.sounds.voice_chat"), aranarthPlayer.getVoiceChatSoundVolume()));
         gui.setItem(27, buildVolumeItem(player, Material.TARGET, Lang.getFor(player, "gui.sounds.relic"), aranarthPlayer.getRelicSoundVolume()));
+        gui.setItem(28, buildVolumeItem(player, Material.OAK_BOAT, Lang.getFor(player, "gui.sounds.transportation"),
+                aranarthPlayer.getTransportationSoundVolume()));
 
         return gui;
     }
