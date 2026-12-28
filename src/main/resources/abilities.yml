@@ -185,6 +185,31 @@ NoxiousFumes:
   Motion: PUNCH
   ChannelMotion: WEAVE
 
+# Smoke that every Combustion ability, addon abilities included, leaves behind where it explodes
+CombustionSmoke:
+  # Clouds scattered across the blast radius of the explosion, more of them the wider it is
+  SmallClouds: 1
+  # Blast radius from which an explosion counts as medium, and so on
+  MediumRadius: 2.25
+  MediumClouds: 3
+  LargeRadius: 3.0
+  LargeClouds: 5
+  LargestRadius: 3.5
+  LargestClouds: 7
+  # Radius of each cloud, kept small so there are gaps between them
+  PuffRadius: 0.9
+  # Milliseconds between the explosion and the clouds appearing
+  Delay: 750
+  # Milliseconds the clouds linger for each point of the ability's damage, kept between the two limits below
+  LifespanPerDamage: 350
+  MinLifespan: 1500
+  MaxLifespan: 7000
+  # How often entities in the smoke receive stronger effects
+  EffectInterval: 500
+  BaseEffectDurationTicks: 20
+  # Highest Poison level the smoke builds up to, unlike NoxiousFumes which keeps rising
+  MaxPoisonLevel: 2
+
 # ==================== Fire - Combos ====================
 
 JetFumes:

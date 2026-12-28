@@ -26,6 +26,7 @@ Bending & Abilities
 [+] Bending ability variables now scale with your rank in Survival, and each variable is toggleable with /toggle rankboost
 [+] Added various arm and body movements to the majority of AranarthCore bending abilities
 [+] Sandbending abilities now use the color of the concrete powder they are bent from for their particles
+[+] Combustion abilities now leave behind clouds of toxic smoke where they explode
 [+] Implemented an AranarthCore-based Crumble ability
 [+] Implemented the RootRush ability for plantbenders
 [+] Implemented the RootRide ability for plantbenders

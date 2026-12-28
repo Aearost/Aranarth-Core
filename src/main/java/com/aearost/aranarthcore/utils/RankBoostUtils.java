@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.RankBoost;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.google.gson.JsonObject;
+import com.projectkorra.projectkorra.ability.Ability;
 import com.projectkorra.projectkorra.ability.CoreAbility;
 import com.projectkorra.projectkorra.ability.PassiveAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
@@ -191,7 +192,13 @@ public class RankBoostUtils {
         return null;
     }
 
-    private static boolean isAranarthCoreAbility(CoreAbility ability) {
+    /**
+     * Provides whether the ability comes from AranarthCore rather than ProjectKorra or an addon plugin.
+     *
+     * @param ability The ability.
+     * @return True if the ability is one of AranarthCore's.
+     */
+    public static boolean isAranarthCoreAbility(Ability ability) {
         return ability.getClass().getPackageName().startsWith(AranarthCore.class.getPackageName());
     }
 

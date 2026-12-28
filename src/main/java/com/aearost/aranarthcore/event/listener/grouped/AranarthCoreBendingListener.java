@@ -88,6 +88,7 @@ import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.ArrowModelUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.CombustionSmokeUtils;
 import com.aearost.aranarthcore.utils.ComboAliasUtils;
 import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import com.aearost.aranarthcore.utils.ElvenArmorUtils;
@@ -394,6 +395,26 @@ public class AranarthCoreBendingListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onScorchedBlastProofEnd(AbilityEndEvent e) {
         ScorchedArmorUtils.extinguishBlastProofCaster(e);
+    }
+
+    /**
+     * Handles remembering that a Combustion ability of another plugin hit something, for the smoke it leaves behind.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onCombustionHit(AbilityDamageEntityEvent e) {
+        CombustionSmokeUtils.trackHit(e);
+    }
+
+    /**
+     * Handles leaving smoke behind where a Combustion ability of another plugin exploded.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onCombustionEnd(AbilityEndEvent e) {
+        CombustionSmokeUtils.leaveSmokeOnEnd(e);
     }
 
     /**

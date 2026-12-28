@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.CombustionSmokeUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -260,6 +261,7 @@ public class CombustiveStrike extends CombustionAbility implements AddonAbility 
 
         center.getWorld().playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 2.0f, 0.9f);
         scatterBlockDamage(center);
+        CombustionSmokeUtils.leaveSmoke(this, center);
 
         for (Entity entity : center.getWorld().getNearbyEntities(center, damageRadius, damageRadius, damageRadius)) {
             if (!(entity instanceof LivingEntity living)) {

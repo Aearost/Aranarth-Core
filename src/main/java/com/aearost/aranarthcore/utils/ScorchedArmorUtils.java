@@ -346,6 +346,27 @@ public class ScorchedArmorUtils {
         }
     }
 
+    /**
+     * Provides whether an attribute holds the radius of a Combustion blast, for entities or blocks.
+     *
+     * @param attribute The name of the attribute.
+     * @return True if the attribute is a blast radius.
+     */
+    public static boolean isBlastRadiusAttribute(String attribute) {
+        return BLAST_RADIUS_ATTRIBUTES.contains(attribute.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Provides how much longer the smoke left by a Combustion explosion lingers with Thick smoke. Abilities that hold
+     * the lifespan as an attribute get the bonus on their own instead.
+     *
+     * @param caster The player who cast the Combustion ability.
+     * @return The bonus in milliseconds, or 0 if the caster has none.
+     */
+    public static long getThickSmokeBonus(Player caster) {
+        return hasCombustionBoost(caster) && isInNether(caster) ? AbilityConfig.getLong("ScorchedArmor.ThickSmokeBonus") : 0;
+    }
+
     private static void addModification(AbilityRecalculateAttributeEvent e, AttributeModifier modifier, Number value) {
         if (Objects.isNull(modificationKey)) {
             modificationKey = new NamespacedKey(AranarthCore.getInstance(), "scorched_armor");
