@@ -61,6 +61,7 @@ Aranarthium, Items & Crafting
 Economy, Jobs & Quests
 [~] Increased the prices to rank up seeing as money has become more accessible
 [+] Added a Sell Heads menu to /heads to sell mob heads for money
+[~] The Ride a Horse quest is now a Ride your Mount quest
 
 Chat, UI & Sounds
 [+] Added custom nametags that show a player's Dominion, prefix, nickname, and hearts
