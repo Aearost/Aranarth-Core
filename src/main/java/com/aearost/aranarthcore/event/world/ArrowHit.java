@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.RootDisplayUtils;
 import com.aearost.aranarthcore.utils.SpecialArrowUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.ability.CoreAbility;
@@ -41,6 +42,8 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARROW;
  * Overrides behaviour of custom arrows hitting blocks.
  */
 public class ArrowHit {
+
+    private static final int ROOTING_DURATION_TICKS = 30; // 1.5 seconds
 
     /**
      * Applies custom arrow effects and breaks glass or ice hit by any arrow, spectral arrows included.
@@ -165,13 +168,17 @@ public class ArrowHit {
                         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "bending.rooted")));
                     }
 
-                    // Removes the attribute after 30 seconds
+                    // The same roots as every plantbending root, holding for as long as the target cannot move
+                    if (e.getHitEntity() instanceof LivingEntity living) {
+                        RootDisplayUtils.bindLegs(living, ROOTING_DURATION_TICKS * 50L);
+                    }
+
                     new BukkitRunnable() {
                         @Override
                         public void run() {
                             e.getHitEntity().getPersistentDataContainer().remove(ARROW);
                         }
-                    }.runTaskLater(AranarthCore.getInstance(), 30);
+                    }.runTaskLater(AranarthCore.getInstance(), ROOTING_DURATION_TICKS);
                 }
             } else if (type.equals("gust")) {
                 Location loc = arrow.getLocation();

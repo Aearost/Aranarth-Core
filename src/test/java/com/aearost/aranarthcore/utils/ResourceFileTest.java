@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -31,9 +30,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ResourceFileTest {
 
     private static final Path RESOURCES = Path.of("src", "main", "resources").toAbsolutePath();
-    // These guide pages are shown in English until they are translated. Never add to this to get a build through
-    private static final Pattern UNTRANSLATED = Pattern.compile(
-            "perks\\.section_colors_.*|mechanics\\.section_(heads|language|navigation|potions|sounds|toggles|voicechat|voting)_.*");
 
     private static List<Path> find(String extension) throws IOException {
         try (Stream<Path> files = Files.walk(RESOURCES)) {
@@ -103,7 +99,6 @@ class ResourceFileTest {
             Properties translated = readLanguage(locale);
             Set<String> missing = new TreeSet<>(english.stringPropertyNames());
             missing.removeAll(translated.stringPropertyNames());
-            missing.removeIf(key -> UNTRANSLATED.matcher(key).matches());
             Set<String> unknown = new TreeSet<>(translated.stringPropertyNames());
             unknown.removeAll(english.stringPropertyNames());
             assertEquals("Missing: [], unknown: []", "Missing: " + missing + ", unknown: " + unknown);

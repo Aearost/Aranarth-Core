@@ -54,6 +54,7 @@ Aranarthium, Items & Crafting
 [~] Retextured all Aranarthium Ingots, clusters, and other miscellaneous items
 [~] Retextured Scorched Aranarthium to be fire-based and not lava-based, to distinguish it from the Lavabending sub-element
 [+] Added support to properly hide players' nametags when wearing the Blue Spirit mask
+[~] Corrected the damage shown on Iron and Gold arrows
 
 Economy, Jobs & Quests
 [~] Increased the prices to rank up seeing as money has become more accessible
@@ -62,6 +63,7 @@ Economy, Jobs & Quests
 Chat, UI & Sounds
 [+] Added custom nametags that show a player's Dominion, prefix, nickname, and hearts
 [+] Overhauled Chat Games, by adding in Simon Says, Fill in the Blanks, Trivia, and Quick Math
+[~] Overhauled the /aranarth guide with new Social, Creative, and Mobs topics, a page per bending element, and many new pages
 [+] Added support to all chat games under /topguesses
 [~] Changed the order of the tables in /tables
 

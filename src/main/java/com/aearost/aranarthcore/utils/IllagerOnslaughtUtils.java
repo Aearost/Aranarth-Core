@@ -96,7 +96,7 @@ public class IllagerOnslaughtUtils {
     /** Money added to the Dominion's balance, by Dominion level from 1 to 5. */
     private static final List<Integer> DOMINION_REWARDS = List.of(25000, 50000, 100000, 250000, 1000000);
     /** Money each defender earns, by Dominion level from 1 to 5. */
-    private static final List<Integer> DEFENDER_REWARDS = List.of(5000, 10000, 20000, 35000, 50000);
+    private static final List<Integer> DEFENDER_REWARDS = List.of(5000, 10000, 25000, 50000, 100000);
     private static final int HERO_DURATION_TICKS = 48000; // 40 minutes, as a vanilla raid win
     /** Share of a defender's money that a helper from an allied or truced Dominion earns. */
     private static final double HELPER_REWARD_RATIO = 0.66;

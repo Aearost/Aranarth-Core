@@ -13,8 +13,8 @@ public class CommandAranarthCompleter implements TabCompleter {
 
     private static final List<String> TOPICS = List.of(
             "calendar", "aranarthium", "essences", "rules",
-            "dominions", "bending", "ranks", "economy", "perks", "mechanics", "worlds", "herbalism",
-            "relics", "food", "recipes"
+            "dominions", "bending", "ranks", "economy", "perks", "mechanics",
+            "social", "worlds", "creative", "herbalism", "relics", "food", "mobs", "recipes"
     );
 
     @Override

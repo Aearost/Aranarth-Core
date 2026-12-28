@@ -27,7 +27,7 @@ public class ArrowGold implements AranarthItem {
             meta.setItemModel(key);
             meta.getPersistentDataContainer().set(ARROW, PersistentDataType.STRING, "gold");
             meta.setDisplayName(ChatUtils.translateToColor(getName()));
-            meta.setLore(List.of(ChatUtils.translateToColor("&7&o+0.5-1 heart extra damage")));
+            meta.setLore(List.of(ChatUtils.translateToColor("&7&o+1-1.5 hearts extra damage")));
             item.setItemMeta(meta);
         }
         return item;
