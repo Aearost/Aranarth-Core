@@ -5,22 +5,22 @@ World & Events
 [+] Custom arrows now show their own model while flying and when stuck in a block
 [+] Skeleton horses can now wear horse armor
 [+] When a /countdown fight ends, both players are now told who emerged as the victor and how many hearts they had remaining
+[+] Grapes, kiwis, berries, cabbage, lettuce and pineapples on crops now show proper 3D models instead of heads
+[+] Added fruit saplings to the Wandering Lumberjack's trades
 [~] Food, cups and Plates held in the off-hand are now eaten, drunk or used as usual instead of being placed
 [~] The spawn boost and Aranarthium set effects now apply immediately when teleporting without any delays
 [~] Logs and wood blocks now burn 4x as long as a plank when used as furnace fuel
-[+] Grapes, kiwis, berries, cabbage, lettuce and pineapples on crops now show proper 3D models instead of heads
 [~] Berries now properly grow inside their bushes rather than floating around them
 [~] Snow melting off trees no longer carpets taiga floors with grass, and seasonal grass growth now stops once an area is dense enough
 [~] Snow and ice now fade out gradually near hot biomes
 [~] Fixed patches of water being in river biomes, breaking up the cold
 [~] Fixed issue where Green Thumb and Green Terra were not re-planting fully grown crops when harvesting without sneaking
 [~] Fixed wild Sniffers, Ravagers, Happy Ghasts and Polar Bears not dropping any heads
-[+] Added fruit saplings to the Wandering Lumberjack's trades
 [~] Melting snow now leaves mostly dirt with the occasional grass block
-[-] Grass no longer spreads from Umbravor until the end of Aquinvor
 [~] Armor stands can now be resized to match the Aranarthium scale using a Wrench
 [~] Replaced armor stand locking with a Wrench instead of an iron block
 [~] Fixed armor stand poses and swaps ignoring some protections
+[-] Grass no longer spreads from Umbravor until the end of Aquinvor
 
 Bending & Abilities
 [+] Bending ability variables now scale with your rank in Survival, and each variable is toggleable with /toggle rankboost
@@ -32,13 +32,13 @@ Bending & Abilities
 [+] Implemented the RootRush ability for plantbenders
 [+] Implemented the RootRide ability for plantbenders
 [+] RootSnare can now hide root traps in the ground beside trees
+[+] Implemented the Leafage passive for plantbenders
+[+] Sneaking with a raised shield now blocks bending hits under 5 hearts from the front
 [~] Reworked the visuals and controls of the root abilities to display Hanging Roots and roots of the nearby trees' wood
 [~] RootSnare now roots targets while sneak is held and crushes them on left-click, and its traps pop up and stay visible to those allowed to see them
-[+] Implemented the Leafage passive for plantbenders
 [~] SandRing and WaterRing now aim at close targets properly, end when sneak is released, and fire twice as fast
 [~] MagmaWave can no longer hit or trap its user
 [~] AirStream no longer ends the moment it touches terrain, so it now properly grabs and carries players and mobs
-[+] Sneaking with a raised shield now blocks bending hits under 5 hearts from the front
 [~] Fixed Illumination not activating for Firebenders without Earth, and made it work at any light level
 [~] Decreased the range of SonicClap from 12 to 9 blocks
 [~] Fixed the chiblock chance of QuickStrike, SwiftKick, and Kyoshi's Fans not applying
@@ -47,46 +47,46 @@ Bending & Abilities
 Dominion
 [+] Implemented Illager Onslaughts on Dominions, instead of Pillager Patrols on occasion
 [+] Implemented Dominion sieges, automatically attempting a conquest on a Dominion by surrounding their chunks with your claims
-[~] Dominion resource claims now give 1/4 yields to most drops, with the exception of Natural Blocks, Miscellaneous Blocks, and Food
 [+] Leaving a Dominion with /d leave now requires entering the command a second time within 30 seconds to confirm
 [+] Dominions at maximum age can now buy extra chunks at a flat $10,000 each
+[~] Dominion resource claims now give 1/4 yields to most drops, with the exception of Natural Blocks, Miscellaneous Blocks, and Food
 [~] Simplified the Dominion resource claim messages and made it clearer which disabled categories will not give any resources
 
 Aranarthium, Items & Crafting
 [+] Smoothed the textures of clusters and redesigned all Aranarthium Ingots with unique animations
 [+] Implemented custom Blast Furnace and Smoker to have increased fuel efficiency and multiple smelting slots at once
+[+] Custom arrows now show their own model while flying and when stuck in a block
+[+] Coal can now be crafted into 2 Black Dye, just like Charcoal
+[+] Added support to properly hide players' nametags when wearing the Blue Spirit mask
 [~] Decreased the speed that berries are eaten at
 [~] Increased the duration required to eat a pie, cake, etc
-[+] Custom arrows now show their own model while flying and when stuck in a block
 [~] Elven Aranarthium leaves now fall from below the shoulders so they no longer block the wearer's view
 [~] Throwing Mai's Knives no longer also activates bending abilities
-[+] Coal can now be crafted into 2 Black Dye, just like Charcoal
 [~] Retextured all Aranarthium Ingots, clusters, and other miscellaneous items
 [~] Retextured Scorched Aranarthium to be fire-based and not lava-based, to distinguish it from the Lavabending sub-element
-[+] Added support to properly hide players' nametags when wearing the Blue Spirit mask
 [~] Corrected the damage shown on Iron and Gold arrows
 [~] Fixed the Wrench duplicating from the off-hand
 
 Economy, Jobs & Quests
-[~] Increased the prices to rank up seeing as money has become more accessible
 [+] Added a Sell Heads menu to /heads to sell mob heads for money
+[~] Increased the prices to rank up seeing as money has become more accessible
 [~] The Ride a Horse quest is now a Ride your Mount quest
 
 Chat, UI & Sounds
 [+] Added custom nametags that show a player's Dominion, prefix, nickname, and hearts
 [+] Overhauled Chat Games, by adding in Simon Says, Fill in the Blanks, Trivia, and Quick Math
-[~] Overhauled the /aranarth guide with new Social, Creative, and Mobs topics, a page per bending element, and many new pages
 [+] Added support to all chat games under /topguesses
-[~] Changed the order of the tables in /tables
 [+] Added the current world time, weather, and moon phase to the tab list
+[~] Overhauled the /aranarth guide with new Social, Creative, and Mobs topics, a page per bending element, and many new pages
+[~] Changed the order of the tables in /tables
 
 Quality of Life
 [+] Added /ft, /gs, /sc and /sm aliases for the Fletching Table, Grindstone, Stonecutter and Sawmill commands
 [+] Implemented a feature to preview randomizer patterns by right-clicking a pattern in /rand
 [+] Server tips are now shown in each player's own language
-[~] Fixed issue where dying with a held shulker GUI open dropped both the shulker's old contents and the items taken out of it
 [+] The block randomizer now works in creative mode
 [+] Added a tab completion to /afk for the reason
+[~] Fixed issue where dying with a held shulker GUI open dropped both the shulker's old contents and the items taken out of it
 [~] Fixed Inventory Assist not replenishing grapes and other seasonal foods, crops, and seeds from shulker boxes
 
 Cross-server & Technical
@@ -94,8 +94,8 @@ Cross-server & Technical
 [+] Commands now run successfully no matter how they are capitalized
 [+] Centralized ore cluster lookups and checks into ClusterUtils
 [+] Added /ac fullsnow to toggle faster snow, ice and melting
-[~] Fixed issue where players could not be seen sneaking in areas where bending is restricted, such as spawn
 [+] Added safeguards and automated tests to prevent player data from being lost or overwritten when it fails to load
+[~] Fixed issue where players could not be seen sneaking in areas where bending is restricted, such as spawn
 [~] The server now retries MySQL for 2 minutes at startup and locks if it cannot connect
 [~] Fixed mutes being removed when a player's data is reloaded
 [~] Non-OG players can now use /trade while visiting the SMP
