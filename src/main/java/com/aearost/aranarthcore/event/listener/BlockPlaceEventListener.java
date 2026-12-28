@@ -15,6 +15,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
+import com.aearost.aranarthcore.utils.SpecialistFurnaceUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.event.EventHandler;
@@ -40,6 +41,7 @@ public class BlockPlaceEventListener implements Listener {
             return;
         }
 
+        SpecialistFurnaceUtils.handlePlace(e.getBlock());
         ItemStack is = e.getItemInHand();
 
         if (is.getType() == Material.HOPPER) {

@@ -454,6 +454,7 @@ import com.aearost.aranarthcore.utils.SitUtils;
 import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import com.aearost.aranarthcore.utils.SparUtils;
 import com.aearost.aranarthcore.utils.SpawnBoostUtils;
+import com.aearost.aranarthcore.utils.SpecialistFurnaceUtils;
 import com.aearost.aranarthcore.utils.WaterfallUtils;
 import com.aearost.aranarthcore.utils.WorldBendingUtils;
 import com.aearost.aranarthcore.voice.VoiceChatManager;
@@ -1462,6 +1463,7 @@ public class AranarthCore extends JavaPlugin {
         runSafely("RelicTwinUtils", () -> RelicTwinUtils.initialize(this));
         runSafely("KnivesRelicUtils", () -> KnivesRelicUtils.initialize(this));
         runSafely("ArrowModelUtils", () -> ArrowModelUtils.initialize(this));
+        runSafely("SpecialistFurnaceUtils", () -> SpecialistFurnaceUtils.initialize(this));
         runSafely("GliderRelicUtils", () -> GliderRelicUtils.initialize(this));
         runSafely("GauntletRelicUtils", () -> GauntletRelicUtils.initialize(this));
         runSafely("RelicPairSwingUtils", () -> RelicPairSwingUtils.initialize(this));
@@ -2197,6 +2199,7 @@ public class AranarthCore extends JavaPlugin {
         runSafely("Stopping IllagerOnslaughtUtils", IllagerOnslaughtUtils::stopAll);
         runSafely("Stopping SitUtils", SitUtils::standUpAll);
         runSafely("Stopping ShipUtils", ShipUtils::removeAll);
+        runSafely("Stopping SpecialistFurnaceUtils", SpecialistFurnaceUtils::disable);
         runSafely("Stopping PetRallyUtils", PetRallyUtils::endAllRallies);
         // Relic twins are display-only, so they are taken away before the inventories are saved
         runSafely("Stopping RelicTwinUtils", RelicTwinUtils::disable);

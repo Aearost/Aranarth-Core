@@ -393,6 +393,7 @@ public class ShipUtils {
         // Nobody may keep a container aboard open, or they could take items out after the ship saved them
         List<BlockState> containers = new ArrayList<>();
         for (Block block : scan.getBlocks().values()) {
+            SpecialistFurnaceUtils.release(block);
             BlockState state = block.getState(false);
             if (state instanceof InventoryHolder holder) {
                 containers.add(state);
@@ -739,6 +740,7 @@ public class ShipUtils {
                 continue;
             }
             if (ShipStorageUtils.setBlock(world, target.getX(), target.getY(), target.getZ(), ShipStorageUtils.rotate(entry.getValue(), turn))) {
+                SpecialistFurnaceUtils.wake(target);
                 mcMMO.getChunkManager().setIneligible(target);
                 placed.add(BlockPositionUtils.pack(target));
             }

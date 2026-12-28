@@ -81,4 +81,10 @@ public class CustomKeys {
     public static final NamespacedKey DRINKWARE = new NamespacedKey(AranarthCore.getInstance(), "drinkware");
     /** The exact potion or brew a full cup holds. Missing on an empty cup. */
     public static final NamespacedKey DRINKWARE_DRINK = new NamespacedKey(AranarthCore.getInstance(), "drinkware_drink");
+    /** The items in a Blast Furnace or Smoker: the inputs, the fuel, then the outputs. */
+    public static final NamespacedKey SPECIALIST_FURNACE_ITEMS = new NamespacedKey(AranarthCore.getInstance(), "specialist_furnace_items");
+    /** The burn ticks a Blast Furnace or Smoker has left. */
+    public static final NamespacedKey SPECIALIST_FURNACE_BURN = new NamespacedKey(AranarthCore.getInstance(), "specialist_furnace_burn");
+    /** The experience waiting in a Blast Furnace or Smoker. */
+    public static final NamespacedKey SPECIALIST_FURNACE_EXPERIENCE = new NamespacedKey(AranarthCore.getInstance(), "specialist_furnace_experience");
 }

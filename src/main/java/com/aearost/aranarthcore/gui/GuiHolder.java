@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.gui;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryType;
@@ -40,6 +41,21 @@ public class GuiHolder implements InventoryHolder {
     public static Inventory create(Player owner, InventoryType type, String title) {
         GuiHolder holder = new GuiHolder(owner);
         holder.inventory = Bukkit.createInventory(holder, type, title);
+        return holder.inventory;
+    }
+
+    /**
+     * Creates a chest GUI that belongs to no single player.
+     *
+     * @param size The number of slots.
+     * @param title The title.
+     * @param data The state attached to the GUI.
+     * @return The inventory.
+     */
+    public static Inventory create(int size, Component title, Object data) {
+        GuiHolder holder = new GuiHolder(null);
+        holder.data = data;
+        holder.inventory = Bukkit.createInventory(holder, size, title);
         return holder.inventory;
     }
 

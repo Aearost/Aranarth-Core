@@ -64,6 +64,7 @@ import com.aearost.aranarthcore.event.player.GuiShopLocationClick;
 import com.aearost.aranarthcore.event.player.GuiShulkerPreventDrop;
 import com.aearost.aranarthcore.event.player.GuiSitColorClick;
 import com.aearost.aranarthcore.event.player.GuiSoundsClick;
+import com.aearost.aranarthcore.event.player.GuiSpecialistFurnaceClick;
 import com.aearost.aranarthcore.event.player.GuiStoreClick;
 import com.aearost.aranarthcore.event.player.GuiTablesClick;
 import com.aearost.aranarthcore.event.player.GuiToggleClick;
@@ -106,6 +107,7 @@ import com.aearost.aranarthcore.gui.GuiShulker;
 import com.aearost.aranarthcore.gui.GuiUser;
 import com.aearost.aranarthcore.gui.GuiVoteTop;
 import com.aearost.aranarthcore.objects.CustomKeys;
+import com.aearost.aranarthcore.objects.SpecialistFurnace;
 import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
@@ -197,6 +199,10 @@ public class InventoryClickEventListener implements Listener {
         if (Objects.isNull(holder) || holder.isDragAllowed()) {
             return;
         }
+        if (holder.getData() instanceof SpecialistFurnace) {
+            new GuiSpecialistFurnaceClick().execute(e);
+            return;
+        }
         int topSize = e.getView().getTopInventory().getSize();
         for (int rawSlot : e.getRawSlots()) {
             if (rawSlot < topSize) {
@@ -230,7 +236,9 @@ public class InventoryClickEventListener implements Listener {
             return;
         }
         if (isGui && e.getView().getType() == InventoryType.CHEST) {
-            if (GuiHolder.of(e.getView().getTopInventory()).getData() instanceof GuiUser.HubData hubData) {
+            if (GuiHolder.of(e.getView().getTopInventory()).getData() instanceof SpecialistFurnace) {
+                new GuiSpecialistFurnaceClick().execute(e);
+            } else if (GuiHolder.of(e.getView().getTopInventory()).getData() instanceof GuiUser.HubData hubData) {
                 GuiUser.handleClick(e, hubData);
             } else if (GuiHolder.of(e.getView().getTopInventory()).getData() instanceof GuiRelics.Screen) {
                 new GuiRelicsClick().execute(e);

@@ -44,6 +44,7 @@ Dominion
 
 Aranarthium, Items & Crafting
 [+] Smoothed the textures of clusters and redesigned all Aranarthium Ingots with unique animations
+[+] Implemented custom Blast Furnace and Smoker to have increased fuel efficiency and multiple smelting slots at once
 [~] Decreased the speed that berries are eaten at
 [~] Increased the duration required to eat a pie, cake, etc
 [+] Custom arrows now show their own model while flying and when stuck in a block
