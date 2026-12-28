@@ -48,6 +48,10 @@ public class CustomKeys {
     public static final NamespacedKey NETHERITE_ITEM = new NamespacedKey(AranarthCore.getInstance(), "netherite_item");
     public static final NamespacedKey WRENCH = new NamespacedKey(AranarthCore.getInstance(), "wrench");
     public static final NamespacedKey WRENCH_LAST_BLOCK = new NamespacedKey(AranarthCore.getInstance(), "wrench_last_block");
+    /** Marks an armor stand locked in place with a Wrench. */
+    public static final NamespacedKey ARMOR_STAND_LOCKED = new NamespacedKey(AranarthCore.getInstance(), "armor_stand_locked");
+    /** Marks an armor stand set with a Wrench to match the size of the Aranarthium set it wears. */
+    public static final NamespacedKey ARMOR_STAND_SCALED = new NamespacedKey(AranarthCore.getInstance(), "armor_stand_scaled");
     public static final NamespacedKey WANDERING_TRADER_TYPE = new NamespacedKey(AranarthCore.getInstance(), "wandering_trader_type");
     public static final NamespacedKey ENCHANTER_LOCKOUT = new NamespacedKey(AranarthCore.getInstance(), "enchanter_lockout");
     public static final NamespacedKey ENCHANTER_PURCHASERS = new NamespacedKey(AranarthCore.getInstance(), "enchanter_purchasers");

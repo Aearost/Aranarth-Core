@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.utils.WrenchUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
@@ -13,13 +14,10 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-
-import static com.aearost.aranarthcore.objects.CustomKeys.WRENCH;
 
 /**
  * Handles Mending and Unbreaking enchantment support for the Wrench.
@@ -41,7 +39,7 @@ public class WrenchEnchantListener implements Listener {
         ItemStack left = anvil.getItem(0);
         ItemStack right = anvil.getItem(1);
 
-        if (!isWrench(left) || Objects.isNull(right) || !right.hasItemMeta()) {
+        if (!WrenchUtils.isWrench(left) || Objects.isNull(right) || !right.hasItemMeta()) {
             return;
         }
         if (!(right.getItemMeta() instanceof EnchantmentStorageMeta bookMeta)) {
@@ -115,13 +113,6 @@ public class WrenchEnchantListener implements Listener {
         e.setAmount(gained - xpUsed);
     }
 
-    private static boolean isWrench(ItemStack item) {
-        if (Objects.isNull(item) || !item.hasItemMeta()) {
-            return false;
-        }
-        return item.getItemMeta().getPersistentDataContainer().has(WRENCH, PersistentDataType.STRING);
-    }
-
     /**
      * Returns the wrench in the player's main or off hand that has Mending and has taken damage.
      */
@@ -129,7 +120,7 @@ public class WrenchEnchantListener implements Listener {
         for (ItemStack candidate : List.of(
                 player.getInventory().getItemInMainHand(),
                 player.getInventory().getItemInOffHand())) {
-            if (!isWrench(candidate)) {
+            if (!WrenchUtils.isWrench(candidate)) {
                 continue;
             }
             ItemMeta m = candidate.getItemMeta();

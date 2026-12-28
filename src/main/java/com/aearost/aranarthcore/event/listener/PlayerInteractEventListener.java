@@ -34,7 +34,6 @@ import com.aearost.aranarthcore.event.player.ShopBulkTransaction;
 import com.aearost.aranarthcore.event.player.ShopInteract;
 import com.aearost.aranarthcore.event.player.ShulkerClick;
 import com.aearost.aranarthcore.event.player.ShulkerDump;
-import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
@@ -51,6 +50,7 @@ import com.aearost.aranarthcore.utils.PastryUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.ShipUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
+import com.aearost.aranarthcore.utils.WrenchUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -61,7 +61,6 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.meta.MusicInstrumentMeta;
-import org.bukkit.persistence.PersistentDataType;
 
 import java.util.Objects;
 
@@ -184,10 +183,7 @@ public class PlayerInteractEventListener implements Listener {
 
         // Wrench must run before any other RIGHT_CLICK_BLOCK logic
         if (e.getAction() == Action.RIGHT_CLICK_BLOCK
-                && Objects.nonNull(e.getItem())
-                && e.getItem().hasItemMeta()
-                && e.getItem().getItemMeta().getPersistentDataContainer()
-                .has(CustomKeys.WRENCH, PersistentDataType.STRING)) {
+                && WrenchUtils.isWrench(e.getItem())) {
             new WrenchInteract().execute(e);
             return;
         }

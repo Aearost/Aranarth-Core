@@ -18,6 +18,9 @@ World & Events
 [+] Added fruit saplings to the Wandering Lumberjack's trades
 [~] Melting snow now leaves mostly dirt with the occasional grass block
 [-] Grass no longer spreads from Umbravor until the end of Aquinvor
+[~] Armor stands can now be resized to match the Aranarthium scale using a Wrench
+[~] Replaced armor stand locking with a Wrench instead of an iron block
+[~] Fixed armor stand poses and swaps ignoring some protections
 
 Bending & Abilities
 [+] Bending ability variables now scale with your rank in Survival, and each variable is toggleable with /toggle rankboost
@@ -58,6 +61,7 @@ Aranarthium, Items & Crafting
 [~] Retextured Scorched Aranarthium to be fire-based and not lava-based, to distinguish it from the Lavabending sub-element
 [+] Added support to properly hide players' nametags when wearing the Blue Spirit mask
 [~] Corrected the damage shown on Iron and Gold arrows
+[~] Fixed the Wrench duplicating from the off-hand
 
 Economy, Jobs & Quests
 [~] Increased the prices to rank up seeing as money has become more accessible

@@ -13,6 +13,7 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -33,6 +34,8 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARMOR_TYPE;
  */
 public class AranarthiumUtils {
 
+    /** The scale of anything whose size is not changed by an Aranarthium set. */
+    public static final double NORMAL_SCALE = 1.0;
     /** Same reach as World#spawnParticle. */
     private static final double VIEW_RANGE = 32;
     /** Distance a sound at volume 1 can be heard from, like vanilla. */
@@ -97,6 +100,41 @@ public class AranarthiumUtils {
             return null;
         }
         return chestType;
+    }
+
+    /**
+     * Provides the full Aranarthium set in the equipment of an entity such as an armor stand, where all 4 pieces have to
+     * be worn.
+     *
+     * @param equipment The equipment.
+     * @return The set type (e.g. "scorched"), or null if it is not a full set.
+     */
+    public static String getFullSet(EntityEquipment equipment) {
+        String type = getPieceType(equipment.getChestplate());
+        if (Objects.isNull(type) || !type.equals(getPieceType(equipment.getHelmet()))
+                || !type.equals(getPieceType(equipment.getLeggings()))
+                || !type.equals(getPieceType(equipment.getBoots()))) {
+            return null;
+        }
+        return type;
+    }
+
+    /**
+     * Provides the scale a full Aranarthium set gives its wearer.
+     *
+     * @param set The set type, or null for no full set.
+     * @return The scale, which is {@link #NORMAL_SCALE} if the set does not change the wearer's size.
+     */
+    public static double getSetScale(String set) {
+        if (Objects.isNull(set)) {
+            return NORMAL_SCALE;
+        }
+        return switch (set) {
+            case "dwarven" -> 0.75;
+            case "elven" -> 1.25;
+            case "fae" -> 0.25;
+            default -> NORMAL_SCALE;
+        };
     }
 
     /**
@@ -210,16 +248,9 @@ public class AranarthiumUtils {
     public static void applyAranarthiumScale(Player player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         if (Objects.nonNull(aranarthPlayer) && aranarthPlayer.isSizeScaleEnabled() && aranarthPlayer.getCombatLogTime().isEmpty()) {
-            if (isWearingArmorType(player, "dwarven")) {
-                setPlayerScale(player, 0.75, 0.6);
-                return;
-            } else if (isWearingArmorType(player, "elven")) {
-                setPlayerScale(player, 1.25, 1.0);
-                return;
-            } else if (isWearingArmorType(player, "fae")) {
-                setPlayerScale(player, 0.25, 0.6);
-                return;
-            }
+            String set = getWornSet(player);
+            setPlayerScale(player, getSetScale(set), "elven".equals(set) ? 1.0 : 0.6);
+            return;
         }
         resetAranarthiumScale(player);
     }
@@ -230,7 +261,7 @@ public class AranarthiumUtils {
      * @param player The player.
      */
     public static void resetAranarthiumScale(Player player) {
-        setPlayerScale(player, 1.0, 0.6);
+        setPlayerScale(player, NORMAL_SCALE, 0.6);
     }
 
     private static void setPlayerScale(Player player, double scale, double stepHeight) {

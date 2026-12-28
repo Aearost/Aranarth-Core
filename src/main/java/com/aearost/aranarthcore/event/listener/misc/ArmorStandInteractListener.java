@@ -1,15 +1,13 @@
 package com.aearost.aranarthcore.event.listener.misc;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.objects.Dominion;
-import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.utils.AranarthUtils;
-import com.aearost.aranarthcore.utils.ChatUtils;
-import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.ArmorStandUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
-import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
+import com.aearost.aranarthcore.utils.WrenchUtils;
+import io.papermc.paper.event.entity.EntityEquipmentChangedEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -20,10 +18,12 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -82,12 +82,10 @@ public class ArmorStandInteractListener implements Listener {
     };
 
     private final NamespacedKey poseKey;
-    private final NamespacedKey lockedKey;
 
     public ArmorStandInteractListener(AranarthCore plugin) {
         Bukkit.getPluginManager().registerEvents(this, plugin);
         this.poseKey = new NamespacedKey(plugin, "armor_stand_pose");
-        this.lockedKey = new NamespacedKey(plugin, "armor_stand_locked");
     }
 
     /**
@@ -102,18 +100,31 @@ public class ArmorStandInteractListener implements Listener {
             if (!(entity instanceof ArmorStand armorStand)) {
                 continue;
             }
-            if (armorStand.getPersistentDataContainer().has(lockedKey, PersistentDataType.BYTE)) {
-                armorStand.setCanMove(false);
-                armorStand.setGravity(false);
+            if (ArmorStandUtils.isLocked(armorStand)) {
+                ArmorStandUtils.setMovable(armorStand, false);
             }
+        }
+    }
+
+    /**
+     * Handles updating the size of an armor stand that matches its armor when that armor changes.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onEquipmentChange(EntityEquipmentChangedEvent e) {
+        if (e.getEntity() instanceof ArmorStand armorStand) {
+            ArmorStandUtils.refreshScale(armorStand);
         }
     }
 
     /**
      * Cycles the armor stand through all armor stand poses on each right-click.
      * Arms will only be hidden (pose 0) if the armor stand's hands are also empty.
+     * A Wrench changes the size or lock of the armor stand instead. Runs after the protection listeners, so nothing
+     * changes where they stopped the click.
      */
-    @EventHandler
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onArmorStandClick(PlayerInteractAtEntityEvent e) {
         // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
         if (SmpVisitorUtils.isVisitor(e.getPlayer())) {
@@ -130,41 +141,16 @@ public class ArmorStandInteractListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
+
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        if (WrenchUtils.isWrench(hand)) {
+            e.setCancelled(true);
+            if (e.getHand() == EquipmentSlot.HAND) {
+                ArmorStandUtils.useWrench(player, armorStand);
+            }
             return;
         }
-
-        // Lock the armor stand if the player is holding an iron block
-        ItemStack hand = player.getInventory().getItemInMainHand();
-        if (hand.getType() == Material.IRON_BLOCK) {
-            if (!player.hasPermission("aranarth.armorstand.lock")) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "lock.no_permission_lock")));
-                e.setCancelled(true);
-                return;
-            }
-            Dominion dominion = DominionUtils.getDominionOfChunk(armorStand.getLocation().getChunk());
-            if (Objects.nonNull(dominion) && !DominionUtils.hasPermissionOrAdmin(player, dominion, DominionPermission.ARMOR_STAND)) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.no_permission_in", "name", dominion.getName())));
-                e.setCancelled(true);
-                return;
-            }
-            PersistentDataContainer pdc = armorStand.getPersistentDataContainer();
-            if (pdc.has(lockedKey, PersistentDataType.BYTE)) {
-                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "lock.locked")));
-                e.setCancelled(true);
-                return;
-            }
-            if (hand.getAmount() == 1) {
-                player.getInventory().setItemInMainHand(new ItemStack(Material.AIR));
-            } else {
-                hand.setAmount(hand.getAmount() - 1);
-            }
-            pdc.set(lockedKey, PersistentDataType.BYTE, (byte) 1);
-            armorStand.setCanMove(false);
-            armorStand.setGravity(false);
-            player.playSound(armorStand.getLocation(), Sound.BLOCK_ANVIL_PLACE, 1.0F, 1.0F);
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "lock.locked")));
-            e.setCancelled(true);
+        if (AranarthUtils.isPhysicallySneaking(player.getUniqueId())) {
             return;
         }
 
@@ -225,7 +211,8 @@ public class ArmorStandInteractListener implements Listener {
      */
     private boolean clickedSlotHasItem(ArmorStand stand, Vector clickPos) {
         EntityEquipment eq = stand.getEquipment();
-        double y = clickPos.getY();
+        // Vanilla also picks the slot as if the armor stand had its normal size
+        double y = clickPos.getY() / ArmorStandUtils.getScale(stand);
 
         // Armor slots, ordered top to bottom
         ItemStack slotItem;
