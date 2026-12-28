@@ -35,6 +35,7 @@ Bending & Abilities
 [~] AirStream no longer ends the moment it touches terrain, so it now properly grabs and carries players and mobs
 [+] Sneaking with a raised shield now blocks bending hits under 5 hearts from the front
 [~] Fixed Illumination not activating for Firebenders without Earth, and made it work at any light level
+[~] Decreased the range of SonicClap from 12 to 9 blocks
 
 Dominion
 [+] Implemented Illager Onslaughts on Dominions, instead of Pillager Patrols on occasion
