@@ -76,6 +76,8 @@ public class DateUtils {
     private static final int MAX_NEARBY_SEASONAL_PLANTS = 8;
     /** Lower cap for taigas, whose podzol forest floor should stay mostly bare. */
     private static final int MAX_NEARBY_TAIGA_PLANTS = 4;
+    /** Percent chance for soil to be a grass block once its snow has fully melted, with the rest left as dirt. */
+    private static final int MELTED_GRASS_CHANCE = 10;
     /** Temperature at or above which a biome counts as hot and never gets snow or ice. */
     private static final double HOT_BIOME_TEMPERATURE = 0.85;
     /** Blocks from a hot biome within which snow never forms on land. */
@@ -1969,16 +1971,12 @@ public class DateUtils {
                                                     continue;
                                                 }
 
-                                                // 12% chance of turning the dirt into grass blocks to spread during warm months
-                                                if (surfaceBlock.getType() == Material.DIRT && (random.nextInt(100) + 1) <= 12) {
-                                                    surfaceBlock.setType(Material.GRASS_BLOCK);
-                                                }
-
-                                                // Only grows once the last layer is gone, so deep snow does not roll a plant per layer
+                                                // Only once the last layer is gone, so deep snow does not roll the soil and a plant per layer
                                                 if (above.getType() != Material.AIR) {
                                                     continue;
                                                 }
 
+                                                settleMeltedSoil(surfaceBlock);
                                                 growSeasonalPlant(above, biome, grassReplaceRate, true);
                                             }
                                         }
@@ -2030,17 +2028,54 @@ public class DateUtils {
                 return;
             }
 
-            // 5% chance of turning the dirt into grass blocks to spread during warm months
-            if (block.getType() == Material.DIRT && (random.nextInt(100) + 1) <= 5) {
-                block.setType(Material.GRASS_BLOCK);
-            }
-
             Block blockAboveGround = block.getRelative(BlockFace.UP);
             if (clearedSnowAbove && blockAboveGround.getType() == Material.AIR) {
+                settleMeltedSoil(block);
                 growSeasonalPlant(blockAboveGround, biome, grassReplaceRate, false);
             }
             return;
         }
+    }
+
+    /**
+     * Turns grass and dirt whose snow just fully melted into mostly dirt, with the odd grass block left to spread during
+     * the warm months. Other soil such as podzol is left alone.
+     *
+     * @param soil The block the snow was on.
+     */
+    private void settleMeltedSoil(Block soil) {
+        if (soil.getType() != Material.GRASS_BLOCK && soil.getType() != Material.DIRT) {
+            return;
+        }
+
+        Material settled = random.nextInt(100) < MELTED_GRASS_CHANCE ? Material.GRASS_BLOCK : Material.DIRT;
+        if (soil.getType() != settled) {
+            soil.setType(settled);
+        }
+    }
+
+    /**
+     * Checks whether grass is held back from spreading onto the block, from the start of winter until the snow has melted
+     * in Aquinvor. Otherwise the grass still under thin snow would cover the melted dirt again within minutes.
+     *
+     * @param block The block the grass would spread onto.
+     * @return True if grass must not spread onto the block.
+     */
+    public static boolean isGrassSpreadPaused(Block block) {
+        Month month = AranarthUtils.getMonth();
+        if (!isWinterMonth(month) && month != Month.IGNIVOR && month != Month.AQUINVOR) {
+            return false;
+        }
+
+        World world = block.getWorld();
+        String worldName = world.getName();
+        if (world.getEnvironment() != World.Environment.NORMAL
+                || (!worldName.equals("world") && !AranarthUtils.isSmpWorld(worldName) && !worldName.equals("resource"))) {
+            return false;
+        }
+
+        // Indoor and underground grass never sees snow, so it keeps spreading
+        return block.getRelative(BlockFace.UP).getLightFromSky() > 0 && !isHotBiome(world, block.getX(), block.getY(), block.getZ());
     }
 
     /**

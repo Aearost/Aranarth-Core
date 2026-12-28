@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DisplayCapUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -422,9 +423,19 @@ public class CropListener implements Listener {
         }
     }
 
+    /**
+     * Keeps blocks from spreading from or onto a crop, and grass from spreading while the winter snow is around.
+     *
+     * @param e The event.
+     */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onSpread(BlockSpreadEvent e) {
         if (Crops.isCropBlock(e.getSource()) || Crops.isCropBlock(e.getBlock())) {
+            e.setCancelled(true);
+            return;
+        }
+
+        if (e.getNewState().getType() == Material.GRASS_BLOCK && DateUtils.isGrassSpreadPaused(e.getBlock())) {
             e.setCancelled(true);
         }
     }
