@@ -3,6 +3,7 @@ package com.aearost.aranarthcore;
 import com.aearost.aranarthcore.abilities.airbending.soundbending.SoundAbility;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralProjection;
 import com.aearost.aranarthcore.abilities.avatar.PastLives;
+import com.aearost.aranarthcore.abilities.chiblocking.Stance;
 import com.aearost.aranarthcore.abilities.earthbending.Tremorsense;
 import com.aearost.aranarthcore.abilities.earthbending.sandbending.Crumble;
 import com.aearost.aranarthcore.bending.RankCanBindHook;
@@ -2363,6 +2364,7 @@ public class AranarthCore extends JavaPlugin {
         // End all active AstralProjections/cancel the abilities
         AstralProjection.endAllProjections();
         PastLives.endAllInstances();
+        Stance.endAllInstances();
 
         ShopUtils.removeAllHolograms();
         runSafely("Saving ServerDate", PersistenceUtils::saveServerDate);

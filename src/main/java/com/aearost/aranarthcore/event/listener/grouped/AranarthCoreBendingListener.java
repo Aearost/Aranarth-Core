@@ -20,6 +20,7 @@ import com.aearost.aranarthcore.abilities.avatar.PastLives;
 import com.aearost.aranarthcore.abilities.chiblocking.DaggerThrow;
 import com.aearost.aranarthcore.abilities.chiblocking.DaggerVolley;
 import com.aearost.aranarthcore.abilities.chiblocking.HighJump;
+import com.aearost.aranarthcore.abilities.chiblocking.Stance;
 import com.aearost.aranarthcore.abilities.earthbending.Tremorsense;
 import com.aearost.aranarthcore.abilities.earthbending.combo.CableSlash;
 import com.aearost.aranarthcore.abilities.earthbending.combo.EarthRush;
@@ -88,6 +89,7 @@ import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.ArrowModelUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.ChiBlockUtils;
 import com.aearost.aranarthcore.utils.CombustionSmokeUtils;
 import com.aearost.aranarthcore.utils.ComboAliasUtils;
 import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
@@ -103,6 +105,7 @@ import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.aearost.aranarthcore.utils.ShopIslandUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
+import com.aearost.aranarthcore.utils.StanceUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import com.aearost.aranarthcore.utils.WorldBendingUtils;
@@ -468,6 +471,16 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
+     * Handles shortening the Chi cooldowns of a player in the Viper stance.
+     *
+     * @param e The event.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onStanceCooldown(PlayerCooldownChangeEvent e) {
+        StanceUtils.applyCooldownBoost(e);
+    }
+
+    /**
      * Handles scaling ability damage by the per-world damage multipliers from world-bending.yml.
      *
      * @param e The event.
@@ -488,6 +501,7 @@ public class AranarthCoreBendingListener implements Listener {
         // so players are safely returned to their body location.
         AstralProjection.endAllProjections();
         PastLives.endAllInstances();
+        Stance.endAllInstances();
         new ArrayList<>(CoreAbility.getAbilities(AirSnipe.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(JetStream.class)).forEach(CoreAbility::remove);
         new ArrayList<>(CoreAbility.getAbilities(AirCrush.class)).forEach(CoreAbility::remove);
@@ -1143,6 +1157,10 @@ public class AranarthCoreBendingListener implements Listener {
             if (Objects.nonNull(pastLivesRelease)) {
                 pastLivesRelease.onSneakRelease();
             }
+            Stance stanceRelease = Stance.getActiveInstance(player.getUniqueId());
+            if (Objects.nonNull(stanceRelease)) {
+                stanceRelease.onSneakRelease();
+            }
         }
 
         if (e.isSneaking()) {
@@ -1425,6 +1443,13 @@ public class AranarthCoreBendingListener implements Listener {
                         new HighJump(player, HighJump.JumpType.EVADE);
                     } else {
                         new HighJump(player, HighJump.JumpType.DOUBLEJUMP);
+                    }
+                } else if (abilityName.equalsIgnoreCase("stance")) {
+                    Stance existingStance = Stance.getActiveInstance(player.getUniqueId());
+                    if (Objects.isNull(existingStance)) {
+                        new Stance(player);
+                    } else {
+                        existingStance.openMenu();
                     }
                 }
             } else if (ability instanceof AvatarAbility && bendingPlayer.isElementToggled(Element.AVATAR)) {
@@ -2069,6 +2094,10 @@ public class AranarthCoreBendingListener implements Listener {
         // In ACTIVE state it returns false, letting normal slot-change logic proceed.
         PastLives pastLives = PastLives.getActiveInstance(e.getPlayer().getUniqueId());
         if (Objects.nonNull(pastLives) && pastLives.onSlotChange(e.getNewSlot())) {
+            return;
+        }
+        Stance stance = Stance.getActiveInstance(e.getPlayer().getUniqueId());
+        if (Objects.nonNull(stance) && stance.onSlotChange(e.getNewSlot())) {
             return;
         }
 
@@ -2914,6 +2943,7 @@ public class AranarthCoreBendingListener implements Listener {
         if (Objects.nonNull(pastLivesDeath)) {
             pastLivesDeath.endAbility(true);
         }
+        Stance.endInstance(player.getUniqueId());
         SandWave.clearPendingSource(player.getUniqueId());
         SandRide.clearPendingSource(player.getUniqueId());
         AranarthBendingUtils.clearLandingGrace(player.getUniqueId());
@@ -2963,6 +2993,7 @@ public class AranarthCoreBendingListener implements Listener {
         if (Objects.nonNull(pastLivesQuit)) {
             pastLivesQuit.endAbility(false);
         }
+        Stance.endInstance(player.getUniqueId());
         SandWave.clearPendingSource(player.getUniqueId());
         SandRide.clearPendingSource(player.getUniqueId());
         AranarthBendingUtils.clearLandingGrace(player.getUniqueId());
@@ -3334,13 +3365,15 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
-     * Handles Chi ability hits that count towards the Equalist Gauntlet's chiblock mission.
+     * Handles Chi ability hits that count towards the Equalist Gauntlet's chiblock mission, and their chance to chiblock.
      *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onChiAbilityDamageForRelic(AbilityDamageEntityEvent e) {
+    public void onChiAbilityDamage(AbilityDamageEntityEvent e) {
         RelicMissionUtils.handleChiAbilityDamage(e);
+        // The Gauntlet's mission must read the target's chi before the strike may block it
+        ChiBlockUtils.applyMissingChance(e);
     }
 
     // Rank-based choose-element cooldowns (ms): Peasant - Emperor

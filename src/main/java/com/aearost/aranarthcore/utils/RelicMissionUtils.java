@@ -11,9 +11,6 @@ import com.aearost.aranarthcore.objects.RelicProgress;
 import com.projectkorra.projectkorra.BendingPlayer;
 import com.projectkorra.projectkorra.Element;
 import com.projectkorra.projectkorra.ability.Ability;
-import com.projectkorra.projectkorra.chiblocking.QuickStrike;
-import com.projectkorra.projectkorra.chiblocking.SwiftKick;
-import com.projectkorra.projectkorra.chiblocking.passive.ChiPassive;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
@@ -324,13 +321,7 @@ public class RelicMissionUtils {
             return;
         }
 
-        double chance = ChiPassive.getChance();
-        if (ability instanceof QuickStrike quickStrike) {
-            chance += quickStrike.getBlockChance();
-        } else if (ability instanceof SwiftKick swiftKick) {
-            chance += swiftKick.getBlockChance();
-        }
-        if (Math.random() < chance / 100.0) {
+        if (Math.random() < ChiBlockUtils.getChance(ability) / 100.0) {
             addProgress(attacker, RelicType.GAUNTLET, 1);
         }
     }

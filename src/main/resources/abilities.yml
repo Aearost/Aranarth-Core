@@ -1305,3 +1305,49 @@ HighJump:
   DoubleJumpHeight: 1.0
   EvadeHeight: 0.81
   LungeHeight: 0.6
+
+Stance:
+  # Cooldowns only block the stance that was left, the others can be swapped to right away
+  # Speed, Jump, Strength, Resistance and Slowness are potion effect levels
+  Acrobat:
+    Cooldown: 5000
+    Speed: 5
+    Jump: 3
+    # Added to the chance for chi strikes to chiblock, in percent
+    ChiBlockBoost: 2.0
+  Warrior:
+    Cooldown: 10000
+    Strength: 2
+    DamageTakenMultiplier: 1.2
+  Guardian:
+    Cooldown: 15000
+    Resistance: 2
+    Slowness: 1
+    # From 0 (none) to 1 (no knockback at all)
+    KnockbackResistance: 0.6
+  Shadow:
+    Cooldown: 20000
+    # Distance in blocks from which mobs notice the player
+    DetectionRange: 5.0
+    # Damage while ambushing, which starts when the player is the one to start a combat tag
+    AmbushDamageMultiplier: 1.5
+    AmbushDuration: 15000
+    ArenaAmbushDuration: 5000
+  Viper:
+    Cooldown: 15000
+    # Multiplies the chance for chi strikes to chiblock (35 becomes 43.75), never raising it above MaxChiBlockChance percent
+    ChiBlockMultiplier: 1.25
+    MaxChiBlockChance: 45.0
+    # Multiplies the cooldown of Chi abilities
+    CooldownMultiplier: 0.8
+    DamageMultiplier: 0.85
+  Monk:
+    Cooldown: 20000
+    # Fraction of the damage taken that is stored, up to MaxEndured (4 hearts)
+    EnduredFraction: 0.5
+    MaxEndured: 8.0
+    # Time without being hurt before the stored damage starts healing
+    RecoveryDelay: 4000
+    # Heals RecoveryAmount every RecoveryInterval until the stored damage is used up
+    RecoveryInterval: 500
+    RecoveryAmount: 1.0

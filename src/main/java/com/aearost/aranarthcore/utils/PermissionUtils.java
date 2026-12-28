@@ -259,8 +259,6 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.Fissure", true);
             // JedCore abilities
             perms.setPermission("bending.ability.SandBlast", true);
-            perms.setPermission("bending.ability.AcrobatStance", true);
-            perms.setPermission("bending.ability.WarriorStance", true);
             perms.setPermission("bending.ability.MetalShred", true);
             perms.setPermission("bending.ability.MagnetShield", true);
             perms.setPermission("bending.ability.MetalFragments", true);
@@ -477,8 +475,7 @@ public class PermissionUtils {
 
         // JedCore abilities (all true - rank gates enforced by RankCanBindHook)
         perms.setPermission("bending.ability.SandBlast", true);
-        perms.setPermission("bending.ability.AcrobatStance", true);
-        perms.setPermission("bending.ability.WarriorStance", true);
+        perms.setPermission("bending.ability.Stance", true);
         perms.setPermission("bending.ability.MetalShred", true);
         perms.setPermission("bending.ability.MagnetShield", true);
         perms.setPermission("bending.ability.MetalFragments", true);
@@ -831,8 +828,7 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.suffocate", true);
         // JedCore abilities
         perms.setPermission("bending.ability.SandBlast", true);
-        perms.setPermission("bending.ability.AcrobatStance", true);
-        perms.setPermission("bending.ability.WarriorStance", true);
+        perms.setPermission("bending.ability.Stance", true);
         perms.setPermission("bending.ability.MetalShred", true);
         perms.setPermission("bending.ability.MagnetShield", true);
         perms.setPermission("bending.ability.MetalFragments", true);
@@ -1057,8 +1053,6 @@ public class PermissionUtils {
             perms.setPermission("bending.earth.metalbending", true);
             perms.setPermission("bending.ability.MetalShred", true);          // JedCore metal
             perms.setPermission("bending.ability.MagnetShield", true);        // JedCore metal
-            perms.setPermission("bending.ability.AcrobatStance", true);       // chi
-            perms.setPermission("bending.ability.WarriorStance", true);       // chi
             perms.setPermission("aranarth.back", true);
             perms.setPermission("aranarth.trash", true);
         } else {

@@ -38,7 +38,7 @@ Each ability's file can be opened directly at `https://raw.githubusercontent.com
 | Earth: combos | `earthbending/combo` | CableSlash, EarthRush |
 | Fire: combustion | `firebending/combustion` | Barrage, CombustiveStrike, JetFumes, NoxiousFumes |
 | Fire: lightningbending | `firebending/lightningbending` | Discharge, ElectricStrike, JetBolt, Jolt, Lightning, LightningBurst, Static |
-| Chiblocking | `chiblocking` | DaggerThrow, DaggerVolley, HighJump |
+| Chiblocking | `chiblocking` | DaggerThrow, DaggerVolley, HighJump, Stance |
 
 ## Where to look
 

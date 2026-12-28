@@ -53,9 +53,12 @@ public class InvisibilityMobTargetPrevent {
     }
 
     /**
-     * Bosses and Wardens pierce invisibility so that they cannot be cheesed.
+     * Determines whether the mob notices players who are hidden from other mobs, as bosses and Wardens must not be cheesed.
+     *
+     * @param entity The mob.
+     * @return True if the mob can not be hidden from.
      */
-    private static boolean piercesInvisibility(Entity entity) {
+    public static boolean piercesInvisibility(Entity entity) {
         return entity instanceof EnderDragon
                 || entity instanceof Wither
                 || entity instanceof Guardian

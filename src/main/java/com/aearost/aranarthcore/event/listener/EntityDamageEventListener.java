@@ -19,6 +19,7 @@ import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.FireworkUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.ShipUtils;
+import com.aearost.aranarthcore.utils.StanceUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.EnderDragon;
@@ -86,6 +87,7 @@ public class EntityDamageEventListener implements Listener {
         }
 
         new HornSeekExtraDamage().execute(e);
+        StanceUtils.applyTakenDamage(e);
         new ResourceWorldDamagePrevent().execute(e);
 
         ArdentArmorUtils.playHurtSound(e);
@@ -104,5 +106,6 @@ public class EntityDamageEventListener implements Listener {
     public void onEntityDamageMonitor(EntityDamageEvent e) {
         new PetAutoEat().execute(e);
         HookSwordsRelicUtils.handleDamage(e);
+        StanceUtils.handleEnduredDamage(e);
     }
 }

@@ -75,6 +75,7 @@ public class GuiRanks {
         }
         peasantLore.add(Lang.getFor(player, "gui.ranks.bending"));
         peasantLore.add(Lang.getFor(player, "gui.ranks.peasant_bending1"));
+        peasantLore.add(ChatUtils.translateToColor("&f&o- &6[&eC&6] &6&oStance (Acrobat, Warrior)"));
         peasantLore.add(Lang.getFor(player, "gui.ranks.peasant_bending2"));
         peasantLore.add(getBendingStatsLine(0));
         peasantLore.add(Lang.getFor(player, "gui.ranks.perks"));
@@ -121,7 +122,6 @@ public class GuiRanks {
         knightLore.add(ChatUtils.translateToColor("&f&o- &8[&7A&8] &7&oAirSnipe"));
         knightLore.add(ChatUtils.translateToColor("&f&o- &3[&bW&3] &3&o" + Lang.getFor(player, "gui.ranks_basic_healing")));
         knightLore.add(ChatUtils.translateToColor("&f&o- &2[&aE&2] " + Element.METAL.getColor() + "&o" + Lang.getFor(player, "gui.ranks_basic_metal")));
-        knightLore.add(ChatUtils.translateToColor("&f&o- &6[&eC&6] &6&oAcrobatStance, WarriorStance"));
         knightLore.add(Lang.getFor(player, "gui.ranks.knight_bending1"));
         knightLore.add(getBendingStatsLine(2));
         knightLore.add(Lang.getFor(player, "gui.ranks.perks"));
@@ -146,6 +146,7 @@ public class GuiRanks {
         baronLore.add(ChatUtils.translateToColor(
                 "&f&o- &2[&aE&2] " + Element.SAND.getColor() + "&oSandstorm, Burial, " + Element.METAL.getColor() + "&oCableThrash,"));
         baronLore.add(ChatUtils.translateToColor(Element.METAL.getColor() + "       &oCableSlash, MetalBlade, MetalFragments"));
+        baronLore.add(ChatUtils.translateToColor("&f&o- &6[&eC&6] &6&oStance (Guardian)"));
         baronLore.add(Lang.getFor(player, "gui.ranks.baron_bending1"));
         baronLore.add(getBendingStatsLine(3));
         baronLore.add(Lang.getFor(player, "gui.ranks.perks"));
@@ -170,7 +171,7 @@ public class GuiRanks {
         countLore.add(ChatUtils.translateToColor("&f&o- &8[&7A&8] &7&oJetStream, " + Element.SPIRITUAL.getColor() + "&oAngeredSpirits"));
         countLore.add(ChatUtils.translateToColor("&f&o- &3[&bW&3] &b&oIceShards, &3&oHealingHelix"));
         countLore.add(ChatUtils.translateToColor("&f&o- &2[&aE&2] " + Element.METAL.getColor() + "&oMetalShots, MetalStrips"));
-        countLore.add(ChatUtils.translateToColor("&f&o- &6[&eC&6] &6&oDaggerVolley"));
+        countLore.add(ChatUtils.translateToColor("&f&o- &6[&eC&6] &6&oDaggerVolley, Stance (Shadow)"));
         countLore.add(Lang.getFor(player, "gui.ranks.count_bending1"));
         countLore.add(getBendingStatsLine(4));
         countLore.add(Lang.getFor(player, "gui.ranks.perks"));
@@ -197,6 +198,7 @@ public class GuiRanks {
         dukeLore.add(ChatUtils.translateToColor("&f&o- &3[&bW&3] " + Element.ICE.getColor() + "&oWaterRing, " + Element.PLANT.getColor() + "&oPetalStorm"));
         dukeLore.add(ChatUtils.translateToColor("&f&o- &2[&aE&2] " + Element.LAVA.getColor() + "&o" + Lang.getFor(player, "gui.ranks_basic_lava") + ", "
                 + Element.SAND.getColor() + "&oSandRing"));
+        dukeLore.add(ChatUtils.translateToColor("&f&o- &6[&eC&6] &6&oStance (Viper)"));
         dukeLore.add(Lang.getFor(player, "gui.ranks.duke_bending1"));
         dukeLore.add(getBendingStatsLine(5));
         dukeLore.add(Lang.getFor(player, "gui.ranks.perks"));
@@ -224,6 +226,7 @@ public class GuiRanks {
         princeLore.add(ChatUtils.translateToColor(
                 "&f&o- &3[&bW&3] &3&oCorruptingHelix, " + Element.BLOOD.getColor() + "&o" + Lang.getFor(player, "gui.ranks_basic_blood")));
         princeLore.add(ChatUtils.translateToColor("&f&o- &2[&aE&2] " + Element.LAVA.getColor() + "&oLavaDisc, MagmaBlast"));
+        princeLore.add(ChatUtils.translateToColor("&f&o- &6[&eC&6] &6&oStance (Monk)"));
         princeLore.add(Lang.getFor(player, "gui.ranks.prince_bending1"));
         princeLore.add(getBendingStatsLine(6));
         princeLore.add(Lang.getFor(player, "gui.ranks.perks"));

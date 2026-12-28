@@ -18,6 +18,7 @@ import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
+import com.aearost.aranarthcore.utils.StanceUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
@@ -57,6 +58,8 @@ public class EntityDamageByEntityEventListener implements Listener {
         // Regardless of world
         new InvisibilityBreakOnDamage().execute(e);
         new CombatLog().execute(e);
+        // A hit that starts a fight already gets the Shadow form's bonus, which the combat tag starts
+        StanceUtils.applyDealtDamage(e);
         RelicMissionUtils.handleProjectileDamage(e);
     }
 

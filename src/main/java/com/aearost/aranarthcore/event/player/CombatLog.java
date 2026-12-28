@@ -11,6 +11,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PermissionUtils;
+import com.aearost.aranarthcore.utils.StanceUtils;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -45,6 +46,7 @@ public class CombatLog {
                 }
                 if (!player.getWorld().getName().startsWith("resource") && !player.getWorld().getName().startsWith("creative")
                         && !player.getWorld().getName().equals("spawn")) {
+                    StanceUtils.handleCombatTag(attacker, player);
                     new BukkitRunnable() {
                         @Override
                         public void run() {
