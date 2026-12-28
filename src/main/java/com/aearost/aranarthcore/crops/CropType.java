@@ -38,7 +38,9 @@ public enum CropType {
     RED_GRAPES(ProduceType.RED_GRAPES, Soil.DIRT, HarvestMode.REGROW, 3, 45, 1, 0, ProduceType.RED_GRAPES, 1, 24, null, 0, false, Material.SWEET_BERRIES),
     KIWI(ProduceType.KIWI_SEEDS, Soil.DIRT, HarvestMode.REGROW, 3, 45, 1, 0, ProduceType.KIWI, 1, 24, null, 0, false, Material.SWEET_BERRIES),
     COFFEE(ProduceType.COFFEE_BEANS, Soil.DIRT, HarvestMode.REGROW, 4, 50, 2, 0, ProduceType.COFFEE_BEANS, 2, 5, null, 0, false, Material.SWEET_BERRIES),
-    PINEAPPLE(ProduceType.PINEAPPLE, Soil.DIRT, HarvestMode.REGROW, 6, 90, 2, 0, ProduceType.PINEAPPLE, 1, 1, null, 0, false, Material.SWEET_BERRIES);
+    PINEAPPLE(ProduceType.PINEAPPLE, Soil.DIRT, HarvestMode.REGROW, 6, 90, 2, 0, ProduceType.PINEAPPLE, 1, 1, null, 0, false, Material.SWEET_BERRIES),
+    // A climbing cactus whose stems arch over and hang down, flowering and then fruiting at their bends
+    DRAGONFRUIT(ProduceType.DRAGONFRUIT, Soil.SANDY, HarvestMode.REGROW, 5, 80, 2, 0, ProduceType.DRAGONFRUIT, 2, 4, null, 0, false, Material.CACTUS);
 
     public enum Soil {
         /**
@@ -52,7 +54,11 @@ public enum CropType {
         /**
          * Mud or farmland right next to water, like a muddy river bank.
          */
-        MUD_BANK
+        MUD_BANK,
+        /**
+         * Sand, red sand, or the same ground as {@code DIRT}.
+         */
+        SANDY
     }
 
     /**
@@ -240,11 +246,20 @@ public enum CropType {
     }
 
     /**
+     * Determines if the crop is in the game, which it is as long as what it is planted from is.
+     *
+     * @return True if it can be planted and grown.
+     */
+    public boolean isEnabled() {
+        return plant.isEnabled();
+    }
+
+    /**
      * Provides the crop that the item plants, or null if it plants none.
      */
     public static CropType fromPlant(ProduceType produce) {
         for (CropType type : values()) {
-            if (type.plant == produce) {
+            if (type.plant == produce && type.isEnabled()) {
                 return type;
             }
         }

@@ -930,6 +930,13 @@ public class TradeManager {
         giveItems(player, items);
     }
 
+    /**
+     * Gives the items to the player, dropping whatever does not fit at their feet. What is dropped for an SMP visitor is
+     * reserved for them, as visitors cannot pick up any other item.
+     *
+     * @param player The player.
+     * @param items The items, which may contain empty entries.
+     */
     public static void giveItems(Player player, ItemStack[] items) {
         for (ItemStack item : items) {
             if (Objects.isNull(item) || item.getType().isAir()) {
@@ -937,7 +944,11 @@ public class TradeManager {
             }
             Map<Integer, ItemStack> overflow = player.getInventory().addItem(item);
             for (ItemStack leftover : overflow.values()) {
-                player.getWorld().dropItemNaturally(player.getLocation(), leftover);
+                player.getWorld().dropItemNaturally(player.getLocation(), leftover, drop -> {
+                    if (SmpVisitorUtils.isVisitor(player)) {
+                        drop.setOwner(player.getUniqueId());
+                    }
+                });
             }
         }
     }

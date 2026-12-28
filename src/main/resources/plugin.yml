@@ -1,10 +1,10 @@
 name: AranarthCore
-version: 1.18
+version: 1.19
 authors: [ Aearost ]
 main: com.aearost.aranarthcore.AranarthCore
 api-version: 26.3
 depend: [ mcMMO, ProjectKorra, DiscordSRV ]
-softdepend: [ VotifierPlus, BreweryX, squaremap, voicechat, WorldEdit, Chunky, ProjectAddons ]
+softdepend: [ VotifierPlus, BreweryX, squaremap, voicechat, WorldEdit, Chunky, ProjectAddons, GrimAC ]
 description: A core plugin to incorporate any features we desire into our Minecraft world
 loadbefore: [ mcMMO ]
 # BungeeCord plugin messaging channel used to transfer players between servers via Velocity.
@@ -103,9 +103,11 @@ commands:
     permission: aranarth.enderchest
   fletching:
     description: Opens a fletching table GUI
+    aliases: [ ft ]
     permission: aranarth.tables
   grindstone:
     description: Opens a grindstone GUI
+    aliases: [ gs ]
     permission: aranarth.tables
   hat:
     description: Places the held item on the player's head as a hat
@@ -250,6 +252,8 @@ commands:
   sethome:
     description: Creates a new home
     permission: aranarth.sethome
+  ship:
+    description: Launches, docks or summons your ship
   shop:
     description: Opens the GUI to players' shops
     permission: aranarth.shop
@@ -270,9 +274,11 @@ commands:
     permission: aranarth.spawn
   stonecutter:
     description: Opens a stonecutter GUI
+    aliases: [ sc ]
     permission: aranarth.tables
   sawmill:
     description: Opens a sawmill GUI
+    aliases: [ sm ]
     permission: aranarth.tables
   store:
     description: Provides the player with a GUI of the server's store
@@ -310,7 +316,8 @@ commands:
     aliases: [ td ]
     permission: aranarth.topdeaths
   topguesses:
-    description: Shows the players with the most correct chat game guesses
+    description: Shows the chat game leaderboard overall, by game, or for one player
+    usage: /topguesses [game|player]
     aliases: [ tg ]
     permission: aranarth.topguesses
   tpaccept:

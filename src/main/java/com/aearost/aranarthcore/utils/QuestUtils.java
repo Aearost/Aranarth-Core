@@ -634,7 +634,7 @@ public class QuestUtils {
         Dominion dominion = DominionUtils.getPlayerDominion(ctx.uuid);
         return switch (check) {
             case "xp_elytra" -> Objects.nonNull(player) && player.getStatistic(Statistic.AVIATE_ONE_CM) > 0;
-            case "xp_mount", "ge_mount" -> Objects.nonNull(player) && Objects.nonNull(MountUtils.getElementForPlayer(player));
+            case "xp_ride", "ge_mount" -> Objects.nonNull(player) && Objects.nonNull(MountUtils.getElementForPlayer(player));
             case "bu_dominion", "ge_food" -> Objects.nonNull(dominion);
             // Kills only count on the main Dominion land, so the outpost flags do not matter here
             case "ge_homekill" -> Objects.nonNull(dominion) && dominion.isMobSpawningEnabled();

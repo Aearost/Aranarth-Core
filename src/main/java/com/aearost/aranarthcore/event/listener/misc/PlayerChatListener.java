@@ -15,6 +15,7 @@ import com.aearost.aranarthcore.gui.GuiMarketValue;
 import com.aearost.aranarthcore.gui.GuiRecipes;
 import com.aearost.aranarthcore.gui.GuiShopLocation;
 import com.aearost.aranarthcore.gui.GuiTrade;
+import com.aearost.aranarthcore.integration.SecurityHook;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.BlacklistPreset;
@@ -379,6 +380,12 @@ public class PlayerChatListener implements Listener {
 
         if (ChatUtils.isPlayerMuted(player)) {
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.muted")));
+            e.setCancelled(true);
+            return;
+        }
+
+        // Checked after the mute so a muted player is never punished again for messages that are not sent
+        if (SecurityHook.isChatBlocked(player, message)) {
             e.setCancelled(true);
             return;
         }

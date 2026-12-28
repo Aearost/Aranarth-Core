@@ -3,11 +3,10 @@ package com.aearost.aranarthcore.items.produce;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.items.AranarthItem;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.CropUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import io.papermc.paper.datacomponent.DataComponentTypes;
-import io.papermc.paper.datacomponent.item.Consumable;
 import io.papermc.paper.datacomponent.item.FoodProperties;
-import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
@@ -51,8 +50,7 @@ public class Produce implements AranarthItem {
         if (Objects.nonNull(food)) {
             item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(food.nutrition())
                     .saturation(food.saturation()).build());
-            item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(food.seconds())
-                    .animation(ItemUseAnimation.EAT).build());
+            CropUtils.setEatSeconds(item, food.seconds());
         } else {
             // Bases such as the Apple and Beetroot are edible, but Onions, Garlic and Coconuts are not
             item.unsetData(DataComponentTypes.FOOD);

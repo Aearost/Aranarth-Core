@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.firebending.lightningbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ProjectKorra;
@@ -97,6 +98,7 @@ public class LightningBurst extends LightningAbility implements AddonAbility {
                     }
                 }
                 bPlayer.addCooldown(this);
+                BendingMotionUtils.play(this);
             }
             remove();
         } else if (System.currentTimeMillis() > getStartTime() + chargeUp) {

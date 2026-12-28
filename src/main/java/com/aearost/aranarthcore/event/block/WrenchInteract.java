@@ -3,22 +3,18 @@ package com.aearost.aranarthcore.event.block;
 import com.aearost.aranarthcore.gui.GuiWrench;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
-import org.bukkit.GameMode;
+import com.aearost.aranarthcore.utils.WrenchUtils;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.Objects;
-import java.util.Random;
 
-import static com.aearost.aranarthcore.objects.CustomKeys.WRENCH;
 import static com.aearost.aranarthcore.objects.CustomKeys.WRENCH_LAST_BLOCK;
 
 /**
@@ -26,18 +22,17 @@ import static com.aearost.aranarthcore.objects.CustomKeys.WRENCH_LAST_BLOCK;
  */
 public class WrenchInteract {
 
+    /**
+     * Opens the Wrench GUI for the clicked block, using durability when it is not the last block that was edited.
+     *
+     * @param e The event.
+     */
     public void execute(PlayerInteractEvent e) {
         ItemStack item = e.getItem();
-        if (Objects.isNull(item) || !item.hasItemMeta()) {
+        if (!WrenchUtils.isWrench(item)) {
             return;
         }
 
-        ItemMeta meta = item.getItemMeta();
-        if (!meta.getPersistentDataContainer().has(WRENCH, PersistentDataType.STRING)) {
-            return;
-        }
-
-        // From here the item is confirmed as a wrench
         e.setCancelled(true);
 
         Block block = e.getClickedBlock();
@@ -54,30 +49,20 @@ public class WrenchInteract {
             return;
         }
 
-        String lastBlock = meta.getPersistentDataContainer().get(WRENCH_LAST_BLOCK, PersistentDataType.STRING);
+        String lastBlock = item.getItemMeta().getPersistentDataContainer().get(WRENCH_LAST_BLOCK, PersistentDataType.STRING);
         String currentBlockKey = blockKey(block);
         boolean sameBlock = currentBlockKey.equals(lastBlock);
 
         if (!sameBlock) {
-            // Apply Unbreaking, with no durability used in Creative
-            int unbreakingLevel = meta.getEnchantLevel(Enchantment.UNBREAKING);
-            boolean consumeDurability = player.getGameMode() != GameMode.CREATIVE
-                    && (unbreakingLevel == 0 || new Random().nextInt(unbreakingLevel + 1) == 0);
-
-            if (consumeDurability && meta instanceof Damageable damageable) {
-                int newDamage = damageable.getDamage() + 1;
-                if (newDamage >= damageable.getMaxDamage()) {
-                    player.getInventory().setItemInMainHand(null);
-                    player.playSound(player.getLocation(), Sound.ENTITY_ITEM_BREAK, 1f, 1f);
-                    player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "wrench.broken")));
-                    return;
-                }
-                damageable.setDamage(newDamage);
+            if (!WrenchUtils.useDurability(player, e.getHand())) {
+                return;
             }
 
+            ItemStack wrench = player.getInventory().getItem(e.getHand());
+            ItemMeta meta = wrench.getItemMeta();
             meta.getPersistentDataContainer().set(WRENCH_LAST_BLOCK, PersistentDataType.STRING, currentBlockKey);
-            item.setItemMeta(meta);
-            player.getInventory().setItemInMainHand(item);
+            wrench.setItemMeta(meta);
+            player.getInventory().setItem(e.getHand(), wrench);
         }
 
         new GuiWrench(player, block).openGui();

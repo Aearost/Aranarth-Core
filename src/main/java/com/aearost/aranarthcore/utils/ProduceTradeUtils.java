@@ -85,9 +85,13 @@ public class ProduceTradeUtils {
         put(ProduceType.CABBAGE, 8);
         put(ProduceType.PINEAPPLE, 3);
         put(ProduceType.PRICKLY_PEAR, 12);
+        put(ProduceType.DRAGONFRUIT, 10);
     }
 
     private static void put(ProduceType type, int amount) {
+        if (!type.isEnabled()) {
+            return;
+        }
         AMOUNT_PER_EMERALD.put(type.getId(), amount);
     }
 

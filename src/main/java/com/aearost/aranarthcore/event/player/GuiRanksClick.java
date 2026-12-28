@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.RankUtils;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -40,8 +41,7 @@ public class GuiRanksClick {
         boolean isClickedRankLowerThanCurrent = false;
         boolean isClickedRankHigherThanCurrent = false;
 
-        String[] rankupCosts = new String[]{Lang.getFor(player, "rank.cost_free"), "$1,000", "$5,000", "$15,000", "$50,000", "$125,000", "$500,000",
-                "$2,500,000", "$10,000,000"};
+        String[] rankupCosts = RankUtils.getRankupCostLabels(player);
         // Hardcoded indexes of all the upgradable ranks
         // Peasant, Esquire, Knight, Baron, Count, Duke, Prince, King, Emperor
         int[] positions = new int[]{4, 12, 14, 20, 22, 24, 30, 32, 40};

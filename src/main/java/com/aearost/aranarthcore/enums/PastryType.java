@@ -177,12 +177,18 @@ public enum PastryType {
     }
 
     /**
-     * Provides how long the pastry takes to eat from the hand: like any vanilla food, or as fast as a small fruit for cookies.
+     * Provides how long the pastry takes to eat from the hand: whole cakes and pies are slower than vanilla food, lighter
+     * pastries a little faster, and cookies as fast as a snack.
      *
      * @return The seconds.
      */
     public float getEatSeconds() {
-        return family == Family.COOKIE ? ProduceType.SMALL_FRUIT_EAT_SECONDS : ProduceType.NORMAL_EAT_SECONDS;
+        return switch (family) {
+            case COOKIE -> ProduceType.SNACK_EAT_SECONDS;
+            case LOAF, CRUMBLE, TART, SMALL -> ProduceType.PASTRY_EAT_SECONDS;
+            case FRUIT_PIE, SPECIAL_PIE, SAVOURY_PIE, CAKE -> ProduceType.HEARTY_EAT_SECONDS;
+            case INGREDIENT -> ProduceType.NORMAL_EAT_SECONDS;
+        };
     }
 
     /**

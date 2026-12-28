@@ -121,7 +121,7 @@ public class ScorchedArmorUtils {
     }
 
     /**
-     * Shows flames and lava sparks around a wearer in the Nether, with an occasional crackle for the wearer.
+     * Shows flames and rising smoke around a wearer in the Nether, with an occasional crackle for the wearer.
      *
      * @param player The player.
      */
@@ -132,7 +132,7 @@ public class ScorchedArmorUtils {
 
         Location location = player.getLocation();
         AranarthiumUtils.spawn(player, Particle.FLAME, location, 3, 0.3, 0.15, 0.3, 0.02, null);
-        AranarthiumUtils.spawn(player, Particle.LAVA, location, 1, 0.25, 0.1, 0.25, 0, null);
+        AranarthiumUtils.spawn(player, Particle.SMOKE, location.clone().add(0, 0.6, 0), 1, 0.25, 0.3, 0.25, 0.01, null);
         if (ThreadLocalRandom.current().nextInt(20) == 0) {
             AranarthiumUtils.playWearerSound(player, location, Sound.BLOCK_FIRE_AMBIENT, 0.3f, 1.0f);
         }
@@ -344,6 +344,27 @@ public class ScorchedArmorUtils {
         } else if (SMOKE_LIFESPAN_ATTRIBUTES.contains(attribute)) {
             addModification(e, AttributeModifier.ADDITION, AbilityConfig.getLong("ScorchedArmor.ThickSmokeBonus"));
         }
+    }
+
+    /**
+     * Provides whether an attribute holds the radius of a Combustion blast, for entities or blocks.
+     *
+     * @param attribute The name of the attribute.
+     * @return True if the attribute is a blast radius.
+     */
+    public static boolean isBlastRadiusAttribute(String attribute) {
+        return BLAST_RADIUS_ATTRIBUTES.contains(attribute.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Provides how much longer the smoke left by a Combustion explosion lingers with Thick smoke. Abilities that hold
+     * the lifespan as an attribute get the bonus on their own instead.
+     *
+     * @param caster The player who cast the Combustion ability.
+     * @return The bonus in milliseconds, or 0 if the caster has none.
+     */
+    public static long getThickSmokeBonus(Player caster) {
+        return hasCombustionBoost(caster) && isInNether(caster) ? AbilityConfig.getLong("ScorchedArmor.ThickSmokeBonus") : 0;
     }
 
     private static void addModification(AbilityRecalculateAttributeEvent e, AttributeModifier modifier, Number value) {

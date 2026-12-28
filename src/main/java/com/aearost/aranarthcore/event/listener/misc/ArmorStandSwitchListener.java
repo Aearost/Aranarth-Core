@@ -8,12 +8,14 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
+import com.aearost.aranarthcore.utils.WrenchUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.inventory.ItemStack;
@@ -29,7 +31,13 @@ public class ArmorStandSwitchListener implements Listener {
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
-    @EventHandler
+    /**
+     * Handles swapping the player's armor and hands with the armor stand's when sneaking. Runs after the protection
+     * listeners, so nothing can be swapped where they stopped the click.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void execute(PlayerInteractAtEntityEvent e) {
         // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
         if (SmpVisitorUtils.isVisitor(e.getPlayer())) {
@@ -52,6 +60,11 @@ public class ArmorStandSwitchListener implements Listener {
                     e.setCancelled(true);
                     return;
                 }
+            }
+
+            // Sneaking with a Wrench locks the armor stand instead, see ArmorStandInteractListener
+            if (WrenchUtils.isWrench(player.getInventory().getItemInMainHand())) {
+                return;
             }
 
             if (AranarthUtils.isPhysicallySneaking(e.getPlayer().getUniqueId())) {

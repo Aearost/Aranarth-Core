@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.RandomizerUtils;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -26,6 +27,7 @@ public class RandomizerBlockPlace {
 
     /**
      * Swaps the next block of the player's pattern into their hand, and tills a placed stand-in block into a dirt path.
+     * Creative players get the next block put in their hand without needing it in their inventory.
      *
      * @param e The event.
      */
@@ -43,6 +45,11 @@ public class RandomizerBlockPlace {
         if (RandomizerUtils.consumeDirtPathStandIn(player, randomItemList, placedItem, placedSlot)) {
             RandomizerUtils.tillIntoDirtPath(player, e.getBlockPlaced());
         } else if (!isPatternItem(randomItemList, placedItem)) {
+            return;
+        }
+
+        if (player.getGameMode() == GameMode.CREATIVE) {
+            setCreativeItem(inventory, placedSlot, placedItem, rollItem(randomItemList));
             return;
         }
 
@@ -82,6 +89,21 @@ public class RandomizerBlockPlace {
             aranarthPlayer.isMissingItemMessageSent(false);
             AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
         }
+    }
+
+    /**
+     * Replaces the placed stack with the rolled item like pick block does, so a creative player needs none of the
+     * pattern's items. A dirt path is handed over as the block itself, as creative players can place it directly.
+     *
+     * @param inventory The player's inventory.
+     * @param placedSlot The inventory slot the block was placed from.
+     * @param placedItem The item the block was placed from.
+     * @param selectedItem The rolled item of the pattern.
+     */
+    private void setCreativeItem(PlayerInventory inventory, int placedSlot, ItemStack placedItem, RandomItem selectedItem) {
+        ItemStack nextItem = selectedItem.getItem().clone();
+        nextItem.setAmount(Math.min(placedItem.getAmount(), nextItem.getMaxStackSize()));
+        inventory.setItem(placedSlot, nextItem);
     }
 
     private boolean isPatternItem(List<RandomItem> randomItemList, ItemStack item) {

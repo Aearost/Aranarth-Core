@@ -34,7 +34,6 @@ import com.aearost.aranarthcore.event.player.ShopBulkTransaction;
 import com.aearost.aranarthcore.event.player.ShopInteract;
 import com.aearost.aranarthcore.event.player.ShulkerClick;
 import com.aearost.aranarthcore.event.player.ShulkerDump;
-import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
@@ -47,8 +46,11 @@ import com.aearost.aranarthcore.utils.GodAppleFragmentUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
+import com.aearost.aranarthcore.utils.PastryUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
+import com.aearost.aranarthcore.utils.ShipUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
+import com.aearost.aranarthcore.utils.WrenchUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -59,7 +61,6 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.meta.MusicInstrumentMeta;
-import org.bukkit.persistence.PersistentDataType;
 
 import java.util.Objects;
 
@@ -93,6 +94,10 @@ public class PlayerInteractEventListener implements Listener {
         if (GauntletRelicUtils.handleStunnedInteract(e)) {
             return;
         }
+        // Sneaking and right-clicking a ship's helm with an empty hand shows the build as a ship ready to launch
+        if (ShipUtils.handleHelmClick(e)) {
+            return;
+        }
         // Off-hand rockets never boost Aang's Glider, as holding right-click is what keeps it open
         if (GliderRelicUtils.handleOffHandRocket(e)) {
             return;
@@ -102,9 +107,10 @@ public class PlayerInteractEventListener implements Listener {
         // Holding right-click with Aang's Glider in the air keeps it open
         GliderRelicUtils.handleInteract(e);
         FaeArmorUtils.eatMushroom(e);
-        // An old God Apple Fragment that reached the hand without passing a migration is made edible before it is used
+        // An old God Apple Fragment or pastry that reached the hand without passing a migration is updated before it is used
         if (e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK) {
             GodAppleFragmentUtils.migrateItem(e.getItem());
+            PastryUtils.migrateItem(e.getItem());
         }
         new GluttonyEat().execute(e);
 
@@ -177,10 +183,7 @@ public class PlayerInteractEventListener implements Listener {
 
         // Wrench must run before any other RIGHT_CLICK_BLOCK logic
         if (e.getAction() == Action.RIGHT_CLICK_BLOCK
-                && Objects.nonNull(e.getItem())
-                && e.getItem().hasItemMeta()
-                && e.getItem().getItemMeta().getPersistentDataContainer()
-                .has(CustomKeys.WRENCH, PersistentDataType.STRING)) {
+                && WrenchUtils.isWrench(e.getItem())) {
             new WrenchInteract().execute(e);
             return;
         }

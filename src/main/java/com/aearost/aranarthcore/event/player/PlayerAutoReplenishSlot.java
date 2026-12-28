@@ -3,7 +3,9 @@ package com.aearost.aranarthcore.event.player;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.CropUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.block.ShulkerBox;
@@ -40,7 +42,8 @@ public class PlayerAutoReplenishSlot {
     public void execute(BlockPlaceEvent e) {
         Player player = e.getPlayer();
 
-        if (!player.hasPermission("aranarth.inventory")) {
+        // Creative placements never use up the stack, so there is nothing to replenish
+        if (!player.hasPermission("aranarth.inventory") || player.getGameMode() == GameMode.CREATIVE) {
             return;
         }
 
@@ -57,7 +60,7 @@ public class PlayerAutoReplenishSlot {
             } else {
                 placedSlot = 40; // Hardcoded value of off-hand slot
             }
-            replenishSlot(player, e.getItemInHand(), placedSlot, ItemStack::isSimilar);
+            replenishSlot(player, e.getItemInHand(), placedSlot, this::isSameItem);
         }
     }
 
@@ -94,7 +97,7 @@ public class PlayerAutoReplenishSlot {
             if (!player.isOnline()) {
                 return;
             }
-            replenishSlot(player, referenceItem, consumedSlot, ItemStack::isSimilar);
+            replenishSlot(player, referenceItem, consumedSlot, this::isSameItem);
         });
     }
 
@@ -117,7 +120,7 @@ public class PlayerAutoReplenishSlot {
             return;
         }
 
-        replenishSlot(player, e.getItemDrop().getItemStack(), inventory.getHeldItemSlot(), ItemStack::isSimilar);
+        replenishSlot(player, e.getItemDrop().getItemStack(), inventory.getHeldItemSlot(), this::isSameItem);
     }
 
     public void execute(ProjectileLaunchEvent e, Plugin plugin) {
@@ -159,7 +162,7 @@ public class PlayerAutoReplenishSlot {
             if (!player.isOnline()) {
                 return;
             }
-            replenishSlot(player, referenceItem, thrownSlot, ItemStack::isSimilar);
+            replenishSlot(player, referenceItem, thrownSlot, this::isSameItem);
         });
     }
 
@@ -237,7 +240,7 @@ public class PlayerAutoReplenishSlot {
             if (Objects.nonNull(current) && current.getType() != Material.AIR) {
                 return;
             }
-            replenishSlot(player, referenceItem, usedSlot, ItemStack::isSimilar);
+            replenishSlot(player, referenceItem, usedSlot, this::isSameItem);
         });
     }
 
@@ -280,7 +283,7 @@ public class PlayerAutoReplenishSlot {
             if (Objects.nonNull(current) && current.getType() != Material.AIR) {
                 return;
             }
-            replenishSlot(player, referenceItem, usedSlot, ItemStack::isSimilar);
+            replenishSlot(player, referenceItem, usedSlot, this::isSameItem);
         });
     }
 
@@ -298,6 +301,18 @@ public class PlayerAutoReplenishSlot {
             return Material.EXPERIENCE_BOTTLE;
         }
         return null;
+    }
+
+    /**
+     * Determines if both items are the same, ignoring seasonal lore and eat speed. Items in shulker boxes can have outdated
+     * or missing seasonal lore, as only the player's own inventory is kept up to date.
+     *
+     * @param first The first item.
+     * @param second The second item.
+     * @return True if the first item can replenish the second.
+     */
+    private boolean isSameItem(ItemStack first, ItemStack second) {
+        return first.isSimilar(second) || CropUtils.isSameSeasonalItem(first, second) || CropUtils.isSameSpedUpFood(first, second);
     }
 
     private boolean isSameToolType(ItemStack a, ItemStack b) {
@@ -393,7 +408,9 @@ public class PlayerAutoReplenishSlot {
                                     return;
                                 }
                             }
-                            inventory.setItem(slot, new ItemStack(shulkerContents[j]));
+                            ItemStack replenished = new ItemStack(shulkerContents[j]);
+                            CropUtils.updateSeedLore(replenished, player.getWorld());
+                            inventory.setItem(slot, replenished);
                             shulkerInventory.setItem(j, null);
                             shulker.update();
                             im.setBlockState(shulker);

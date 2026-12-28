@@ -1,7 +1,6 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.abilities.earthbending.sandbending.SandRide;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.event.mob.PetHurtPrevent;
 import com.aearost.aranarthcore.event.player.EssenceResilienceProtect;
@@ -13,14 +12,17 @@ import com.aearost.aranarthcore.event.player.TippedArrowDamagePrevent;
 import com.aearost.aranarthcore.event.player.WeaponsExtraDamage;
 import com.aearost.aranarthcore.event.world.FireDamageIncrease;
 import com.aearost.aranarthcore.objects.CustomKeys;
+import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
+import com.aearost.aranarthcore.utils.FireworkUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
+import com.aearost.aranarthcore.utils.ShipUtils;
+import com.aearost.aranarthcore.utils.StanceUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.EnderDragon;
-import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Tameable;
 import org.bukkit.event.EventHandler;
@@ -40,8 +42,14 @@ public class EntityDamageEventListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityDamage(EntityDamageEvent e) {
+        // Ships can never be broken, not even by a player in Creative
+        if (ShipUtils.isShipPart(e.getEntity())) {
+            e.setCancelled(true);
+            return;
+        }
+
         new EssenceResilienceProtect().executeFireLava(e);
-        SandRide.softenLanding(e);
+        AranarthBendingUtils.softenLanding(e);
         if (e.isCancelled()) {
             return;
         }
@@ -61,8 +69,7 @@ public class EntityDamageEventListener implements Listener {
             return;
         }
 
-        if (e.getDamageSource().getDirectEntity() instanceof Firework firework
-                && firework.hasMetadata("newYearFirework")) {
+        if (FireworkUtils.isHarmless(e.getDamageSource().getDirectEntity())) {
             e.setCancelled(true);
             return;
         }
@@ -80,6 +87,7 @@ public class EntityDamageEventListener implements Listener {
         }
 
         new HornSeekExtraDamage().execute(e);
+        StanceUtils.applyTakenDamage(e);
         new ResourceWorldDamagePrevent().execute(e);
 
         ArdentArmorUtils.playHurtSound(e);
@@ -98,5 +106,6 @@ public class EntityDamageEventListener implements Listener {
     public void onEntityDamageMonitor(EntityDamageEvent e) {
         new PetAutoEat().execute(e);
         HookSwordsRelicUtils.handleDamage(e);
+        StanceUtils.handleEnduredDamage(e);
     }
 }

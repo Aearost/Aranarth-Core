@@ -5,6 +5,8 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ArrowModelUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.SpecialArrowUtils;
@@ -101,6 +103,7 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
         Vector velocity = eyeLoc.getDirection().normalize().multiply(4.0);
         float pitch = 1.5F + ThreadLocalRandom.current().nextFloat() * 0.5F;
         player.getWorld().playSound(eyeLoc, Sound.ENTITY_BREEZE_LAND, 1.0F, pitch);
+        BendingMotionUtils.play(this);
         if (isKnife) {
             KnivesRelicUtils.throwDaggerKnife(player, velocity, UUID.randomUUID(), this, damage);
             return;
@@ -116,6 +119,7 @@ public class DaggerThrow extends ChiAbility implements AddonAbility {
                 : null;
         if (Objects.nonNull(arrowType)) {
             arrow.getPersistentDataContainer().set(CustomKeys.ARROW, PersistentDataType.STRING, arrowType);
+            ArrowModelUtils.attach(arrow);
         }
 
         arrows.add(arrow);

@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.enums.Pronouns;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.PrefixUtils;
 import com.google.gson.JsonObject;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -47,8 +48,8 @@ public class ChatPrefix {
     public static ChatPrefix of(OfflinePlayer player) {
         AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
         String name = Objects.nonNull(player.getName()) ? player.getName() : aranarthPlayer.getUsername();
-        return new ChatPrefix(aranarthPlayer.getCouncilRank(), !AranarthUtils.getArchitectRank(aranarthPlayer).isEmpty(),
-                aranarthPlayer.getSaintRank(), !AranarthUtils.getAvatarRank(aranarthPlayer).isEmpty(),
+        return new ChatPrefix(aranarthPlayer.getCouncilRank(), !PrefixUtils.getArchitectPrefix(aranarthPlayer).isEmpty(),
+                aranarthPlayer.getSaintRank(), !PrefixUtils.getAvatarPrefix(aranarthPlayer).isEmpty(),
                 aranarthPlayer.getRank(), aranarthPlayer.getPronouns(),
                 aranarthPlayer.getNickname(), name);
     }
@@ -57,7 +58,7 @@ public class ChatPrefix {
      * Provides the prefix elements in the given styles, without any trailing space.
      */
     private String getElements(PrefixStyle[] styles) {
-        return AranarthUtils.buildPrefixElements(councilRank, styles[0], isArchitect,
+        return PrefixUtils.buildPrefixElements(councilRank, styles[0], isArchitect,
                 saintRank, styles[1], isAvatar, rank, pronouns, styles[2]);
     }
 

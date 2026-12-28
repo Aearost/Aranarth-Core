@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.airbending.spiritual;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
@@ -238,6 +239,7 @@ public class AngeredSpirits extends SpiritualAbility implements AddonAbility {
 
         activeProjectiles.add(new SpiritProjectile(eyeLoc.clone(), direction, shotType, range));
         player.getWorld().playSound(eyeLoc, Sound.ENTITY_VEX_AMBIENT, 1.0f, 1.1f + nextShotIndex * 0.1f);
+        BendingMotionUtils.play(this);
     }
 
     /**

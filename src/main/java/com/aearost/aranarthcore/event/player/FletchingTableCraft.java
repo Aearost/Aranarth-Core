@@ -530,11 +530,11 @@ public class FletchingTableCraft {
                     continue;
                 }
 
-                // If the items are the same
-                if (ingredient.isSimilar(recipeIngredient)) {
-                    if (!isPdcMatching(ingredient, recipeIngredient, ARROW_HEAD)) {
-                        continue;
-                    }
+                // Arrowheads only match by their tag, so that ones made before a lore change still craft
+                boolean isArrowhead = recipeIngredient.hasItemMeta()
+                        && recipeIngredient.getItemMeta().getPersistentDataContainer().has(ARROW_HEAD, PersistentDataType.STRING);
+                boolean isSameItem = isArrowhead ? ingredient.getType() == recipeIngredient.getType() : ingredient.isSimilar(recipeIngredient);
+                if (isSameItem && isPdcMatching(ingredient, recipeIngredient, ARROW_HEAD)) {
                     matched[j] = true;
                     foundMatch = true;
                     break;

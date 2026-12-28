@@ -14,9 +14,12 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.List;
 import java.util.Objects;
 
 public class GuiToggle {
+
+    public static final int SLOT_RANK_BOOSTS = 4;
 
     private final Player player;
     private final Inventory initializedGui;
@@ -68,6 +71,14 @@ public class GuiToggle {
         exitMeta.setDisplayName(Lang.getFor(player, "gui.exit"));
         exit.setItemMeta(exitMeta);
         gui.setItem(49, exit);
+
+        // Rank Boosts
+        ItemStack rankBoosts = new ItemStack(Material.NETHER_STAR);
+        ItemMeta rankBoostsMeta = rankBoosts.getItemMeta();
+        rankBoostsMeta.setDisplayName(ChatUtils.translateToColor(Lang.getFor(player, "gui.toggle.rankboost")));
+        rankBoostsMeta.setLore(List.of(ChatUtils.translateToColor(Lang.getFor(player, "gui.toggle.rankboost_lore"))));
+        rankBoosts.setItemMeta(rankBoostsMeta);
+        gui.setItem(SLOT_RANK_BOOSTS, rankBoosts);
 
         // Row 1: slots 10-16
         // Blacklist

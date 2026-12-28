@@ -99,7 +99,7 @@ public class EnemyProximityUtils {
         int chunkZ = location.getBlockZ() >> 4;
         for (int x = chunkX - PROXIMITY_CHUNKS; x <= chunkX + PROXIMITY_CHUNKS; x++) {
             for (int z = chunkZ - PROXIMITY_CHUNKS; z <= chunkZ + PROXIMITY_CHUNKS; z++) {
-                String chunkKey = worldName + ":" + x + ":" + z;
+                String chunkKey = DominionUtils.getChunkKey(worldName, x, z);
                 Dominion dominion = DominionUtils.getDominionOfChunkKey(chunkKey);
                 if (Objects.nonNull(dominion)) {
                     if (playerDominion.isEnemied(dominion)) {

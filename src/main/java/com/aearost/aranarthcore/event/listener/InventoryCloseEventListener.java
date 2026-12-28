@@ -18,8 +18,10 @@ import com.aearost.aranarthcore.gui.GuiHeadExchange;
 import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.gui.GuiShulker;
 import com.aearost.aranarthcore.gui.GuiWrench;
+import com.aearost.aranarthcore.objects.SpecialistFurnace;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.SpecialistFurnaceUtils;
 import com.aearost.aranarthcore.utils.TradeManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -27,6 +29,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryType;
+
+import java.util.Objects;
 
 /**
  * Centralizes all logic to be called by closing an inventory.
@@ -43,6 +47,11 @@ public class InventoryCloseEventListener implements Listener {
         boolean isGui = GuiHolder.isGui(e.getView());
         if (isGui && GuiChatSnapshot.isSnapshotGui(e.getInventory())) {
             GuiChatSnapshot.close(e.getInventory());
+            return;
+        }
+        SpecialistFurnace furnace = SpecialistFurnaceUtils.getFurnace(e.getInventory());
+        if (Objects.nonNull(furnace)) {
+            SpecialistFurnaceUtils.handleClose(furnace);
             return;
         }
         if (!(e.getPlayer() instanceof Player player)) {

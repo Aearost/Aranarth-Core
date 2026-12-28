@@ -4,9 +4,11 @@ import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.enums.WanderingTraderType;
 import com.aearost.aranarthcore.items.ChorusDiamond;
 import com.aearost.aranarthcore.items.GodAppleFragment;
+import com.aearost.aranarthcore.items.produce.FruitSapling;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.CustomKeys;
+import com.aearost.aranarthcore.trees.CustomTrees.Variant;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.HeightMap;
@@ -21,7 +23,6 @@ import org.bukkit.entity.TraderLlama;
 import org.bukkit.entity.WanderingTrader;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MerchantRecipe;
-import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -46,6 +47,14 @@ public class WanderingTraderUtils {
      * How many different tree fruits the Wandering Farmer buys from players.
      */
     private static final int FRUIT_SELL_TRADES = 4;
+    /**
+     * How many different fruit saplings the Wandering Lumberjack sells, not counting the rare one.
+     */
+    private static final int FRUIT_SAPLING_TRADES = 2;
+    /**
+     * The Wandering Lumberjack brings a rare fruit sapling once in this many visits.
+     */
+    private static final int RARE_FRUIT_SAPLING_ODDS = 4;
 
     private static final Material[] TIER1_STONES = {
             Material.STONE, Material.COBBLESTONE, Material.GRANITE,
@@ -430,6 +439,8 @@ public class WanderingTraderUtils {
             trades.add(buy(new ItemStack(saplingPool.get(i), 1), 16, 2));
         }
 
+        addLumberjackFruitSaplingTrades(trades);
+
         trades.add(buy(new ItemStack(Material.CHORUS_FRUIT, 32), 24, 1));
         trades.add(buy(new ItemStack(Material.APPLE, 8), 24, 1));
 
@@ -438,6 +449,33 @@ public class WanderingTraderUtils {
         }
 
         return trades;
+    }
+
+    /**
+     * Adds fruit saplings to the Wandering Lumberjack: common ones whose fruit is in the Vote Crate, and a chance of a
+     * rare one whose fruit is not.
+     */
+    private static void addLumberjackFruitSaplingTrades(List<MerchantRecipe> trades) {
+        List<Variant> common = new ArrayList<>();
+        List<Variant> rare = new ArrayList<>();
+        for (Variant variant : FruitSapling.getVariants()) {
+            ProduceType fruit = ProduceType.fromId(FruitSapling.getFruitId(variant));
+            // The vanilla Apple is not produce, but the Vote Crate always has it
+            if (Objects.isNull(fruit) || fruit.isInVoteCrate()) {
+                common.add(variant);
+            } else {
+                rare.add(variant);
+            }
+        }
+
+        Collections.shuffle(common, RANDOM);
+        for (int i = 0; i < FRUIT_SAPLING_TRADES; i++) {
+            trades.add(buy(new FruitSapling(common.get(i)).getItem(), 8, 3));
+        }
+
+        if (RANDOM.nextInt(RARE_FRUIT_SAPLING_ODDS) == 0) {
+            trades.add(buy(new FruitSapling(rare.get(RANDOM.nextInt(rare.size()))).getItem(), 4, 6));
+        }
     }
 
     private static List<MerchantRecipe> buildFarmerTrades() {
@@ -638,7 +676,7 @@ public class WanderingTraderUtils {
         Collections.shuffle(shuffledBooks, RANDOM);
         for (int i = 0; i < 2; i++) {
             NormalBook book = shuffledBooks.get(i);
-            trades.add(buy(buildEnchantedBook(book.enchantment(), book.level()), 4, book.price()));
+            trades.add(buy(EnchantingUtils.createEnchantedBook(book.enchantment(), book.level()), 4, book.price()));
         }
 
         // 2 over-leveled trades (1 max use each, a player is locked out of the rest after their first purchase)
@@ -657,7 +695,7 @@ public class WanderingTraderUtils {
             ItemStack tradeItem;
             int price;
             if (RANDOM.nextBoolean()) {
-                tradeItem = buildEnchantedBook(oe.enchantment(), oe.level());
+                tradeItem = EnchantingUtils.createEnchantedBook(oe.enchantment(), oe.level());
                 price = bookPrice;
             } else {
                 Material mat = oe.appliedMaterial();
@@ -702,14 +740,6 @@ public class WanderingTraderUtils {
         meta.addCustomEffect(new PotionEffect(opt.effectType(), ticks, amplifier, false, true, true), true);
         potion.setItemMeta(meta);
         return potion;
-    }
-
-    private static ItemStack buildEnchantedBook(Enchantment enchantment, int level) {
-        ItemStack book = new ItemStack(Material.ENCHANTED_BOOK);
-        EnchantmentStorageMeta meta = (EnchantmentStorageMeta) book.getItemMeta();
-        meta.addStoredEnchant(enchantment, level, true);
-        book.setItemMeta(meta);
-        return book;
     }
 
     private static ItemStack buildEnchantedItem(Material material, Enchantment enchantment, int level) {

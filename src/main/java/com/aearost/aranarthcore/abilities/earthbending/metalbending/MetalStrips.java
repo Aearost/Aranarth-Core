@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.earthbending.metalbending;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.MetalAbility;
@@ -154,6 +155,7 @@ public class MetalStrips extends MetalAbility implements AddonAbility {
 
         fireShot();
         this.start();
+        BendingMotionUtils.play(this);
 
         // If all shots used, end burst immediately instead of waiting for the timer
         if (burst.shotsFired >= AbilityConfig.getInt("MetalStrips.BurstShots")) {

@@ -61,6 +61,7 @@ public class CommandDominionCompleter implements TabCompleter {
             if (isDominionAdmin(sender)) {
                 List<String> adminOptions = new ArrayList<>(DOMINION_OPTIONS);
                 adminOptions.add("add");
+                adminOptions.add("onslaught");
                 adminOptions.sort(String::compareTo);
                 return filter(adminOptions, args[0]);
             }
@@ -75,6 +76,16 @@ public class CommandDominionCompleter implements TabCompleter {
                     yield filterPlayers(args[1]);
                 }
                 String query = String.join(" ", Arrays.copyOfRange(args, 2, args.length)).toLowerCase();
+                yield DominionUtils.getDominions().stream()
+                        .map(d -> ChatUtils.stripColorFormatting(d.getName()))
+                        .filter(name -> name.toLowerCase().startsWith(query))
+                        .collect(Collectors.toList());
+            }
+            case "onslaught" -> {
+                if (!isDominionAdmin(sender)) {
+                    yield List.of();
+                }
+                String query = String.join(" ", Arrays.copyOfRange(args, 1, args.length)).toLowerCase();
                 yield DominionUtils.getDominions().stream()
                         .map(d -> ChatUtils.stripColorFormatting(d.getName()))
                         .filter(name -> name.toLowerCase().startsWith(query))

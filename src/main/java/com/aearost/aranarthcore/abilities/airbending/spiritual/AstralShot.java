@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.airbending.spiritual;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
@@ -87,6 +88,7 @@ public class AstralShot extends SpiritualAbility implements AddonAbility, ComboA
         this.bPlayer.addCooldown(this);
         this.launch();
         this.start();
+        BendingMotionUtils.play(this);
     }
 
     private void launch() {

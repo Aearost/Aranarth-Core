@@ -12,6 +12,7 @@ import com.aearost.aranarthcore.event.player.GuiBlacklistEditorClick;
 import com.aearost.aranarthcore.event.player.GuiBlacklistSelectClick;
 import com.aearost.aranarthcore.event.player.GuiBrewBookClick;
 import com.aearost.aranarthcore.event.player.GuiBrewShopClick;
+import com.aearost.aranarthcore.event.player.GuiChatGameStatsClick;
 import com.aearost.aranarthcore.event.player.GuiCompressorClick;
 import com.aearost.aranarthcore.event.player.GuiCrateClick;
 import com.aearost.aranarthcore.event.player.GuiCreativeItemsClick;
@@ -29,6 +30,7 @@ import com.aearost.aranarthcore.event.player.GuiDominionResourceFiltersClick;
 import com.aearost.aranarthcore.event.player.GuiDominionResourcesClick;
 import com.aearost.aranarthcore.event.player.GuiDominionResourcesPreviewClick;
 import com.aearost.aranarthcore.event.player.GuiHeadExchangeClick;
+import com.aearost.aranarthcore.event.player.GuiHeadSellClick;
 import com.aearost.aranarthcore.event.player.GuiHeadsAdminClick;
 import com.aearost.aranarthcore.event.player.GuiHomepadClick;
 import com.aearost.aranarthcore.event.player.GuiHomesClick;
@@ -50,6 +52,8 @@ import com.aearost.aranarthcore.event.player.GuiPrefixClick;
 import com.aearost.aranarthcore.event.player.GuiQuestsClick;
 import com.aearost.aranarthcore.event.player.GuiQuiverClick;
 import com.aearost.aranarthcore.event.player.GuiRandomizerClick;
+import com.aearost.aranarthcore.event.player.GuiRandomizerPreviewClick;
+import com.aearost.aranarthcore.event.player.GuiRankBoostClick;
 import com.aearost.aranarthcore.event.player.GuiRanksClick;
 import com.aearost.aranarthcore.event.player.GuiRankupClick;
 import com.aearost.aranarthcore.event.player.GuiReaperClick;
@@ -60,6 +64,7 @@ import com.aearost.aranarthcore.event.player.GuiShopLocationClick;
 import com.aearost.aranarthcore.event.player.GuiShulkerPreventDrop;
 import com.aearost.aranarthcore.event.player.GuiSitColorClick;
 import com.aearost.aranarthcore.event.player.GuiSoundsClick;
+import com.aearost.aranarthcore.event.player.GuiSpecialistFurnaceClick;
 import com.aearost.aranarthcore.event.player.GuiStoreClick;
 import com.aearost.aranarthcore.event.player.GuiTablesClick;
 import com.aearost.aranarthcore.event.player.GuiToggleClick;
@@ -88,11 +93,13 @@ import com.aearost.aranarthcore.gui.GuiDominionResourceFilters;
 import com.aearost.aranarthcore.gui.GuiDominionResources;
 import com.aearost.aranarthcore.gui.GuiDominionResourcesPreview;
 import com.aearost.aranarthcore.gui.GuiHeadExchange;
+import com.aearost.aranarthcore.gui.GuiHeadSell;
 import com.aearost.aranarthcore.gui.GuiHeads;
 import com.aearost.aranarthcore.gui.GuiHolder;
 import com.aearost.aranarthcore.gui.GuiMarketValue;
 import com.aearost.aranarthcore.gui.GuiMcstats;
 import com.aearost.aranarthcore.gui.GuiRandomizer;
+import com.aearost.aranarthcore.gui.GuiRandomizerPreview;
 import com.aearost.aranarthcore.gui.GuiRecipeView;
 import com.aearost.aranarthcore.gui.GuiRecipes;
 import com.aearost.aranarthcore.gui.GuiRelics;
@@ -100,6 +107,7 @@ import com.aearost.aranarthcore.gui.GuiShulker;
 import com.aearost.aranarthcore.gui.GuiUser;
 import com.aearost.aranarthcore.gui.GuiVoteTop;
 import com.aearost.aranarthcore.objects.CustomKeys;
+import com.aearost.aranarthcore.objects.SpecialistFurnace;
 import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
@@ -191,6 +199,10 @@ public class InventoryClickEventListener implements Listener {
         if (Objects.isNull(holder) || holder.isDragAllowed()) {
             return;
         }
+        if (holder.getData() instanceof SpecialistFurnace) {
+            new GuiSpecialistFurnaceClick().execute(e);
+            return;
+        }
         int topSize = e.getView().getTopInventory().getSize();
         for (int rawSlot : e.getRawSlots()) {
             if (rawSlot < topSize) {
@@ -224,7 +236,9 @@ public class InventoryClickEventListener implements Listener {
             return;
         }
         if (isGui && e.getView().getType() == InventoryType.CHEST) {
-            if (GuiHolder.of(e.getView().getTopInventory()).getData() instanceof GuiUser.HubData hubData) {
+            if (GuiHolder.of(e.getView().getTopInventory()).getData() instanceof SpecialistFurnace) {
+                new GuiSpecialistFurnaceClick().execute(e);
+            } else if (GuiHolder.of(e.getView().getTopInventory()).getData() instanceof GuiUser.HubData hubData) {
                 GuiUser.handleClick(e, hubData);
             } else if (GuiHolder.of(e.getView().getTopInventory()).getData() instanceof GuiRelics.Screen) {
                 new GuiRelicsClick().execute(e);
@@ -282,6 +296,8 @@ public class InventoryClickEventListener implements Listener {
                 new GuiCompressorClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, GuiRandomizer.TITLE_KEY))) {
                 new GuiRandomizerClick().execute(e);
+            } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, GuiRandomizerPreview.TITLE_KEY))) {
+                new GuiRandomizerPreviewClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).startsWith(Lang.getFor(player, "gui.crate.title_vote").split(" - ")[0] + " - ")) {
                 new GuiCrateClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.shoplocation.title"))) {
@@ -331,6 +347,8 @@ public class InventoryClickEventListener implements Listener {
                 new GuiTopKillsClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.topguesses.title"))) {
                 new GuiTopGuessesClick().execute(e);
+            } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.chatgamestats.title"))) {
+                new GuiChatGameStatsClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.quests.title"))) {
                 new GuiQuestsClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.jobs.title"))) {
@@ -348,6 +366,8 @@ public class InventoryClickEventListener implements Listener {
                 new GuiToggleClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.trees.title"))) {
                 new GuiTreesClick().execute(e);
+            } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.rankboost.title"))) {
+                new GuiRankBoostClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.sitcolor.title"))) {
                 new GuiSitColorClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, "gui.prefix.title"))) {
@@ -365,6 +385,8 @@ public class InventoryClickEventListener implements Listener {
                 new GuiPetFoodClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, GuiHeadExchange.TITLE_KEY))) {
                 new GuiHeadExchangeClick().execute(e);
+            } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, GuiHeadSell.TITLE_KEY))) {
+                new GuiHeadSellClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, GuiHeads.ADMIN_TITLE_KEY))) {
                 new GuiHeadsAdminClick().execute(e);
             } else if (ChatUtils.stripColorFormatting(e.getView().getTitle()).equals(Lang.getFor(player, GuiMarketValue.TITLE_KEY))) {

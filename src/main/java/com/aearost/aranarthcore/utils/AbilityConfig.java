@@ -4,11 +4,6 @@ import com.aearost.aranarthcore.AranarthCore;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -27,47 +22,7 @@ public class AbilityConfig {
      * Loads abilities.yml from the plugin data folder, creating it from the bundled copy if it does not exist yet.
      */
     public static void load(Plugin plugin) {
-        File file = new File(plugin.getDataFolder(), FILE_NAME);
-        if (!file.exists()) {
-            plugin.saveResource(FILE_NAME, false);
-        }
-
-        YamlConfiguration loaded = YamlConfiguration.loadConfiguration(file);
-        InputStream stream = plugin.getResource(FILE_NAME);
-        if (Objects.nonNull(stream)) {
-            YamlConfiguration defaults = YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
-            loaded.setDefaults(defaults);
-
-            // Removes the values of renamed or removed abilities from the server's copy
-            boolean hasStaleKeys = false;
-            for (String key : loaded.getKeys(true)) {
-                if (!defaults.contains(key)) {
-                    loaded.set(key, null);
-                    hasStaleKeys = true;
-                }
-            }
-
-            // Adds the values of newly added abilities to the server's copy so they can be edited
-            boolean hasMissingKeys = false;
-            for (String key : defaults.getKeys(true)) {
-                if (!defaults.isConfigurationSection(key) && !loaded.isSet(key)) {
-                    hasMissingKeys = true;
-                    break;
-                }
-            }
-            if (hasMissingKeys) {
-                loaded.options().copyDefaults(true);
-            }
-            if (hasStaleKeys || hasMissingKeys) {
-                try {
-                    loaded.save(file);
-                } catch (IOException e) {
-                    AranarthCore.getInstance().getLogger().warning("Failed to update " + FILE_NAME + ": " + e.getMessage());
-                }
-            }
-        }
-
-        config = loaded;
+        config = ConfigFileUtils.loadMerged(plugin, FILE_NAME, true);
         warnedPaths.clear();
     }
 
@@ -99,6 +54,18 @@ public class AbilityConfig {
     public static boolean getBoolean(String path) {
         checkPath(path);
         return config.getBoolean(path);
+    }
+
+    /**
+     * Provides the text at the path.
+     *
+     * @param path The path of the value.
+     * @return The text, or an empty string if there is none.
+     */
+    public static String getString(String path) {
+        checkPath(path);
+        // Passing a fallback to the config itself would skip the bundled copy
+        return Objects.requireNonNullElse(config.getString(path), "");
     }
 
     /**

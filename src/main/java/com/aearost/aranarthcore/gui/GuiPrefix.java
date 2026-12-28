@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.PrefixUtils;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -88,9 +89,9 @@ public class GuiPrefix {
         PrefixStyle style = getStyle(aranarthPlayer, type);
         // Players without a Council or Saint rank are shown the first tier as an example
         String example = switch (type) {
-            case 0 -> AranarthUtils.getCouncilPrefix(Math.max(1, aranarthPlayer.getCouncilRank()), style);
-            case 1 -> AranarthUtils.getSaintPrefix(Math.max(1, aranarthPlayer.getSaintRank()), style);
-            default -> AranarthUtils.getRankPrefix(aranarthPlayer.getRank(), aranarthPlayer.getPronouns(), style);
+            case 0 -> PrefixUtils.getCouncilPrefix(Math.max(1, aranarthPlayer.getCouncilRank()), style);
+            case 1 -> PrefixUtils.getSaintPrefix(Math.max(1, aranarthPlayer.getSaintRank()), style);
+            default -> PrefixUtils.getRankPrefix(aranarthPlayer.getRank(), aranarthPlayer.getPronouns(), style);
         };
 
         ItemStack item = switch (type) {

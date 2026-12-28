@@ -11,11 +11,15 @@ import com.aearost.aranarthcore.utils.AquaticArmorUtils;
 import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
+import com.aearost.aranarthcore.utils.ShipUtils;
+import com.aearost.aranarthcore.utils.StanceUtils;
 import com.destroystokyo.paper.event.entity.EntityPathfindEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityTargetEvent;
+
+import java.util.Objects;
 
 public class EntityTargetEventListener implements Listener {
 
@@ -31,8 +35,19 @@ public class EntityTargetEventListener implements Listener {
         new DefenderIdlePathfindCancel().execute(e);
     }
 
+    /**
+     * Handles a mob choosing a target.
+     *
+     * @param e The event.
+     */
     @EventHandler
     public void onEntityTarget(EntityTargetEvent e) {
+        // Iron golems and other mobs would otherwise go after a ship's invisible shulkers
+        if (Objects.nonNull(e.getTarget()) && ShipUtils.isShipPart(e.getTarget())) {
+            e.setCancelled(true);
+            return;
+        }
+
         new DefenderTarget().execute(e);
         AquaticArmorUtils.preventMobTarget(e);
         new InvisibilityMobTargetPrevent().execute(e);
@@ -42,5 +57,6 @@ public class EntityTargetEventListener implements Listener {
         new PhantomSpawnNotify().execute(e);
         FaeArmorUtils.preventPhantomTarget(e);
         ElvenArmorUtils.preventBeeTarget(e);
+        StanceUtils.preventShadowTarget(e);
     }
 }

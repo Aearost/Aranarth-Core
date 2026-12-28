@@ -1,6 +1,5 @@
 package com.aearost.aranarthcore.bending;
 
-import com.aearost.aranarthcore.objects.Avatar;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
@@ -25,8 +24,6 @@ public class RankCanBindHook implements CanBindHook {
     static {
         // Knight
         ABILITY_MIN_RANKS.put("airsnipe", 2);
-        ABILITY_MIN_RANKS.put("acrobatstance", 2);
-        ABILITY_MIN_RANKS.put("warriorstance", 2);
 
         // Baron
         ABILITY_MIN_RANKS.put("waterarms", 3);
@@ -91,11 +88,9 @@ public class RankCanBindHook implements CanBindHook {
 
     @Override
     public @NotNull Optional<Boolean> canBind(@NotNull BendingPlayer bPlayer, @NotNull CoreAbility ability) {
-        Avatar currentAvatar = AvatarUtils.getCurrentAvatar();
-        boolean isAvatar = Objects.nonNull(currentAvatar) && currentAvatar.getUuid().equals(bPlayer.getUUID());
         // Some addons such as JedCore's ElementSphere opt out of ProjectKorra's check, and the permissions
         // must stay true so that the abilities remain visible in /b d avatar
-        if (ability instanceof AvatarAbility && !isAvatar) {
+        if (ability instanceof AvatarAbility && !AvatarUtils.isCurrentAvatar(bPlayer.getUUID())) {
             return Optional.of(false);
         }
 
@@ -107,15 +102,25 @@ public class RankCanBindHook implements CanBindHook {
         if (Objects.isNull(player)) {
             return Optional.of(false);
         }
+        return hasRequiredRank(player, minRank) ? Optional.empty() : Optional.of(false);
+    }
+
+    /**
+     * Determines whether the player may use something that is locked behind a rank in Survival.
+     *
+     * @param player The player.
+     * @param minRank The lowest rank that unlocks it.
+     * @return True if the player has the rank, is in the arena, or is the Avatar.
+     */
+    public static boolean hasRequiredRank(Player player, int minRank) {
         // All rank-locked abilities are available in the arena, flight is still blocked by its permission
         if (player.getWorld().getName().equalsIgnoreCase("arena")) {
-            return Optional.empty();
+            return true;
         }
         // The Avatar has mastered all elements, so they are not held back by their rank
-        if (isAvatar) {
-            return Optional.empty();
+        if (AvatarUtils.isCurrentAvatar(player.getUniqueId())) {
+            return true;
         }
-        int rank = AranarthUtils.getPlayer(player.getUniqueId()).getRank();
-        return rank >= minRank ? Optional.empty() : Optional.of(false);
+        return AranarthUtils.getPlayer(player.getUniqueId()).getRank() >= minRank;
     }
 }

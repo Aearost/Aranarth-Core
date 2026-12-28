@@ -1,14 +1,12 @@
 package com.aearost.aranarthcore.event.block;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.utils.ArmorStandUtils;
 import org.bukkit.Location;
-import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.persistence.PersistentDataContainer;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 
 /**
@@ -17,8 +15,6 @@ import org.bukkit.scheduler.BukkitRunnable;
  */
 public class ArmorStandFallOnBreak {
 
-    private static final NamespacedKey LOCKED_KEY = new NamespacedKey(AranarthCore.getInstance(), "armor_stand_locked");
-
     public void execute(BlockBreakEvent e) {
         Block block = e.getBlock();
         Location center = block.getLocation().add(0.5, 1.0, 0.5);
@@ -26,13 +22,11 @@ public class ArmorStandFallOnBreak {
             if (!(entity instanceof ArmorStand armorStand)) {
                 continue;
             }
-            PersistentDataContainer pdc = armorStand.getPersistentDataContainer();
-            if (!pdc.has(LOCKED_KEY, PersistentDataType.BYTE)) {
+            if (!ArmorStandUtils.isLocked(armorStand)) {
                 continue;
             }
 
-            armorStand.setCanMove(true);
-            armorStand.setGravity(true);
+            ArmorStandUtils.setMovable(armorStand, true);
             scheduleLandingCheck(armorStand);
         }
     }
@@ -48,7 +42,8 @@ public class ArmorStandFallOnBreak {
 
             @Override
             public void run() {
-                if (!armorStand.isValid()) {
+                // Unlocked with a Wrench while falling, so it must not be held in place again
+                if (!armorStand.isValid() || !ArmorStandUtils.isLocked(armorStand)) {
                     cancel();
                     return;
                 }
@@ -65,8 +60,7 @@ public class ArmorStandFallOnBreak {
 
                 Block beneath = armorStand.getLocation().subtract(0, 0.05, 0).getBlock();
                 if (beneath.getType().isSolid()) {
-                    armorStand.setGravity(false);
-                    armorStand.setCanMove(false);
+                    ArmorStandUtils.setMovable(armorStand, false);
                     cancel();
                 }
             }

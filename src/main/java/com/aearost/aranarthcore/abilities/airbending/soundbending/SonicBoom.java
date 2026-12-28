@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.airbending.soundbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
@@ -118,6 +119,7 @@ public class SonicBoom extends SoundAbility implements AddonAbility {
         blastLocation = player.getEyeLocation().clone();
         bPlayer.addCooldown(this);
         player.getWorld().playSound(blastLocation, Sound.ENTITY_WARDEN_SONIC_BOOM, 2.0f, 1.0f);
+        BendingMotionUtils.play(this);
     }
 
     private void advanceBlast() {

@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.airbending.combo;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -105,6 +106,7 @@ public class AirSnipe extends AirAbility implements AddonAbility, ComboAbility {
         // Loud, bullet-like firing sound
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_BREEZE_LAND, 2.0f, 2.0f);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ARROW_SHOOT, 1.5f, 1.6f);
+        BendingMotionUtils.play(this);
 
         // Burst of dust particles extending from the hand toward the shot direction
         Location hand = getHandPosition();

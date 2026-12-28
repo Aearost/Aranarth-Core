@@ -1,14 +1,18 @@
 package com.aearost.aranarthcore.database;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.ChatGameType;
 import com.aearost.aranarthcore.enums.RelicDestroyCause;
 import com.aearost.aranarthcore.enums.RelicStatus;
 import com.aearost.aranarthcore.enums.RelicType;
 import com.aearost.aranarthcore.network.NetworkPlayer;
+import com.aearost.aranarthcore.objects.ChatGameStat;
 import com.aearost.aranarthcore.objects.Coupon;
 import com.aearost.aranarthcore.objects.Relic;
 import com.aearost.aranarthcore.objects.RelicProgress;
 import com.aearost.aranarthcore.objects.TradeMarketData;
+import com.aearost.aranarthcore.utils.DataSafetyUtils;
+import com.aearost.aranarthcore.utils.PlayerRowUtils;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
@@ -19,6 +23,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -28,6 +33,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.logging.Level;
 import java.util.regex.Matcher;
@@ -40,6 +46,9 @@ import java.util.regex.Pattern;
  */
 public class DatabaseManager {
 
+    private static final long CONNECT_TIMEOUT_MS = 120_000L;
+    private static final long CONNECT_RETRY_DELAY_MS = 10_000L;
+
     private static DatabaseManager instance;
 
     public static DatabaseManager getInstance() {
@@ -50,16 +59,48 @@ public class DatabaseManager {
         return Objects.nonNull(instance) && Objects.nonNull(instance.dataSource) && !instance.dataSource.isClosed();
     }
 
+    /**
+     * Connects to MySQL, trying again for up to two minutes as it may still be starting. Startup waits in the meantime.
+     *
+     * @throws IllegalStateException If MySQL could still not be reached.
+     */
     public static void initialize(String host, int port, String database, String username, String password) {
-        if (Objects.nonNull(instance)) {
-            instance.doShutdown();
-        }
-        try {
-            instance = new DatabaseManager(host, port, database, username, password);
-            AranarthCore.getInstance().getLogger().info("DatabaseManager connected to MySQL at " + host + ":" + port + "/" + database);
-        } catch (Exception e) {
-            AranarthCore.getInstance().getLogger().log(Level.SEVERE, "Failed to connect to MySQL: " + e.getMessage(), e);
-            instance = null;
+        shutdown();
+        instance = connectWithRetry(() -> new DatabaseManager(host, port, database, username, password), CONNECT_TIMEOUT_MS, CONNECT_RETRY_DELAY_MS);
+        AranarthCore.getInstance().getLogger().info("DatabaseManager connected to MySQL at " + host + ":" + port + "/" + database);
+    }
+
+    /**
+     * Repeats a connection attempt until it succeeds or the time runs out.
+     *
+     * @param attempt The connection attempt, which throws if it fails.
+     * @param timeoutMs The time after which no further attempt is made.
+     * @param delayMs The time to wait between attempts.
+     * @return The connected manager.
+     * @throws IllegalStateException If no attempt succeeded in time.
+     */
+    @SuppressWarnings("BusyWait")
+    static DatabaseManager connectWithRetry(Supplier<DatabaseManager> attempt, long timeoutMs, long delayMs) {
+        long start = System.nanoTime();
+        while (true) {
+            try {
+                return attempt.get();
+            } catch (RuntimeException e) {
+                long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
+                if (elapsedMs + delayMs > timeoutMs) {
+                    throw new IllegalStateException("MySQL could not be reached. Check that it is running and that the network.mysql "
+                            + "settings in config.yml are correct", e);
+                }
+                AranarthCore.getInstance().getLogger().warning("Failed to connect to MySQL, trying again in " + delayMs / 1000 + " seconds: "
+                        + e.getMessage());
+            }
+
+            try {
+                Thread.sleep(delayMs);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted while connecting to MySQL", e);
+            }
         }
     }
 
@@ -235,6 +276,16 @@ public class DatabaseManager {
             CREATE TABLE IF NOT EXISTS player_chat_game_guesses (
                 uuid VARCHAR(36) PRIMARY KEY,
                 guess_count INT NOT NULL DEFAULT 0
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+                """
+            CREATE TABLE IF NOT EXISTS player_chat_game_stats (
+                uuid VARCHAR(36) NOT NULL,
+                game VARCHAR(32) NOT NULL,
+                wins INT NOT NULL DEFAULT 0,
+                earnings DOUBLE NOT NULL DEFAULT 0,
+                best_time DOUBLE NOT NULL DEFAULT 0,
+                PRIMARY KEY (uuid, game)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """,
                 """
@@ -654,6 +705,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load raw player data: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("raw player data from MySQL", e);
         }
         return result;
     }
@@ -714,6 +766,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load player balances: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("player balances from MySQL", e);
         }
         return result;
     }
@@ -741,6 +794,12 @@ public class DatabaseManager {
      * Saves the raw pipe-delimited player row to raw_data column.
      */
     public void saveAranarthPlayerRaw(UUID uuid, String username, String rawData) {
+        String problem = DataSafetyUtils.isPlayerHeld(uuid) ? "their stored row could not be read" : PlayerRowUtils.findProblem(uuid, rawData);
+        if (Objects.nonNull(problem)) {
+            AranarthCore.getInstance().getLogger().severe("[DB] Refused to replace the stored row of " + uuid + " because " + problem);
+            return;
+        }
+
         String sql = "INSERT INTO aranarth_players (uuid, username, data_json, raw_data) VALUES (?, ?, '', ?) " +
                 "ON DUPLICATE KEY UPDATE raw_data=VALUES(raw_data), " +
                 "username=IF(COALESCE(username,'')='', VALUES(username), username)";
@@ -862,6 +921,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load player usernames: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("player usernames from MySQL", e);
         }
         return result;
     }
@@ -889,19 +949,30 @@ public class DatabaseManager {
      * Returns the raw pipe-delimited row for the given uuid, or null if not found.
      */
     public String loadAranarthPlayerRaw(UUID uuid) {
+        try {
+            return findAranarthPlayerRaw(uuid);
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load raw player data for " + uuid + ": " + e.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * Finds a player's stored row, telling a player without one apart from a failed query.
+     *
+     * @param uuid The UUID of the player.
+     * @return The row, or null if the player has none.
+     * @throws SQLException If the query failed, meaning that the player may still have a row.
+     */
+    public String findAranarthPlayerRaw(UUID uuid) throws SQLException {
         String sql = "SELECT raw_data FROM aranarth_players WHERE uuid = ? AND raw_data IS NOT NULL AND raw_data != ''";
         try (Connection conn = dataSource.getConnection();
                 PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, uuid.toString());
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getString("raw_data");
-                }
+                return rs.next() ? rs.getString("raw_data") : null;
             }
-        } catch (SQLException e) {
-            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load raw player data for " + uuid + ": " + e.getMessage());
         }
-        return null;
     }
 
     /**
@@ -920,6 +991,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all kill/death data: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all kill/death data from MySQL", e);
         }
         return result;
     }
@@ -1043,6 +1115,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load global best time: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("global best time from MySQL", e);
         }
         return null;
     }
@@ -1100,6 +1173,61 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load chat game guesses: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("chat game guesses from MySQL", e);
+        }
+        return result;
+    }
+
+    /**
+     * Adds a win to a player's record in one chat game, keeping the faster of the two best times. Safe for concurrent
+     * updates from multiple servers.
+     *
+     * @param uuid The UUID of the winner.
+     * @param type The game.
+     * @param earned The money earned from the win.
+     * @param seconds How long the win took, in seconds.
+     */
+    public void recordChatGameWin(UUID uuid, ChatGameType type, double earned, double seconds) {
+        String sql = """
+                INSERT INTO player_chat_game_stats (uuid, game, wins, earnings, best_time)
+                VALUES (?, ?, 1, ?, ?)
+                ON DUPLICATE KEY UPDATE wins = wins + 1, earnings = earnings + VALUES(earnings),
+                    best_time = IF(best_time = 0 OR VALUES(best_time) < best_time, VALUES(best_time), best_time)
+                """;
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, uuid.toString());
+            ps.setString(2, type.name());
+            ps.setDouble(3, earned);
+            ps.setDouble(4, seconds);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to record chat game win for " + uuid + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Loads every player's record in each chat game across all servers.
+     *
+     * @return The records of each player by game. Rows for games that no longer exist are skipped.
+     */
+    public Map<UUID, Map<ChatGameType, ChatGameStat>> loadAllChatGameStats() {
+        String sql = "SELECT uuid, game, wins, earnings, best_time FROM player_chat_game_stats";
+        Map<UUID, Map<ChatGameType, ChatGameStat>> result = new HashMap<>();
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                ChatGameType type = ChatGameType.fromName(rs.getString("game"));
+                if (Objects.isNull(type)) {
+                    continue;
+                }
+                ChatGameStat stat = new ChatGameStat(rs.getInt("wins"), rs.getDouble("earnings"), rs.getDouble("best_time"));
+                result.computeIfAbsent(UUID.fromString(rs.getString("uuid")), uuid -> new EnumMap<>(ChatGameType.class)).put(type, stat);
+            }
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to load chat game stats: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("chat game stats from MySQL", e);
         }
         return result;
     }
@@ -1140,6 +1268,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load vote counts: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("vote counts from MySQL", e);
             return null; // Query error
         }
         return result;
@@ -1178,6 +1307,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load vote histories: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("vote histories from MySQL", e);
             return null; // Query error
         }
         return result;
@@ -1198,6 +1328,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all quest data: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all quest data from MySQL", e);
         }
         return result;
     }
@@ -1216,6 +1347,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all login streaks: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all login streaks from MySQL", e);
         }
         return result;
     }
@@ -1236,6 +1368,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all mail: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all mail from MySQL", e);
             return null; // null = query error; empty map = table genuinely has no rows
         }
         return result;
@@ -1255,6 +1388,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all mounts: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all mounts from MySQL", e);
         }
         return result;
     }
@@ -1273,6 +1407,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all punishments: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all punishments from MySQL", e);
         }
         return result;
     }
@@ -1480,6 +1615,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load remote roster: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("remote roster from MySQL", e);
         }
         return roster;
     }
@@ -1881,6 +2017,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load boosts: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("boosts from MySQL", e);
         }
         return null;
     }
@@ -2066,6 +2203,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load server_date: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("server_date from MySQL", e);
         }
         return null;
     }
@@ -2089,6 +2227,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load homepads: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("homepads from MySQL", e);
         }
         return null;
     }
@@ -2112,6 +2251,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load warps: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("warps from MySQL", e);
         }
         return null;
     }
@@ -2135,6 +2275,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load locked containers: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("locked containers from MySQL", e);
         }
         return null;
     }
@@ -2158,6 +2299,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load gates: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("gates from MySQL", e);
         }
         return null;
     }
@@ -2181,6 +2323,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load avatars: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("avatars from MySQL", e);
         }
         return null;
     }
@@ -2268,6 +2411,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all dominions: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all dominions from MySQL", e);
         }
         return result;
     }
@@ -2333,6 +2477,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all dominion permissions: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all dominion permissions from MySQL", e);
         }
         return result;
     }
@@ -2388,6 +2533,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all dominion player perms: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all dominion player perms from MySQL", e);
         }
         return result;
     }
@@ -2438,6 +2584,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all dominion regions: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all dominion regions from MySQL", e);
         }
         return result;
     }
@@ -2463,6 +2610,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all outposts: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all outposts from MySQL", e);
         }
         return result;
     }
@@ -2488,6 +2636,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load creative plots: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("creative plots from MySQL", e);
         }
         return result;
     }
@@ -2533,6 +2682,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all defenders: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all defenders from MySQL", e);
         }
         return result;
     }
@@ -2558,6 +2708,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player toggles: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all player toggles from MySQL", e);
         }
         return result;
     }
@@ -2598,6 +2749,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player compressible: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all player compressible from MySQL", e);
         }
         return result;
     }
@@ -2623,6 +2775,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player sentinels: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all player sentinels from MySQL", e);
         }
         return result;
     }
@@ -2690,6 +2843,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load server shops: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("server shops from MySQL", e);
         }
         return null;
     }
@@ -2736,6 +2890,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load market dynamics: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("market dynamics from MySQL", e);
         }
         return result;
     }
@@ -2777,6 +2932,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load trade market data: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("trade market data from MySQL", e);
         }
         return result;
     }
@@ -2835,6 +2991,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player shops: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all player shops from MySQL", e);
         }
         return result;
     }
@@ -2870,6 +3027,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player shop locations: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all player shop locations from MySQL", e);
         }
         return result;
     }
@@ -2898,6 +3056,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player shop earnings: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all player shop earnings from MySQL", e);
         }
         return result;
     }
@@ -2923,6 +3082,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all player shop collaborators: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all player shop collaborators from MySQL", e);
         }
         return result;
     }
@@ -3014,6 +3174,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load original players: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("original players from MySQL", e);
         }
         return result;
     }
@@ -3097,6 +3258,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load brew unlocks: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("brew unlocks from MySQL", e);
         }
         return result;
     }
@@ -3156,6 +3318,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load relics: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("relics from MySQL", e);
         }
         return relics;
     }
@@ -3274,6 +3437,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load relic progress: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("relic progress from MySQL", e);
         }
         return entries;
     }
@@ -3423,6 +3587,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load job entries: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("job entries from MySQL", e);
         }
         return result;
     }
@@ -3594,6 +3759,7 @@ public class DatabaseManager {
             }
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to load all blacklist presets: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("all blacklist presets from MySQL", e);
         }
         return result;
     }

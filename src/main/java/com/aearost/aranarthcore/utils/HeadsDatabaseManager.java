@@ -116,6 +116,10 @@ public class HeadsDatabaseManager {
                 }
             }
 
+            // Mob heads can be sold, so they must never be obtainable by exchanging a cheap item
+            MobHeadUtils.loadSkinTypes();
+            exchangeableHeads.removeIf(entry -> MobHeadUtils.isMobHeadTexture(entry.texture()));
+
             loaded = true;
             AranarthCore.getInstance().getLogger().info("Head Exchange: loaded "
                     + exchangeableHeads.size() + " exchangeable heads across " + categories.size() + " category/categories. "

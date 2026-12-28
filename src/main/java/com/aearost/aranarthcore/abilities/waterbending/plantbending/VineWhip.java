@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.waterbending.plantbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.PlantAbility;
@@ -153,6 +154,7 @@ public class VineWhip extends PlantAbility implements AddonAbility {
             phase = Phase.EXTENDING;
 
             player.getWorld().playSound(player.getLocation(), Sound.BLOCK_GRASS_STEP, 0.5f, 0.65f);
+            BendingMotionUtils.play(this);
         } else if (phase == Phase.EXTENDING || phase == Phase.HOLDING) {
             pullNearbyEntity();
         }

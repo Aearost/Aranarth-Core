@@ -11,6 +11,7 @@ import com.destroystokyo.paper.event.inventory.PrepareResultEvent;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -41,6 +42,9 @@ import static com.aearost.aranarthcore.objects.CustomKeys.ARANARTHIUM_INGOT;
  * Prevents custom Aranarth items from being used in any station they are not meant to be used in.
  */
 public class CustomItemStationListener implements Listener {
+
+    /** How many times longer a log or wood block burns than vanilla, matching the 4 planks it crafts into. */
+    private static final int PLANKS_PER_LOG = 4;
 
     public CustomItemStationListener(AranarthCore plugin) {
         Bukkit.getPluginManager().registerEvents(this, plugin);
@@ -152,7 +156,7 @@ public class CustomItemStationListener implements Listener {
     }
 
     /**
-     * Prevents custom items from being used as furnace fuel.
+     * Prevents custom items from being used as furnace fuel, and makes logs and wood burn as long as the planks they craft into.
      *
      * @param e The event.
      */
@@ -160,6 +164,12 @@ public class CustomItemStationListener implements Listener {
     public void onFurnaceBurn(FurnaceBurnEvent e) {
         if (!CustomItemUtils.isAllowed(e.getFuel(), Station.FURNACE)) {
             e.setCancelled(true);
+            return;
+        }
+
+        // Vanilla burns a log for the same time as a single plank, even though it crafts into 4
+        if (Tag.LOGS_THAT_BURN.isTagged(e.getFuel().getType())) {
+            e.setBurnTime(e.getBurnTime() * PLANKS_PER_LOG);
         }
     }
 

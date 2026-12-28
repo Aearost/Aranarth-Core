@@ -2,10 +2,13 @@ package com.aearost.aranarthcore.event.player;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.gui.GuiHeadExchange;
+import com.aearost.aranarthcore.gui.GuiHeadSell;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.HeadEntry;
+import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.HeadsDatabaseManager;
+import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MobHeadUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -61,10 +64,23 @@ public class GuiHeadExchangeClick {
                 player.closeInventory();
                 player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
             }
+            case GuiHeadExchange.SLOT_SELL -> openSellGui(player, topInv);
             case GuiHeadExchange.SLOT_OUTPUT -> processExchange(player, topInv);
             case GuiHeadExchange.SLOT_PREV_VARIANT -> cycleVariant(player, topInv, -1);
             case GuiHeadExchange.SLOT_NEXT_VARIANT -> cycleVariant(player, topInv, 1);
         }
+    }
+
+    private void openSellGui(Player player, Inventory topInv) {
+        if (!AranarthUtils.isSurvivalWorld(player.getWorld().getName())) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.survival_only")));
+            return;
+        }
+
+        // Returned first so that a mob head left in the input slot is listed too
+        returnInputItems(player, topInv);
+        player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
+        new GuiHeadSell(player).openGui();
     }
 
     private void cycleVariant(Player player, Inventory topInv, int direction) {

@@ -18,9 +18,13 @@ import com.aearost.aranarthcore.objects.Avatar;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AranarthiumAppearanceUtils;
+import com.aearost.aranarthcore.utils.AranarthiumUtils;
+import com.aearost.aranarthcore.utils.ArrowModelUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.DataSafetyUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
+import com.aearost.aranarthcore.utils.DominionSiegeUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.GodAppleFragmentUtils;
 import com.aearost.aranarthcore.utils.ItemUtils;
@@ -28,11 +32,15 @@ import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.LoginStreakUtils;
 import com.aearost.aranarthcore.utils.MailUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
+import com.aearost.aranarthcore.utils.NametagUtils;
+import com.aearost.aranarthcore.utils.PastryUtils;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PunishmentUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
+import com.aearost.aranarthcore.utils.ShipUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
+import com.aearost.aranarthcore.utils.SpawnBoostUtils;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.projectkorra.projectkorra.BendingPlayer;
@@ -75,6 +83,22 @@ public class PlayerServerJoinListener implements Listener {
 
     public PlayerServerJoinListener(AranarthCore plugin) {
         Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
+
+    /**
+     * Refuses a player whose stored data cannot be read, as joining would replace it with that of a new player.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onPreLoginDataCheck(AsyncPlayerPreLoginEvent e) {
+        if (e.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED || PersistenceUtils.isPlayerDataReadable(e.getUniqueId())) {
+            return;
+        }
+
+        AranarthCore.getInstance().getLogger().severe("[Join] Refused connection for " + e.getName() + ": their stored data could not be read");
+        e.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+                ChatUtils.translateToColor(Lang.getFor(e.getUniqueId(), "join.data_unavailable")));
     }
 
     /**
@@ -286,12 +310,17 @@ public class PlayerServerJoinListener implements Listener {
 
         RelicMissionUtils.handleJoin(player);
         MaskRelicUtils.handleJoin(player);
+        NametagUtils.handleJoin(player);
+        ShipUtils.notifyStoredShip(player);
+        ArrowModelUtils.hideArrowsFrom(player);
         // Migrate any pre-#420 Incantation items in the player's inventory to Essences.
         AranarthUtils.migrateInventoryEssences(player.getInventory());
         // Give old Aranarthium pieces (including worn ones) their set's new worn look.
         AranarthiumAppearanceUtils.migrateInventory(player.getInventory());
         // Make God Apple Fragments from before they could be eaten edible
         GodAppleFragmentUtils.migrateInventory(player.getInventory());
+        // Bring pastries from before their eat speed changed up to date
+        PastryUtils.migrateInventory(player.getInventory());
 
         // Clear any stale BendingPlayer data PK may have cached from a previous session on
         // this server. Without this, players who switch to SMP, change element, then return
@@ -332,11 +361,17 @@ public class PlayerServerJoinListener implements Listener {
         }
 
         boolean isNewPlayer = false;
-        if (!AranarthUtils.hasPlayedBefore(player)) {
+        if (!AranarthUtils.hasPlayedBefore(player) || DataSafetyUtils.isPlayerHeld(player.getUniqueId())) {
             // Player is not in this server's memory - try loading from the shared DB first.
             // They may have played on Survival (or the other server) but never joined this one.
-            if (DatabaseManager.isActive()) {
-                PersistenceUtils.reloadPlayerFromDatabase(player.getUniqueId());
+            if (!PersistenceUtils.loadJoiningPlayer(player.getUniqueId())) {
+                // They are being disconnected, and nothing about them is saved until their data can be read.
+                // The blank player only keeps the quit handlers working
+                if (!AranarthUtils.hasPlayedBefore(player)) {
+                    AranarthUtils.addPlayer(player.getUniqueId(), new AranarthPlayer(player.getName()));
+                }
+                e.setJoinMessage(null);
+                return;
             }
             if (!AranarthUtils.hasPlayedBefore(player)) {
                 // Truly new to the network - no data anywhere
@@ -385,6 +420,8 @@ public class PlayerServerJoinListener implements Listener {
                 playerDominion.setRebelRequestConquerorLastSeen(System.currentTimeMillis());
                 DominionUtils.updateDominion(playerDominion);
             }
+            // Besieged or besieger logging on, reset the inactivity clock of their siege
+            DominionSiegeUtils.markMemberSeen(playerDominion);
         }
 
         // Load job data from MySQL for this player
@@ -422,6 +459,9 @@ public class PlayerServerJoinListener implements Listener {
             NetworkManager.getInstance().publishPlayerJoin(player.getUniqueId(), apForNetwork);
         }
         SmpVisitorUtils.sendWelcome(player);
+        // A cross-server arrival teleports afterwards, which applies them again at the destination
+        SpawnBoostUtils.applySpawnBoostNextTick(player);
+        AranarthiumUtils.applyArmorEffectsNextTick(player);
 
         if (isCrossServerTransfer && !isSurvivalFallbackLanding) {
             e.setJoinMessage(null);

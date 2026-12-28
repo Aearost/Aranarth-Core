@@ -37,6 +37,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -213,7 +214,7 @@ public class CommandTreeTest implements CommandExecutor {
      * Grows every custom crop at each of its stages.
      */
     private void buildCrops(Player player, World world, int originX) {
-        CropType[] types = CropType.values();
+        CropType[] types = Arrays.stream(CropType.values()).filter(CropType::isEnabled).toArray(CropType[]::new);
         for (int row = 0; row < types.length; row++) {
             CropType type = types[row];
             int z = row * 8;
@@ -228,6 +229,7 @@ public class CommandTreeTest implements CommandExecutor {
                         soil.setType(Material.MUD, false);
                         soil.getRelative(BlockFace.NORTH).setType(Material.WATER, false);
                     }
+                    case SANDY -> soil.setType(Material.SAND, false);
                     default -> soil.setType(Material.GRASS_BLOCK, false);
                 }
                 // A vine grows beside a post of 4 fences, with a rail across its top to spread over

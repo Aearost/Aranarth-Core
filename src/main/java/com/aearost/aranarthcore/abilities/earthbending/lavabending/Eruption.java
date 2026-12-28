@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.earthbending.lavabending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.LavaAbility;
@@ -131,6 +132,7 @@ public class Eruption extends LavaAbility implements AddonAbility {
         clickWindow = AbilityConfig.getLong("Eruption.ClickWindow");
         baseKnockup = AbilityConfig.getDouble("Eruption.BaseKnockup");
         maxKnockup = AbilityConfig.getDouble("Eruption.MaxKnockup");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         targetLocation = findTargetLocation();
         firstClickTime = 0;
@@ -541,6 +543,7 @@ public class Eruption extends LavaAbility implements AddonAbility {
         Geyser g = new Geyser(targetLocation, randomGeyserHeight(), now, random);
         populateAoeBlocks(g);
         geysers.add(g);
+        BendingMotionUtils.play(this);
 
         if (firstClickTime == 0) {
             firstClickTime = now;

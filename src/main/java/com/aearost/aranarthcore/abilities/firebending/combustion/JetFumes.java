@@ -1,9 +1,9 @@
 package com.aearost.aranarthcore.abilities.firebending.combustion;
 
+import com.aearost.aranarthcore.objects.SmokeField;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
-import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.ComboAbility;
@@ -17,23 +17,14 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
-import org.bukkit.World;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Random;
-import java.util.Set;
 import java.util.UUID;
 
 public class JetFumes extends CombustionAbility implements AddonAbility, ComboAbility {
@@ -43,11 +34,11 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
     @Attribute("PuffLifespan")
     private long puffLifespan;
     private static final long TRAIL_PUFF_INTERVAL_MS = 100L;
+    /** Milliseconds during which a new trail cloud does not affect the caster flying out of it. */
+    private static final long CASTER_GRACE_PERIOD_MS = 1000L;
     private static final long SOUND_INTERVAL_MS = 50L;
-    private long effectInterval;
     private double sourceRadius;
     private long fireJetCooldown;
-    private int baseEffectDurationTicks;
 
     @Attribute(Attribute.DURATION)
     private long duration;
@@ -61,44 +52,13 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
     private long lastTrailPuffTime;
     private long lastSoundTime;
 
-    private final List<TrailPuff> puffs = new ArrayList<>();
-    private final Map<UUID, Long> entityEntryTime = new HashMap<>();
-    private final Map<UUID, Long> entityLastEffectTime = new HashMap<>();
-    private final Map<UUID, Integer> entityHitCounts = new HashMap<>();
+    private SmokeField smokeField;
 
     private static final Map<UUID, JetFumes> ACTIVE_INSTANCES = new HashMap<>();
     private long cooldown;
-    private final Random random = new Random();
 
     private boolean started = false;
     private long flightEndTime = 0L;
-
-    private static class TrailPuff {
-
-        final Location center;
-        final long createdAt = System.currentTimeMillis();
-        final long lifespan;
-
-        TrailPuff(Location center, long lifespan) {
-            this.center = center.clone();
-            this.lifespan = lifespan;
-        }
-
-        long getAge() {
-            return System.currentTimeMillis() - createdAt;
-        }
-
-        boolean isExpired() {
-            return getAge() >= lifespan;
-        }
-
-        /**
-         * Expands from 50% to 100% of full radius over the first second.
-         */
-        double getExpansionFactor() {
-            return 0.5 + 0.5 * Math.min(1.0, getAge() / 1000.0);
-        }
-    }
 
     public JetFumes(Player player) {
         super(player);
@@ -118,10 +78,10 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
         puffRadius = AbilityConfig.getDouble("JetFumes.PuffRadius");
         cooldown = AbilityConfig.getLong("JetFumes.Cooldown");
         puffLifespan = AbilityConfig.getLong("JetFumes.PuffLifespan");
-        effectInterval = AbilityConfig.getLong("JetFumes.EffectInterval");
         sourceRadius = AbilityConfig.getDouble("JetFumes.SourceRadius");
         fireJetCooldown = AbilityConfig.getLong("JetFumes.FireJetCooldown");
-        baseEffectDurationTicks = AbilityConfig.getInt("JetFumes.BaseEffectDurationTicks");
+        smokeField = new SmokeField(player, AbilityConfig.getLong("JetFumes.EffectInterval"),
+                AbilityConfig.getInt("JetFumes.BaseEffectDurationTicks"), Integer.MAX_VALUE, CASTER_GRACE_PERIOD_MS, false);
 
         phase = Phase.FLYING;
         flightStartTime = System.currentTimeMillis();
@@ -153,7 +113,7 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
     @Override
     public void progress() {
         if (player.isDead() || !player.isOnline()) {
-            puffs.clear();
+            smokeField.clear();
             remove();
             return;
         }
@@ -179,21 +139,15 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
         tickFlight();
         spawnFlightParticles();
         tickTrail(now);
-        tickPuffs();
-        tickEffects();
+        smokeField.tick(puffRadius);
         tickSounds(now);
     }
 
     private void progressDispersing() {
-        puffs.removeIf(TrailPuff::isExpired);
-        if (puffs.isEmpty()) {
+        smokeField.tick(puffRadius);
+        if (smokeField.isEmpty()) {
             remove();
-            return;
         }
-        for (TrailPuff puff : puffs) {
-            spawnPuffParticles(puff);
-        }
-        tickEffects();
     }
 
     public void onLeftClick() {
@@ -223,106 +177,9 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
 
     private void tickTrail(long now) {
         if (now - lastTrailPuffTime >= TRAIL_PUFF_INTERVAL_MS) {
-            puffs.add(new TrailPuff(player.getLocation().add(0, 1, 0), puffLifespan));
+            smokeField.addCloud(player.getLocation().add(0, 1, 0), puffLifespan);
             lastTrailPuffTime = now;
         }
-    }
-
-    private void tickPuffs() {
-        puffs.removeIf(TrailPuff::isExpired);
-        for (TrailPuff puff : puffs) {
-            spawnPuffParticles(puff);
-        }
-    }
-
-    private void spawnPuffParticles(TrailPuff puff) {
-        double radius = puffRadius * puff.getExpansionFactor();
-        World world = puff.center.getWorld();
-
-        long timeLeft = puff.lifespan - puff.getAge();
-        double fadeFactor = Math.min(1.0, timeLeft / 1500.0);
-        int count = (int) Math.max(1, Math.round(5 * fadeFactor));
-
-        for (int i = 0; i < count; i++) {
-            double theta = Math.acos(1.0 - 2.0 * random.nextDouble());
-            double phi = 2.0 * Math.PI * random.nextDouble();
-            double r = radius * Math.cbrt(random.nextDouble());
-            double dx = r * Math.sin(theta) * Math.cos(phi);
-            double dy = r * Math.cos(theta);
-            double dz = r * Math.sin(theta) * Math.sin(phi);
-            Location loc = puff.center.clone().add(dx, dy, dz);
-            if (!loc.getBlock().getType().isSolid()) {
-                Particle particle = random.nextInt(5) == 0 ? Particle.LARGE_SMOKE : Particle.SMOKE;
-                AranarthBendingUtils.spawnParticle(world, particle, loc, 1, 0, 0, 0, 0.004);
-            }
-        }
-    }
-
-    private void tickEffects() {
-        if (puffs.isEmpty()) {
-            entityEntryTime.clear();
-            entityLastEffectTime.clear();
-            entityHitCounts.clear();
-            return;
-        }
-
-        long now = System.currentTimeMillis();
-        Set<UUID> inFumes = new HashSet<>();
-
-        for (TrailPuff puff : puffs) {
-            double radius = puffRadius * puff.getExpansionFactor();
-            double radiusSq = radius * radius;
-
-            for (Entity entity : puff.center.getWorld().getNearbyEntities(puff.center, radius, radius, radius)) {
-                if (!(entity instanceof LivingEntity living)) {
-                    continue;
-                }
-                if (entity.getLocation().distanceSquared(puff.center) > radiusSq) {
-                    continue;
-                }
-                // Caster is immune to a cloud only for its first second
-                if (entity.getUniqueId().equals(player.getUniqueId()) && puff.getAge() < 1000L) {
-                    continue;
-                }
-                if (living instanceof Player targetPlayer && !DominionUtils.canAttackPlayer(player, targetPlayer)) {
-                    continue;
-                }
-
-                UUID id = entity.getUniqueId();
-                inFumes.add(id);
-
-                if (living.getWorld().getName().startsWith("arena")) {
-                    continue;
-                }
-
-                boolean firstContact = !entityEntryTime.containsKey(id);
-                entityEntryTime.putIfAbsent(id, now);
-                entityLastEffectTime.putIfAbsent(id, now);
-
-                if (!firstContact && now - entityLastEffectTime.get(id) >= effectInterval) {
-                    int hits = entityHitCounts.getOrDefault(id, 0) + 1;
-                    entityHitCounts.put(id, hits);
-                    entityLastEffectTime.put(id, now);
-
-                    int durationTicks = baseEffectDurationTicks + hits * 20;
-                    int poisonAmp = hits - 1;
-
-                    // Scorched Aranarthium wearers in the Nether are never blinded or nauseated by smoke
-                    if (!ScorchedArmorUtils.isSmokeImmune(living)) {
-                        living.addPotionEffect(
-                                new PotionEffect(PotionEffectType.BLINDNESS, durationTicks, 0, false, true), true);
-                        living.addPotionEffect(
-                                new PotionEffect(PotionEffectType.NAUSEA, durationTicks, 0, false, true), true);
-                    }
-                    living.addPotionEffect(
-                            new PotionEffect(PotionEffectType.POISON, durationTicks, poisonAmp, false, true), true);
-                }
-            }
-        }
-
-        entityEntryTime.keySet().retainAll(inFumes);
-        entityLastEffectTime.keySet().retainAll(inFumes);
-        entityHitCounts.keySet().retainAll(inFumes);
     }
 
     private void tickSounds(long now) {
@@ -410,8 +267,8 @@ public class JetFumes extends CombustionAbility implements AddonAbility, ComboAb
 
     @Override
     public Location getLocation() {
-        if (!puffs.isEmpty()) {
-            return puffs.get(0).center;
+        if (Objects.nonNull(smokeField) && !smokeField.isEmpty()) {
+            return smokeField.getFirstCenter();
         }
         return player.getLocation();
     }

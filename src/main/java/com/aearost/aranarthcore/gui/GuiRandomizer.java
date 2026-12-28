@@ -75,7 +75,11 @@ public class GuiRandomizer {
         ItemStack save = new ItemStack(Material.WRITABLE_BOOK);
         ItemMeta saveMeta = save.getItemMeta();
         saveMeta.setDisplayName(Lang.getFor(player, "gui.randomizer.save_current"));
-        saveMeta.setLore(buildCurrentPatternLore(player, currentPattern));
+        List<String> saveLore = buildCurrentPatternLore(player, currentPattern);
+        saveLore.add("");
+        saveLore.add(Lang.getFor(player, "gui.randomizer.save_hint"));
+        saveLore.add(Lang.getFor(player, "gui.randomizer.preview_hint"));
+        saveMeta.setLore(saveLore);
         save.setItemMeta(saveMeta);
         inv.setItem(SAVE_SLOT, save);
 
@@ -120,6 +124,7 @@ public class GuiRandomizer {
         }
         lore.add("");
         lore.add(Lang.getFor(player, "gui.randomizer.bind_hint"));
+        lore.add(Lang.getFor(player, "gui.randomizer.preview_hint"));
         lore.add(Lang.getFor(player, "gui.randomizer.delete_hint"));
         meta.setLore(lore);
         item.setItemMeta(meta);

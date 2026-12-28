@@ -21,21 +21,26 @@ public class GuiAranarth {
 
     public static final String TITLE_KEY = "gui.aranarth.title";
 
-    public static final int SLOT_RULES = 10;
-    public static final int SLOT_BENDING = 12;
-    public static final int SLOT_DOMINIONS = 14;
-    public static final int SLOT_RANKS = 16;
-    public static final int SLOT_ECONOMY = 19;
-    public static final int SLOT_CALENDAR = 21;
-    public static final int SLOT_ARANARTHIUM = 23;
-    public static final int SLOT_ESSENCES = 25;
-    public static final int SLOT_PERKS = 28;
-    public static final int SLOT_MECHANICS = 30;
-    public static final int SLOT_WORLDS = 32;
-    public static final int SLOT_RECIPES = 34;
-    public static final int SLOT_FARMING = 38;
-    public static final int SLOT_RELICS = 40;
-    public static final int SLOT_FOOD = 42;
+    public static final int SLOT_RULES = 9;
+    public static final int SLOT_BENDING = 11;
+    public static final int SLOT_DOMINIONS = 13;
+    public static final int SLOT_RANKS = 15;
+    public static final int SLOT_ECONOMY = 17;
+    public static final int SLOT_CALENDAR = 19;
+    public static final int SLOT_ARANARTHIUM = 21;
+    public static final int SLOT_ESSENCES = 23;
+    public static final int SLOT_RELICS = 25;
+    public static final int SLOT_PERKS = 27;
+    public static final int SLOT_MECHANICS = 29;
+    public static final int SLOT_SOCIAL = 31;
+    public static final int SLOT_WORLDS = 33;
+    public static final int SLOT_CREATIVE = 35;
+    public static final int SLOT_FARMING = 37;
+    public static final int SLOT_FOOD = 39;
+    public static final int SLOT_MOBS = 41;
+    public static final int SLOT_RECIPES = 43;
+
+    private static final int SIZE = 54;
 
     private final Player player;
     private final Inventory gui;
@@ -50,12 +55,12 @@ public class GuiAranarth {
     }
 
     private Inventory initializeGui() {
-        Inventory inv = GuiHolder.create(player, 45, Lang.getFor(player, TITLE_KEY));
+        Inventory inv = GuiHolder.create(player, SIZE, Lang.getFor(player, TITLE_KEY));
 
         ItemStack grayPane = buildPane(Material.GRAY_STAINED_GLASS_PANE);
 
         // Fill all slots with gray panes
-        for (int i = 0; i < 45; i++) {
+        for (int i = 0; i < SIZE; i++) {
             inv.setItem(i, grayPane);
         }
 
@@ -92,8 +97,6 @@ public class GuiAranarth {
                         Lang.getFor(player, "gui.aranarth.ranks_lore2")
                 )
         ));
-
-        // Row 2 items
         inv.setItem(SLOT_ECONOMY, buildItem(
                 Material.GOLD_INGOT,
                 Lang.getFor(player, "gui.aranarth.economy_name"),
@@ -102,6 +105,8 @@ public class GuiAranarth {
                         Lang.getFor(player, "gui.aranarth.economy_lore2")
                 )
         ));
+
+        // Row 2 items
         inv.setItem(SLOT_CALENDAR, buildItem(
                 Material.CLOCK,
                 Lang.getFor(player, "gui.aranarth.calendar_name"),
@@ -130,6 +135,16 @@ public class GuiAranarth {
         essenceItem.setItemMeta(essenceMeta);
         inv.setItem(SLOT_ESSENCES, essenceItem);
 
+        // A look-alike of the Mask that is never tracked as a relic
+        inv.setItem(SLOT_RELICS, RelicItemFactory.createDisplayItem(
+                RelicType.MASK,
+                ChatUtils.translateToColor(Lang.getFor(player, "gui.aranarth.relics_name")),
+                List.of(
+                        ChatUtils.translateToColor(Lang.getFor(player, "gui.aranarth.relics_lore1")),
+                        ChatUtils.translateToColor(Lang.getFor(player, "gui.aranarth.relics_lore2"))
+                )
+        ));
+
         // Row 3 items
         inv.setItem(SLOT_PERKS, buildItem(
                 Material.NETHER_STAR,
@@ -147,6 +162,14 @@ public class GuiAranarth {
                         Lang.getFor(player, "gui.aranarth.mechanics_lore2")
                 )
         ));
+        inv.setItem(SLOT_SOCIAL, buildItem(
+                Material.NAME_TAG,
+                Lang.getFor(player, "gui.aranarth.social_name"),
+                List.of(
+                        Lang.getFor(player, "gui.aranarth.social_lore1"),
+                        Lang.getFor(player, "gui.aranarth.social_lore2")
+                )
+        ));
         inv.setItem(SLOT_WORLDS, buildItem(
                 Material.GRASS_BLOCK,
                 Lang.getFor(player, "gui.aranarth.worlds_name"),
@@ -155,12 +178,12 @@ public class GuiAranarth {
                         Lang.getFor(player, "gui.aranarth.worlds_lore2")
                 )
         ));
-        inv.setItem(SLOT_RECIPES, buildItem(
-                Material.KNOWLEDGE_BOOK,
-                Lang.getFor(player, "gui.aranarth.recipes_name"),
+        inv.setItem(SLOT_CREATIVE, buildItem(
+                Material.BRICKS,
+                Lang.getFor(player, "gui.aranarth.creative_name"),
                 List.of(
-                        Lang.getFor(player, "gui.aranarth.recipes_lore1"),
-                        Lang.getFor(player, "gui.aranarth.recipes_lore2")
+                        Lang.getFor(player, "gui.aranarth.creative_lore1"),
+                        Lang.getFor(player, "gui.aranarth.creative_lore2")
                 )
         ));
 
@@ -173,21 +196,28 @@ public class GuiAranarth {
                         Lang.getFor(player, "gui.aranarth.farming_lore2")
                 )
         ));
-        // A look-alike of the Mask that is never tracked as a relic
-        inv.setItem(SLOT_RELICS, RelicItemFactory.createDisplayItem(
-                RelicType.MASK,
-                ChatUtils.translateToColor(Lang.getFor(player, "gui.aranarth.relics_name")),
-                List.of(
-                        ChatUtils.translateToColor(Lang.getFor(player, "gui.aranarth.relics_lore1")),
-                        ChatUtils.translateToColor(Lang.getFor(player, "gui.aranarth.relics_lore2"))
-                )
-        ));
         inv.setItem(SLOT_FOOD, buildItem(
                 Material.APPLE,
                 Lang.getFor(player, "gui.aranarth.food_name"),
                 List.of(
                         Lang.getFor(player, "gui.aranarth.food_lore1"),
                         Lang.getFor(player, "gui.aranarth.food_lore2")
+                )
+        ));
+        inv.setItem(SLOT_MOBS, buildItem(
+                Material.BONE,
+                Lang.getFor(player, "gui.aranarth.mobs_name"),
+                List.of(
+                        Lang.getFor(player, "gui.aranarth.mobs_lore1"),
+                        Lang.getFor(player, "gui.aranarth.mobs_lore2")
+                )
+        ));
+        inv.setItem(SLOT_RECIPES, buildItem(
+                Material.KNOWLEDGE_BOOK,
+                Lang.getFor(player, "gui.aranarth.recipes_name"),
+                List.of(
+                        Lang.getFor(player, "gui.aranarth.recipes_lore1"),
+                        Lang.getFor(player, "gui.aranarth.recipes_lore2")
                 )
         ));
 

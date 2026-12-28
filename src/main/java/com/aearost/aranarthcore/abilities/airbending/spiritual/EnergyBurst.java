@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.airbending.spiritual;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -114,6 +115,7 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 0.5f);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_VEX_DEATH, 1.5f, 0.3f);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.8f, 0.4f);
+        BendingMotionUtils.play(this);
         activeInstances.put(player.getUniqueId(), this);
     }
 
@@ -167,6 +169,7 @@ public class EnergyBurst extends SpiritualAbility implements AddonAbility {
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1.0f, 0.5f);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_VEX_DEATH, 1.5f, 0.3f);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 0.8f, 0.4f);
+        BendingMotionUtils.play(this);
     }
 
     private void handleBursting() {

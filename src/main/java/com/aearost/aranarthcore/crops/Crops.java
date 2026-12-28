@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.crops;
 
+import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.utils.AranarthUtils;
@@ -35,7 +36,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
-import org.joml.AxisAngle4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -88,6 +89,8 @@ public class Crops {
     public static final NamespacedKey DISPLAY_KEY = new NamespacedKey("aranarthcore", "crop_display");
     private static final Map<UUID, Map<Long, Long>> INDEX = new HashMap<>();
     private static final Map<UUID, Set<Long>> BASES = new HashMap<>();
+    /** The stage a dragonfruit plant flowers at, the last one bone meal can grow it to. */
+    private static final int DRAGONFRUIT_FLOWERING = 3;
 
     private static NamespacedKey getKey(Block base) {
         return new NamespacedKey("aranarthcore", KEY_PREFIX + (base.getX() & 15) + "_" + base.getY() + "_" + (base.getZ() & 15));
@@ -312,11 +315,16 @@ public class Crops {
         Material material = soil.getType();
         return switch (type.getSoil()) {
             case FARMLAND -> material == Material.FARMLAND;
-            case DIRT -> material != Material.MUD && (Tag.DIRT.isTagged(material) || material == Material.GRASS_BLOCK
-                    || material == Material.PODZOL || material == Material.COARSE_DIRT || material == Material.ROOTED_DIRT
-                    || material == Material.MYCELIUM || material == Material.MOSS_BLOCK);
+            case DIRT -> isDirt(material);
             case MUD_BANK -> (material == Material.MUD || material == Material.FARMLAND) && nextToWater(soil);
+            case SANDY -> material == Material.SAND || material == Material.RED_SAND || isDirt(material);
         };
+    }
+
+    private static boolean isDirt(Material material) {
+        return material != Material.MUD && (Tag.DIRT.isTagged(material) || material == Material.GRASS_BLOCK
+                || material == Material.PODZOL || material == Material.COARSE_DIRT || material == Material.ROOTED_DIRT
+                || material == Material.MYCELIUM || material == Material.MOSS_BLOCK);
     }
 
     /**
@@ -511,8 +519,8 @@ public class Crops {
         location.setYaw(display.yaw());
         ItemDisplay spawned = base.getWorld().spawn(location, ItemDisplay.class, entity -> {
             entity.setItemStack(display.item());
-            entity.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(),
-                    new Vector3f(display.scale(), display.scale(), display.scale()), new AxisAngle4f()));
+            entity.setTransformation(new Transformation(new Vector3f(), getRotation(display),
+                    new Vector3f(display.scale(), display.scale(), display.scale()), new Quaternionf()));
             entity.setBillboard(display.faceViewer() ? Display.Billboard.VERTICAL : Display.Billboard.FIXED);
             entity.setPersistent(true);
             entity.getPersistentDataContainer().set(DISPLAY_KEY, PersistentDataType.STRING, BlockPositionUtils.toTag(base));
@@ -541,13 +549,80 @@ public class Crops {
     private static List<ItemDisplay> findDisplays(Block base, boolean vine) {
         String tag = BlockPositionUtils.toTag(base);
         Location center = base.getLocation().add(0.5, vine ? 7 : 1, 0.5);
-        double reach = vine ? TRELLIS_REACH + 3 : 3.5;
+        double reach = displayReach(vine);
         List<ItemDisplay> displays = new ArrayList<>();
         for (Entity entity : base.getWorld().getNearbyEntities(center, reach, vine ? 10 : 4, reach,
                 e -> e instanceof ItemDisplay && tag.equals(e.getPersistentDataContainer().get(DISPLAY_KEY, PersistentDataType.STRING)))) {
             displays.add((ItemDisplay) entity);
         }
         return displays;
+    }
+
+    /**
+     * Provides how far out from its base a crop's displays can be, sideways.
+     *
+     * @param vine Whether it is a vine, whose fruit can hang anywhere on its trellis.
+     */
+    private static double displayReach(boolean vine) {
+        return vine ? TRELLIS_REACH + 3 : 3.5;
+    }
+
+    /**
+     * Swaps the head displays of loaded crops whose fruit now shows a 3D model, so crops planted before the change look
+     * like new ones without waiting to grow. A crop is only swapped once the entities of its whole display area are
+     * loaded, so a display in a neighbouring chunk is never missed and spawned twice; the rest are swapped on a later load
+     * or when they next grow.
+     *
+     * @param entities The entities of a chunk that were loaded.
+     */
+    public static void refreshStaleDisplays(List<Entity> entities) {
+        Map<String, World> tags = new HashMap<>();
+        for (Entity entity : entities) {
+            if (!(entity instanceof ItemDisplay display) || display.getItemStack().getType() != Material.PLAYER_HEAD) {
+                continue;
+            }
+            String tag = display.getPersistentDataContainer().get(DISPLAY_KEY, PersistentDataType.STRING);
+            if (Objects.nonNull(tag)) {
+                tags.put(tag, display.getWorld());
+            }
+        }
+        if (tags.isEmpty()) {
+            return;
+        }
+
+        // A tick later, as entities should not be spawned or removed while a chunk's entities are still loading
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            for (Map.Entry<String, World> entry : tags.entrySet()) {
+                Block base = BlockPositionUtils.fromTag(entry.getValue(), entry.getKey());
+                if (Objects.isNull(base)) {
+                    continue;
+                }
+                Crop crop = get(base);
+                if (Objects.isNull(crop)) {
+                    continue;
+                }
+                boolean vine = crop.type().isVine();
+                if (isAreaLoaded(base, vine)) {
+                    syncDisplays(base, vine, layoutOf(base, crop).getDisplays());
+                }
+            }
+        });
+    }
+
+    /**
+     * Determines if every chunk a crop's displays can be in is loaded, entities included.
+     */
+    private static boolean isAreaLoaded(Block base, boolean vine) {
+        int reach = (int) Math.ceil(displayReach(vine));
+        World world = base.getWorld();
+        for (int chunkX = (base.getX() - reach) >> 4; chunkX <= (base.getX() + reach) >> 4; chunkX++) {
+            for (int chunkZ = (base.getZ() - reach) >> 4; chunkZ <= (base.getZ() + reach) >> 4; chunkZ++) {
+                if (!world.isChunkLoaded(chunkX, chunkZ) || !world.getChunkAt(chunkX, chunkZ).isEntitiesLoaded()) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /**
@@ -586,6 +661,9 @@ public class Crops {
         if (Math.abs(entity.getTransformation().getScale().x() - display.scale()) > 1.0E-3) {
             return false;
         }
+        if (!entity.getTransformation().getLeftRotation().equals(getRotation(display), 1.0E-3F)) {
+            return false;
+        }
         Display.Billboard billboard = display.faceViewer() ? Display.Billboard.VERTICAL : Display.Billboard.FIXED;
         if (entity.getBillboard() != billboard) {
             return false;
@@ -594,6 +672,10 @@ public class Crops {
             return false;
         }
         return entity.getItemStack().isSimilar(display.item());
+    }
+
+    private static Quaternionf getRotation(CropLayout.Display display) {
+        return Objects.isNull(display.rotation()) ? new Quaternionf() : new Quaternionf(display.rotation());
     }
 
     /**
@@ -682,6 +764,10 @@ public class Crops {
         // Like a vanilla melon stem, a fully grown stem cannot be bone mealed into growing its fruit
         CropType type = crop.type();
         if (type == CropType.CANTALOUPE && crop.stage() >= type.getRegrowStage()) {
+            return false;
+        }
+        // A flowering dragonfruit plant sets its fruit in its own time, so bone meal only ever grows it as far as its flowers
+        if (type == CropType.DRAGONFRUIT && crop.stage() >= DRAGONFRUIT_FLOWERING) {
             return false;
         }
         return setStage(base, crop, crop.stage() + 1, null);
@@ -802,6 +888,8 @@ public class Crops {
             case BLUEBERRY, RASPBERRY, BLACKBERRY, STRAWBERRY -> berryYield(crop, layout.getDisplays().size());
             // A vine broken whole gives one for each bunch or kiwi on it
             case GREEN_GRAPES, RED_GRAPES, KIWI -> layout.getDisplays().size();
+            // One for each dragonfruit hanging from its stems
+            case DRAGONFRUIT -> layout.getFruitCount();
             default -> type.getYieldMin() + r.nextInt(type.getYieldMax() - type.getYieldMin() + 1);
         };
     }

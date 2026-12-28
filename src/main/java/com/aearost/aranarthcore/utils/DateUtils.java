@@ -34,9 +34,12 @@ import org.bukkit.entity.SpawnCategory;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.noise.SimplexNoiseGenerator;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -47,6 +50,7 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -63,9 +67,44 @@ public class DateUtils {
     private static long baseAnimalTicks = 0;
     private static long baseMonsterTicks = 0;
     private static final Map<UUID, Long> outdoorExposureStart = new HashMap<>();
+    /** World UUID - noise that shapes the patches of snow and ice in the fade near a hot biome. */
+    private static final Map<UUID, SimplexNoiseGenerator> coldCoverNoise = new ConcurrentHashMap<>();
 
+    private static final DateTimeFormatter WORLD_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
+    /** The clock time at tick 0 of a Minecraft day. */
+    private static final LocalTime WORLD_DAY_START = LocalTime.of(6, 0);
     private static final long FROSTBITE_DAYTIME_THRESHOLD_MS = 15 * 60 * 1000L;
     private static final long FROSTBITE_NIGHTTIME_THRESHOLD_MS = 5 * 60 * 1000L;
+    /** Radius around a spot that is checked for existing grass and ferns before seasonal growth. */
+    private static final int SEASONAL_PLANT_RADIUS = 2;
+    /** Most grass and ferns allowed around a spot before seasonal growth stops there. */
+    private static final int MAX_NEARBY_SEASONAL_PLANTS = 8;
+    /** Lower cap for taigas, whose podzol forest floor should stay mostly bare. */
+    private static final int MAX_NEARBY_TAIGA_PLANTS = 4;
+    /** Percent chance for soil to be a grass block once its snow has fully melted, with the rest left as dirt. */
+    private static final int MELTED_GRASS_CHANCE = 10;
+    /** Temperature at or above which a biome counts as hot and never gets snow or ice. */
+    private static final double HOT_BIOME_TEMPERATURE = 0.85;
+    /** Blocks from a hot biome within which snow never forms on land. */
+    private static final int HOT_BIOME_BUFFER = 6;
+    /** Blocks from a hot biome at which snow covers all of the land. */
+    private static final int HOT_BIOME_FULL_DISTANCE = 24;
+    /** Blocks from a hot biome within which water never freezes, wide enough that rivers through jungles and deserts stay liquid. */
+    private static final int WATER_HOT_BIOME_BUFFER = 12;
+    /** Blocks from a hot biome at which ice covers all of the water. */
+    private static final int WATER_HOT_BIOME_FULL_DISTANCE = 40;
+    /** Blocks between hot biome samples, matching the 4-block resolution biomes are stored at. */
+    private static final int HOT_BIOME_SAMPLE_STEP = 4;
+    /** Salt for the fixed per-spot roll that decides which spots in the fade near a hot biome can get snow and ice. */
+    private static final long COLD_COVER_SALT = 0x5C01DC0FL;
+    /** Size in blocks of the patches that snow and ice form in the fade near a hot biome. */
+    private static final double COLD_COVER_NOISE_SCALE = 12;
+    /** How many times more snow, ice and melt attempts run while full snow is on. */
+    private static final int FULL_SNOW_MULTIPLIER = 20;
+    /** Blocks from a player that snow, ice and melt attempts reach while full snow is on, so their surroundings fill in quickly. */
+    private static final int FULL_SNOW_RADIUS = 64;
+    /** Whether full snow is on, read by the async snow, ice and melt tasks. Always off after a restart. */
+    private static volatile boolean isFullSnow = false;
 
     static {
         INVALID_SURFACE_BLOCKS = EnumSet.of(
@@ -299,6 +338,18 @@ public class DateUtils {
     }
 
     /**
+     * Provides the current time of the main world as a 24-hour clock, where tick 0 is {@code 06:00}.
+     *
+     * @return The formatted time.
+     */
+    public static String getFormattedWorldTime() {
+        // The main world's time is synced to every survival world on both servers
+        long ticks = Bukkit.getWorlds().getFirst().getTime();
+        // 1000 ticks are one in-game hour
+        return WORLD_DAY_START.plusSeconds(ticks * 3600 / 1000).format(WORLD_TIME_FORMAT);
+    }
+
+    /**
      * Confirms if the current month is a winter month.
      *
      * @param month The current month.
@@ -411,10 +462,18 @@ public class DateUtils {
             return plainKey;
         }
 
+        return isNight() ? "weather.rainbow_night" : "weather.rainbow";
+    }
+
+    /**
+     * Confirms if it is currently night in the main world.
+     *
+     * @return True if it is night.
+     */
+    public static boolean isNight() {
         // The main world's time is synced to every weather world on both servers
         long time = Bukkit.getWorlds().getFirst().getTime();
-        boolean isNight = time >= 13000 && time < 23000;
-        return isNight ? "weather.rainbow_night" : "weather.rainbow";
+        return time >= 13000 && time < 23000;
     }
 
     /**
@@ -680,6 +739,7 @@ public class DateUtils {
         // Each server handles food/tax cycles for its own dominions only
         if (weekdayNum == 0) {
             DominionUtils.provideDominionRewards();
+            DominionSiegeUtils.processWeeklySieges();
         }
         DominionUtils.reEvaluateFoodInventory();
         // Check for world event start/end on this new day
@@ -1212,6 +1272,10 @@ public class DateUtils {
      * @return The radius that weather should apply.
      */
     private int getWeatherRadius() {
+        if (isFullSnow) {
+            return FULL_SNOW_RADIUS;
+        }
+
         int onlinePlayers = Bukkit.getOnlinePlayers().size();
         if (onlinePlayers <= 3) {
             return 250;
@@ -1225,6 +1289,15 @@ public class DateUtils {
 
         // Do not go lower than 50 blocks
         return 50;
+    }
+
+    /**
+     * Provides how many times more snow, ice and melt attempts should run than normal.
+     *
+     * @return The multiplier, being 1 unless full snow is on.
+     */
+    private static int getAttemptMultiplier() {
+        return isFullSnow ? FULL_SNOW_MULTIPLIER : 1;
     }
 
     /**
@@ -1465,7 +1538,8 @@ public class DateUtils {
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             List<Block> toSnow = new ArrayList<>();
             List<Block> tallGrassToSnow = new ArrayList<>();
-            int snowAmountToCreate = bigFlakeDensity * 2;
+            Map<Long, Double> shareCache = new HashMap<>();
+            int snowAmountToCreate = bigFlakeDensity * 2 * getAttemptMultiplier();
             ThreadLocalRandom tlr = ThreadLocalRandom.current();
 
             for (int count = 0; count < snowAmountToCreate; count++) {
@@ -1493,35 +1567,10 @@ public class DateUtils {
 
                 Block surfaceBlock = world.getHighestBlockAt(locToCreateSnow.getBlockX(), locToCreateSnow.getBlockZ());
 
-                // Biome override - always immune regardless of altitude-adjusted temperature
-                if (SNOW_IMMUNE_BIOMES.contains(surfaceBlock.getBiome())) {
+                // Snow thins out towards hot biomes instead of stopping in a hard line at their border
+                if (!canColdCoverForm(surfaceBlock, false, shareCache)) {
                     snowAmountToCreate--;
                     continue;
-                }
-
-                double temperature = surfaceBlock.getWorld().getTemperature(surfaceBlock.getX(), surfaceBlock.getY(), surfaceBlock.getZ());
-
-                // Hot biomes do not get snow, but allow seeping up to 7 blocks into warm biomes
-                // that border a cold biome, with a chance that decreases with distance.
-                if (temperature >= 0.85) {
-                    int distToCold = 8;
-                    World scanWorld = surfaceBlock.getWorld();
-                    int bx = surfaceBlock.getX(), by = surfaceBlock.getY(), bz = surfaceBlock.getZ();
-                    for (int[] dir : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                        for (int dist = 1; dist <= 7; dist++) {
-                            if (scanWorld.getTemperature(bx + dir[0] * dist, by, bz + dir[1] * dist) < 0.85) {
-                                if (dist < distToCold) {
-                                    distToCold = dist;
-                                }
-                                break;
-                            }
-                        }
-                    }
-                    // No cold neighbour within 7 blocks, or random chance failed - skip
-                    if (distToCold == 8 || tlr.nextDouble() >= (8 - distToCold) / 8.0) {
-                        snowAmountToCreate--;
-                        continue;
-                    }
                 }
 
                 // Tall grass and large fern upper halves need special handling
@@ -1679,7 +1728,8 @@ public class DateUtils {
 
         Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () -> {
             List<Block> toFreeze = new ArrayList<>();
-            int iceAmountToCreate = bigFlakeDensity * 2;
+            Map<Long, Double> shareCache = new HashMap<>();
+            int iceAmountToCreate = bigFlakeDensity * 2 * getAttemptMultiplier();
             ThreadLocalRandom tlr = ThreadLocalRandom.current();
 
             for (int count = 0; count < iceAmountToCreate; count++) {
@@ -1707,48 +1757,24 @@ public class DateUtils {
 
                 Block surfaceBlock = world.getHighestBlockAt(locToCreateIce.getBlockX(), locToCreateIce.getBlockZ());
 
-                // Biome override - always immune regardless of altitude-adjusted temperature
-                if (SNOW_IMMUNE_BIOMES.contains(surfaceBlock.getBiome())) {
+                // Only source water blocks freeze, never flowing water
+                if (surfaceBlock.getType() != Material.WATER || !(surfaceBlock.getBlockData() instanceof Levelled levelled) || levelled.getLevel() != 0) {
+                    continue;
+                }
+
+                // Ice thins out towards hot biomes, and rivers flowing through them never freeze
+                if (!canColdCoverForm(surfaceBlock, true, shareCache)) {
                     iceAmountToCreate--;
                     continue;
                 }
 
-                double temperature = surfaceBlock.getWorld().getTemperature(surfaceBlock.getX(), surfaceBlock.getY(), surfaceBlock.getZ());
-                // Hot biomes do not get ice, but allow seeping up to 7 blocks into warm biomes
-                // that border a cold biome, with a chance that decreases with distance.
-                if (temperature > 0.85) {
-                    int distToCold = 8;
-                    World scanWorld = surfaceBlock.getWorld();
-                    int bx = surfaceBlock.getX(), by = surfaceBlock.getY(), bz = surfaceBlock.getZ();
-                    for (int[] dir : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                        for (int dist = 1; dist <= 7; dist++) {
-                            if (scanWorld.getTemperature(bx + dir[0] * dist, by, bz + dir[1] * dist) <= 0.85) {
-                                if (dist < distToCold) {
-                                    distToCold = dist;
-                                }
-                                break;
-                            }
-                        }
-                    }
-                    // No cold neighbour within 7 blocks, or random chance failed - skip
-                    if (distToCold == 8 || tlr.nextDouble() >= (8 - distToCold) / 8.0) {
-                        iceAmountToCreate--;
-                        continue;
-                    }
-                }
-
-                // Verifies that the block is a source water block and not flowing
-                if (surfaceBlock.getBlockData() instanceof Levelled levelled) {
-                    if (levelled.getLevel() == 0) {
-                        toFreeze.add(surfaceBlock);
-                    }
-                }
+                toFreeze.add(surfaceBlock);
             }
 
             // --- SWITCH BACK TO SYNC ---
             Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                 for (Block surfaceBlock : toFreeze) {
-                    if (!isTouchingFarmland(surfaceBlock) && !isNearbyHotBiome(surfaceBlock)) {
+                    if (!isTouchingFarmland(surfaceBlock)) {
                         surfaceBlock.setType(Material.ICE);
                     }
                 }
@@ -1818,7 +1844,7 @@ public class DateUtils {
                             Location loc = locs.get(pi);
                             World world = loc.getWorld();
                             List<Location> toMelt = new ArrayList<>();
-                            int amountToMelt = meltMultiplier * 50;
+                            int amountToMelt = meltMultiplier * 50 * getAttemptMultiplier();
 
                             for (int count = 0; count < amountToMelt; count++) {
                                 Location locToMelt = loc.clone();
@@ -1932,17 +1958,19 @@ public class DateUtils {
                                         int grassReplaceRate = random.nextInt(100) + 1;
                                         String biome = surfaceBlock.getBiome().toString();
 
-                                        // Hot biomes never have snow
-                                        if (temperature >= 0.85) {
-                                            continue;
-                                        } else if (temperature <= 0) {
-                                            // Frozen biomes never melt
+                                        // Frozen biomes never melt
+                                        if (temperature <= 0) {
                                             continue;
                                         }
 
-                                        // Melt ice if the water is not close to a hot biome or crops
+                                        // Hot biomes never get ice, so any ice there was placed by a player. Snow there still melts
+                                        if (temperature >= HOT_BIOME_TEMPERATURE && surfaceBlock.getType() == Material.ICE) {
+                                            continue;
+                                        }
+
+                                        // Melt ice if the water is not close to crops
                                         if (surfaceBlock.getType() == Material.ICE) {
-                                            if (!TempBlock.isTempBlock(surfaceBlock) && !isTouchingFarmland(surfaceBlock) && !isNearbyHotBiome(surfaceBlock)) {
+                                            if (!TempBlock.isTempBlock(surfaceBlock) && !isTouchingFarmland(surfaceBlock)) {
                                                 surfaceBlock.setType(Material.WATER);
                                             }
                                             continue;
@@ -1961,185 +1989,20 @@ public class DateUtils {
                                             }
 
                                             if (isUnderTree) {
-                                                Location location = surfaceBlock.getLocation();
-                                                // Keep going down to apply to the next blocks
-                                                for (int i = location.getBlockY(); i > 61; i--) {
-                                                    Block block = location.getWorld().getBlockAt(location.getBlockX(), i, location.getBlockZ());
-                                                    if (block.getBlockData() instanceof Snow lowerSnow) {
-                                                        int snowLayersAboveGround = lowerSnow.getLayers();
-                                                        if (snowLayersAboveGround > 1) {
-                                                            lowerSnow.setLayers(snowLayersAboveGround - 1);
-                                                            block.setBlockData(lowerSnow);
-                                                        } else {
-                                                            // Removes snow when there is only 1 layer left
-                                                            block.setType(Material.AIR);
-                                                        }
-                                                        continue;
-                                                    } else {
-                                                        // Only replace with grass if the block underneath is soil
-                                                        if (block.getType() != Material.GRASS_BLOCK && block.getType() != Material.DIRT
-                                                                && block.getType() != Material.PODZOL && block.getType() != Material.COARSE_DIRT) {
-                                                            continue;
-                                                        }
-
-                                                        // 5% chance of turning the dirt into grass blocks to spread during warm months
-                                                        if (block.getType() == Material.DIRT) {
-                                                            if ((random.nextInt(100) + 1) <= 5) {
-                                                                block.setType(Material.GRASS_BLOCK);
-                                                            }
-                                                        }
-
-                                                        Block blockAboveDirt = location.getWorld().getBlockAt(location.getBlockX(), i + 1,
-                                                                location.getBlockZ());
-                                                        if (blockAboveDirt.getType() != Material.AIR) {
-                                                            continue;
-                                                        }
-
-                                                        // Adds short grass depending on biome
-                                                        switch (biome) {
-                                                            case "MEADOW":
-                                                                if (grassReplaceRate > 55) {
-                                                                    break;
-                                                                }
-                                                                blockAboveDirt.setType(Material.SHORT_GRASS);
-                                                                break;
-                                                            case "PLAINS":
-                                                                if (grassReplaceRate > 35) {
-                                                                    break;
-                                                                }
-                                                                blockAboveDirt.setType(Material.SHORT_GRASS);
-                                                                break;
-                                                            case "SUNFLOWER_PLAINS":
-                                                                if (grassReplaceRate > 45) {
-                                                                    break;
-                                                                }
-                                                                blockAboveDirt.setType(Material.SHORT_GRASS);
-                                                                break;
-                                                            case "TAIGA", "OLD_GROWTH_PINE_TAIGA",
-                                                                 "OLD_GROWTH_SPRUCE_TAIGA":
-                                                                if (grassReplaceRate > 15) {
-                                                                    break;
-                                                                } else if (grassReplaceRate > 5) {
-                                                                    blockAboveDirt.setType(Material.FERN);
-                                                                } else {
-                                                                    blockAboveDirt.setType(Material.SHORT_GRASS);
-                                                                }
-                                                                break;
-                                                            case "WINDSWEPT_HILLS":
-                                                            case "WINDSWEPT_FOREST":
-                                                                if (grassReplaceRate > 10) {
-                                                                    break;
-                                                                }
-                                                                blockAboveDirt.setType(Material.SHORT_GRASS);
-                                                                break;
-                                                            default:
-                                                                // For other biomes that are not excluded, randomly place grass but at a low rate
-                                                                if (grassReplaceRate > 10) {
-                                                                    break;
-                                                                }
-                                                                blockAboveDirt.setType(Material.SHORT_GRASS);
-                                                                break;
-                                                        }
-                                                    }
-                                                }
+                                                meltUnderCanopy(surfaceBlock, biome, grassReplaceRate);
                                             } else {
-                                                // Not under a tree
                                                 // Only replace with grass if the block underneath is soil
-                                                if (surfaceBlock.getType() != Material.GRASS_BLOCK && surfaceBlock.getType() != Material.DIRT
-                                                        && surfaceBlock.getType() != Material.PODZOL && surfaceBlock.getType() != Material.COARSE_DIRT) {
+                                                if (!isSeasonalSoil(surfaceBlock)) {
                                                     continue;
                                                 }
 
-                                                // 12% chance of turning the dirt into grass blocks to spread during warm months
-                                                if (surfaceBlock.getType() == Material.DIRT) {
-                                                    if ((random.nextInt(100) + 1) <= 12) {
-                                                        surfaceBlock.setType(Material.GRASS_BLOCK);
-                                                    }
-                                                }
-
+                                                // Only once the last layer is gone, so deep snow does not roll the soil and a plant per layer
                                                 if (above.getType() != Material.AIR) {
                                                     continue;
                                                 }
 
-                                                // Adds short grass or tall grass depending on biome
-                                                switch (biome) {
-                                                    case "MEADOW":
-                                                        if (grassReplaceRate > 55) {
-                                                            break;
-                                                        }
-                                                        if (grassReplaceRate <= 5 && above.getRelative(BlockFace.UP).getType() == Material.AIR) {
-                                                            Bisected meadowLower = (Bisected) Material.TALL_GRASS.createBlockData();
-                                                            meadowLower.setHalf(Bisected.Half.BOTTOM);
-                                                            above.setBlockData(meadowLower);
-                                                            Bisected meadowUpper = (Bisected) Material.TALL_GRASS.createBlockData();
-                                                            meadowUpper.setHalf(Bisected.Half.TOP);
-                                                            above.getRelative(BlockFace.UP).setBlockData(meadowUpper);
-                                                        } else {
-                                                            above.setType(Material.SHORT_GRASS);
-                                                        }
-                                                        break;
-                                                    case "PLAINS":
-                                                        if (grassReplaceRate > 35) {
-                                                            break;
-                                                        }
-                                                        if (grassReplaceRate <= 2 && above.getRelative(BlockFace.UP).getType() == Material.AIR) {
-                                                            Bisected plainsLower = (Bisected) Material.TALL_GRASS.createBlockData();
-                                                            plainsLower.setHalf(Bisected.Half.BOTTOM);
-                                                            above.setBlockData(plainsLower);
-                                                            Bisected plainsUpper = (Bisected) Material.TALL_GRASS.createBlockData();
-                                                            plainsUpper.setHalf(Bisected.Half.TOP);
-                                                            above.getRelative(BlockFace.UP).setBlockData(plainsUpper);
-                                                        } else {
-                                                            above.setType(Material.SHORT_GRASS);
-                                                        }
-                                                        break;
-                                                    case "SUNFLOWER_PLAINS":
-                                                        if (grassReplaceRate > 45) {
-                                                            break;
-                                                        }
-                                                        if (grassReplaceRate <= 4 && above.getRelative(BlockFace.UP).getType() == Material.AIR) {
-                                                            Bisected sfplainsLower = (Bisected) Material.TALL_GRASS.createBlockData();
-                                                            sfplainsLower.setHalf(Bisected.Half.BOTTOM);
-                                                            above.setBlockData(sfplainsLower);
-                                                            Bisected sfplainsUpper = (Bisected) Material.TALL_GRASS.createBlockData();
-                                                            sfplainsUpper.setHalf(Bisected.Half.TOP);
-                                                            above.getRelative(BlockFace.UP).setBlockData(sfplainsUpper);
-                                                        } else {
-                                                            above.setType(Material.SHORT_GRASS);
-                                                        }
-                                                        break;
-                                                    case "TAIGA", "OLD_GROWTH_PINE_TAIGA",
-                                                         "OLD_GROWTH_SPRUCE_TAIGA":
-                                                        if (grassReplaceRate > 15) {
-                                                            break;
-                                                        } else if (grassReplaceRate > 5) {
-                                                            above.setType(Material.FERN);
-                                                        } else if (grassReplaceRate > 1 || above.getRelative(BlockFace.UP).getType() != Material.AIR) {
-                                                            above.setType(Material.SHORT_GRASS);
-                                                        } else {
-                                                            Bisected taigaLower = (Bisected) Material.LARGE_FERN.createBlockData();
-                                                            taigaLower.setHalf(Bisected.Half.BOTTOM);
-                                                            above.setBlockData(taigaLower);
-                                                            Bisected taigaUpper = (Bisected) Material.LARGE_FERN.createBlockData();
-                                                            taigaUpper.setHalf(Bisected.Half.TOP);
-                                                            above.getRelative(BlockFace.UP).setBlockData(taigaUpper);
-                                                        }
-                                                        break;
-                                                    case "WINDSWEPT_HILLS":
-                                                    case "WINDSWEPT_FOREST":
-                                                        if (grassReplaceRate > 10) {
-                                                            break;
-                                                        }
-                                                        above.setType(Material.SHORT_GRASS);
-                                                        break;
-                                                    default:
-                                                        // For other biomes that are not excluded, randomly place grass but at a low rate
-                                                        if (grassReplaceRate > 10) {
-                                                            break;
-                                                        }
-                                                        above.setType(Material.SHORT_GRASS);
-                                                        break;
-                                                }
+                                                settleMeltedSoil(surfaceBlock);
+                                                growSeasonalPlant(above, biome, grassReplaceRate, true);
                                             }
                                         }
                                     }
@@ -2151,6 +2014,205 @@ public class DateUtils {
                 }
             }.runTaskTimer(AranarthCore.getInstance(), 0, 5); // Runs every 5 ticks
         }
+    }
+
+    /**
+     * Melts one layer of every snow block beneath a tree's leaves, and rolls a seasonal plant only on ground whose own snow
+     * just fully melted.
+     *
+     * @param surfaceBlock The leaves block at the surface.
+     * @param biome The name of the biome at the surface.
+     * @param grassReplaceRate The 1-100 roll used to pick the plant.
+     */
+    private void meltUnderCanopy(Block surfaceBlock, String biome, int grassReplaceRate) {
+        World world = surfaceBlock.getWorld();
+        boolean clearedSnowAbove = false;
+        for (int y = surfaceBlock.getY(); y > 61; y--) {
+            Block block = world.getBlockAt(surfaceBlock.getX(), y, surfaceBlock.getZ());
+            if (block.getBlockData() instanceof Snow snow) {
+                if (snow.getLayers() > 1) {
+                    snow.setLayers(snow.getLayers() - 1);
+                    block.setBlockData(snow);
+                    clearedSnowAbove = false;
+                } else {
+                    block.setType(Material.AIR);
+                    clearedSnowAbove = true;
+                }
+                continue;
+            }
+
+            String name = block.getType().name();
+            if (name.endsWith("LEAVES") || name.endsWith("_LOG") || !block.getType().isSolid()) {
+                clearedSnowAbove = false;
+                continue;
+            }
+
+            // The ground beneath the tree is reached. Snow melting off the canopy must not seed it, and caves further
+            // down are never touched
+            if (!isSeasonalSoil(block)) {
+                return;
+            }
+
+            Block blockAboveGround = block.getRelative(BlockFace.UP);
+            if (clearedSnowAbove && blockAboveGround.getType() == Material.AIR) {
+                settleMeltedSoil(block);
+                growSeasonalPlant(blockAboveGround, biome, grassReplaceRate, false);
+            }
+            return;
+        }
+    }
+
+    /**
+     * Turns grass and dirt whose snow just fully melted into mostly dirt, with the odd grass block left to spread during
+     * the warm months. Other soil such as podzol is left alone.
+     *
+     * @param soil The block the snow was on.
+     */
+    private void settleMeltedSoil(Block soil) {
+        if (soil.getType() != Material.GRASS_BLOCK && soil.getType() != Material.DIRT) {
+            return;
+        }
+
+        Material settled = random.nextInt(100) < MELTED_GRASS_CHANCE ? Material.GRASS_BLOCK : Material.DIRT;
+        if (soil.getType() != settled) {
+            soil.setType(settled);
+        }
+    }
+
+    /**
+     * Checks whether grass is held back from spreading onto the block, from the start of winter until the snow has melted
+     * in Aquinvor. Otherwise the grass still under thin snow would cover the melted dirt again within minutes.
+     *
+     * @param block The block the grass would spread onto.
+     * @return True if grass must not spread onto the block.
+     */
+    public static boolean isGrassSpreadPaused(Block block) {
+        Month month = AranarthUtils.getMonth();
+        if (!isWinterMonth(month) && month != Month.IGNIVOR && month != Month.AQUINVOR) {
+            return false;
+        }
+
+        World world = block.getWorld();
+        String worldName = world.getName();
+        if (world.getEnvironment() != World.Environment.NORMAL
+                || (!worldName.equals("world") && !AranarthUtils.isSmpWorld(worldName) && !worldName.equals("resource"))) {
+            return false;
+        }
+
+        // Indoor and underground grass never sees snow, so it keeps spreading
+        return block.getRelative(BlockFace.UP).getLightFromSky() > 0 && !isHotBiome(world, block.getX(), block.getY(), block.getZ());
+    }
+
+    /**
+     * Checks if the block is natural soil that seasonal grass and ferns may grow on.
+     *
+     * @param block The block.
+     * @return True if the block is grass, dirt, podzol or coarse dirt.
+     */
+    private boolean isSeasonalSoil(Block block) {
+        Material type = block.getType();
+        return type == Material.GRASS_BLOCK || type == Material.DIRT || type == Material.PODZOL || type == Material.COARSE_DIRT;
+    }
+
+    /**
+     * Grows the biome's seasonal plant at the given spot when the roll allows it and the area is not already overgrown.
+     *
+     * @param spot The air block above the soil.
+     * @param biome The name of the biome.
+     * @param grassReplaceRate The 1-100 roll used to pick the plant.
+     * @param allowTall Whether two-block tall grass and large ferns may grow.
+     */
+    private void growSeasonalPlant(Block spot, String biome, int grassReplaceRate, boolean allowTall) {
+        boolean isTaiga = biome.equals("TAIGA") || biome.equals("OLD_GROWTH_PINE_TAIGA") || biome.equals("OLD_GROWTH_SPRUCE_TAIGA");
+        int maxNearbyPlants = isTaiga ? MAX_NEARBY_TAIGA_PLANTS : MAX_NEARBY_SEASONAL_PLANTS;
+        if (countNearbySeasonalPlants(spot) >= maxNearbyPlants) {
+            return;
+        }
+
+        boolean hasRoomForTall = allowTall && spot.getRelative(BlockFace.UP).getType() == Material.AIR;
+        if (isTaiga) {
+            if (grassReplaceRate > 15) {
+                return;
+            }
+            if (grassReplaceRate > 5) {
+                spot.setType(Material.FERN);
+            } else if (grassReplaceRate > 1 || !hasRoomForTall) {
+                spot.setType(Material.SHORT_GRASS);
+            } else {
+                placeTallPlant(spot, Material.LARGE_FERN);
+            }
+            return;
+        }
+
+        // Highest roll that grows anything, and highest roll that grows tall grass instead of short grass
+        int growChance;
+        int tallChance;
+        switch (biome) {
+            case "MEADOW" -> {
+                growChance = 55;
+                tallChance = 5;
+            }
+            case "PLAINS" -> {
+                growChance = 35;
+                tallChance = 2;
+            }
+            case "SUNFLOWER_PLAINS" -> {
+                growChance = 45;
+                tallChance = 4;
+            }
+            default -> {
+                growChance = 10;
+                tallChance = 0;
+            }
+        }
+
+        if (grassReplaceRate > growChance) {
+            return;
+        }
+        if (grassReplaceRate <= tallChance && hasRoomForTall) {
+            placeTallPlant(spot, Material.TALL_GRASS);
+        } else {
+            spot.setType(Material.SHORT_GRASS);
+        }
+    }
+
+    /**
+     * Counts the grass and ferns around the spot, so repeated melts each year cannot carpet an area.
+     *
+     * @param spot The block a plant would grow in.
+     * @return The number of grass and fern blocks nearby.
+     */
+    private int countNearbySeasonalPlants(Block spot) {
+        int count = 0;
+        for (int offsetX = -SEASONAL_PLANT_RADIUS; offsetX <= SEASONAL_PLANT_RADIUS; offsetX++) {
+            for (int offsetZ = -SEASONAL_PLANT_RADIUS; offsetZ <= SEASONAL_PLANT_RADIUS; offsetZ++) {
+                for (int offsetY = -1; offsetY <= 1; offsetY++) {
+                    Material type = spot.getRelative(offsetX, offsetY, offsetZ).getType();
+                    // Only the lower half of tall plants is counted, so each plant counts once
+                    if (type == Material.SHORT_GRASS || type == Material.FERN
+                            || ((type == Material.TALL_GRASS || type == Material.LARGE_FERN)
+                            && spot.getRelative(offsetX, offsetY - 1, offsetZ).getType() != type)) {
+                        count++;
+                    }
+                }
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Places both halves of a two-block tall plant, with its lower half at the given spot.
+     *
+     * @param spot The block for the lower half.
+     * @param plant The tall plant material.
+     */
+    private void placeTallPlant(Block spot, Material plant) {
+        Bisected lower = (Bisected) plant.createBlockData();
+        lower.setHalf(Bisected.Half.BOTTOM);
+        spot.setBlockData(lower, false);
+        Bisected upper = (Bisected) plant.createBlockData();
+        upper.setHalf(Bisected.Half.TOP);
+        spot.getRelative(BlockFace.UP).setBlockData(upper, false);
     }
 
     /**
@@ -2187,32 +2249,128 @@ public class DateUtils {
     }
 
     /**
-     * Helper method to verify if the water is close to a hot biome.
+     * Checks whether snow or ice can form at the given block. Cover fades out gradually towards hot biomes in curved
+     * patches that stay put all winter, instead of stopping in a hard line at the border or slowly filling in.
      *
-     * @param surfaceBlock The surface block in question.
-     * @return Confirmation whether the block is close to a hot biome.
+     * @param block The surface block.
+     * @param isWater True if the block is water that would freeze, which fades out farther from hot biomes than snow.
+     * @param shareCache Shares already worked out during this pass, keyed by packed corner position.
+     * @return True if snow or ice can form at the block.
      */
-    private boolean isNearbyHotBiome(Block surfaceBlock) {
-        if (surfaceBlock.getTemperature() >= 0.85) {
+    private static boolean canColdCoverForm(Block block, boolean isWater, Map<Long, Double> shareCache) {
+        World world = block.getWorld();
+        if (isHotBiome(world, block.getX(), block.getY(), block.getZ())) {
+            return false;
+        }
+
+        // Biomes are stored per 4x4 cell, so the share is blended between the corners of the cell to avoid square edges
+        int step = HOT_BIOME_SAMPLE_STEP;
+        int cornerX = Math.floorDiv(block.getX(), step) * step;
+        int cornerZ = Math.floorDiv(block.getZ(), step) * step;
+        double fractionX = (block.getX() - cornerX) / (double) step;
+        double fractionZ = (block.getZ() - cornerZ) / (double) step;
+        double northShare = blend(getCornerShare(world, cornerX, block.getY(), cornerZ, isWater, shareCache),
+                getCornerShare(world, cornerX + step, block.getY(), cornerZ, isWater, shareCache), fractionX);
+        double southShare = blend(getCornerShare(world, cornerX, block.getY(), cornerZ + step, isWater, shareCache),
+                getCornerShare(world, cornerX + step, block.getY(), cornerZ + step, isWater, shareCache), fractionX);
+        double share = blend(northShare, southShare, fractionZ);
+        if (share <= 0) {
+            return false;
+        }
+        if (share >= 1) {
             return true;
-        } else {
-            if (surfaceBlock.getBiome() == Biome.RIVER) {
-                Location loc = surfaceBlock.getLocation();
-                // Checks if nearby blocks on X coordinate are in hot biome
-                for (int x = loc.getBlockX() - 25; x < loc.getBlockX() + 25; x++) {
-                    if (loc.getWorld().getBlockAt(x, loc.getBlockY(), loc.getBlockZ()).getTemperature() >= 0.85) {
-                        return true;
+        }
+        return getColdCoverNoise(world, block.getX(), block.getZ()) < share;
+    }
+
+    private static double blend(double from, double to, double fraction) {
+        return from + (to - from) * fraction;
+    }
+
+    /**
+     * Calculates the share of spots at a cell corner that can get snow or ice, from how far the nearest hot biome is.
+     *
+     * @param world The world.
+     * @param x The x of the corner.
+     * @param y The y to sample at.
+     * @param z The z of the corner.
+     * @param isWater True if the share is for water freezing.
+     * @param shareCache Shares already worked out during this pass, keyed by packed corner position.
+     * @return The share from 0 to 1, where 0 means snow and ice never form there.
+     */
+    private static double getCornerShare(World world, int x, int y, int z, boolean isWater, Map<Long, Double> shareCache) {
+        return shareCache.computeIfAbsent(BlockPositionUtils.pack(x, 0, z), key -> {
+            int buffer = isWater ? WATER_HOT_BIOME_BUFFER : HOT_BIOME_BUFFER;
+            int fullDistance = isWater ? WATER_HOT_BIOME_FULL_DISTANCE : HOT_BIOME_FULL_DISTANCE;
+            if (isHotBiome(world, x, y, z)) {
+                return 0.0;
+            }
+
+            int distance = getDistanceToHotBiome(world, x, y, z, fullDistance);
+            if (distance == -1) {
+                return 1.0;
+            }
+            return Math.clamp((double) (distance - buffer) / (fullDistance - buffer), 0.0, 1.0);
+        });
+    }
+
+    /**
+     * Finds the distance to the nearest hot biome by sampling outwards in all 8 directions, diagonals included.
+     *
+     * @param world The world.
+     * @param x The x to measure from.
+     * @param y The y to sample at.
+     * @param z The z to measure from.
+     * @param range The farthest distance to sample, in blocks.
+     * @return The distance in blocks to the nearest hot biome, or -1 if none is within range.
+     */
+    private static int getDistanceToHotBiome(World world, int x, int y, int z, int range) {
+        for (int distance = HOT_BIOME_SAMPLE_STEP; distance <= range; distance += HOT_BIOME_SAMPLE_STEP) {
+            for (int directionX = -1; directionX <= 1; directionX++) {
+                for (int directionZ = -1; directionZ <= 1; directionZ++) {
+                    if (directionX == 0 && directionZ == 0) {
+                        continue;
                     }
-                }
-                // Same check but for Z coordinate
-                for (int z = loc.getBlockZ() - 25; z < loc.getBlockZ() + 25; z++) {
-                    if (loc.getWorld().getBlockAt(loc.getBlockX(), loc.getBlockY(), z).getTemperature() >= 0.85) {
-                        return true;
+                    if (isHotBiome(world, x + directionX * distance, y, z + directionZ * distance)) {
+                        return distance;
                     }
                 }
             }
         }
-        return false;
+        return -1;
+    }
+
+    /**
+     * Provides a smooth noise value for a spot, the same every time, that shapes the curved patches of snow and ice in
+     * the fade near a hot biome.
+     *
+     * @param world The world.
+     * @param x The x of the spot.
+     * @param z The z of the spot.
+     * @return The noise value from 0 to 1.
+     */
+    private static double getColdCoverNoise(World world, int x, int z) {
+        SimplexNoiseGenerator noise = coldCoverNoise.computeIfAbsent(world.getUID(),
+                uuid -> new SimplexNoiseGenerator(world.getSeed() ^ COLD_COVER_SALT));
+        // Broad patches with a finer layer on top so their edges look ragged rather than smooth blobs
+        double value = noise.noise(x / COLD_COVER_NOISE_SCALE, z / COLD_COVER_NOISE_SCALE) * 0.7
+                + noise.noise(x / (COLD_COVER_NOISE_SCALE / 3), z / (COLD_COVER_NOISE_SCALE / 3)) * 0.3;
+        // Stretched so the patches spread across the whole fade instead of bunching in its middle
+        return Math.clamp((value * 1.5 + 1) / 2, 0.0, 1.0);
+    }
+
+    /**
+     * Checks whether the given position is in a hot biome. Snow-immune biomes always count, since high jungles and
+     * savannas fall below the hot temperature from altitude alone.
+     *
+     * @param world The world.
+     * @param x The x coordinate.
+     * @param y The y coordinate.
+     * @param z The z coordinate.
+     * @return True if the position is in a hot biome.
+     */
+    private static boolean isHotBiome(World world, int x, int y, int z) {
+        return world.getTemperature(x, y, z) >= HOT_BIOME_TEMPERATURE || SNOW_IMMUNE_BIOMES.contains(world.getBiome(x, y, z));
     }
 
     /**
@@ -2690,5 +2848,13 @@ public class DateUtils {
                 WorldEventManager.getInstance().tryApplyLunarisObscuraBlindness();
             }
         }
+    }
+
+    public static boolean isFullSnow() {
+        return isFullSnow;
+    }
+
+    public static void setFullSnow(boolean isEnabled) {
+        isFullSnow = isEnabled;
     }
 }

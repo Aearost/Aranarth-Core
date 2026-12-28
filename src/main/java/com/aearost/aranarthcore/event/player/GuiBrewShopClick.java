@@ -3,13 +3,12 @@ package com.aearost.aranarthcore.event.player;
 import com.aearost.aranarthcore.gui.GuiBrewBook;
 import com.aearost.aranarthcore.gui.GuiBrewShop;
 import com.aearost.aranarthcore.items.brew.BrewRecipe;
-import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BalanceUtils;
 import com.aearost.aranarthcore.utils.BrewRecipeUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
-import com.aearost.aranarthcore.utils.PersistenceUtils;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -98,12 +97,7 @@ public class GuiBrewShopClick {
 
             // Deduct and unlock
             NumberFormat fmt = NumberFormat.getInstance();
-            ap.setBalance(ap.getBalance() - target.getPrice());
-            AranarthUtils.setPlayer(player.getUniqueId(), ap);
-            PersistenceUtils.saveAranarthPlayerImmediately(player.getUniqueId());
-            if (NetworkManager.isActive()) {
-                NetworkManager.getInstance().publishBalanceAdjust(player.getUniqueId(), -target.getPrice());
-            }
+            BalanceUtils.adjustBalance(player.getUniqueId(), -target.getPrice());
             BrewRecipeUtils.unlock(player.getUniqueId(), target.getId());
 
             player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "brew.recipe_unlocked", "recipe", target.getDisplayName())));

@@ -56,7 +56,8 @@ public class CommandAranarth implements CommandExecutor {
     static final List<String> ARANARTHIUM_SECTIONS = List.of(
             "intro", "ingots", "elytra",
             "aquatic", "ardent", "dwarven", "echo",
-            "elven", "fae", "scorched", "soulbound"
+            "elven", "fae", "scorched", "soulbound",
+            "size"
     );
 
     static final List<String> ESSENCE_SECTIONS = List.of(
@@ -70,12 +71,18 @@ public class CommandAranarth implements CommandExecutor {
     );
 
     static final List<String> DOMINION_SECTIONS = List.of(
-            "intro", "claiming", "food", "members", "flags", "regions",
-            "resources", "outposts", "defenders", "relationships", "conquering", "levels", "commands"
+            "intro", "claiming", "food",
+            "members", "permissions", "flags",
+            "regions", "resources", "outposts",
+            "defenders", "relationships", "conquering",
+            "sieges", "onslaught", "dominiondeath",
+            "levels", "commands"
     );
 
     static final List<String> BENDING_SECTIONS = List.of(
-            "intro", "elements", "subelements", "firetypes", "combat", "mounts", "avatar"
+            "intro", "binding", "combos",
+            "air", "water", "earth", "fire", "chi",
+            "firetypes", "combat", "avatar"
     );
 
     static final List<String> RANKS_SECTIONS = List.of(
@@ -83,31 +90,34 @@ public class CommandAranarth implements CommandExecutor {
     );
 
     static final List<String> ECONOMY_SECTIONS = List.of(
-            "intro", "jobs", "shopoverview", "shopcreation", "shopusage", "quests", "shopcommands",
-            "trading"
+            "intro", "jobs", "shopoverview",
+            "shopcreation", "shopusage", "quests",
+            "shopcommands", "trading", "voting",
+            "crates", "streak", "boosts"
     );
 
     static final List<String> PERKS_SECTIONS = List.of(
             "intro", "blacklist", "tables",
             "colors", "compressor", "shulkerassist",
-            "invisiblearmor", "inventoryassist", "randomizer"
+            "invisiblearmor", "inventoryassist", "randomizer",
+            "frames", "gates", "interactive", "saintcommands"
     );
 
     static final List<String> MECHANICS_SECTIONS = List.of(
             "sawmill", "fletchingtable", "specialarrows",
             "quiver", "potions", "dragonsbreath",
-            "autolock", "bonemealwood", "cauldronbottles",
-            "goathorns", "navigation", "voting",
-            "boosts", "voicechat", "language",
-            "toggles", "sounds",
-            "heads"
+            "autolock", "cauldronbottles", "ships",
+            "heads", "armorstands", "wrench",
+            "furnaces", "enchanting", "luck",
+            "reaper", "combattag", "countdowns"
     );
 
     static final List<String> HERBALISM_SECTIONS = List.of(
             "intro", "bigtrees", "treetypes",
             "raretrees", "fruittrees", "crops",
             "growing", "harvesting", "seasons",
-            "foraging", "autoplant", "croptrample"
+            "foraging", "autoplant", "croptrample",
+            "bonemealwood"
     );
 
     static final List<String> RELICS_SECTIONS = List.of(
@@ -124,11 +134,30 @@ public class CommandAranarth implements CommandExecutor {
             "alcohol", "recipes"
     );
 
-    /** Chapters that moved to another topic, by "topic chapter", so that their old links still open. */
-    private static final Map<String, String> MOVED_CHAPTERS = Map.of(
-            "herbalism placedfood", "food placedfood",
-            "herbalism plates", "food plates",
-            "mechanics brewbook", "food recipes"
+    /** Chapters that moved or were replaced, by "topic chapter", so that their old links still open. */
+    private static final Map<String, String> MOVED_CHAPTERS = Map.ofEntries(
+            Map.entry("herbalism placedfood", "food placedfood"),
+            Map.entry("herbalism plates", "food plates"),
+            Map.entry("mechanics brewbook", "food recipes"),
+            Map.entry("mechanics goathorns", "mobs goathorns"),
+            Map.entry("mechanics navigation", "worlds navigation"),
+            Map.entry("mechanics voting", "economy voting"),
+            Map.entry("mechanics boosts", "economy boosts"),
+            Map.entry("mechanics bonemealwood", "herbalism bonemealwood"),
+            Map.entry("mechanics voicechat", "social voicechat"),
+            Map.entry("mechanics language", "social language"),
+            Map.entry("mechanics toggles", "social toggles"),
+            Map.entry("mechanics sounds", "social sounds"),
+            Map.entry("bending mounts", "mobs mounts"),
+            Map.entry("bending elements", "bending air"),
+            Map.entry("bending subelements", "bending air"),
+            Map.entry("worlds creative", "creative overview"),
+            Map.entry("worlds claiming", "creative claiming"),
+            Map.entry("worlds merging", "creative merging"),
+            Map.entry("worlds members", "creative members"),
+            Map.entry("worlds finding", "creative finding"),
+            Map.entry("worlds worldedit", "creative worldedit"),
+            Map.entry("worlds items", "creative items")
     );
 
     /** The groups of the Pastry Types chapter, in order. */
@@ -180,18 +209,30 @@ public class CommandAranarth implements CommandExecutor {
             new TreeRow("red_mushroom", Material.RED_MUSHROOM)
     );
 
-    /** The chapters of the Worlds topic that cover Creative, which keep their own {@code creative.*} lang keys. */
-    private static final List<String> CREATIVE_SECTIONS = List.of(
-            "creative", "claiming", "merging",
+    static final List<String> SOCIAL_SECTIONS = List.of(
+            "messages", "chatgames", "afk",
+            "lookup", "discord", "voicechat",
+            "language", "toggles", "sounds"
+    );
+
+    static final List<String> MOBS_SECTIONS = List.of(
+            "pets", "horses", "mounts", "goathorns",
+            "traders", "wraiths", "mobchanges"
+    );
+
+    static final List<String> CREATIVE_SECTIONS = List.of(
+            "overview", "claiming", "merging",
             "members", "finding", "worldedit", "items"
     );
 
     static final List<String> WORLDS_SECTIONS = List.of(
-            "survival", "resource", "smp",
-            "arena", "creative", "claiming",
-            "merging", "members", "finding",
-            "worldedit", "items"
+            "survival", "resource", "smp", "arena",
+            "navigation", "homes", "teleporting",
+            "worldchanges"
     );
+
+    /** The topics whose chapters use the placeholders of {@link #getElementColors()}. */
+    private static final Set<String> ELEMENT_COLOR_TOPICS = Set.of("bending", "ranks", "mobs", "aranarthium");
 
     private static final Set<String> CALENDAR_EVENT_SET = Set.copyOf(CALENDAR_EVENTS);
 
@@ -226,18 +267,9 @@ public class CommandAranarth implements CommandExecutor {
             }
             case "rules" -> sendRules(player);
             case "aranarthium", "essences", "dominions", "bending", "ranks", "economy", "perks", "mechanics",
-                 "worlds", "herbalism", "relics", "food" -> openTopic(player, args[0].toLowerCase(), args);
+                 "social", "worlds", "creative", "herbalism", "relics", "food", "mobs" -> openTopic(player, args[0].toLowerCase(), args);
             // The Farming and Trees guide was renamed to Herbalism, so its old links still open
             case "farmingtrees" -> openTopic(player, "herbalism", args);
-            // The Creative guide became part of the Worlds guide, so its old chapters still open
-            case "creative" -> {
-                if (args.length == 1) {
-                    sendSectionMenu(player, "worlds");
-                } else {
-                    String section = args[1].toLowerCase();
-                    sendSectionChapter(player, "worlds", section.equals("overview") ? "creative" : section);
-                }
-            }
             // An optional item name filters the guide, the same as searching with the spyglass
             case "recipes" -> GuiRecipes.open(player,
                     args.length > 1 ? String.join(" ", Arrays.copyOfRange(args, 1, args.length)) : null);
@@ -423,10 +455,13 @@ public class CommandAranarth implements CommandExecutor {
             case "economy" -> ECONOMY_SECTIONS;
             case "perks" -> PERKS_SECTIONS;
             case "mechanics" -> MECHANICS_SECTIONS;
+            case "social" -> SOCIAL_SECTIONS;
             case "worlds" -> WORLDS_SECTIONS;
+            case "creative" -> CREATIVE_SECTIONS;
             case "herbalism" -> HERBALISM_SECTIONS;
             case "relics" -> RELICS_SECTIONS;
             case "food" -> FOOD_SECTIONS;
+            case "mobs" -> MOBS_SECTIONS;
             default -> List.of();
         };
     }
@@ -436,16 +471,20 @@ public class CommandAranarth implements CommandExecutor {
      */
     private static int[] getMenuRows(String topic) {
         return switch (topic) {
-            case "aranarthium" -> new int[]{3, 4, 4};
-            case "dominions" -> new int[]{3, 3, 3, 2, 2};
-            case "bending" -> new int[]{3, 3, 1};
+            case "aranarthium" -> new int[]{3, 4, 3, 2};
+            case "essences" -> new int[]{3, 2, 2, 2};
+            case "dominions" -> new int[]{3, 3, 3, 3, 3, 2};
+            case "bending" -> new int[]{3, 5, 3};
             case "ranks" -> new int[]{3, 3};
-            case "worlds" -> new int[]{3, 3, 3, 2};
-            case "economy" -> new int[]{2, 2, 2, 2};
+            case "worlds" -> new int[]{4, 2, 2};
+            case "creative" -> new int[]{2, 2, 1, 2};
+            case "economy" -> new int[]{2, 2, 2, 2, 2, 2};
+            case "perks" -> new int[]{3, 3, 2, 3, 2};
             case "mechanics" -> new int[]{3, 3, 3, 3, 3, 3};
-            case "herbalism" -> new int[]{3, 3, 3, 3};
+            case "herbalism" -> new int[]{3, 3, 3, 2, 2};
             case "relics" -> new int[]{2, 3, 2, 2};
             case "food" -> new int[]{3, 3, 3, 3, 3, 2};
+            case "mobs" -> new int[]{2, 2, 2, 1};
             default -> new int[]{3, 3, 3};
         };
     }
@@ -530,7 +569,7 @@ public class CommandAranarth implements CommandExecutor {
             sendMultilineIndented(player, Lang.getFor(player, "food.section_cups_content"));
             player.sendMessage(Component.empty());
             sendCupRecipes(player);
-        } else if (topic.equals("bending") || topic.equals("ranks")) {
+        } else if (ELEMENT_COLOR_TOPICS.contains(topic)) {
             sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content", getElementColors()));
         } else if (topic.equals("relics")) {
             sendMultilineIndented(player, Lang.getFor(player, topic + ".section_" + section + "_content", getRelicPlaceholders(player)));
@@ -553,12 +592,9 @@ public class CommandAranarth implements CommandExecutor {
      *
      * @param topic The guide topic.
      * @param section The chapter of the topic.
-     * @return The key, which for the Creative chapters of the Worlds topic is under {@code creative.}.
+     * @return The key.
      */
     private static String getSectionKey(String topic, String section) {
-        if (topic.equals("worlds") && CREATIVE_SECTIONS.contains(section)) {
-            return "creative.section_" + (section.equals("creative") ? "overview" : section);
-        }
         return getLangTopic(topic) + ".section_" + section;
     }
 
@@ -705,6 +741,9 @@ public class CommandAranarth implements CommandExecutor {
         List<Component> plateOnly = new ArrayList<>();
         boolean pastriesListed = false;
         for (PlacedFoodType type : PlacedFoodType.values()) {
+            if (Objects.nonNull(type.getProduce()) && !type.getProduce().isEnabled()) {
+                continue;
+            }
             if (type.getPlacement() == PlacedFoodType.Placement.PLATE) {
                 plateOnly.add(getFoodName(player, type));
             } else if (Objects.nonNull(type.getPastry())) {
@@ -895,7 +934,7 @@ public class CommandAranarth implements CommandExecutor {
     }
 
     /**
-     * Provides the placeholders that colour element and sub-element names in the Bending, Ranks and Relics guides,
+     * Provides the placeholders that colour element and sub-element names in the guide,
      * so they always match the colours that ProjectKorra uses.
      */
     private static Object[] getElementColors() {
@@ -904,6 +943,7 @@ public class CommandAranarth implements CommandExecutor {
                 "earth", Element.EARTH.getColor(), "fire", Element.FIRE.getColor(),
                 "chi", Element.CHI.getColor(), "avatar", Element.AVATAR.getColor(),
                 "sound", getColor(SoundAbility.SOUND), "spiritual", Element.SPIRITUAL.getColor(),
+                "flight", Element.FLIGHT.getColor(), "healing", Element.HEALING.getColor(),
                 "blood", Element.BLOOD.getColor(), "plant", Element.PLANT.getColor(),
                 "metal", Element.METAL.getColor(), "sand", Element.SAND.getColor(), "lava", Element.LAVA.getColor(),
                 "lightning", Element.LIGHTNING.getColor(), "combustion", Element.COMBUSTION.getColor(),

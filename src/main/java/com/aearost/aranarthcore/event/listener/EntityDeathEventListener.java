@@ -24,6 +24,8 @@ import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ArdentArmorUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
+import com.aearost.aranarthcore.utils.DuelUtils;
+import com.aearost.aranarthcore.utils.IllagerOnslaughtUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import org.bukkit.Bukkit;
@@ -47,6 +49,11 @@ public class EntityDeathEventListener implements Listener {
      */
     @EventHandler
     public void onEntityDeath(EntityDeathEvent e) {
+        if (IllagerOnslaughtUtils.handleMobDeath(e)) {
+            return;
+        }
+        IllagerOnslaughtUtils.handleCaptainDeath(e);
+
         if (e.getEntityType() == EntityType.HORSE) {
             new ZombieHorseSpawn().execute(e);
         } else if (e.getEntityType() == EntityType.WANDERING_TRADER) {
@@ -57,6 +64,8 @@ public class EntityDeathEventListener implements Listener {
             new PhantomSpawnNotify().execute(e);
         } else if (e.getEntityType() == EntityType.PLAYER
                 && !PlayerRespawnEventListener.isDuplicateDeath(e.getEntity().getUniqueId())) {
+            // Runs first so the victor's hearts are read before the arena restores their health
+            DuelUtils.handleDeath((PlayerDeathEvent) e);
             MaskRelicUtils.handleDeath((PlayerDeathEvent) e);
             new PlayerHeadDrop().execute(e);
             new DominionDeath().execute(e);

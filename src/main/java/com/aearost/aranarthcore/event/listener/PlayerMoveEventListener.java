@@ -9,6 +9,7 @@ import com.aearost.aranarthcore.event.player.SpawnChangeLocation;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
+import com.aearost.aranarthcore.utils.SpawnBoostUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -37,6 +38,7 @@ public class PlayerMoveEventListener implements Listener {
         new AfkCancelByMove().execute(e);
         new PlayerTeleportCancelByMove().execute(e);
         RelicMissionUtils.handleMove(e);
+        SpawnBoostUtils.handleMove(e);
 
         ElvenArmorUtils.handleMove(e);
     }

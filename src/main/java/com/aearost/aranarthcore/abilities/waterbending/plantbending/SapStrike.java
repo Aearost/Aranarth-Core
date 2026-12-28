@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.waterbending.plantbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
@@ -121,6 +122,7 @@ public class SapStrike extends PlantAbility implements AddonAbility {
         fireClickGap = AbilityConfig.getLong("SapStrike.FireClickGap");
         slownessDuration = AbilityConfig.getInt("SapStrike.SlownessDurationTicks");
         slownessAmplifier = AbilityConfig.getInt("SapStrike.SlownessAmplifier");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         RayTraceResult hit = traceTarget();
         if (Objects.isNull(hit) || Objects.isNull(hit.getHitBlock()) || Objects.isNull(hit.getHitBlockFace())) {
@@ -128,7 +130,7 @@ public class SapStrike extends PlantAbility implements AddonAbility {
         }
 
         Block log = hit.getHitBlock();
-        if (!RootSnare.isUnstrippedLog(log.getType()) || !canHoldSap(log.getRelative(hit.getHitBlockFace()))
+        if (!AranarthBendingUtils.isUnstrippedLog(log.getType()) || !canHoldSap(log.getRelative(hit.getHitBlockFace()))
                 || !AranarthBendingUtils.canBendBlock(player, log)
                 || GeneralMethods.isRegionProtectedFromBuild(this, log.getLocation())) {
             return;
@@ -209,7 +211,7 @@ public class SapStrike extends PlantAbility implements AddonAbility {
         Block sapBlock = sapTempBlock.getBlock();
         if (!bPlayer.canBendIgnoreCooldowns(this)
                 || System.currentTimeMillis() - sourcedStartTime >= sourcedTimeout
-                || !RootSnare.isUnstrippedLog(sourceBlock.getType())
+                || !AranarthBendingUtils.isUnstrippedLog(sourceBlock.getType())
                 || sapBlock.getType() != Material.GLOW_LICHEN || !TempBlock.isTempBlock(sapBlock)) {
             remove();
             return;
@@ -340,6 +342,7 @@ public class SapStrike extends PlantAbility implements AddonAbility {
         bPlayer.addCooldown(this);
         player.getWorld().playSound(hand, Sound.ENTITY_ARROW_SHOOT, 1.0f, 1.4f);
         player.getWorld().playSound(hand, Sound.BLOCK_GLASS_HIT, 1.0f, 1.6f);
+        BendingMotionUtils.play(this);
     }
 
     /**

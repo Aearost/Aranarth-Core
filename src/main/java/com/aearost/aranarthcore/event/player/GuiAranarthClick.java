@@ -11,6 +11,11 @@ import java.util.Objects;
  */
 public class GuiAranarthClick {
 
+    /**
+     * Opens the topic of the button that was clicked.
+     *
+     * @param e The event.
+     */
     public void execute(InventoryClickEvent e) {
         if (Objects.isNull(e.getClickedInventory())) {
             return;
@@ -21,70 +26,43 @@ public class GuiAranarthClick {
             return;
         }
 
-        Player player = (Player) e.getWhoClicked();
-        int slot = e.getSlot();
-
-        switch (slot) {
-            case GuiAranarth.SLOT_RULES -> {
-                player.closeInventory();
-                player.performCommand("aranarth rules");
-            }
-            case GuiAranarth.SLOT_BENDING -> {
-                player.closeInventory();
-                player.performCommand("aranarth bending");
-            }
-            case GuiAranarth.SLOT_DOMINIONS -> {
-                player.closeInventory();
-                player.performCommand("aranarth dominions");
-            }
-            case GuiAranarth.SLOT_RANKS -> {
-                player.closeInventory();
-                player.performCommand("aranarth ranks");
-            }
-            case GuiAranarth.SLOT_ECONOMY -> {
-                player.closeInventory();
-                player.performCommand("aranarth economy");
-            }
-            case GuiAranarth.SLOT_CALENDAR -> {
-                player.closeInventory();
-                player.performCommand("aranarth calendar");
-            }
-            case GuiAranarth.SLOT_ARANARTHIUM -> {
-                player.closeInventory();
-                player.performCommand("aranarth aranarthium");
-            }
-            case GuiAranarth.SLOT_ESSENCES -> {
-                player.closeInventory();
-                player.performCommand("aranarth essences");
-            }
-            case GuiAranarth.SLOT_PERKS -> {
-                player.closeInventory();
-                player.performCommand("aranarth perks");
-            }
-            case GuiAranarth.SLOT_MECHANICS -> {
-                player.closeInventory();
-                player.performCommand("aranarth mechanics");
-            }
-            case GuiAranarth.SLOT_WORLDS -> {
-                player.closeInventory();
-                player.performCommand("aranarth worlds");
-            }
-            case GuiAranarth.SLOT_RECIPES -> {
-                player.closeInventory();
-                player.performCommand("aranarth recipes");
-            }
-            case GuiAranarth.SLOT_FARMING -> {
-                player.closeInventory();
-                player.performCommand("aranarth herbalism");
-            }
-            case GuiAranarth.SLOT_RELICS -> {
-                player.closeInventory();
-                player.performCommand("aranarth relics");
-            }
-            case GuiAranarth.SLOT_FOOD -> {
-                player.closeInventory();
-                player.performCommand("aranarth food");
-            }
+        String topic = getTopic(e.getSlot());
+        if (Objects.isNull(topic)) {
+            return;
         }
+
+        Player player = (Player) e.getWhoClicked();
+        player.closeInventory();
+        player.performCommand("aranarth " + topic);
+    }
+
+    /**
+     * Provides the guide topic that a slot of the menu opens.
+     *
+     * @param slot The slot that was clicked.
+     * @return The topic, or null if the slot holds no button.
+     */
+    private String getTopic(int slot) {
+        return switch (slot) {
+            case GuiAranarth.SLOT_RULES -> "rules";
+            case GuiAranarth.SLOT_BENDING -> "bending";
+            case GuiAranarth.SLOT_DOMINIONS -> "dominions";
+            case GuiAranarth.SLOT_RANKS -> "ranks";
+            case GuiAranarth.SLOT_ECONOMY -> "economy";
+            case GuiAranarth.SLOT_CALENDAR -> "calendar";
+            case GuiAranarth.SLOT_ARANARTHIUM -> "aranarthium";
+            case GuiAranarth.SLOT_ESSENCES -> "essences";
+            case GuiAranarth.SLOT_RELICS -> "relics";
+            case GuiAranarth.SLOT_PERKS -> "perks";
+            case GuiAranarth.SLOT_MECHANICS -> "mechanics";
+            case GuiAranarth.SLOT_SOCIAL -> "social";
+            case GuiAranarth.SLOT_WORLDS -> "worlds";
+            case GuiAranarth.SLOT_CREATIVE -> "creative";
+            case GuiAranarth.SLOT_FARMING -> "herbalism";
+            case GuiAranarth.SLOT_FOOD -> "food";
+            case GuiAranarth.SLOT_MOBS -> "mobs";
+            case GuiAranarth.SLOT_RECIPES -> "recipes";
+            default -> null;
+        };
     }
 }

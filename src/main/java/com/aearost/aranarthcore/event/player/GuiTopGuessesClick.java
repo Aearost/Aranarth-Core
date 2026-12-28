@@ -1,8 +1,8 @@
 package com.aearost.aranarthcore.event.player;
 
+import com.aearost.aranarthcore.enums.ChatGameType;
+import com.aearost.aranarthcore.gui.GuiChatGameStats;
 import com.aearost.aranarthcore.gui.GuiTopGuesses;
-import com.aearost.aranarthcore.objects.AranarthPlayer;
-import com.aearost.aranarthcore.utils.AranarthUtils;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -11,48 +11,75 @@ import org.bukkit.event.inventory.InventoryType;
 import java.util.Objects;
 
 /**
- * Handles the logic for navigating the top guesses GUI.
+ * Handles clicks in the Top Guesses GUI: changing page, ranking by a game and opening a player's stats.
  */
 public class GuiTopGuessesClick {
 
+    /**
+     * Handles a click in the Top Guesses GUI.
+     *
+     * @param e The event.
+     */
     public void execute(InventoryClickEvent e) {
-        if (Objects.isNull(e.getClickedInventory())) {
+        if (Objects.isNull(e.getClickedInventory()) || !(e.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+        if (e.getClickedInventory().getType() != InventoryType.CHEST) {
             return;
         }
 
-        if (e.getWhoClicked() instanceof Player player) {
-            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        e.setCancelled(true);
+        GuiTopGuesses.BoardView boardView = GuiTopGuesses.getBoardView(player.getUniqueId());
+        if (Objects.isNull(boardView)) {
+            return;
+        }
+        int currentPage = boardView.pageNum();
+        int pageCount = boardView.getPageCount();
+        int slot = e.getSlot();
 
-            if (e.getClickedInventory().getType() == InventoryType.CHEST) {
-                e.setCancelled(true);
-                if (e.getSlot() == 45) {
-                    int currentPage = aranarthPlayer.getCurrentGuiPageNum();
-                    if (currentPage > 0) {
-                        player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
-                        GuiTopGuesses.open(player, currentPage - 1);
-                    } else {
-                        int playerNum = GuiTopGuesses.getCachedTotalCount(player.getUniqueId());
-                        int maxPages = playerNum % 45 == 0 ? playerNum / 45 : (playerNum / 45) + 1;
-                        if (maxPages > 1) {
-                            player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
-                            GuiTopGuesses.open(player, maxPages - 1);
-                        }
-                    }
-                } else if (e.getSlot() == 49) {
-                    player.closeInventory();
-                    player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
-                } else if (e.getSlot() == 53) {
-                    int playerNum = GuiTopGuesses.getCachedTotalCount(player.getUniqueId());
-                    int currentPage = aranarthPlayer.getCurrentGuiPageNum();
-                    int maxPages = playerNum % 45 == 0 ? playerNum / 45 : (playerNum / 45) + 1;
-                    player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
-                    if (currentPage + 1 < maxPages) {
-                        GuiTopGuesses.open(player, currentPage + 1);
-                    } else {
-                        GuiTopGuesses.open(player, 0);
-                    }
+        if (slot < GuiTopGuesses.PAGE_SIZE) {
+            int index = currentPage * GuiTopGuesses.PAGE_SIZE + slot;
+            if (index < boardView.sortedUuids().size()) {
+                playClick(player);
+                GuiChatGameStats.open(player, boardView.sortedUuids().get(index));
+            }
+            return;
+        }
+
+        if (slot == GuiTopGuesses.PREVIOUS_SLOT) {
+            if (pageCount > 1) {
+                playClick(player);
+                GuiTopGuesses.open(player, currentPage > 0 ? currentPage - 1 : pageCount - 1, boardView.filter());
+            }
+        } else if (slot == GuiTopGuesses.NEXT_SLOT) {
+            if (pageCount > 1) {
+                playClick(player);
+                GuiTopGuesses.open(player, currentPage + 1 < pageCount ? currentPage + 1 : 0, boardView.filter());
+            }
+        } else if (slot == GuiTopGuesses.EXIT_SLOT) {
+            playClick(player);
+            player.closeInventory();
+        } else if (slot == GuiTopGuesses.ALL_GAMES_SLOT) {
+            selectFilter(player, boardView, null);
+        } else {
+            for (ChatGameType type : ChatGameType.values()) {
+                if (GuiTopGuesses.getGameSlot(type) == slot) {
+                    selectFilter(player, boardView, type);
+                    return;
                 }
             }
         }
+    }
+
+    private void selectFilter(Player player, GuiTopGuesses.BoardView boardView, ChatGameType filter) {
+        if (boardView.filter() == filter) {
+            return;
+        }
+        playClick(player);
+        GuiTopGuesses.open(player, 0, filter);
+    }
+
+    private void playClick(Player player) {
+        player.playSound(player, Sound.UI_BUTTON_CLICK, 0.25F, 1);
     }
 }

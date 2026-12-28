@@ -110,6 +110,7 @@ public enum PlacedFoodType {
     CANTALOUPE_SLICE(ProduceType.CANTALOUPE_SLICE, Placement.PLATE, 1, 2, 1.2F, Model.FLAT),
     KIWI(ProduceType.KIWI, Placement.GROUND, 1, 3, 1.8F, Model.FLAT),
     PRICKLY_PEAR(ProduceType.PRICKLY_PEAR, Placement.GROUND, 1, 4, 2.8F, Model.FLAT),
+    DRAGONFRUIT(ProduceType.DRAGONFRUIT, Placement.GROUND, 1, 4, 3.2F, Model.FLAT),
     ROASTED_ACORN(ProduceType.ROASTED_ACORN, Placement.PLATE, 1, 2, 1.6F, Model.FLAT),
     BLUEBERRY_PIE(PastryType.BLUEBERRY_PIE),
     CHERRY_PIE(PastryType.CHERRY_PIE),

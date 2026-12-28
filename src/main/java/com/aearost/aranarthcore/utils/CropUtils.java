@@ -758,9 +758,9 @@ public class CropUtils {
 
     /**
      * Makes vanilla sweet berries and glow berries eaten as fast as every other berry, the vanilla Apple as fast as every
-     * other fruit, and the Melon Slice and Cookie as fast as every other small fruit. A Cake can be eaten whole, in the
-     * time any vanilla food takes, giving what eating each of its slices would. Stacks already sped up are left alone, so
-     * they keep stacking with each other.
+     * other fruit, and the Melon Slice and Cookie as fast as every other small fruit. A Cake can be eaten whole, as slowly
+     * as any whole cake or pie, giving what eating each of its slices would. Stacks already at their speed are left alone,
+     * so they keep stacking with each other.
      *
      * @param item The item.
      */
@@ -780,7 +780,7 @@ public class CropUtils {
     }
 
     /**
-     * Determines if the item is a vanilla berry or fruit that is eaten faster than vanilla.
+     * Determines if the item is a vanilla berry, fruit, Cookie or Cake that is eaten at its own speed instead of the vanilla one.
      *
      * @param item The item.
      * @return True if the item is vanilla Sweet Berries, Glow Berries, an Apple, a Melon Slice, a Cookie or a Cake.
@@ -797,10 +797,9 @@ public class CropUtils {
      */
     private static float getVanillaEatSeconds(Material material) {
         return switch (material) {
-            case SWEET_BERRIES, GLOW_BERRIES -> ProduceType.BERRY_EAT_SECONDS;
-            case MELON_SLICE, COOKIE -> ProduceType.SMALL_FRUIT_EAT_SECONDS;
+            case SWEET_BERRIES, GLOW_BERRIES, MELON_SLICE, COOKIE -> ProduceType.SNACK_EAT_SECONDS;
             case APPLE -> ProduceType.FRUIT_EAT_SECONDS;
-            case CAKE -> ProduceType.NORMAL_EAT_SECONDS;
+            case CAKE -> ProduceType.HEARTY_EAT_SECONDS;
             default -> 0;
         };
     }
@@ -825,7 +824,13 @@ public class CropUtils {
         setEatSeconds(item, food.seconds());
     }
 
-    private static void setEatSeconds(ItemStack item, float seconds) {
+    /**
+     * Sets how long the item takes to eat, leaving it untouched if it already takes that long so it keeps stacking.
+     *
+     * @param item The item.
+     * @param seconds How long it takes to eat.
+     */
+    public static void setEatSeconds(ItemStack item, float seconds) {
         Consumable current = item.getData(DataComponentTypes.CONSUMABLE);
         if (Objects.nonNull(current) && current.consumeSeconds() == seconds) {
             return;

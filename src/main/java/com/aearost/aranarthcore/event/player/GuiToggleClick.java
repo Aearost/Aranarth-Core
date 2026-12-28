@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.event.player;
 
 import com.aearost.aranarthcore.enums.FireType;
 import com.aearost.aranarthcore.event.listener.misc.InvisibleArmorManager;
+import com.aearost.aranarthcore.gui.GuiRankBoost;
 import com.aearost.aranarthcore.gui.GuiToggle;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.Perk;
@@ -13,6 +14,7 @@ import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.RandomizerUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
+import com.aearost.aranarthcore.utils.SpawnBoostUtils;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -43,6 +45,11 @@ public class GuiToggleClick {
             // Exit
             case 49 -> {
                 player.closeInventory();
+                player.playSound(player, Sound.UI_BUTTON_CLICK, 1F, 0.8F);
+            }
+            // Rank Boosts
+            case GuiToggle.SLOT_RANK_BOOSTS -> {
+                new GuiRankBoost(player).openGui();
                 player.playSound(player, Sound.UI_BUTTON_CLICK, 1F, 0.8F);
             }
             // Blacklist
@@ -250,6 +257,7 @@ public class GuiToggleClick {
                 } else {
                     aranarthPlayer.setUsingSpawnBoost(true);
                     player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "toggle.enabled", "feature", "the spawn boost effects")));
+                    SpawnBoostUtils.applySpawnBoost(player);
                 }
                 AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
                 refreshSlot(player, slot, GuiToggle.buildToggleItem(player, Material.FEATHER, "&f&lSpawn Boost", aranarthPlayer.isUsingSpawnBoost()));

@@ -18,6 +18,7 @@ import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Boat;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Tameable;
@@ -49,7 +50,7 @@ public class SmpVisitorUtils {
     public static final int OG_NEARBY_RADIUS = 50;
     private static final long DENY_MESSAGE_COOLDOWN_MS = 3000;
     /** Registered names of the commands visitors cannot use in the SMP worlds, which also covers their aliases. */
-    private static final Set<String> BLOCKED_COMMANDS = Set.of("dominion", "homepad", "pettransfer", "trade", "lock", "unlock");
+    private static final Set<String> BLOCKED_COMMANDS = Set.of("dominion", "homepad", "pettransfer", "lock", "unlock");
     /**
      * Permissions taken from visitors for what other plugins do even when the click was cancelled: mcMMO's Blast Mining
      * sets off TNT from afar and its Call of the Wild summons animals.
@@ -161,6 +162,18 @@ public class SmpVisitorUtils {
     public static boolean isVisitor(UUID uuid) {
         Player player = Bukkit.getPlayer(uuid);
         return Objects.nonNull(player) && isVisitor(player);
+    }
+
+    /**
+     * Determines whether the visitor may pick up the item, which is only the case for one reserved for them, such as what
+     * did not fit in their inventory after a trade.
+     *
+     * @param player The visitor.
+     * @param item The item on the ground.
+     * @return True if the item is reserved for the visitor.
+     */
+    public static boolean canPickUp(Player player, Item item) {
+        return player.getUniqueId().equals(item.getOwner());
     }
 
     /**

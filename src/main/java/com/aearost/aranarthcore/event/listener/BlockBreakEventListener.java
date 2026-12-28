@@ -26,6 +26,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
+import com.aearost.aranarthcore.utils.SpecialistFurnaceUtils;
 import com.projectkorra.projectkorra.util.TempBlock;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -66,6 +67,8 @@ public class BlockBreakEventListener implements Listener {
         if (Crops.isCropBlock(e.getBlock())) {
             return;
         }
+        // Its contents drop once the block is really gone
+        SpecialistFurnaceUtils.wake(e.getBlock());
         handlePlentifulBreak(e);
         if (e.isCancelled()) {
             return;

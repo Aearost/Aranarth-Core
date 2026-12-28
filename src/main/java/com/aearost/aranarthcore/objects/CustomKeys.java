@@ -48,6 +48,10 @@ public class CustomKeys {
     public static final NamespacedKey NETHERITE_ITEM = new NamespacedKey(AranarthCore.getInstance(), "netherite_item");
     public static final NamespacedKey WRENCH = new NamespacedKey(AranarthCore.getInstance(), "wrench");
     public static final NamespacedKey WRENCH_LAST_BLOCK = new NamespacedKey(AranarthCore.getInstance(), "wrench_last_block");
+    /** Marks an armor stand locked in place with a Wrench. */
+    public static final NamespacedKey ARMOR_STAND_LOCKED = new NamespacedKey(AranarthCore.getInstance(), "armor_stand_locked");
+    /** Marks an armor stand set with a Wrench to match the size of the Aranarthium set it wears. */
+    public static final NamespacedKey ARMOR_STAND_SCALED = new NamespacedKey(AranarthCore.getInstance(), "armor_stand_scaled");
     public static final NamespacedKey WANDERING_TRADER_TYPE = new NamespacedKey(AranarthCore.getInstance(), "wandering_trader_type");
     public static final NamespacedKey ENCHANTER_LOCKOUT = new NamespacedKey(AranarthCore.getInstance(), "enchanter_lockout");
     public static final NamespacedKey ENCHANTER_PURCHASERS = new NamespacedKey(AranarthCore.getInstance(), "enchanter_purchasers");
@@ -58,6 +62,7 @@ public class CustomKeys {
     public static final NamespacedKey WRAITH_TYPE = new NamespacedKey(AranarthCore.getInstance(), "wraith_type");
     public static final NamespacedKey COUPON_DISCOUNT = new NamespacedKey(AranarthCore.getInstance(), "coupon_discount");
     public static final NamespacedKey SIT_CUSHION = new NamespacedKey(AranarthCore.getInstance(), "sit_cushion");
+    public static final NamespacedKey SHIP_PART = new NamespacedKey(AranarthCore.getInstance(), "ship_part");
     public static final NamespacedKey TABLE_ENCHANTED = new NamespacedKey(AranarthCore.getInstance(), "table_enchanted");
     public static final NamespacedKey PRODUCE = new NamespacedKey(AranarthCore.getInstance(), "produce");
     public static final NamespacedKey FRUIT_SAPLING = new NamespacedKey(AranarthCore.getInstance(), "fruit_sapling");
@@ -80,4 +85,10 @@ public class CustomKeys {
     public static final NamespacedKey DRINKWARE = new NamespacedKey(AranarthCore.getInstance(), "drinkware");
     /** The exact potion or brew a full cup holds. Missing on an empty cup. */
     public static final NamespacedKey DRINKWARE_DRINK = new NamespacedKey(AranarthCore.getInstance(), "drinkware_drink");
+    /** The items in a Blast Furnace or Smoker: the inputs, the fuel, then the outputs. */
+    public static final NamespacedKey SPECIALIST_FURNACE_ITEMS = new NamespacedKey(AranarthCore.getInstance(), "specialist_furnace_items");
+    /** The burn ticks a Blast Furnace or Smoker has left. */
+    public static final NamespacedKey SPECIALIST_FURNACE_BURN = new NamespacedKey(AranarthCore.getInstance(), "specialist_furnace_burn");
+    /** The experience waiting in a Blast Furnace or Smoker. */
+    public static final NamespacedKey SPECIALIST_FURNACE_EXPERIENCE = new NamespacedKey(AranarthCore.getInstance(), "specialist_furnace_experience");
 }

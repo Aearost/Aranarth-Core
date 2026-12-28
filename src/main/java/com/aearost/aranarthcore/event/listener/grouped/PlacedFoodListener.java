@@ -85,6 +85,7 @@ public class PlacedFoodListener implements Listener {
      * Eats a slice of a placed cake at full hunger, or places a held glazed Plate or ground food on the clicked block when
      * it fits there, instead of eating the food. Potions and brews are placed by a plain click like cups, and drunk by
      * clicking the air. Splash and Lingering Potions are only placed while sneaking, so a plain click still throws them.
+     * Only the main hand places anything.
      *
      * @param e The event.
      */
@@ -106,6 +107,10 @@ public class PlacedFoodListener implements Listener {
         if (e.getHand() == EquipmentSlot.HAND && isFull(player) && !(sneaking && isHoldingAnything(player))
                 && PlacedFoodUtils.feastOnCake(player, clicked)) {
             e.setCancelled(true);
+            return;
+        }
+        // Only the main hand places, so food, Plates and cups held in the off hand are eaten, drunk or used as usual
+        if (e.getHand() != EquipmentSlot.HAND) {
             return;
         }
 

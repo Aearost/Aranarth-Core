@@ -966,15 +966,16 @@ quests:
     jobs: [EXPLORER]
     tier: STANDARD
     family: travel-mount
-    acts: ["t:horse"]
+    acts: ["t:mount"]
     trigger: TRAVEL
-    targets: ["HORSE"]
+    targets: ["MOUNT"]
     level: 1
+    eligibility: xp_ride
     daily:
-      amount: [0, 2200, 2800, 3300, 3850, 5000, 6400, 7800, 9500]
+      amount: [0, 1900, 2400, 2850, 3300, 4300, 5500, 6700, 8100]
       reward: [0, 750, 1800, 3500, 6000, 9000, 13000, 18000, 25000]
     weekly:
-      amount: [0, 12600, 17500, 22100, 27000, 35700, 45500, 56300, 68300]
+      amount: [0, 10800, 15000, 18900, 23100, 30600, 39000, 48300, 58500]
       reward: [0, 2600, 5200, 11000, 20000, 30000, 44000, 69000, 110000]
   xp_boat:
     jobs: [EXPLORER]
@@ -987,18 +988,6 @@ quests:
     daily:
       amount: [1200, 1600, 2000, 2350, 2750, 3600, 4550, 5600, 6800]
       reward: [300, 750, 1800, 3500, 6000, 9000, 13000, 18000, 25000]
-  xp_mount:
-    jobs: [EXPLORER]
-    tier: STANDARD
-    family: travel-mount
-    acts: ["t:mount"]
-    trigger: TRAVEL
-    targets: ["MOUNT"]
-    level: 4
-    eligibility: xp_mount
-    daily:
-      amount: [0, 0, 2400, 2850, 3300, 4300, 5500, 6700, 8100]
-      reward: [0, 0, 1800, 3500, 6000, 9000, 13000, 18000, 25000]
   xp_elytra:
     jobs: [EXPLORER]
     tier: HARD
@@ -2004,7 +1993,7 @@ contracts:
       - quest: fa_breed
         amount: [0, 270, 375, 469, 581, 750, 975, 1200, 1463]
       - quest: xp_ride
-        amount: [0, 9450, 13125, 16575, 20250, 26775, 34125, 42225, 51225]
+        amount: [0, 8100, 11250, 14175, 17325, 22950, 29250, 36225, 43875]
     reward: [0, 5200, 10400, 22000, 40000, 60000, 88000, 138000, 220000]
   co_soil:
     jobs: [EXCAVATOR, FARMER]

@@ -13,6 +13,7 @@ import com.projectkorra.projectkorra.ability.AirAbility;
 import com.projectkorra.projectkorra.ability.CoreAbility;
 import com.projectkorra.projectkorra.ability.LightningAbility;
 import com.projectkorra.projectkorra.ability.SandAbility;
+import com.projectkorra.projectkorra.attribute.AttributeCache;
 import com.projectkorra.projectkorra.event.AbilityDamageEntityEvent;
 import com.projectkorra.projectkorra.util.Cooldown;
 import com.projectkorra.projectkorra.util.DamageHandler;
@@ -26,6 +27,8 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.Tag;
 import org.bukkit.Vibration;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -38,11 +41,13 @@ import org.bukkit.entity.PigZombie;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.entity.Witch;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
@@ -54,6 +59,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 
 public class AranarthBendingUtils {
 
@@ -77,8 +83,8 @@ public class AranarthBendingUtils {
             Color.fromRGB(220, 200, 30),   // Yellow - Nausea
     };
 
-    /** Bending damage multiplier per rank, from Peasant (rank 0) to Emperor (rank 8). */
-    private static final double[] RANK_DAMAGE_MULTIPLIERS = {1.0, 1.05, 1.15, 1.3, 1.5, 1.75, 2.0, 2.25, 2.5};
+    /** Raw ability damage from which a sneaking shield block no longer stops a hit. */
+    private static final double SHIELD_BLOCK_MAX_DAMAGE = 10.0; // 5 hearts
 
     /**
      * Matching potion effects for each entry in the spirit colors.
@@ -234,8 +240,40 @@ public class AranarthBendingUtils {
             new Particle.DustOptions(Color.fromRGB(0x5A, 0x56, 0x52), 0.9f),
             new Particle.DustOptions(Color.fromRGB(0xAA, 0xA4, 0x9C), 0.8f),
     };
+    /** Brightness multipliers and sizes of the shades each concrete powder palette is built from. */
+    private static final float[] CONCRETE_POWDER_SHADES = {1.0f, 1.12f, 0.88f, 1.22f, 0.76f};
+    private static final float[] CONCRETE_POWDER_SIZES = {1.2f, 1.0f, 1.1f, 0.8f, 0.9f};
+    /** The dust palette of each vanilla concrete powder, built from the color of its texture. */
+    private static final Map<Material, Particle.DustOptions[]> CONCRETE_POWDER_PALETTES = Map.ofEntries(
+            Map.entry(Material.WHITE_CONCRETE_POWDER, createConcretePowderPalette(0xE1E3E4)),
+            Map.entry(Material.LIGHT_GRAY_CONCRETE_POWDER, createConcretePowderPalette(0x9A9A94)),
+            Map.entry(Material.GRAY_CONCRETE_POWDER, createConcretePowderPalette(0x4C5154)),
+            Map.entry(Material.BLACK_CONCRETE_POWDER, createConcretePowderPalette(0x191A1F)),
+            Map.entry(Material.BROWN_CONCRETE_POWDER, createConcretePowderPalette(0x7D5435)),
+            Map.entry(Material.RED_CONCRETE_POWDER, createConcretePowderPalette(0xA83633)),
+            Map.entry(Material.ORANGE_CONCRETE_POWDER, createConcretePowderPalette(0xE3831F)),
+            Map.entry(Material.YELLOW_CONCRETE_POWDER, createConcretePowderPalette(0xE8C736)),
+            Map.entry(Material.LIME_CONCRETE_POWDER, createConcretePowderPalette(0x7DBD29)),
+            Map.entry(Material.GREEN_CONCRETE_POWDER, createConcretePowderPalette(0x61772C)),
+            Map.entry(Material.CYAN_CONCRETE_POWDER, createConcretePowderPalette(0x24939D)),
+            Map.entry(Material.LIGHT_BLUE_CONCRETE_POWDER, createConcretePowderPalette(0x4AB4D5)),
+            Map.entry(Material.BLUE_CONCRETE_POWDER, createConcretePowderPalette(0x4649A7)),
+            Map.entry(Material.PURPLE_CONCRETE_POWDER, createConcretePowderPalette(0x8337B1)),
+            Map.entry(Material.MAGENTA_CONCRETE_POWDER, createConcretePowderPalette(0xC053B8)),
+            Map.entry(Material.PINK_CONCRETE_POWDER, createConcretePowderPalette(0xE499B5))
+    );
 
     private static final Map<UUID, Long> ELECTROCUTED_ENTITIES = new HashMap<>();
+    /** Distance between the points of a swivelling root path along the ground. */
+    private static final double ROOT_PATH_STEP = 0.4;
+    /** Furthest a root path may swivel to either side of its straight line. */
+    private static final double ROOT_PATH_MAX_JITTER = 0.6;
+    /** How far above the origin a root path looks for the ground it creeps along. */
+    private static final double ROOT_PATH_GROUND_SEARCH_UP = 3;
+    private static final int ROOT_PATH_GROUND_SEARCH_DEPTH = 15;
+
+    /** Players who just came off a riding ability, mapped to how much of their next fall is softened and until when. */
+    private static final Map<UUID, LandingGrace> landingGraces = new HashMap<>();
 
     private static final Set<Material> METAL_ARMOR_PIECES = EnumSet.of(
             Material.IRON_HELMET, Material.IRON_CHESTPLATE, Material.IRON_LEGGINGS, Material.IRON_BOOTS,
@@ -249,24 +287,45 @@ public class AranarthBendingUtils {
     );
 
     /**
-     * Returns the appropriate sand dust particle palette for the given block material.
+     * Returns the appropriate sand dust particle palette for the given block material. Each concrete powder gets a
+     * palette in its own color.
+     *
+     * @param material The material of the sand source.
+     * @return The dust palette.
      */
     public static Particle.DustOptions[] pickSandDustPalette(Material material) {
+        Particle.DustOptions[] concretePowderPalette = CONCRETE_POWDER_PALETTES.get(material);
+        if (Objects.nonNull(concretePowderPalette)) {
+            return concretePowderPalette;
+        }
+
         return switch (material) {
             case RED_SAND,
                  RED_SANDSTONE, RED_SANDSTONE_SLAB, RED_SANDSTONE_STAIRS, RED_SANDSTONE_WALL,
                  CHISELED_RED_SANDSTONE, CUT_RED_SANDSTONE, CUT_RED_SANDSTONE_SLAB,
                  SMOOTH_RED_SANDSTONE, SMOOTH_RED_SANDSTONE_STAIRS, SMOOTH_RED_SANDSTONE_SLAB -> RED_SAND_PALETTE;
             case SOUL_SAND, SOUL_SOIL -> SOUL_SAND_PALETTE;
-            case GRAVEL, SUSPICIOUS_GRAVEL,
-                 WHITE_CONCRETE_POWDER, ORANGE_CONCRETE_POWDER, MAGENTA_CONCRETE_POWDER,
-                 LIGHT_BLUE_CONCRETE_POWDER, YELLOW_CONCRETE_POWDER, LIME_CONCRETE_POWDER,
-                 PINK_CONCRETE_POWDER, GRAY_CONCRETE_POWDER, LIGHT_GRAY_CONCRETE_POWDER,
-                 CYAN_CONCRETE_POWDER, PURPLE_CONCRETE_POWDER, BLUE_CONCRETE_POWDER,
-                 BROWN_CONCRETE_POWDER, GREEN_CONCRETE_POWDER, RED_CONCRETE_POWDER,
-                 BLACK_CONCRETE_POWDER -> GRAVEL_PALETTE;
+            case GRAVEL, SUSPICIOUS_GRAVEL -> GRAVEL_PALETTE;
             default -> YELLOW_SAND_PALETTE;
         };
+    }
+
+    /**
+     * Builds a concrete powder dust palette of lighter and darker shades around the given base color.
+     *
+     * @param rgb The base color, as {@code 0xRRGGBB}.
+     * @return The dust palette.
+     */
+    private static Particle.DustOptions[] createConcretePowderPalette(int rgb) {
+        Color base = Color.fromRGB(rgb);
+        Particle.DustOptions[] palette = new Particle.DustOptions[CONCRETE_POWDER_SHADES.length];
+        for (int i = 0; i < palette.length; i++) {
+            float shade = CONCRETE_POWDER_SHADES[i];
+            Color color = Color.fromRGB(Math.min(255, Math.round(base.getRed() * shade)),
+                    Math.min(255, Math.round(base.getGreen() * shade)), Math.min(255, Math.round(base.getBlue() * shade)));
+            palette[i] = new Particle.DustOptions(color, CONCRETE_POWDER_SIZES[i]);
+        }
+        return palette;
     }
 
     /**
@@ -416,6 +475,56 @@ public class AranarthBendingUtils {
     private static double getAbilityValueOrDefault(Ability ability, String key, String defaultPath) {
         String path = ability.getName() + "." + key;
         return AbilityConfig.contains(path) ? AbilityConfig.getDouble(path) : AbilityConfig.getDouble(defaultPath);
+    }
+
+    /**
+     * Blocks a bending hit on a player who is sneaking with a raised shield facing the caster, as long as the hit's raw
+     * damage, before the rank and other damage multipliers, is under 5 hearts. The shield takes durability like a
+     * vanilla block. Never applies in the arena or to the caster's own abilities.
+     *
+     * @param e The event.
+     */
+    public static void applyShieldBlock(AbilityDamageEntityEvent e) {
+        if (!(e.getEntity() instanceof Player victim) || !victim.isSneaking() || !victim.isBlocking()) {
+            return;
+        }
+        if (AranarthiumUtils.isInArena(victim)) {
+            return;
+        }
+        // Some abilities call the damage handler with 0 damage just to tag a target, which is not a real hit
+        double damage = e.getDamage();
+        if (damage <= 0 || damage >= SHIELD_BLOCK_MAX_DAMAGE) {
+            return;
+        }
+
+        Player caster = Objects.nonNull(e.getSource()) ? e.getSource() : e.getAbility().getPlayer();
+        if (Objects.isNull(caster) || caster.equals(victim) || !isShieldFacing(victim, caster.getLocation())) {
+            return;
+        }
+
+        e.setCancelled(true);
+        victim.damageItemStack(victim.getActiveItemHand(), 1 + (int) Math.floor(damage));
+        victim.getWorld().playSound(victim.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1.0f, 0.8f + ThreadLocalRandom.current().nextFloat() * 0.4f);
+    }
+
+    /**
+     * Checks whether a source location is in front of the player, using the same horizontal half-circle as vanilla
+     * shields.
+     *
+     * @param player The blocking player.
+     * @param source Where the hit comes from.
+     * @return True if the source is in front of the player.
+     */
+    private static boolean isShieldFacing(Player player, Location source) {
+        Vector toSource = source.toVector().subtract(player.getLocation().toVector()).setY(0);
+        // A source right on top of the player has no direction, so the shield covers it
+        if (toSource.lengthSquared() < 1.0E-4) {
+            return true;
+        }
+
+        double yawRadians = Math.toRadians(player.getLocation().getYaw());
+        Vector facing = new Vector(-Math.sin(yawRadians), 0, Math.cos(yawRadians));
+        return toSource.dot(facing) > 0;
     }
 
     /**
@@ -623,6 +732,216 @@ public class AranarthBendingUtils {
                  HANGING_ROOTS, BIG_DRIPLEAF, SMALL_DRIPLEAF -> true;
             default -> AranarthUtils.isFlower(mat);
         };
+    }
+
+    /**
+     * Determines whether the material is a log or wood block that still has its bark, which plantbenders draw on as a
+     * tree.
+     *
+     * @param material The material.
+     * @return True if the material is an unstripped log or wood block.
+     */
+    public static boolean isUnstrippedLog(Material material) {
+        return switch (material) {
+            case OAK_LOG, SPRUCE_LOG, BIRCH_LOG, JUNGLE_LOG,
+                 ACACIA_LOG, DARK_OAK_LOG, MANGROVE_LOG, CHERRY_LOG,
+                 OAK_WOOD, SPRUCE_WOOD, BIRCH_WOOD, JUNGLE_WOOD,
+                 ACACIA_WOOD, DARK_OAK_WOOD, MANGROVE_WOOD, CHERRY_WOOD -> true;
+            default -> false;
+        };
+    }
+
+    /**
+     * Provides the wood block of a tree's own type, so that a root drawn from it has bark on every side.
+     *
+     * @param trunkType The material of the sourced trunk.
+     * @return The matching wood block, or the trunk's own material when it is already wood.
+     */
+    public static Material getRootWood(Material trunkType) {
+        Material wood = WoodUtils.getWoodVariant(trunkType);
+        return Objects.nonNull(wood) ? wood : trunkType;
+    }
+
+    /**
+     * Finds the trunks of the trees around a location, taken as the lowest unstripped log of every block column within
+     * the range. Plant abilities that draw on nearby trees count these trunks to decide whether the player is in a
+     * forest.
+     *
+     * @param center The location to search around.
+     * @param range The horizontal radius of the search, also used as its reach up and down.
+     * @return The lowest log of each column, empty when there are no trees nearby.
+     */
+    public static List<Block> findTreeTrunks(Location center, double range) {
+        Block centerBlock = center.getBlock();
+        int reach = (int) Math.ceil(range);
+        double rangeSquared = range * range;
+        Map<Long, Block> lowestLogInColumn = new HashMap<>();
+
+        for (int x = -reach; x <= reach; x++) {
+            for (int z = -reach; z <= reach; z++) {
+                if (x * x + z * z > rangeSquared) {
+                    continue;
+                }
+
+                // Scanning upwards means the first log found in a column is its lowest
+                for (int y = -reach; y <= reach; y++) {
+                    Block block = centerBlock.getRelative(x, y, z);
+                    if (isUnstrippedLog(block.getType())) {
+                        lowestLogInColumn.put(BlockPositionUtils.pack(block.getX(), 0, block.getZ()), block);
+                        break;
+                    }
+                }
+            }
+        }
+        return new ArrayList<>(lowestLogInColumn.values());
+    }
+
+    /**
+     * Builds a root that creeps along the ground from an origin towards a destination, swivelling randomly from side to
+     * side so it reads as a living root rather than a straight line.
+     *
+     * @param origin Where the root starts.
+     * @param destination Where the root creeps towards.
+     * @param maxLength The longest the root can grow horizontally.
+     * @return The points of the root from its origin outwards, each as {@code {x, y, z}} just above the ground.
+     */
+    public static List<double[]> buildRootPath(Location origin, Location destination, double maxLength) {
+        double dx = destination.getX() - origin.getX();
+        double dz = destination.getZ() - origin.getZ();
+        double distance = Math.sqrt(dx * dx + dz * dz);
+        double length = Math.max(0.5, Math.min(distance, maxLength));
+        Vector direction = distance > 0.01 ? new Vector(dx, 0, dz).normalize() : new Vector(1, 0, 0);
+        Vector side = new Vector(-direction.getZ(), 0, direction.getX());
+
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        World world = origin.getWorld();
+        List<double[]> points = new ArrayList<>();
+        double lateralOffset = 0;
+        double lateralVelocity = 0;
+        for (double along = 0; along <= length; along += ROOT_PATH_STEP) {
+            // A damped random walk, so the root curves smoothly instead of zigzagging
+            lateralVelocity += (random.nextDouble() - 0.5) * 0.65;
+            lateralVelocity = Math.max(-0.38, Math.min(0.38, lateralVelocity)) * 0.72;
+            lateralOffset = Math.max(-ROOT_PATH_MAX_JITTER, Math.min(ROOT_PATH_MAX_JITTER, lateralOffset + lateralVelocity));
+
+            double x = origin.getX() + direction.getX() * along + side.getX() * lateralOffset;
+            double z = origin.getZ() + direction.getZ() * along + side.getZ() * lateralOffset;
+            Double groundY = findRootGroundLevel(world, x, origin.getY() + ROOT_PATH_GROUND_SEARCH_UP, z);
+            points.add(new double[]{x, (Objects.nonNull(groundY) ? groundY : origin.getY()) + 0.1, z});
+        }
+        return points;
+    }
+
+    /**
+     * Provides how far apart the points of a root path from {@link #buildRootPath} are.
+     *
+     * @return The distance between two points, in blocks.
+     */
+    public static double getRootPathStep() {
+        return ROOT_PATH_STEP;
+    }
+
+    /**
+     * Finds the top of the ground a root creeps along, skipping tree trunks and leaves so roots run beneath trees
+     * rather than over them.
+     *
+     * @return The Y of the ground's top, or null if there is no ground within the search depth.
+     */
+    private static Double findRootGroundLevel(World world, double x, double startY, double z) {
+        int blockX = (int) Math.floor(x);
+        int blockZ = (int) Math.floor(z);
+        for (int y = (int) startY; y >= (int) startY - ROOT_PATH_GROUND_SEARCH_DEPTH; y--) {
+            Material material = world.getBlockAt(blockX, y, blockZ).getType();
+            if (material.isSolid() && !isUnstrippedLog(material) && !Tag.LEAVES.isTagged(material)) {
+                return y + 1.0;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Returns the top of the first ground block, solid or liquid, found scanning down from a height. Riding abilities
+     * use it to keep their rider a set height above the ground.
+     *
+     * @param world The world to scan in.
+     * @param x The X coordinate.
+     * @param z The Z coordinate.
+     * @param fromY The height to start scanning down from.
+     * @param depth How far down to scan.
+     * @return The Y of the ground's top surface, or null if there is no ground within the depth.
+     */
+    public static Double findGroundSurface(World world, double x, double z, double fromY, double depth) {
+        int blockX = (int) Math.floor(x);
+        int blockZ = (int) Math.floor(z);
+        int startY = Math.min((int) Math.floor(fromY), world.getMaxHeight() - 1);
+        int endY = Math.max((int) Math.floor(fromY - depth), world.getMinHeight());
+        for (int y = startY; y >= endY; y--) {
+            Block block = world.getBlockAt(blockX, y, blockZ);
+            if (block.isLiquid()) {
+                return y + 1.0;
+            }
+            if (!block.isPassable()) {
+                BoundingBox box = block.getBoundingBox();
+                return box.getHeight() > 0 ? box.getMaxY() : y + 1.0;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Provides the direction a location faces, flattened onto the horizontal plane.
+     *
+     * @param location The location.
+     * @return The horizontal unit direction.
+     */
+    public static Vector getHorizontalDirection(Location location) {
+        Location level = location.clone();
+        level.setPitch(0);
+        return level.getDirection().setY(0).normalize();
+    }
+
+    /**
+     * Softens the next fall of a player who just came off a riding ability, so ending a ride in the air is not punished.
+     *
+     * @param player The player who came off the ride.
+     * @param reduction How much fall damage is taken off their next fall.
+     * @param duration How long the softened landing lasts, in milliseconds.
+     */
+    public static void grantLandingGrace(Player player, double reduction, long duration) {
+        landingGraces.put(player.getUniqueId(), new LandingGrace(System.currentTimeMillis() + duration, reduction));
+    }
+
+    /**
+     * Takes the landing grace off the fall damage of a player who just came off a riding ability, so ending a ride
+     * high up is not punished while bigger falls still hurt.
+     *
+     * @param e The event.
+     */
+    public static void softenLanding(EntityDamageEvent e) {
+        if (e.getCause() != EntityDamageEvent.DamageCause.FALL || !(e.getEntity() instanceof Player player)) {
+            return;
+        }
+
+        LandingGrace grace = landingGraces.remove(player.getUniqueId());
+        if (Objects.isNull(grace) || System.currentTimeMillis() > grace.expiry()) {
+            return;
+        }
+
+        double damage = e.getDamage() - grace.reduction();
+        if (damage <= 0) {
+            e.setCancelled(true);
+        } else {
+            e.setDamage(damage);
+        }
+    }
+
+    /**
+     * Drops the softened landing of a player who left or died.
+     *
+     * @param uuid The player's UUID.
+     */
+    public static void clearLandingGrace(UUID uuid) {
+        landingGraces.remove(uuid);
     }
 
     /**
@@ -839,6 +1158,32 @@ public class AranarthBendingUtils {
     }
 
     /**
+     * Spawns a bending particle with data for only the viewers that pass the filter, scaled per viewer by their
+     * /particles value. Used for effects that only some players may see, such as a hidden trap.
+     *
+     * @param world The world to spawn the particle in.
+     * @param particle The particle to spawn.
+     * @param location The location to spawn the particle at.
+     * @param count The base number of particles, before scaling.
+     * @param offsetX The X offset.
+     * @param offsetY The Y offset.
+     * @param offsetZ The Z offset.
+     * @param extra The extra particle data, typically the speed.
+     * @param data The particle data.
+     * @param viewerFilter Decides which players see the particle.
+     */
+    public static <T> void spawnParticle(World world, Particle particle, Location location, int count,
+            double offsetX, double offsetY, double offsetZ, double extra, T data, Predicate<Player> viewerFilter) {
+        spawnParticle(world, particle, location.getX(), location.getY(), location.getZ(), count, offsetX, offsetY, offsetZ, extra, data, false,
+                viewerFilter);
+    }
+
+    private static <T> void spawnParticle(World world, Particle particle, double x, double y, double z, int count,
+            double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force) {
+        spawnParticle(world, particle, x, y, z, count, offsetX, offsetY, offsetZ, extra, data, force, null);
+    }
+
+    /**
      * Sends a bending particle to each viewer in range, matching the reach of World#spawnParticle.
      * A count of 0 is a single directional particle using the offsets as its velocity, so the
      * packet is repeated or skipped rather than having its count changed.
@@ -855,11 +1200,15 @@ public class AranarthBendingUtils {
      * @param extra The extra particle data, typically the speed.
      * @param data The particle data.
      * @param force Whether the particle is sent to viewers at the extended range.
+     * @param viewerFilter Decides which players see the particle, or null for every player in range.
      */
     private static <T> void spawnParticle(World world, Particle particle, double x, double y, double z, int count,
-            double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force) {
+            double offsetX, double offsetY, double offsetZ, double extra, T data, boolean force, Predicate<Player> viewerFilter) {
         double maxDistanceSquared = force ? PARTICLE_FORCED_RANGE_SQUARED : PARTICLE_RANGE_SQUARED;
         for (Player viewer : world.getPlayers()) {
+            if (Objects.nonNull(viewerFilter) && !viewerFilter.test(viewer)) {
+                continue;
+            }
             Location viewerLocation = viewer.getLocation();
             double distanceX = viewerLocation.getX() - x;
             double distanceY = viewerLocation.getY() - y;
@@ -959,17 +1308,25 @@ public class AranarthBendingUtils {
     }
 
     /**
-     * Provides the bending damage multiplier of the player's rank, from 1x at Peasant up to 2.5x at Emperor.
+     * Calculates the attributes of an ability that picks its target or source before it starts, so that it does so with
+     * the same range that it checks afterwards. Call it once the attributes hold their configured values, which start()
+     * calculates from again. ProjectKorra only forgets the attributes of abilities that are removed, so those of an
+     * ability that did not start, such as one without a target, are cleared a tick later.
      *
-     * @param player The player.
-     * @return The multiplier, 1 if the player has no data.
+     * @param ability The ability being created.
      */
-    public static double getRankDamageMultiplier(Player player) {
-        AranarthPlayer aranarthPlayer = AranarthUtils.getAranarthPlayers().get(player.getUniqueId());
-        if (Objects.isNull(aranarthPlayer) || aranarthPlayer.getRank() <= 0) {
-            return 1.0;
-        }
-        return RANK_DAMAGE_MULTIPLIERS[Math.min(aranarthPlayer.getRank(), RANK_DAMAGE_MULTIPLIERS.length - 1)];
+    public static void calculateAttributesEarly(CoreAbility ability) {
+        ability.recalculateAttributes();
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            if (ability.isStarted()) {
+                return;
+            }
+
+            for (AttributeCache attributeCache : CoreAbility.getAttributeCache(ability).values()) {
+                attributeCache.getInitialValues().remove(ability);
+                attributeCache.getCurrentModifications().remove(ability);
+            }
+        });
     }
 
     /**
@@ -1019,5 +1376,11 @@ public class AranarthBendingUtils {
         Element abilityElement = ability.getElement();
         return abilityElement.equals(element)
                 || (abilityElement instanceof Element.SubElement subElement && subElement.getParentElement().equals(element));
+    }
+
+    /**
+     * Stores when a player's softened landing expires and how much fall damage it takes off.
+     */
+    private record LandingGrace(long expiry, double reduction) {
     }
 }

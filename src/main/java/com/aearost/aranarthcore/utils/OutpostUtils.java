@@ -53,7 +53,7 @@ public class OutpostUtils {
         outpostById.put(outpost.getId(), outpost);
         dominionToOutposts.computeIfAbsent(outpost.getDominionId(), k -> new ArrayList<>()).add(outpost);
         for (Chunk chunk : outpost.getChunks()) {
-            chunkKeyToOutpost.put(getChunkKey(chunk), outpost);
+            chunkKeyToOutpost.put(DominionUtils.getChunkKey(chunk), outpost);
         }
         DominionUtils.refreshOutpostBiomeCache(outpost);
     }
@@ -67,7 +67,7 @@ public class OutpostUtils {
         // Refresh chunk map
         chunkKeyToOutpost.entrySet().removeIf(e -> e.getValue().getId().equals(outpost.getId()));
         for (Chunk chunk : outpost.getChunks()) {
-            chunkKeyToOutpost.put(getChunkKey(chunk), outpost);
+            chunkKeyToOutpost.put(DominionUtils.getChunkKey(chunk), outpost);
         }
     }
 
@@ -144,7 +144,7 @@ public class OutpostUtils {
      * Returns the outpost that owns the given chunk, or null if unclaimed by any outpost.
      */
     public static Outpost getOutpostOfChunk(Chunk chunk) {
-        return chunkKeyToOutpost.get(getChunkKey(chunk));
+        return chunkKeyToOutpost.get(DominionUtils.getChunkKey(chunk));
     }
 
     /**
@@ -307,11 +307,22 @@ public class OutpostUtils {
         if (NetworkManager.isActive()) {
             NetworkManager.getInstance().publishDominionBalanceAdjust(dominion.getId(), -claimPrice);
         }
-        outpost.getChunks().add(chunkToClaim);
-        chunkKeyToOutpost.put(getChunkKey(chunkToClaim), outpost);
+        addOutpostChunk(dominion, outpost, chunkToClaim);
+        return Lang.getFor(player, "outpost.claimed_chunks", "name", outpost.getName(), "count", outpost.getChunks().size(), "max", maxChunks);
+    }
+
+    /**
+     * Adds the chunk to the outpost without any cost or limit checks.
+     *
+     * @param dominion The Dominion that owns the outpost.
+     * @param outpost The outpost gaining the chunk.
+     * @param chunk The chunk being added.
+     */
+    public static void addOutpostChunk(Dominion dominion, Outpost outpost, Chunk chunk) {
+        outpost.getChunks().add(chunk);
+        chunkKeyToOutpost.put(DominionUtils.getChunkKey(chunk), outpost);
         DominionUtils.updateDominion(dominion);
         DominionUtils.refreshOutpostBiomeCache(outpost);
-        return Lang.getFor(player, "outpost.claimed_chunks", "name", outpost.getName(), "count", outpost.getChunks().size(), "max", maxChunks);
     }
 
     /**
@@ -337,7 +348,7 @@ public class OutpostUtils {
             return Lang.getFor(player, "outpost.unclaim_disconnect");
         }
         outpost.getChunks().remove(chunk);
-        chunkKeyToOutpost.remove(getChunkKey(chunk));
+        chunkKeyToOutpost.remove(DominionUtils.getChunkKey(chunk));
         DominionUtils.releaseRegionChunk(dominion, chunk);
         DominionUtils.updateDominion(dominion);
         DominionUtils.refreshOutpostBiomeCache(outpost);
@@ -384,22 +395,30 @@ public class OutpostUtils {
         }
 
         if (Objects.nonNull(toRemove)) {
-            AranarthUtils.removeLocksInChunk(toRemove);
-            chunks.remove(toRemove);
-            chunkKeyToOutpost.remove(getChunkKey(toRemove));
-            if (DominionUtils.releaseRegionChunk(dominion, toRemove)) {
-                DominionUtils.updateDominion(dominion);
-            }
-            updateOutpost(outpost);
-            DominionUtils.refreshOutpostBiomeCache(outpost);
+            removeOutpostChunk(dominion, outpost, toRemove);
             notifyMembers(dominion, "&cA chunk has been lost from outpost &e" + outpost.getName()
                     + " &cfor failing to maintain the required dominion level");
         }
         return false;
     }
 
-    public static String getChunkKey(Chunk chunk) {
-        return chunk.getWorld().getName() + ":" + chunk.getX() + ":" + chunk.getZ();
+    /**
+     * Removes the chunk from the outpost with no refund, breaking the locks of every container in it.
+     * The caller must make sure the chunk is not the outpost's home and that the rest stays connected.
+     *
+     * @param dominion The Dominion that owns the outpost.
+     * @param outpost The outpost losing the chunk.
+     * @param chunk The chunk being removed.
+     */
+    public static void removeOutpostChunk(Dominion dominion, Outpost outpost, Chunk chunk) {
+        AranarthUtils.removeLocksInChunk(chunk);
+        outpost.getChunks().remove(chunk);
+        chunkKeyToOutpost.remove(DominionUtils.getChunkKey(chunk));
+        if (DominionUtils.releaseRegionChunk(dominion, chunk)) {
+            DominionUtils.updateDominion(dominion);
+        }
+        updateOutpost(outpost);
+        DominionUtils.refreshOutpostBiomeCache(outpost);
     }
 
     private static boolean isSideAdjacent(Chunk a, Chunk b) {

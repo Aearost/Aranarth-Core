@@ -2,7 +2,9 @@ package com.aearost.aranarthcore.abilities.firebending.combustion;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.CombustionSmokeUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -106,6 +108,7 @@ public class Barrage extends CombustionAbility implements AddonAbility {
         activeInstances.put(player.getUniqueId(), this);
         fireBurst();
         start();
+        BendingMotionUtils.play(this);
     }
 
     @Override
@@ -127,6 +130,7 @@ public class Barrage extends CombustionAbility implements AddonAbility {
             long now = System.currentTimeMillis();
             if (now - lastBurstTime >= burstInterval) {
                 fireBurst();
+                BendingMotionUtils.play(this);
                 lastBurstTime = now;
             }
         }
@@ -242,6 +246,7 @@ public class Barrage extends CombustionAbility implements AddonAbility {
 
         center.getWorld().playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 1.0f);
         scatterBlockDamage(center);
+        CombustionSmokeUtils.leaveSmoke(this, center);
 
         for (Entity entity : center.getWorld().getNearbyEntities(center, aoeRadius, aoeRadius, aoeRadius)) {
             if (!(entity instanceof LivingEntity living)) {

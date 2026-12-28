@@ -1,13 +1,12 @@
 package com.aearost.aranarthcore.event.player;
 
-import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BalanceUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
-import com.aearost.aranarthcore.utils.PersistenceUtils;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -45,14 +44,8 @@ public class PlayerKillMoneySteal {
         int warMultiplier = DominionUtils.getDeathPenaltyMultiplier(victim.getUniqueId(), killer.getUniqueId());
         double stolenAmount = Double.parseDouble(df.format(victimBalance * percentage / 100.0 * warMultiplier));
 
-        victimAranarthPlayer.setBalance(victimBalance - stolenAmount);
-        killerAranarthPlayer.setBalance(killerAranarthPlayer.getBalance() + stolenAmount);
-        PersistenceUtils.saveAranarthPlayerImmediately(victim.getUniqueId());
-        PersistenceUtils.saveAranarthPlayerImmediately(killer.getUniqueId());
-        if (NetworkManager.isActive()) {
-            NetworkManager.getInstance().publishBalanceAdjust(victim.getUniqueId(), -stolenAmount);
-            NetworkManager.getInstance().publishBalanceAdjust(killer.getUniqueId(), stolenAmount);
-        }
+        BalanceUtils.adjustBalance(victim.getUniqueId(), -stolenAmount);
+        BalanceUtils.adjustBalance(killer.getUniqueId(), stolenAmount);
 
         NumberFormat formatter = NumberFormat.getCurrencyInstance();
         String formattedAmount = formatter.format(stolenAmount);

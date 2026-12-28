@@ -1,14 +1,6 @@
 package com.aearost.aranarthcore.event.crafting;
 
 import com.aearost.aranarthcore.items.AranarthItem;
-import com.aearost.aranarthcore.items.aranarthium.clusters.CopperCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.DiamondCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.EmeraldCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.GoldCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.IronCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.LapisCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.QuartzCluster;
-import com.aearost.aranarthcore.items.aranarthium.clusters.RedstoneCluster;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumAquatic;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumArdent;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumDwarven;
@@ -18,6 +10,7 @@ import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumIngot;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumScorched;
 import com.aearost.aranarthcore.items.aranarthium.ingots.AranarthiumSoulbound;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.ClusterUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Material;
 import org.bukkit.entity.HumanEntity;
@@ -31,7 +24,6 @@ import org.bukkit.persistence.PersistentDataType;
 import java.util.Objects;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.ARANARTHIUM_INGOT;
-import static com.aearost.aranarthcore.objects.CustomKeys.CLUSTER;
 import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_TYPE;
 
 /**
@@ -50,7 +42,7 @@ public class CraftingOverridesAranarthium {
         if (ingredient.hasItemMeta()) {
             ItemMeta ingredientMeta = ingredient.getItemMeta();
 
-            if (ingredientMeta.getPersistentDataContainer().has(CLUSTER)) {
+            if (ClusterUtils.isCluster(ingredient)) {
                 if (resultMeta.getPersistentDataContainer().has(ARANARTHIUM_INGOT)) {
                     String ingotType = resultMeta.getPersistentDataContainer().get(ARANARTHIUM_INGOT, PersistentDataType.STRING);
                     if (ingotType.equals("aranarthium")) {
@@ -104,7 +96,7 @@ public class CraftingOverridesAranarthium {
 
             // If a cluster is used and result is an Aranarthium ingot, this is good
             // Do not use clusters in enhanced Aranarthium ingot recipes
-            if (ingredientMeta.getPersistentDataContainer().has(CLUSTER)) {
+            if (ClusterUtils.isCluster(ingredient)) {
                 if (resultMeta.getPersistentDataContainer().has(ARANARTHIUM_INGOT)) {
                     String ingotType = resultMeta.getPersistentDataContainer().get(ARANARTHIUM_INGOT, PersistentDataType.STRING);
                     if (ingotType.equals("aranarthium")) {
@@ -143,24 +135,8 @@ public class CraftingOverridesAranarthium {
         }
 
         Material material = ingredient.getType();
-        AranarthItem ingredientItem = null;
-        if (material == Material.PRISMARINE_CRYSTALS) {
-            ingredientItem = new DiamondCluster();
-        } else if (material == Material.TURTLE_SCUTE) {
-            ingredientItem = new EmeraldCluster();
-        } else if (material == Material.GOLD_NUGGET) {
-            ingredientItem = new GoldCluster();
-        } else if (material == Material.IRON_NUGGET) {
-            ingredientItem = new IronCluster();
-        } else if (material == Material.BLAZE_POWDER) {
-            ingredientItem = new CopperCluster();
-        } else if (material == Material.FERMENTED_SPIDER_EYE) {
-            ingredientItem = new RedstoneCluster();
-        } else if (material == Material.BLUE_DYE) {
-            ingredientItem = new LapisCluster();
-        } else if (material == Material.PHANTOM_MEMBRANE) {
-            ingredientItem = new QuartzCluster();
-        } else if (material == Material.ECHO_SHARD) {
+        AranarthItem ingredientItem = ClusterUtils.getClusterOf(material);
+        if (Objects.isNull(ingredientItem) && material == Material.ECHO_SHARD) {
             String ingotPdcValue = ingredient.hasItemMeta()
                     ? ingredient.getItemMeta().getPersistentDataContainer().get(ARANARTHIUM_INGOT, PersistentDataType.STRING)
                     : null;

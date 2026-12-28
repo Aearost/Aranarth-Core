@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.items.essence.EssenceBlank;
 import com.aearost.aranarthcore.recipes.RecipeEssences;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.ClusterUtils;
 import com.aearost.aranarthcore.utils.EnchantingUtils;
 import com.aearost.aranarthcore.utils.EssenceImbueUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -38,7 +39,6 @@ import java.util.Objects;
 import java.util.Random;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.ARANARTHIUM_INGOT;
-import static com.aearost.aranarthcore.objects.CustomKeys.CLUSTER;
 import static com.aearost.aranarthcore.objects.CustomKeys.ESSENCE_TYPE;
 
 /**
@@ -383,8 +383,7 @@ public class EssenceImbueListener implements Listener {
                 continue;
             }
             ItemStack ingredient = matrix[i];
-            if (Objects.isNull(ingredient) || !ingredient.hasItemMeta()
-                    || !ingredient.getItemMeta().getPersistentDataContainer().has(CLUSTER, PersistentDataType.STRING)) {
+            if (!ClusterUtils.isCluster(ingredient)) {
                 return "";
             }
         }

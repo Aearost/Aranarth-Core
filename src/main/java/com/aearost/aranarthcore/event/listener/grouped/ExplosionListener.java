@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.event.listener.grouped;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.abilities.earthbending.sandbending.Crumble;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.Outpost;
@@ -94,14 +95,15 @@ public class ExplosionListener implements Listener {
 
     /**
      * Removes locked containers and blocks in land where explosions are disabled, so an explosion just
-     * outside a border cannot destroy protected blocks.
+     * outside a border cannot destroy protected blocks. Crumbled blocks are removed too, as they would drop
+     * their sand while the original block still returns.
      */
     private void filterBlocks(List<Block> blocks) {
         Map<Long, Boolean> allowedByChunk = new HashMap<>();
         blocks.removeIf(block -> {
             long chunkKey = ((long) (block.getX() >> 4) << 32) | ((block.getZ() >> 4) & 0xFFFFFFFFL);
             boolean allowed = allowedByChunk.computeIfAbsent(chunkKey, k -> isExplosionAllowed(block.getChunk()));
-            return !allowed || Objects.nonNull(AranarthUtils.getLockedContainerAtBlock(block));
+            return !allowed || Objects.nonNull(AranarthUtils.getLockedContainerAtBlock(block)) || Crumble.isCrumbledBlock(block);
         });
     }
 

@@ -1,7 +1,9 @@
 package com.aearost.aranarthcore.abilities.firebending.combustion;
 
+import com.aearost.aranarthcore.objects.SmokeField;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
@@ -17,19 +19,15 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
-import java.util.Set;
 import java.util.UUID;
 
 public class NoxiousFumes extends CombustionAbility implements AddonAbility {
@@ -73,17 +71,10 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
     private long chargeDuration;
 
     private final List<SmokeTraveler> travelers = new ArrayList<>();
-    private final List<SmokePuff> puffs = new ArrayList<>();
-
-    private final Map<UUID, Long> entityEntryTime = new HashMap<>();
-    private final Map<UUID, Long> entityLastEffectTime = new HashMap<>();
-    private final Map<UUID, Integer> entityHitCounts = new HashMap<>();
+    private SmokeField smokeField;
 
     // Launch a new smoke traveler every ~83ms during channeling (3x the original 250ms rate)
     private static final long TRAVELER_LAUNCH_INTERVAL_MS = 83;
-    // Apply escalating effects every 500ms while an entity is in the fumes
-    private long effectInterval;
-    private int baseEffectDurationTicks; // +20 ticks per 0.5s interval in fumes
 
     private static final Map<UUID, NoxiousFumes> activeInstances = new HashMap<>();
     // Tracks when a player's NoxiousFumes reached full charge - consumed by JetFumes activation.
@@ -132,35 +123,6 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         }
     }
 
-    /**
-     * Represents a settled smoke cloud at a fixed location that lingers for its lifespan.
-     */
-    private static class SmokePuff {
-
-        final Location center;
-        final long createdAt;
-        final long lifespan;
-
-        SmokePuff(Location center, long lifespan) {
-            this.center = center.clone();
-            this.createdAt = System.currentTimeMillis();
-            this.lifespan = lifespan;
-        }
-
-        long getAge() {
-            return System.currentTimeMillis() - createdAt;
-        }
-
-        boolean isExpired() {
-            return getAge() >= lifespan;
-        }
-
-        // Puff expands from 50% to 100% of full radius over the first second
-        double getExpansionFactor() {
-            return 0.5 + 0.5 * Math.min(1.0, getAge() / 1000.0);
-        }
-    }
-
     public NoxiousFumes(Player player) {
         super(player);
 
@@ -177,8 +139,9 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         sourceCheckRadius = AbilityConfig.getDouble("NoxiousFumes.SourceCheckRadius");
         chargeDuration = AbilityConfig.getLong("NoxiousFumes.ChargeDuration");
         entityPullDuration = AbilityConfig.getLong("NoxiousFumes.EntityPullDuration");
-        effectInterval = AbilityConfig.getLong("NoxiousFumes.EffectInterval");
-        baseEffectDurationTicks = AbilityConfig.getInt("NoxiousFumes.BaseEffectDurationTicks");
+        smokeField = new SmokeField(player, AbilityConfig.getLong("NoxiousFumes.EffectInterval"),
+                AbilityConfig.getInt("NoxiousFumes.BaseEffectDurationTicks"), Integer.MAX_VALUE, 0, false);
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         if (player.getFireTicks() > 0) {
             selfOnFire = true;
@@ -222,6 +185,7 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         lastTravelerLaunchTime = 0;
         activeSourceCount = (selfOnFire || Objects.nonNull(entitySource)) ? 1 : Math.max(1, sourceLocations.size());
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_FIRECHARGE_USE, 0.5f, 0.6f);
+        BendingMotionUtils.play(this);
     }
 
     public void endChanneling() {
@@ -243,7 +207,7 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
     public void progress() {
         if (player.isDead() || !player.isOnline()) {
             travelers.clear();
-            puffs.clear();
+            smokeField.clear();
             remove();
             return;
         }
@@ -349,27 +313,21 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
             launchTraveler();
             lastTravelerLaunchTime = now;
         }
+        BendingMotionUtils.playChannel(this);
 
         // Smoke pulled from an entity is already in the hand, so there is no line left to draw
         if (Objects.isNull(entitySource)) {
             drawSourceLine(1.0);
         }
         tickTravelers();
-        tickPuffs();
-        tickEffects();
+        smokeField.tick(puffRadius);
     }
 
     private void progressDispersing() {
-        // Remove expired puffs
-        puffs.removeIf(SmokePuff::isExpired);
-        if (puffs.isEmpty()) {
+        smokeField.tick(puffRadius);
+        if (smokeField.isEmpty()) {
             remove();
-            return;
         }
-        for (SmokePuff puff : puffs) {
-            spawnPuffParticles(puff);
-        }
-        tickEffects();
     }
 
     /**
@@ -448,7 +406,7 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
 
             if (traveler.hasArrived()) {
                 // Settle a new puff at the destination
-                puffs.add(new SmokePuff(traveler.target, puffLifespan));
+                smokeField.addCloud(traveler.target, puffLifespan);
                 AranarthBendingUtils.spawnParticle(
                         traveler.target.getWorld(),
                         Particle.SMOKE, traveler.target,
@@ -457,111 +415,6 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
             }
             return false;
         });
-    }
-
-    private void tickPuffs() {
-        puffs.removeIf(SmokePuff::isExpired);
-        for (SmokePuff puff : puffs) {
-            spawnPuffParticles(puff);
-        }
-    }
-
-    private void spawnPuffParticles(SmokePuff puff) {
-        double radius = puffRadius * puff.getExpansionFactor();
-        World world = puff.center.getWorld();
-
-        // Fade particle density over the last 1.5 seconds of the puff's life
-        long timeLeft = puff.lifespan - puff.getAge();
-        double fadeFactor = Math.min(1.0, timeLeft / 1500.0);
-        int count = (int) Math.max(1, Math.round(5 * fadeFactor));
-
-        for (int i = 0; i < count; i++) {
-            // Volume-uniform random point inside the sphere
-            double theta = Math.acos(1.0 - 2.0 * random.nextDouble());
-            double phi = 2.0 * Math.PI * random.nextDouble();
-            double r = radius * Math.cbrt(random.nextDouble());
-            double dx = r * Math.sin(theta) * Math.cos(phi);
-            double dy = r * Math.cos(theta);
-            double dz = r * Math.sin(theta) * Math.sin(phi);
-            Location loc = puff.center.clone().add(dx, dy, dz);
-            if (!loc.getBlock().getType().isSolid()) {
-                Particle particle = random.nextInt(5) == 0 ? Particle.LARGE_SMOKE : Particle.SMOKE;
-                AranarthBendingUtils.spawnParticle(world, particle, loc, 1, 0, 0, 0, 0.004);
-            }
-        }
-    }
-
-    /**
-     * Tracks every living entity currently inside any active puff and applies
-     * Blindness, Nausea, and escalating Poison every 0.5s they remain in the fumes.
-     */
-    private void tickEffects() {
-        if (puffs.isEmpty()) {
-            entityEntryTime.clear();
-            entityLastEffectTime.clear();
-            entityHitCounts.clear();
-            return;
-        }
-
-        long now = System.currentTimeMillis();
-        Set<UUID> inFumes = new HashSet<>();
-
-        for (SmokePuff puff : puffs) {
-            double radius = puffRadius * puff.getExpansionFactor();
-            double radiusSq = radius * radius;
-
-            for (Entity entity : puff.center.getWorld().getNearbyEntities(puff.center, radius, radius, radius)) {
-                if (!(entity instanceof LivingEntity living)) {
-                    continue;
-                }
-                if (entity.getLocation().distanceSquared(puff.center) > radiusSq) {
-                    continue;
-                }
-
-                if (living instanceof Player targetPlayer && !DominionUtils.canAttackPlayer(player, targetPlayer)) {
-                    continue;
-                }
-
-                UUID id = entity.getUniqueId();
-                inFumes.add(id);
-
-                if (living.getWorld().getName().startsWith("arena")) {
-                    continue;
-                }
-
-                boolean firstContact = !entityEntryTime.containsKey(id);
-                entityEntryTime.putIfAbsent(id, now);
-                entityLastEffectTime.putIfAbsent(id, now);
-
-                long lastEffect = entityLastEffectTime.get(id);
-                // Apply effects on first contact (after 0.5s) and every 0.5s thereafter
-                if (!firstContact && now - lastEffect >= effectInterval) {
-                    int hits = entityHitCounts.getOrDefault(id, 0) + 1;
-                    entityHitCounts.put(id, hits);
-                    entityLastEffectTime.put(id, now);
-
-                    // Duration grows by 1s (20 ticks) for every 0.5s interval in fumes
-                    int durationTicks = baseEffectDurationTicks + hits * 20;
-                    // Poison amplifier: Poison I on first interval (amp 0), II on second, etc.
-                    int poisonAmp = hits - 1;
-
-                    // Scorched Aranarthium wearers in the Nether are never blinded or nauseated by smoke
-                    if (!ScorchedArmorUtils.isSmokeImmune(living)) {
-                        living.addPotionEffect(
-                                new PotionEffect(PotionEffectType.BLINDNESS, durationTicks, 0, false, true), true);
-                        living.addPotionEffect(
-                                new PotionEffect(PotionEffectType.NAUSEA, durationTicks, 0, false, true), true);
-                    }
-                    living.addPotionEffect(
-                            new PotionEffect(PotionEffectType.POISON, durationTicks, poisonAmp, false, true), true);
-                }
-            }
-        }
-
-        // Drop tracking for entities that have left all puffs
-        entityEntryTime.keySet().retainAll(inFumes);
-        entityLastEffectTime.keySet().retainAll(inFumes);
-        entityHitCounts.keySet().retainAll(inFumes);
     }
 
     /**
@@ -783,8 +636,8 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
 
     @Override
     public Location getLocation() {
-        if (!puffs.isEmpty()) {
-            return puffs.get(0).center;
+        if (Objects.nonNull(smokeField) && !smokeField.isEmpty()) {
+            return smokeField.getFirstCenter();
         }
         return player.getLocation();
     }
@@ -798,8 +651,8 @@ public class NoxiousFumes extends CombustionAbility implements AddonAbility {
         if (Objects.nonNull(travelers)) {
             travelers.clear();
         }
-        if (Objects.nonNull(puffs)) {
-            puffs.clear();
+        if (Objects.nonNull(smokeField)) {
+            smokeField.clear();
         }
         chargeTimestamps.clear();
     }

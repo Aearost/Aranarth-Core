@@ -3,14 +3,19 @@ package com.aearost.aranarthcore;
 import com.aearost.aranarthcore.abilities.airbending.soundbending.SoundAbility;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralProjection;
 import com.aearost.aranarthcore.abilities.avatar.PastLives;
+import com.aearost.aranarthcore.abilities.chiblocking.Stance;
 import com.aearost.aranarthcore.abilities.earthbending.Tremorsense;
+import com.aearost.aranarthcore.abilities.earthbending.sandbending.Crumble;
 import com.aearost.aranarthcore.bending.RankCanBindHook;
 import com.aearost.aranarthcore.commands.council.CommandAC;
 import com.aearost.aranarthcore.commands.council.CommandACCompleter;
 import com.aearost.aranarthcore.commands.council.CommandEnchant;
 import com.aearost.aranarthcore.commands.council.CommandEnchantCompleter;
+import com.aearost.aranarthcore.commands.council.CommandShip;
+import com.aearost.aranarthcore.commands.council.CommandShipCompleter;
 import com.aearost.aranarthcore.commands.council.CommandTrash;
 import com.aearost.aranarthcore.commands.general.CommandAfk;
+import com.aearost.aranarthcore.commands.general.CommandAfkCompleter;
 import com.aearost.aranarthcore.commands.general.CommandAnvil;
 import com.aearost.aranarthcore.commands.general.CommandAranarth;
 import com.aearost.aranarthcore.commands.general.CommandAranarthCompleter;
@@ -140,6 +145,7 @@ import com.aearost.aranarthcore.commands.general.CommandToggle;
 import com.aearost.aranarthcore.commands.general.CommandToggleCompleter;
 import com.aearost.aranarthcore.commands.general.CommandTopDeaths;
 import com.aearost.aranarthcore.commands.general.CommandTopGuesses;
+import com.aearost.aranarthcore.commands.general.CommandTopGuessesCompleter;
 import com.aearost.aranarthcore.commands.general.CommandTopKills;
 import com.aearost.aranarthcore.commands.general.CommandTpAccept;
 import com.aearost.aranarthcore.commands.general.CommandTpDeny;
@@ -180,6 +186,7 @@ import com.aearost.aranarthcore.event.listener.CustomItemStationListener;
 import com.aearost.aranarthcore.event.listener.ElvenDoubleJumpListener;
 import com.aearost.aranarthcore.event.listener.EnchanterLockoutListener;
 import com.aearost.aranarthcore.event.listener.EnchantingListener;
+import com.aearost.aranarthcore.event.listener.EntitiesLoadEventListener;
 import com.aearost.aranarthcore.event.listener.EntityBreedEventListener;
 import com.aearost.aranarthcore.event.listener.EntityChangeBlockEventListener;
 import com.aearost.aranarthcore.event.listener.EntityDamageByEntityEventListener;
@@ -201,6 +208,7 @@ import com.aearost.aranarthcore.event.listener.ItemSpawnEventListener;
 import com.aearost.aranarthcore.event.listener.LootGenerateEventListener;
 import com.aearost.aranarthcore.event.listener.OverLeveledAnvilListener;
 import com.aearost.aranarthcore.event.listener.PlayerArmSwingEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerArmorChangeEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerCommandPreprocessEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerCommandSendEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerDropItemEventListener;
@@ -213,6 +221,7 @@ import com.aearost.aranarthcore.event.listener.PlayerItemHeldEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerMoveEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerShearEntityEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerSwapHandItemsEventListener;
+import com.aearost.aranarthcore.event.listener.PlayerUntrackEntityEventListener;
 import com.aearost.aranarthcore.event.listener.ProjectileHitEventListener;
 import com.aearost.aranarthcore.event.listener.ProjectileLaunchEventListener;
 import com.aearost.aranarthcore.event.listener.RaidFinishEventListener;
@@ -265,6 +274,7 @@ import com.aearost.aranarthcore.event.listener.misc.BroadcastRelayListener;
 import com.aearost.aranarthcore.event.listener.misc.ChatGameListener;
 import com.aearost.aranarthcore.event.listener.misc.CreativeInventorySwapListener;
 import com.aearost.aranarthcore.event.listener.misc.CreativeItemListener;
+import com.aearost.aranarthcore.event.listener.misc.DataLockdownListener;
 import com.aearost.aranarthcore.event.listener.misc.DefenderFollowTeleportListener;
 import com.aearost.aranarthcore.event.listener.misc.DiscordChatListener;
 import com.aearost.aranarthcore.event.listener.misc.ExpGainPreventListener;
@@ -295,6 +305,7 @@ import com.aearost.aranarthcore.event.listener.misc.WeatherChangeListener;
 import com.aearost.aranarthcore.event.mob.CaveSpiderPoisonExtract;
 import com.aearost.aranarthcore.event.mob.MountListener;
 import com.aearost.aranarthcore.event.world.WorldEventManager;
+import com.aearost.aranarthcore.integration.SecurityHook;
 import com.aearost.aranarthcore.integration.SquaremapIntegration;
 import com.aearost.aranarthcore.integration.WorldEditPlotIntegration;
 import com.aearost.aranarthcore.integration.WorldEditWorldGuard;
@@ -388,17 +399,22 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AranarthiumEffectsUtils;
 import com.aearost.aranarthcore.utils.AranarthiumUtils;
 import com.aearost.aranarthcore.utils.ArdentArmorUtils;
+import com.aearost.aranarthcore.utils.ArrowModelUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.BrewRecipeUtils;
+import com.aearost.aranarthcore.utils.ChatGameStatsUtils;
 import com.aearost.aranarthcore.utils.ChatGameUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CouponUtils;
 import com.aearost.aranarthcore.utils.CreativeSwapUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.DataSafetyUtils;
+import com.aearost.aranarthcore.utils.DatapackUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.DiscordUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
+import com.aearost.aranarthcore.utils.DominionSiegeUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.DuelUtils;
 import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
@@ -406,10 +422,12 @@ import com.aearost.aranarthcore.utils.EchoArmorUtils;
 import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.aearost.aranarthcore.utils.FireParticleRegistry;
+import com.aearost.aranarthcore.utils.FireworkUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HeadsDatabaseManager;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
+import com.aearost.aranarthcore.utils.IllagerOnslaughtUtils;
 import com.aearost.aranarthcore.utils.InteractiveChatManager;
 import com.aearost.aranarthcore.utils.ItemUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
@@ -420,6 +438,7 @@ import com.aearost.aranarthcore.utils.MarketUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.MobHeadUtils;
 import com.aearost.aranarthcore.utils.MountUtils;
+import com.aearost.aranarthcore.utils.NametagUtils;
 import com.aearost.aranarthcore.utils.PermissionUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PetRallyUtils;
@@ -430,10 +449,13 @@ import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.RelicUtils;
 import com.aearost.aranarthcore.utils.ResourceWorldUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
+import com.aearost.aranarthcore.utils.ShipUtils;
 import com.aearost.aranarthcore.utils.ShopUtils;
 import com.aearost.aranarthcore.utils.SitUtils;
 import com.aearost.aranarthcore.utils.SoulboundArmorUtils;
 import com.aearost.aranarthcore.utils.SparUtils;
+import com.aearost.aranarthcore.utils.SpawnBoostUtils;
+import com.aearost.aranarthcore.utils.SpecialistFurnaceUtils;
 import com.aearost.aranarthcore.utils.WaterfallUtils;
 import com.aearost.aranarthcore.utils.WorldBendingUtils;
 import com.aearost.aranarthcore.voice.VoiceChatManager;
@@ -446,7 +468,6 @@ import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Color;
-import org.bukkit.FireworkEffect;
 import org.bukkit.GameRules;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
@@ -463,10 +484,8 @@ import org.bukkit.configuration.Configuration;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.meta.FireworkMeta;
-import org.bukkit.metadata.FixedMetadataValue;
+import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -480,6 +499,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.UUID;
+import java.util.logging.Level;
 
 public class AranarthCore extends JavaPlugin {
 
@@ -582,7 +602,6 @@ public class AranarthCore extends JavaPlugin {
     public static void launchMonthFireworks(Month month) {
         Color[] colors = getMonthFireworkColors(month);
         Random random = new Random();
-        FireworkEffect.Type[] types = FireworkEffect.Type.values();
 
         new BukkitRunnable() {
             int iterations = 0;
@@ -602,23 +621,7 @@ public class AranarthCore extends JavaPlugin {
                     double offsetZ = (random.nextDouble() - 0.5) * 5;
                     double offsetY = random.nextDouble() * 2 + 2;
                     Location loc = player.getLocation().add(offsetX, offsetY, offsetZ);
-
-                    Firework fw = player.getWorld().spawn(loc, Firework.class);
-                    FireworkMeta meta = fw.getFireworkMeta();
-                    Color mainColor = colors[random.nextInt(colors.length)];
-                    Color fadeColor = colors[random.nextInt(colors.length)];
-                    FireworkEffect effect = FireworkEffect.builder()
-                            .with(types[random.nextInt(types.length)])
-                            .withColor(mainColor)
-                            .withFade(fadeColor)
-                            .trail(random.nextBoolean())
-                            .flicker(random.nextBoolean())
-                            .build();
-                    meta.addEffect(effect);
-                    meta.setPower(0);
-                    fw.setFireworkMeta(meta);
-                    fw.setMetadata("newYearFirework", new FixedMetadataValue(plugin, true));
-                    fw.detonate();
+                    FireworkUtils.launchHarmless(loc, colors, 0);
                 }
                 iterations++;
             }
@@ -666,7 +669,6 @@ public class AranarthCore extends JavaPlugin {
                 Color.RED, Color.ORANGE, Color.YELLOW, Color.GREEN, Color.AQUA,
                 Color.BLUE, Color.PURPLE, Color.FUCHSIA, Color.WHITE, Color.LIME
         };
-        FireworkEffect.Type[] types = FireworkEffect.Type.values();
 
         new BukkitRunnable() {
             int iterations = 0;
@@ -683,22 +685,7 @@ public class AranarthCore extends JavaPlugin {
                         double offsetZ = (random.nextDouble() - 0.5) * 6;
                         double offsetY = random.nextDouble() * 3 + 2;
                         Location loc = player.getLocation().add(offsetX, offsetY, offsetZ);
-
-                        Firework fw = player.getWorld().spawn(loc, Firework.class);
-                        FireworkMeta meta = fw.getFireworkMeta();
-                        FireworkEffect effect = FireworkEffect.builder()
-                                .with(types[random.nextInt(types.length)])
-                                .withColor(brightColors[random.nextInt(brightColors.length)],
-                                        brightColors[random.nextInt(brightColors.length)])
-                                .withFade(brightColors[random.nextInt(brightColors.length)])
-                                .trail(random.nextBoolean())
-                                .flicker(random.nextBoolean())
-                                .build();
-                        meta.addEffect(effect);
-                        meta.setPower(0);
-                        fw.setFireworkMeta(meta);
-                        fw.setMetadata("newYearFirework", new FixedMetadataValue(plugin, true));
-                        fw.detonate();
+                        FireworkUtils.launchHarmless(loc, brightColors, 0);
                     }
                 }
                 iterations++;
@@ -771,6 +758,17 @@ public class AranarthCore extends JavaPlugin {
     @Override
     public void onEnable() {
         plugin = this;
+        try {
+            enableCore();
+        } catch (Exception | LinkageError e) {
+            enterLockdown(e);
+        }
+    }
+
+    /**
+     * Starts every system. Anything thrown from here means that a core system failed, so the server must not be played on.
+     */
+    private void enableCore() {
         saveDefaultConfig();
         AbilityConfig.load(this);
         WorldBendingUtils.load(this);
@@ -784,9 +782,10 @@ public class AranarthCore extends JavaPlugin {
         FireParticleListener.initReflection();
 
         initializeWorlds();
+        DatapackUtils.installDatapack();
 
         // Initialize MySQL before loading data so DB-primary loads can activate.
-        // Only on the public server; test server skips this entirely.
+        // Only on the public server, which is locked if MySQL cannot be reached as the local files may be outdated
         if (isPublicServer()) {
             String host = getConfig().getString("network.mysql.host", "127.0.0.1");
             int port = getConfig().getInt("network.mysql.port", 3306);
@@ -857,6 +856,7 @@ public class AranarthCore extends JavaPlugin {
         }
         CoreAbility.registerPluginAbilities(AranarthCore.getInstance(), "com.aearost.aranarthcore.abilities");
         AranarthCoreBendingListener.disableProjectKorraLowHealth();
+        Crumble.blockProjectAddonsTrigger();
         BendingPlayer.registerCanBindHook(this, new RankCanBindHook());
         AranarthCore.getInstance().getLogger().info("AranarthCore Bending has been loaded");
 
@@ -864,18 +864,22 @@ public class AranarthCore extends JavaPlugin {
 
         // Initialize SquareMap dominion layer (soft-depend - only if squaremap is loaded)
         if (Bukkit.getPluginManager().isPluginEnabled("squaremap")) {
-            squaremapIntegration = new SquaremapIntegration();
-            squaremapIntegration.enable();
+            runSafely("Squaremap", () -> {
+                squaremapIntegration = new SquaremapIntegration();
+                squaremapIntegration.enable();
+            });
         }
 
         // Restrict WorldEdit to the player's own plots in the Creative plots world (soft-depend)
         if (!isSmpServer() && Bukkit.getPluginManager().isPluginEnabled("WorldEdit")) {
-            WorldEditPlotIntegration.enable();
+            runSafely("WorldEdit plots", () -> WorldEditPlotIntegration.enable());
         }
         // Players only get WorldEdit in the creative worlds, so it can never change a survival world
         if (Bukkit.getPluginManager().isPluginEnabled("WorldEdit")) {
             WorldEditWorldGuard.enable();
         }
+        // Player ships left in their save files by a shutdown or crash are parked or stored again
+        runSafely("Ships", ShipUtils::enable);
 
         // Start cross-server networking (NetworkManager) now that the DB is already connected.
         // Only on the public server.
@@ -894,7 +898,10 @@ public class AranarthCore extends JavaPlugin {
         }
 
         // /vc channels (soft-depend - only if Simple Voice Chat is loaded)
-        VoiceChatManager.initialize(this);
+        runSafely("Voice chat", () -> VoiceChatManager.initialize(this));
+
+        // Last, so every system the security module guards is already running
+        SecurityHook.enable(this);
 
         // Fallback shutdown hook for restarters (i.e UltimateAutoRestart) that may
         // terminate the JVM via System.exit() without triggering onDisable()
@@ -909,6 +916,34 @@ public class AranarthCore extends JavaPlugin {
                 DatabaseManager.shutdown();
             }
         }, "AranarthCore-ShutdownHook"));
+    }
+
+    /**
+     * Closes the server to players without saving anything, so that data which failed to load is never overwritten.
+     * The plugin stays enabled, as disabling it would let players join a server without it.
+     */
+    private void enterLockdown(Throwable cause) {
+        DataSafetyUtils.blockSaving();
+        getLogger().log(Level.SEVERE, "AranarthCore could not start, so nobody can join and nothing will be saved. "
+                + "The stored data was left as it was - fix the error below and restart the server", cause);
+
+        HandlerList.unregisterAll(this);
+        Bukkit.getScheduler().cancelTasks(this);
+        runSafely("Network shutdown", NetworkManager::shutdown);
+        runSafely("Database shutdown", DatabaseManager::shutdown);
+        runSafely("Language files", () -> LangManager.getInstance().load());
+        Bukkit.getPluginManager().registerEvents(new DataLockdownListener(), this);
+    }
+
+    /**
+     * Runs a step so that a failure in it is logged instead of stopping everything that comes after it.
+     */
+    private static void runSafely(String name, Runnable step) {
+        try {
+            step.run();
+        } catch (Exception | LinkageError e) {
+            plugin.getLogger().log(Level.SEVERE, name + " failed and was skipped", e);
+        }
     }
 
     private void runRepeatingTasks() {
@@ -960,53 +995,55 @@ public class AranarthCore extends JavaPlugin {
                                 "Failed to snapshot inventory for " + p.getName() + " during periodic save: " + e.getMessage());
                     }
                 }
-                PersistenceUtils.saveHomepads();
-                PersistenceUtils.saveSentinels();
-                PersistenceUtils.saveAranarthPlayers();
-                PersistenceUtils.saveVotes();
-                PersistenceUtils.saveVoteKeys();
-                PersistenceUtils.saveRareKeys();
-                PersistenceUtils.saveEpicKeys();
-                PersistenceUtils.saveGodlyKeys();
-                PersistenceUtils.saveToggledFeatures();
-                PersistenceUtils.saveLockedContainers();
-                PersistenceUtils.saveServerDate();
+                runSafely("Saving Homepads", PersistenceUtils::saveHomepads);
+                runSafely("Saving Sentinels", PersistenceUtils::saveSentinels);
+                runSafely("Saving AranarthPlayers", PersistenceUtils::saveAranarthPlayers);
+                runSafely("Saving Votes", PersistenceUtils::saveVotes);
+                runSafely("Saving VoteKeys", PersistenceUtils::saveVoteKeys);
+                runSafely("Saving RareKeys", PersistenceUtils::saveRareKeys);
+                runSafely("Saving EpicKeys", PersistenceUtils::saveEpicKeys);
+                runSafely("Saving GodlyKeys", PersistenceUtils::saveGodlyKeys);
+                runSafely("Saving ToggledFeatures", PersistenceUtils::saveToggledFeatures);
+                runSafely("Saving LockedContainers", PersistenceUtils::saveLockedContainers);
+                runSafely("Saving ServerDate", PersistenceUtils::saveServerDate);
                 // Recounted before saving so the saved shop search stock is current
                 ShopUtils.refreshAllShopStock();
-                PersistenceUtils.saveShops();
+                runSafely("Saving Shops", PersistenceUtils::saveShops);
                 ShopUtils.removeAllHolograms();
                 ShopUtils.initializeAllHolograms();
                 // Each server saves its own dominions
-                PersistenceUtils.saveDominions();
-                PersistenceUtils.saveDominionPermissions();
-                PersistenceUtils.saveDominionPlayerPermissions();
-                PersistenceUtils.saveDominionRegions();
-                PersistenceUtils.saveOutposts();
+                runSafely("Saving Dominions", PersistenceUtils::saveDominions);
+                runSafely("Saving DominionPermissions", PersistenceUtils::saveDominionPermissions);
+                runSafely("Saving DominionPlayerPermissions", PersistenceUtils::saveDominionPlayerPermissions);
+                runSafely("Saving DominionRegions", PersistenceUtils::saveDominionRegions);
+                runSafely("Saving Outposts", PersistenceUtils::saveOutposts);
                 if (!isSmpServer()) {
                     DominionUtils.checkAndProcessConquestDeadlines();
+                    DominionSiegeUtils.checkSiegeDeadlines();
                 }
-                PersistenceUtils.saveWarps();
-                PersistenceUtils.savePunishments();
-                PersistenceUtils.saveAvatars();
-                PersistenceUtils.saveBoosts();
-                PersistenceUtils.saveCompressible();
+                runSafely("Saving Warps", PersistenceUtils::saveWarps);
+                runSafely("Saving Punishments", PersistenceUtils::savePunishments);
+                runSafely("Saving Avatars", PersistenceUtils::saveAvatars);
+                runSafely("Saving Boosts", PersistenceUtils::saveBoosts);
+                runSafely("Saving Compressible", PersistenceUtils::saveCompressible);
                 if (!isSmpServer()) {
-                    PersistenceUtils.saveShopLocations();
-                    PersistenceUtils.saveShopIslandCounter();
-                    PersistenceUtils.saveShopCollaborators();
+                    runSafely("Saving ShopLocations", PersistenceUtils::saveShopLocations);
+                    runSafely("Saving ShopIslandCounter", PersistenceUtils::saveShopIslandCounter);
+                    runSafely("Saving ShopCollaborators", PersistenceUtils::saveShopCollaborators);
                 }
-                PersistenceUtils.saveKillDeathCount();
+                runSafely("Saving KillDeathCount", PersistenceUtils::saveKillDeathCount);
                 if (!isSmpServer()) {
-                    PersistenceUtils.saveChatGameGuesses();
+                    runSafely("Saving ChatGameGuesses", PersistenceUtils::saveChatGameGuesses);
+                    ChatGameStatsUtils.saveToFile();
                 }
-                PersistenceUtils.saveQuestState();
-                PersistenceUtils.saveQuestProgress();
-                PersistenceUtils.saveLoginStreaks();
-                PersistenceUtils.saveGates();
+                runSafely("Saving QuestState", PersistenceUtils::saveQuestState);
+                runSafely("Saving QuestProgress", PersistenceUtils::saveQuestProgress);
+                runSafely("Saving LoginStreaks", PersistenceUtils::saveLoginStreaks);
+                runSafely("Saving Gates", PersistenceUtils::saveGates);
                 MountUtils.syncAllActiveHealthToData();
-                PersistenceUtils.saveMounts();
-                PersistenceUtils.saveMail();
-                PersistenceUtils.saveAllJobData();
+                runSafely("Saving Mounts", PersistenceUtils::saveMounts);
+                runSafely("Saving Mail", PersistenceUtils::saveMail);
+                runSafely("Saving AllJobData", PersistenceUtils::saveAllJobData);
                 JobUtils.clearBuilderPlacedBlocks();
                 DiscordUtils.updateAllDiscordRoles();
                 AranarthCore.getInstance().getLogger().info("Aranarth data has been saved");
@@ -1024,8 +1061,7 @@ public class AranarthCore extends JavaPlugin {
         Bukkit.getScheduler().scheduleSyncRepeatingTask(this, new Runnable() {
             @Override
             public void run() {
-                // Tips use Bukkit.broadcastMessage() so BroadcastRelayListener forwards them to SMP.
-                // Only send from one server to prevent players from receiving duplicates.
+                // Survival picks the tip and relays its key to SMP, so only one server sends it
                 if (!isSmpServer()) {
                     ChatUtils.sendServerTips();
                 }
@@ -1057,7 +1093,7 @@ public class AranarthCore extends JavaPlugin {
             @Override
             public void run() {
                 AranarthiumUtils.applyArmorEffects();
-                AranarthUtils.applySpawnBuffs();
+                SpawnBoostUtils.applySpawnBoosts();
                 AranarthUtils.refreshMutes();
                 AranarthUtils.refreshBans();
                 AranarthUtils.refreshServerBoosts();
@@ -1274,6 +1310,7 @@ public class AranarthCore extends JavaPlugin {
     private void initializeUtils() {
         boolean db = DatabaseManager.isActive();
 
+        DataSafetyUtils.beginLoading();
         if (db) {
             PersistenceUtils.loadServerDateFromDatabase();
         } else {
@@ -1411,8 +1448,10 @@ public class AranarthCore extends JavaPlugin {
         }
         if (db) {
             PersistenceUtils.loadChatGameGuessesFromDatabase();
+            ChatGameStatsUtils.loadFromDatabase();
         } else {
             PersistenceUtils.loadChatGameGuesses();
+            ChatGameStatsUtils.loadFromFile();
         }
         if (db) {
             PersistenceUtils.loadQuestStateFromDatabase();
@@ -1420,18 +1459,21 @@ public class AranarthCore extends JavaPlugin {
             PersistenceUtils.loadQuestState();
         }
         QuestUtils.initialize(this);
-        BrewRecipeUtils.initialize(this);
+        runSafely("BrewRecipeUtils", () -> BrewRecipeUtils.initialize(this));
         RelicUtils.initialize(this);
-        RelicTwinUtils.initialize(this);
-        KnivesRelicUtils.initialize(this);
-        GliderRelicUtils.initialize(this);
-        GauntletRelicUtils.initialize(this);
-        RelicPairSwingUtils.initialize(this);
-        HookSwordsRelicUtils.initialize(this);
-        MaskRelicUtils.initialize(this);
-        MobHeadUtils.initialize(this);
-        HeadsDatabaseManager.initialize(this);
-        CouponUtils.initialize(getDataFolder());
+        runSafely("RelicTwinUtils", () -> RelicTwinUtils.initialize(this));
+        runSafely("KnivesRelicUtils", () -> KnivesRelicUtils.initialize(this));
+        runSafely("ArrowModelUtils", () -> ArrowModelUtils.initialize(this));
+        runSafely("SpecialistFurnaceUtils", () -> SpecialistFurnaceUtils.initialize(this));
+        runSafely("GliderRelicUtils", () -> GliderRelicUtils.initialize(this));
+        runSafely("GauntletRelicUtils", () -> GauntletRelicUtils.initialize(this));
+        runSafely("RelicPairSwingUtils", () -> RelicPairSwingUtils.initialize(this));
+        runSafely("HookSwordsRelicUtils", () -> HookSwordsRelicUtils.initialize(this));
+        runSafely("MaskRelicUtils", () -> MaskRelicUtils.initialize(this));
+        runSafely("NametagUtils", () -> NametagUtils.initialize(this));
+        runSafely("MobHeadUtils", () -> MobHeadUtils.initialize(this));
+        runSafely("HeadsDatabaseManager", () -> HeadsDatabaseManager.initialize(this));
+        runSafely("CouponUtils", () -> CouponUtils.initialize(getDataFolder()));
         // Load shared quest reset timestamps from DB so both servers stay synchronized
         if (db) {
             try {
@@ -1472,17 +1514,18 @@ public class AranarthCore extends JavaPlugin {
         } else {
             PersistenceUtils.loadMail();
         }
+        DataSafetyUtils.finishLoading();
+
         DefenderUtils.startRegenTask();
         DefenderUtils.startBoundaryTask();
+        DominionSiegeUtils.startDefensiveBoostTask();
         DefenderUtils.startTargetingTask();
         DefenderUtils.startFollowTask();
         DefenderUtils.startGuardTask();
         DefenderUtils.startBlazeBreezeFiringTask();
         DefenderUtils.startElderGuardianMiningFatigueTask();
-        // Only Survival runs the game; its broadcast is relayed to SMP via BroadcastRelayListener.
-        if (!isSmpServer()) {
-            ChatGameUtils.initialize(this);
-        }
+        // Both servers load the pools so admins can start rounds anywhere, but only Survival schedules them
+        ChatGameUtils.initialize();
     }
 
     /**
@@ -1506,6 +1549,7 @@ public class AranarthCore extends JavaPlugin {
         new PlayerArmSwingEventListener(this);
         new PlayerShearEntityEventListener(this);
         new PlayerMoveEventListener(this);
+        new PlayerArmorChangeEventListener(this);
         new ElvenDoubleJumpListener(this);
         new EntityChangeBlockEventListener(this);
         new EntityPickupItemEventListener(this);
@@ -1525,6 +1569,7 @@ public class AranarthCore extends JavaPlugin {
         new BlockFromToEventListener(this);
         new ProjectileHitEventListener(this);
         new GenericGameEventListener(this);
+        new PlayerUntrackEntityEventListener(this);
         new ProjectileLaunchEventListener(this);
         new PlayerCommandPreprocessEventListener(this);
         new EntityBreedEventListener(this);
@@ -1534,6 +1579,7 @@ public class AranarthCore extends JavaPlugin {
         new PlayerItemHeldEventListener(this);
         new ItemSpawnEventListener(this);
         new EntityRemoveEventListener(this);
+        new EntitiesLoadEventListener(this);
         new RaidFinishEventListener(this);
         new FurnaceEventListener(this);
         new PlayerSwapHandItemsEventListener(this);
@@ -1722,6 +1768,7 @@ public class AranarthCore extends JavaPlugin {
         getCommand("ac").setExecutor(new CommandAC());
         getCommand("ac").setTabCompleter(new CommandACCompleter());
         getCommand("afk").setExecutor(new CommandAfk());
+        getCommand("afk").setTabCompleter(new CommandAfkCompleter());
         getCommand("anvil").setExecutor(new CommandAnvil());
         getCommand("aranarth").setExecutor(new CommandAranarth());
         getCommand("aranarth").setTabCompleter(new CommandAranarthCompleter());
@@ -1814,6 +1861,8 @@ public class AranarthCore extends JavaPlugin {
         getCommand("sethome").setExecutor(new CommandSethome());
         getCommand("sethome").setTabCompleter(new CommandSethomeCompleter());
         getCommand("shop").setExecutor(new CommandShop());
+        getCommand("ship").setExecutor(new CommandShip());
+        getCommand("ship").setTabCompleter(new CommandShipCompleter());
         getCommand("shop").setTabCompleter(new CommandShopCompleter());
         getCommand("smithing").setExecutor(new CommandSmithing());
         getCommand("smp").setExecutor(new CommandSMP());
@@ -1837,6 +1886,7 @@ public class AranarthCore extends JavaPlugin {
         getCommand("topdeaths").setExecutor(new CommandTopDeaths());
         getCommand("topkills").setExecutor(new CommandTopKills());
         getCommand("topguesses").setExecutor(new CommandTopGuesses());
+        getCommand("topguesses").setTabCompleter(new CommandTopGuessesCompleter());
         getCommand("tpaccept").setExecutor(new CommandTpAccept());
         getCommand("tpdeny").setExecutor(new CommandTpDeny());
         getCommand("tphere").setExecutor(new CommandTpHere());
@@ -2137,19 +2187,31 @@ public class AranarthCore extends JavaPlugin {
     @Override
     public void onDisable() {
         savedOnDisable = true;
-        WildGrowth.shutdown();
-        SparUtils.clearAllStuns();
-        DuelUtils.clearAllDuels();
-        SitUtils.standUpAll();
-        PetRallyUtils.endAllRallies();
+        if (!DataSafetyUtils.isSavingAllowed()) {
+            getLogger().severe("[Shutdown] Nothing was saved because the core data was never fully loaded");
+            runSafely("Stopping PacketEvents", () -> PacketEvents.getAPI().terminate());
+            return;
+        }
+
+        runSafely("Stopping SecurityHook", SecurityHook::disable);
+        runSafely("Stopping WildGrowth", WildGrowth::shutdown);
+        runSafely("Stopping SparUtils", SparUtils::clearAllStuns);
+        runSafely("Stopping DuelUtils", DuelUtils::clearAllDuels);
+        runSafely("Stopping IllagerOnslaughtUtils", IllagerOnslaughtUtils::stopAll);
+        runSafely("Stopping SitUtils", SitUtils::standUpAll);
+        runSafely("Stopping ShipUtils", ShipUtils::removeAll);
+        runSafely("Stopping SpecialistFurnaceUtils", SpecialistFurnaceUtils::disable);
+        runSafely("Stopping PetRallyUtils", PetRallyUtils::endAllRallies);
         // Relic twins are display-only, so they are taken away before the inventories are saved
-        RelicTwinUtils.disable();
-        KnivesRelicUtils.disable();
-        GliderRelicUtils.disable();
-        GauntletRelicUtils.disable();
-        HookSwordsRelicUtils.disable();
-        RelicPairSwingUtils.disable();
-        MaskRelicUtils.disable();
+        runSafely("Stopping RelicTwinUtils", RelicTwinUtils::disable);
+        runSafely("Stopping KnivesRelicUtils", KnivesRelicUtils::disable);
+        runSafely("Stopping ArrowModelUtils", ArrowModelUtils::disable);
+        runSafely("Stopping GliderRelicUtils", GliderRelicUtils::disable);
+        runSafely("Stopping GauntletRelicUtils", GauntletRelicUtils::disable);
+        runSafely("Stopping HookSwordsRelicUtils", HookSwordsRelicUtils::disable);
+        runSafely("Stopping RelicPairSwingUtils", RelicPairSwingUtils::disable);
+        runSafely("Stopping MaskRelicUtils", MaskRelicUtils::disable);
+        runSafely("Stopping NametagUtils", NametagUtils::disable);
         saveAll();
 
         EchoArmorUtils.disable();
@@ -2204,6 +2266,11 @@ public class AranarthCore extends JavaPlugin {
      * Saves all persistent data to disk.
      */
     private void saveAll() {
+        if (!DataSafetyUtils.isSavingAllowed()) {
+            getLogger().severe("[Shutdown] Nothing was saved because the core data was never fully loaded");
+            return;
+        }
+
         // Flush all online players' Bukkit data (inventory, ender chest, XP, health, etc.) to
         // player.dat files before we exit. This is a no-op for graceful /stop (Paper already
         // saved them while kicking players), but it protects against restart scripts that call
@@ -2297,56 +2364,58 @@ public class AranarthCore extends JavaPlugin {
         // End all active AstralProjections/cancel the abilities
         AstralProjection.endAllProjections();
         PastLives.endAllInstances();
+        Stance.endAllInstances();
 
         ShopUtils.removeAllHolograms();
-        PersistenceUtils.saveServerDate();
-        PersistenceUtils.saveHomepads();
-        PersistenceUtils.saveSentinels();
-        PersistenceUtils.saveVotes();
-        PersistenceUtils.saveVoteKeys();
-        PersistenceUtils.saveRareKeys();
-        PersistenceUtils.saveEpicKeys();
-        PersistenceUtils.saveGodlyKeys();
-        PersistenceUtils.saveToggledFeatures();
-        PersistenceUtils.saveKillDeathCount();
+        runSafely("Saving ServerDate", PersistenceUtils::saveServerDate);
+        runSafely("Saving Homepads", PersistenceUtils::saveHomepads);
+        runSafely("Saving Sentinels", PersistenceUtils::saveSentinels);
+        runSafely("Saving Votes", PersistenceUtils::saveVotes);
+        runSafely("Saving VoteKeys", PersistenceUtils::saveVoteKeys);
+        runSafely("Saving RareKeys", PersistenceUtils::saveRareKeys);
+        runSafely("Saving EpicKeys", PersistenceUtils::saveEpicKeys);
+        runSafely("Saving GodlyKeys", PersistenceUtils::saveGodlyKeys);
+        runSafely("Saving ToggledFeatures", PersistenceUtils::saveToggledFeatures);
+        runSafely("Saving KillDeathCount", PersistenceUtils::saveKillDeathCount);
         if (!isSmpServer()) {
-            PersistenceUtils.saveChatGameGuesses();
+            runSafely("Saving ChatGameGuesses", PersistenceUtils::saveChatGameGuesses);
+            ChatGameStatsUtils.saveToFile();
         }
-        PersistenceUtils.saveAranarthPlayers();
-        PersistenceUtils.saveShops();
-        PersistenceUtils.saveLockedContainers();
+        runSafely("Saving AranarthPlayers", PersistenceUtils::saveAranarthPlayers);
+        runSafely("Saving Shops", PersistenceUtils::saveShops);
+        runSafely("Saving LockedContainers", PersistenceUtils::saveLockedContainers);
         // Each server saves its own dominions
-        PersistenceUtils.saveDominions();
-        PersistenceUtils.saveDominionPermissions();
-        PersistenceUtils.saveDominionPlayerPermissions();
-        PersistenceUtils.saveDominionRegions();
-        PersistenceUtils.saveOutposts();
+        runSafely("Saving Dominions", PersistenceUtils::saveDominions);
+        runSafely("Saving DominionPermissions", PersistenceUtils::saveDominionPermissions);
+        runSafely("Saving DominionPlayerPermissions", PersistenceUtils::saveDominionPlayerPermissions);
+        runSafely("Saving DominionRegions", PersistenceUtils::saveDominionRegions);
+        runSafely("Saving Outposts", PersistenceUtils::saveOutposts);
         if (!isSmpServer()) {
-            PersistenceUtils.saveDefenders();
+            runSafely("Saving Defenders", PersistenceUtils::saveDefenders);
         }
-        PersistenceUtils.saveWarps();
-        PersistenceUtils.savePunishments();
-        PersistenceUtils.saveAvatars();
-        PersistenceUtils.saveBoosts();
-        PersistenceUtils.saveCompressible();
+        runSafely("Saving Warps", PersistenceUtils::saveWarps);
+        runSafely("Saving Punishments", PersistenceUtils::savePunishments);
+        runSafely("Saving Avatars", PersistenceUtils::saveAvatars);
+        runSafely("Saving Boosts", PersistenceUtils::saveBoosts);
+        runSafely("Saving Compressible", PersistenceUtils::saveCompressible);
         if (!isSmpServer()) {
-            PersistenceUtils.saveShopLocations();
-            PersistenceUtils.saveShopIslandCounter();
-            PersistenceUtils.saveShopCollaborators();
+            runSafely("Saving ShopLocations", PersistenceUtils::saveShopLocations);
+            runSafely("Saving ShopIslandCounter", PersistenceUtils::saveShopIslandCounter);
+            runSafely("Saving ShopCollaborators", PersistenceUtils::saveShopCollaborators);
         }
-        PersistenceUtils.saveQuestState();
-        PersistenceUtils.saveQuestProgress();
+        runSafely("Saving QuestState", PersistenceUtils::saveQuestState);
+        runSafely("Saving QuestProgress", PersistenceUtils::saveQuestProgress);
         // saveQuestProgress() only DB-syncs locallyModifiedUuids, which is empty by shutdown
         // (quit events cleared it). Sync all known players instead to avoid data loss.
         if (DatabaseManager.isActive()) {
-            PersistenceUtils.syncAllQuestDataToDatabase();
+            runSafely("Saving AllQuestDataToDatabase", PersistenceUtils::syncAllQuestDataToDatabase);
         }
-        PersistenceUtils.saveLoginStreaks();
-        PersistenceUtils.saveGates();
+        runSafely("Saving LoginStreaks", PersistenceUtils::saveLoginStreaks);
+        runSafely("Saving Gates", PersistenceUtils::saveGates);
         MountUtils.syncAllActiveHealthToData();
-        PersistenceUtils.saveMounts();
-        PersistenceUtils.saveMail();
-        PersistenceUtils.saveAllJobData();
+        runSafely("Saving Mounts", PersistenceUtils::saveMounts);
+        runSafely("Saving Mail", PersistenceUtils::saveMail);
+        runSafely("Saving AllJobData", PersistenceUtils::saveAllJobData);
         AranarthCore.getInstance().getLogger().info("Aranarth data has been saved (shutdown)");
     }
 }

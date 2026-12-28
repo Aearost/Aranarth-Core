@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.earthbending.lavabending.combo;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.GeneralMethods;
 import com.projectkorra.projectkorra.ability.AddonAbility;
@@ -384,6 +385,7 @@ public class MoltenBlast extends LavaAbility implements AddonAbility, ComboAbili
         Location loc = ballCenter.clone();
         loc.getWorld().playSound(loc, Sound.ENTITY_GHAST_SHOOT, 1.0f, 0.5f);
         loc.getWorld().playSound(loc, Sound.BLOCK_LAVA_AMBIENT, 1.2f, 1.0f);
+        BendingMotionUtils.play(this);
 
         AranarthBendingUtils.suppressComboTrigger(bPlayer, player, "LavaThrow");
     }

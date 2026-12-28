@@ -67,3 +67,6 @@ temp/
 
 ### Backup scripts (contain server and DB connection details) ###
 backups/
+
+### Private security module (only in private builds, loaded by SecurityHook) ###
+src/main/java/com/aearost/aranarthcore/security/

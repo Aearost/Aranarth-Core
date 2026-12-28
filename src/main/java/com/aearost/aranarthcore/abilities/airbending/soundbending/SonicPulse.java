@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.airbending.soundbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.attribute.Attribute;
@@ -143,6 +144,7 @@ public class SonicPulse extends SoundAbility implements AddonAbility {
 
         activePulses.add(new Pulse(start, dir, visualRadius, hitRadius, pDamage, mDamage, knockback, t));
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WARDEN_SONIC_CHARGE, 0.55f, 1.3f + (float) (t * 0.4));
+        BendingMotionUtils.play(this);
     }
 
     private void advanceAndRenderPulses() {

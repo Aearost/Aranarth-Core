@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.abilities.earthbending.metalbending;
 
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.projectkorra.projectkorra.ability.AddonAbility;
 import com.projectkorra.projectkorra.ability.MetalAbility;
@@ -31,6 +32,8 @@ public class CableThrash extends MetalAbility implements AddonAbility {
     private long damageInterval;
     private static final long SOUND_INTERVAL_MS = 450L;
     private static final int CABLE_SEGMENTS = 26;
+    /** Ticks between two swings of the arms while the cables thrash. */
+    private static final int MOTION_INTERVAL_TICKS = 6;
 
     private static final Particle.DustOptions CABLE_DUST =
             new Particle.DustOptions(Color.fromRGB(55, 55, 58), 1.0f);
@@ -102,6 +105,9 @@ public class CableThrash extends MetalAbility implements AddonAbility {
         }
 
         tick++;
+        if (tick % MOTION_INTERVAL_TICKS == 1) {
+            BendingMotionUtils.play(this);
+        }
 
         spawnCableParticles();
         refreshEntityTracking();

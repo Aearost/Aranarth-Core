@@ -151,7 +151,7 @@ public class MaskRelicUtils {
 
     /**
      * Determines if the player wears the Mask on their head in a world where relic powers work. Every power of the Mask
-     * goes through this check.
+     * goes through this check, except for hiding the nametag, which works in every world.
      *
      * @param player The player.
      * @return True if the player wears the Mask and its powers apply.

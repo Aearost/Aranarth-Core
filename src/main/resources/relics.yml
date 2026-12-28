@@ -59,7 +59,7 @@ Fans:
     # The longest burn (in ticks) the doubled burn of abilities without FireTicks can reach
     FireMaxBurnTicks: 200
     # Chiblocking: added to ChiBlockChance, in percentage points
-    ChiBlockChanceBonus: 25
+    ChiBlockChanceBonus: 10
   # Mission: join or create a Dominion (players already in one get it on their next login)
 
 Knives:
@@ -228,10 +228,5 @@ Mask:
     PeasantDamageMultiplier: 0.5
     EmperorDamageMultiplier: 0.8
   Mission:
-    # Blocks sneaked at night, on the ground and out of water
-    NightSneakBlocks: 5000
-    # The most blocks a single movement may count for, so ice, streams and lag spikes add little
-    MaxBlocksPerMove: 0.4
-    # Night is from this world time until NightEnd
-    NightStart: 13000
-    NightEnd: 23000
+    # Illager Onslaughts won while online as a member of the defending Dominion
+    OnslaughtsWon: 1

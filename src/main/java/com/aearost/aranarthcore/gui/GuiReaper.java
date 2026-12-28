@@ -71,15 +71,10 @@ public class GuiReaper {
         ItemStack dropButton = new ItemStack(Material.RED_CONCRETE);
         ItemMeta dropMeta = dropButton.getItemMeta();
         dropMeta.setDisplayName(Lang.getFor(player, "gui.reaper.drop"));
-        String worldName = Objects.nonNull(deathLocation.getWorld()) ? deathLocation.getWorld().getName() : "world";
-        int dx = deathLocation.getBlockX();
-        int dy = deathLocation.getBlockY();
-        int dz = deathLocation.getBlockZ();
+        // The death location is never shown, as the player has to remember where they died
         dropMeta.setLore(Arrays.asList(
                 Lang.getFor(player, "gui.reaper_drop_lore1"),
-                Lang.getFor(player, "gui.reaper_drop_lore2"),
-                Lang.getFor(player, "gui.reaper_location", "world", worldName, "x", dx, "y", dy, "z", dz),
-                ChatUtils.translateToColor("&0world:" + worldName + " x:" + deathLocation.getX() + " y:" + deathLocation.getY() + " z:" + deathLocation.getZ())
+                Lang.getFor(player, "gui.reaper_drop_lore2")
         ));
         dropButton.setItemMeta(dropMeta);
         inv.setItem(47, dropButton);

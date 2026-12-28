@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.waterbending.plantbending;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.projectkorra.projectkorra.BendingPlayer;
@@ -186,6 +187,7 @@ public class Regrowth extends PlantAbility implements AddonAbility {
         growingRingRadius += GROWING_RING_RATE;
 
         spawnGrowingRing(player.getLocation(), growingRingRadius);
+        BendingMotionUtils.playChannel(this);
         for (Block plant : growPlantsInBand(player, player.getLocation(), prev, growingRingRadius, GROWING_PLANT_CHANCE)) {
             player.getWorld().playSound(plant.getLocation().add(0.5, 0.3, 0.5), Sound.BLOCK_GRASS_PLACE, 0.3f, 1.2f);
         }
@@ -277,6 +279,7 @@ public class Regrowth extends PlantAbility implements AddonAbility {
 
         streamHead.add(dir.normalize().multiply(streamSpeed));
         spawnStreamParticles(streamHead);
+        BendingMotionUtils.playChannel(this);
     }
 
     private void transitionToPulsing() {

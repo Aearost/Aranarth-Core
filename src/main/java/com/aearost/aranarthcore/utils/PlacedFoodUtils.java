@@ -125,8 +125,8 @@ public class PlacedFoodUtils {
         if (type == PlacedFoodType.DRINKWARE) {
             return DrinkwareUtils.place(player, clicked, face, hand);
         }
-        Block target = isOpenSpace(clicked) ? clicked : clicked.getRelative(face);
-        if (!isOpenSpace(target) || !isSupported(target) || isOccupied(target)) {
+        Block target = BlockPositionUtils.isOpenSpace(clicked) ? clicked : clicked.getRelative(face);
+        if (!BlockPositionUtils.isOpenSpace(target) || !isSupported(target) || isOccupied(target)) {
             return false;
         }
 
@@ -286,17 +286,6 @@ public class PlacedFoodUtils {
     public static void forget(Player player) {
         lastUseTicks.remove(player.getUniqueId());
         lastPunchTicks.remove(player.getUniqueId());
-    }
-
-    /**
-     * Determines if placed food or a Plate can take up the block: it is air or a plant that is replaced when something is
-     * placed in it.
-     *
-     * @param block The block.
-     * @return True if the block is open.
-     */
-    public static boolean isOpenSpace(Block block) {
-        return block.isEmpty() || (block.isReplaceable() && !block.isLiquid());
     }
 
     /**

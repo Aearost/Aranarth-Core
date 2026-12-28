@@ -225,8 +225,13 @@ arena:
     Damage: 1.0
   RazorLeaves:
     Damage: 1.0
+  RootRush:
+    Damage: 2.0
   RootSnare:
     Damage: 2.0
+    MaxTraps: 3
+    TrapDamage: 1.0
+    TrapRootDuration: 1500
   Sandstorm:
     Damage: 1.0
   SandRing:

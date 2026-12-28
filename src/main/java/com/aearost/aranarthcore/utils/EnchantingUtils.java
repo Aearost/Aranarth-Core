@@ -6,9 +6,11 @@ import com.gmail.nossr50.datatypes.skills.PrimarySkillType;
 import com.gmail.nossr50.util.player.UserManager;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -68,6 +70,22 @@ public class EnchantingUtils {
      */
     public static int getOverLeveledMax(Enchantment enchantment) {
         return OVER_LEVELED_ENCHANTS.contains(enchantment) ? enchantment.getMaxLevel() + 2 : enchantment.getMaxLevel();
+    }
+
+    /**
+     * Creates an enchanted book storing the enchantment at the given level, which may be above its vanilla maximum.
+     *
+     * @param enchantment The enchantment.
+     * @param level The level.
+     * @return The enchanted book.
+     */
+    public static ItemStack createEnchantedBook(Enchantment enchantment, int level) {
+        ItemStack book = new ItemStack(Material.ENCHANTED_BOOK);
+        if (book.getItemMeta() instanceof EnchantmentStorageMeta meta) {
+            meta.addStoredEnchant(enchantment, level, true);
+            book.setItemMeta(meta);
+        }
+        return book;
     }
 
     /**

@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.trees;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.crops.CropType;
 import com.aearost.aranarthcore.crops.Crops;
+import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.Outpost;
 import com.aearost.aranarthcore.trees.CustomTrees.Variant;
@@ -68,6 +69,17 @@ public class WildGrowth {
     private static final int CHANCE = 20;
     /** Keeps the chunk rolls the same every time, so that a run picked up again decides the same way. */
     private static final long ROLL_SALT = 0x5DEECE66DL;
+    /**
+     * The newest pass of plants. Each pass adds plants that worlds grown in an earlier pass are missing, so running a world
+     * again grows only those added plants, in chunks other than the ones its earlier groupings rolled. Pass 2 is Dragonfruit
+     * alone, so it only counts while Dragonfruit is switched on.
+     */
+    private static final int CURRENT_PASS = ProduceType.DRAGONFRUIT_ENABLED ? 2 : 1;
+    /**
+     * How much rarer a later pass's roll is than the first pass's, as its few plants get every roll that lands in their
+     * biomes instead of sharing them with every other grouping.
+     */
+    private static final int LATER_PASS_SPREAD = 4;
     private static final int ROLLS_PER_TICK = 512;
     private static final int WORK_PER_TICK = 8;
     private static final long CLAIMS_REFRESH_MS = 60_000L;
@@ -85,6 +97,8 @@ public class WildGrowth {
             Material.PODZOL, Material.ROOTED_DIRT, Material.MOSS_BLOCK);
     private static final Set<Material> SANDY = EnumSet.of(Material.SAND, Material.GRASS_BLOCK, Material.DIRT,
             Material.COARSE_DIRT);
+    private static final Set<Material> DRAGONFRUIT_GROUND = EnumSet.of(Material.SAND, Material.RED_SAND, Material.GRASS_BLOCK,
+            Material.DIRT, Material.COARSE_DIRT);
 
     /**
      * How the plants of a grouping are laid out.
@@ -127,11 +141,20 @@ public class WildGrowth {
      * @param ground What its plants grow on.
      * @param trees The trees it may be made of, one kind per grouping.
      * @param crops The crops it may be made of, one kind per grouping.
+     * @param pass The pass of plants it was added in.
      */
     private record Group(Shape shape, int min, int max, Set<Biome> biomes, Predicate<Block> condition,
-            Set<Material> ground, List<Variant> trees, List<CropType> crops) {
+            Set<Material> ground, List<Variant> trees, List<CropType> crops, int pass) {
+
         boolean isTree() {
             return !trees.isEmpty();
+        }
+
+        /**
+         * Provides the same grouping, added in a later pass of plants.
+         */
+        Group addedIn(int laterPass) {
+            return new Group(shape, min, max, biomes, condition, ground, trees, crops, laterPass);
         }
     }
 
@@ -170,7 +193,10 @@ public class WildGrowth {
                     CropType.GREEN_GRAPES, CropType.RED_GRAPES, CropType.TOMATO, CropType.BELL_PEPPER),
             crops(Shape.PATCH, 3, 6, Set.of(Biome.PLAINS, Biome.MEADOW, Biome.FOREST), null, SOIL,
                     CropType.CABBAGE, CropType.LETTUCE, CropType.ONION, CropType.GARLIC, CropType.SWEET_POTATO,
-                    CropType.CANTALOUPE)
+                    CropType.CANTALOUPE),
+            // Dragonfruit climbs over the warm, dry ground of savannas, badlands and the edges of jungles
+            crops(Shape.PATCH, 2, 4, Set.of(Biome.SAVANNA, Biome.SAVANNA_PLATEAU, Biome.WINDSWEPT_SAVANNA, Biome.WOODED_BADLANDS,
+                    Biome.SPARSE_JUNGLE), null, DRAGONFRUIT_GROUND, CropType.DRAGONFRUIT).addedIn(2)
     );
 
     /**
@@ -179,7 +205,8 @@ public class WildGrowth {
     public static List<CropType> cropsFor(Biome biome) {
         List<CropType> crops = new ArrayList<>();
         for (Group group : GROUPS) {
-            if (!group.isTree() && group.biomes().contains(biome)) {
+            // Plants of a pass that is not in the game yet never grow wild, so grass never drops them either
+            if (!group.isTree() && group.pass() <= CURRENT_PASS && group.biomes().contains(biome)) {
                 for (CropType crop : group.crops()) {
                     if (!crops.contains(crop)) {
                         crops.add(crop);
@@ -192,12 +219,12 @@ public class WildGrowth {
 
     private static Group trees(Shape shape, int min, int max, Set<Biome> biomes, Predicate<Block> condition,
             Set<Material> ground, Variant... trees) {
-        return new Group(shape, min, max, biomes, condition, ground, List.of(trees), List.of());
+        return new Group(shape, min, max, biomes, condition, ground, List.of(trees), List.of(), 1);
     }
 
     private static Group crops(Shape shape, int min, int max, Set<Biome> biomes, Predicate<Block> condition,
             Set<Material> ground, CropType... crops) {
-        return new Group(shape, min, max, biomes, condition, ground, List.of(), List.of(crops));
+        return new Group(shape, min, max, biomes, condition, ground, List.of(), List.of(crops), 1);
     }
 
     /**
@@ -296,7 +323,8 @@ public class WildGrowth {
         Run run = new Run(world, chosen);
         run.regions = findRegions(run);
         run.starter = starter;
-        if (Objects.nonNull(saved)) {
+        // A world last grown for an earlier pass of plants starts over, so the plants added since reach every chunk
+        if (Objects.nonNull(saved) && saved.getInt("pass", 1) >= CURRENT_PASS) {
             String region = saved.getString("region", "");
             for (int i = 0; i < run.regions.size(); i++) {
                 int[] r = run.regions.get(i);
@@ -306,6 +334,8 @@ public class WildGrowth {
                     break;
                 }
             }
+        }
+        if (Objects.nonNull(saved)) {
             run.groups = saved.getInt("groups", 0);
         }
         RUNS.put(world.getName(), run);
@@ -448,8 +478,7 @@ public class WildGrowth {
                 run.chunkIndex = 0;
                 run.regionIndex++;
             }
-            if (!isUsable(run, cx, cz) || BlockPositionUtils.seededRandom(run.world, cx, cz, ROLL_SALT).nextInt(CHANCE) != 0
-                    || !run.world.isChunkGenerated(cx, cz)) {
+            if (!isUsable(run, cx, cz) || !rollsAnyPass(run.world, cx, cz) || !run.world.isChunkGenerated(cx, cz)) {
                 continue;
             }
             startGroup(run, cx, cz);
@@ -466,6 +495,41 @@ public class WildGrowth {
     }
 
     /**
+     * Determines if a grouping may grow in the chunk, for any pass of plants.
+     */
+    private static boolean rollsAnyPass(World world, int cx, int cz) {
+        return rollsPass(world, cx, cz, 1) || laterPass(world, cx, cz, 1) > 0;
+    }
+
+    /**
+     * Determines if the chunk's roll for a pass of plants lands. The same chunk always rolls the same way.
+     */
+    private static boolean rollsPass(World world, int cx, int cz, int pass) {
+        return BlockPositionUtils.seededRandom(world, cx, cz, passSalt(pass)).nextInt(passChance(pass)) == 0;
+    }
+
+    /**
+     * Provides the first pass after the given one whose roll lands in the chunk, or 0 if none does.
+     */
+    private static int laterPass(World world, int cx, int cz, int after) {
+        for (int pass = after + 1; pass <= CURRENT_PASS; pass++) {
+            if (rollsPass(world, cx, cz, pass)) {
+                return pass;
+            }
+        }
+        return 0;
+    }
+
+    private static long passSalt(int pass) {
+        // The first pass keeps its original salt, so worlds grown before passes existed keep their rolls
+        return pass == 1 ? ROLL_SALT : ROLL_SALT + pass;
+    }
+
+    private static int passChance(int pass) {
+        return pass == 1 ? CHANCE : CHANCE * LATER_PASS_SPREAD;
+    }
+
+    /**
      * Loads the chunk and grows a grouping there if its biome suits one.
      */
     private static void startGroup(Run run, int cx, int cz) {
@@ -476,15 +540,23 @@ public class WildGrowth {
                 run.busy = false;
                 return;
             }
-            // A chunk is only ever grown once, even if the run is started again
-            if (chunk.getPersistentDataContainer().has(DONE_KEY, PersistentDataType.BYTE)) {
+            // A chunk is only ever grown once for each pass of plants, even if the run is started again
+            int done = chunk.getPersistentDataContainer().getOrDefault(DONE_KEY, PersistentDataType.BYTE, (byte) 0);
+            if (done >= CURRENT_PASS) {
                 run.busy = false;
                 return;
             }
-            chunk.getPersistentDataContainer().set(DONE_KEY, PersistentDataType.BYTE, (byte) 1);
+            chunk.getPersistentDataContainer().set(DONE_KEY, PersistentDataType.BYTE, (byte) CURRENT_PASS);
 
-            Random random = BlockPositionUtils.seededRandom(world, cx, cz, ROLL_SALT);
-            random.nextInt(CHANCE);
+            // Each pass grows only its own plants, so a world grown before a pass gets the same plants as a new world. A chunk
+            // never grown before rolls for the first pass as it always has, and otherwise for a later pass it has not had yet
+            int pass = done == 0 && rollsPass(world, cx, cz, 1) ? 1 : laterPass(world, cx, cz, Math.max(done, 1));
+            if (pass == 0) {
+                run.busy = false;
+                return;
+            }
+            Random random = BlockPositionUtils.seededRandom(world, cx, cz, passSalt(pass));
+            random.nextInt(passChance(pass));
             int x = (cx << 4) + 2 + random.nextInt(12);
             int z = (cz << 4) + 2 + random.nextInt(12);
             Block ground = world.getHighestBlockAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
@@ -496,7 +568,8 @@ public class WildGrowth {
             Biome biome = world.getBiome(x, above.getY(), z);
             List<Group> suited = new ArrayList<>();
             for (Group group : GROUPS) {
-                if (group.biomes().contains(biome) && (Objects.isNull(group.condition()) || group.condition().test(above))) {
+                if (group.pass() == pass && group.biomes().contains(biome)
+                        && (Objects.isNull(group.condition()) || group.condition().test(above))) {
                     suited.add(group);
                 }
             }
@@ -1098,6 +1171,7 @@ public class WildGrowth {
             config.set(path + ".running", true);
             config.set(path + ".starter", Objects.isNull(run.starter) ? "" : run.starter.toString());
             config.set(path + ".radius", run.radius);
+            config.set(path + ".pass", CURRENT_PASS);
         }
         save(config);
     }

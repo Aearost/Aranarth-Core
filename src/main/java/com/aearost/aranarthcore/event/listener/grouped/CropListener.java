@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
+import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DisplayCapUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -99,13 +100,14 @@ public class CropListener implements Listener {
     }
 
     /**
-     * Applies the display view range and per-chunk display cap to the crop, Prickly Pear, placed food and Plate displays
-     * of a chunk whose entities were loaded.
+     * Swaps old fruit heads for their 3D models and applies the display view range and per-chunk display cap to the crop,
+     * Prickly Pear, placed food and Plate displays of a chunk whose entities were loaded.
      *
      * @param e The event.
      */
     @EventHandler
     public void onEntitiesLoad(EntitiesLoadEvent e) {
+        Crops.refreshStaleDisplays(e.getEntities());
         DisplayCapUtils.refresh(e.getChunk());
     }
 
@@ -247,11 +249,12 @@ public class CropListener implements Listener {
     public void onBreak(BlockBreakEvent e) {
         Block block = e.getBlock();
         Player player = e.getPlayer();
-        if (block.getType() == Material.CACTUS) {
+        Block base = Crops.getBase(block);
+        // The cactus stalk of a dragonfruit plant is part of its crop, so it is handled with it below
+        if (block.getType() == Material.CACTUS && Objects.isNull(base)) {
             PricklyPearUtils.dropAll(block, player);
             return;
         }
-        Block base = Crops.getBase(block);
         // Breaking a fence of a trellis takes off the leaves that no longer touch a fence, or the whole vine for its post.
         // It is checked once the fence is gone.
         if (Objects.isNull(base) && Tag.FENCES.isTagged(block.getType())) {
@@ -403,7 +406,8 @@ public class CropListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onGrow(BlockGrowEvent e) {
         Block block = e.getBlock();
-        if (Crops.isCropBlock(block)) {
+        // Nothing grows on top of a crop either, such as a new cactus on the stalk of a dragonfruit plant
+        if (Crops.isCropBlock(block) || Crops.isCropBlock(block.getRelative(BlockFace.DOWN))) {
             e.setCancelled(true);
             return;
         }
@@ -419,9 +423,19 @@ public class CropListener implements Listener {
         }
     }
 
+    /**
+     * Keeps blocks from spreading from or onto a crop, and grass from spreading while the winter snow is around.
+     *
+     * @param e The event.
+     */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onSpread(BlockSpreadEvent e) {
         if (Crops.isCropBlock(e.getSource()) || Crops.isCropBlock(e.getBlock())) {
+            e.setCancelled(true);
+            return;
+        }
+
+        if (e.getNewState().getType() == Material.GRASS_BLOCK && DateUtils.isGrassSpreadPaused(e.getBlock())) {
             e.setCancelled(true);
         }
     }
@@ -543,7 +557,7 @@ public class CropListener implements Listener {
     }
 
     /**
-     * Keeps dropped cactus, cactus flowers and prickly pears from being destroyed by the cactus they fall against.
+     * Keeps dropped cactus, cactus flowers, Prickly Pears and Dragonfruit from being destroyed by the cactus they fall against.
      *
      * @param e The event.
      */
@@ -554,7 +568,9 @@ public class CropListener implements Listener {
         }
 
         ItemStack stack = item.getItemStack();
-        if (stack.getType() == Material.CACTUS || stack.getType() == Material.CACTUS_FLOWER || Produce.getType(stack) == ProduceType.PRICKLY_PEAR) {
+        ProduceType produce = Produce.getType(stack);
+        if (stack.getType() == Material.CACTUS || stack.getType() == Material.CACTUS_FLOWER || produce == ProduceType.PRICKLY_PEAR
+                || produce == ProduceType.DRAGONFRUIT) {
             e.setCancelled(true);
         }
     }

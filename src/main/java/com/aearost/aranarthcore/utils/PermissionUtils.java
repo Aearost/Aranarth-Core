@@ -259,8 +259,6 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.Fissure", true);
             // JedCore abilities
             perms.setPermission("bending.ability.SandBlast", true);
-            perms.setPermission("bending.ability.AcrobatStance", true);
-            perms.setPermission("bending.ability.WarriorStance", true);
             perms.setPermission("bending.ability.MetalShred", true);
             perms.setPermission("bending.ability.MagnetShield", true);
             perms.setPermission("bending.ability.MetalFragments", true);
@@ -297,6 +295,9 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.spores", true);
             perms.setPermission("bending.ability.leafscythe", true);
             perms.setPermission("bending.ability.rootsnare", true);
+            perms.setPermission("bending.ability.rootrush", true);
+            perms.setPermission("bending.ability.rootride", true);
+            perms.setPermission("bending.ability.leafage", true);
             perms.setPermission("bending.ability.petalrush", true);
             perms.setPermission("bending.ability.petalshots", true);
             perms.setPermission("bending.ability.sapstrike", true);
@@ -408,6 +409,7 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.noxiousfumes", true);
         perms.setPermission("bending.ability.sandwave", true);
         perms.setPermission("bending.ability.sandride", true);
+        perms.setPermission("bending.ability.crumble", true);
         perms.setPermission("bending.ability.sandring", true);
         perms.setPermission("bending.ability.waterring", true);
         perms.setPermission("bending.ability.amplification", true);
@@ -433,6 +435,9 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.spores", true);
         perms.setPermission("bending.ability.leafscythe", true);
         perms.setPermission("bending.ability.rootsnare", true);
+        perms.setPermission("bending.ability.rootrush", true);
+        perms.setPermission("bending.ability.rootride", true);
+        perms.setPermission("bending.ability.leafage", true);
         perms.setPermission("bending.ability.petalrush", true);
         perms.setPermission("bending.ability.petalshots", true);
         perms.setPermission("bending.ability.sapstrike", true);
@@ -446,8 +451,9 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.metalshots", true);
         perms.setPermission("bending.ability.metalstrips", true);
         perms.setPermission("bending.ability.magneticfield", true);
-        // PK checks bending.<element>.passive for passives, and metal has none of its own by default
+        // PK checks bending.<element>.passive for passives, and metal and plant have none of their own by default
         perms.setPermission("bending.metal.passive", true);
+        perms.setPermission("bending.plant.passive", true);
         perms.setPermission("bending.ability.metalblade", true);
         perms.setPermission("bending.ability.cablethrash", true);
         perms.setPermission("bending.ability.daggervolley", true);
@@ -469,8 +475,7 @@ public class PermissionUtils {
 
         // JedCore abilities (all true - rank gates enforced by RankCanBindHook)
         perms.setPermission("bending.ability.SandBlast", true);
-        perms.setPermission("bending.ability.AcrobatStance", true);
-        perms.setPermission("bending.ability.WarriorStance", true);
+        perms.setPermission("bending.ability.Stance", true);
         perms.setPermission("bending.ability.MetalShred", true);
         perms.setPermission("bending.ability.MagnetShield", true);
         perms.setPermission("bending.ability.MetalFragments", true);
@@ -525,6 +530,7 @@ public class PermissionUtils {
         perms.setPermission("aranarth.resource", true);
         perms.setPermission("aranarth.rules", true);
         perms.setPermission("aranarth.sethome", true);
+        perms.setPermission("aranarth.ship.sail", true);
         perms.setPermission("aranarth.shop", true);
         perms.setPermission("aranarth.smp", true);
         perms.setPermission("aranarth.sounds", true);
@@ -630,6 +636,7 @@ public class PermissionUtils {
         perms.setPermission("aranarth.plot.spawn", false);
         perms.setPermission("aranarth.questnpc", false);
         perms.setPermission("aranarth.schemtransfer", false);
+        perms.setPermission("aranarth.ship", false);
         perms.setPermission("aranarth.shop.biome", false);
         perms.setPermission("aranarth.trees.regen", false);
         perms.setPermission("aranarth.sit.toggle", false);
@@ -821,8 +828,7 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.suffocate", true);
         // JedCore abilities
         perms.setPermission("bending.ability.SandBlast", true);
-        perms.setPermission("bending.ability.AcrobatStance", true);
-        perms.setPermission("bending.ability.WarriorStance", true);
+        perms.setPermission("bending.ability.Stance", true);
         perms.setPermission("bending.ability.MetalShred", true);
         perms.setPermission("bending.ability.MagnetShield", true);
         perms.setPermission("bending.ability.MetalFragments", true);
@@ -860,6 +866,9 @@ public class PermissionUtils {
         perms.setPermission("bending.ability.spores", true);
         perms.setPermission("bending.ability.leafscythe", true);
         perms.setPermission("bending.ability.rootsnare", true);
+        perms.setPermission("bending.ability.rootrush", true);
+        perms.setPermission("bending.ability.rootride", true);
+        perms.setPermission("bending.ability.leafage", true);
         perms.setPermission("bending.ability.petalrush", true);
         perms.setPermission("bending.ability.petalshots", true);
         perms.setPermission("bending.ability.sapstrike", true);
@@ -1023,6 +1032,9 @@ public class PermissionUtils {
             perms.setPermission("bending.ability.vinewhip", true);            // plant
             perms.setPermission("bending.ability.leafscythe", true);          // plant
             perms.setPermission("bending.ability.rootsnare", true);           // plant
+            perms.setPermission("bending.ability.rootrush", true); // plant
+            perms.setPermission("bending.ability.rootride", true); // plant
+            perms.setPermission("bending.ability.leafage", true); // plant
             perms.setPermission("bending.ability.petalshots", true);          // plant
             perms.setPermission("bending.ability.sapstrike", true);           // plant
             perms.setPermission("bending.earth.sandbending", true);
@@ -1041,8 +1053,6 @@ public class PermissionUtils {
             perms.setPermission("bending.earth.metalbending", true);
             perms.setPermission("bending.ability.MetalShred", true);          // JedCore metal
             perms.setPermission("bending.ability.MagnetShield", true);        // JedCore metal
-            perms.setPermission("bending.ability.AcrobatStance", true);       // chi
-            perms.setPermission("bending.ability.WarriorStance", true);       // chi
             perms.setPermission("aranarth.back", true);
             perms.setPermission("aranarth.trash", true);
         } else {
@@ -1451,6 +1461,7 @@ public class PermissionUtils {
             perms.setPermission("aranarth.og", true);
             perms.setPermission("aranarth.plot.spawn", true);
             perms.setPermission("aranarth.questnpc", true);
+            perms.setPermission("aranarth.ship", true);
             perms.setPermission("aranarth.trees.regen", true);
             perms.setPermission("aranarth.spy", true);
             perms.setPermission("aranarth.unscramble", true);

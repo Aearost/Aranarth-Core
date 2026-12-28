@@ -8,7 +8,7 @@ import java.util.Random;
 
 /**
  * Provides the shared ways of turning a block position into a key or tag and back, and of deciding something the same
- * way every time for a spot in a world.
+ * way every time for a spot in a world, and of checking whether a spot is open to place something in.
  */
 public class BlockPositionUtils {
 
@@ -42,10 +42,21 @@ public class BlockPositionUtils {
      * @return The block.
      */
     public static Block unpack(World world, long key) {
+        int[] position = unpackPosition(key);
+        return world.getBlockAt(position[0], position[1], position[2]);
+    }
+
+    /**
+     * Provides the coordinates packed by {@link #pack(int, int, int)}, which may also be negative offsets.
+     *
+     * @param key The packed position.
+     * @return The x, y and z.
+     */
+    public static int[] unpackPosition(long key) {
         int x = (int) (key >> 38);
         int z = (int) (key << 26 >> 38);
         int y = (int) (key << 52 >> 52);
-        return world.getBlockAt(x, y, z);
+        return new int[]{x, y, z};
     }
 
     /**
@@ -93,5 +104,16 @@ public class BlockPositionUtils {
      */
     public static Random seededRandom(World world, int x, int z, long salt) {
         return new Random(world.getSeed() ^ (x * 0x9E3779B97F4A7C15L) ^ (z * 0xC2B2AE3D27D4EB4FL) ^ salt);
+    }
+
+    /**
+     * Determines if something can be placed in the block: it is air or a plant that is replaced when something is
+     * placed in it, but never a liquid.
+     *
+     * @param block The block.
+     * @return True if the block is open.
+     */
+    public static boolean isOpenSpace(Block block) {
+        return block.isEmpty() || (block.isReplaceable() && !block.isLiquid());
     }
 }

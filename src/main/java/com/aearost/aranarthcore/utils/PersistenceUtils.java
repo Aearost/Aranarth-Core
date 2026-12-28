@@ -22,6 +22,7 @@ import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.DominionPermissions;
 import com.aearost.aranarthcore.objects.DominionRank;
 import com.aearost.aranarthcore.objects.DominionResourceCategory;
+import com.aearost.aranarthcore.objects.DominionSiege;
 import com.aearost.aranarthcore.objects.Gate;
 import com.aearost.aranarthcore.objects.Home;
 import com.aearost.aranarthcore.objects.JobData;
@@ -62,7 +63,6 @@ import java.io.FileNotFoundException;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -75,6 +75,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Scanner;
@@ -140,10 +141,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
-
+        try (Scanner reader = new Scanner(file)) {
             String fieldName;
             String fieldValue;
 
@@ -175,9 +173,9 @@ public class PersistenceUtils {
             }
 
             AranarthCore.getInstance().getLogger().info("All homepads have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the homepads!");
+            DataSafetyUtils.reportLoadFailure("homepads", e);
         }
     }
 
@@ -252,217 +250,43 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the aranarth_players file...");
 
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
 
                 // Skip any commented out lines
-                if (row.startsWith("#")) {
+                if (row.startsWith("#") || row.isBlank()) {
                     continue;
                 }
 
-                // uuid|nickname|survivalInventory|arenaInventory|creativeInventory|potions|arrows|blacklist|isDeletingBlacklistedItems|balance|rank|saint|council|architect|homes|muteEndDate|particles|perks|saintExpirationDate|isCompressingItems|votePointsSpent|firstJoinDate|pronouns
-                String[] fields = row.split("\\|");
                 try {
-                    int lastIndex = fields.length - 1;
-
-                    UUID uuid = UUID.fromString(fields[0]);
-                    String nickname = fields[1];
-                    String survivalInventory = fields[2];
-                    String arenaInventory = fields[3];
-                    String creativeInventory = fields[4];
-
-                    HashMap<ItemStack, Integer> potions = new HashMap<>();
-                    if (!fields[5].isEmpty()) {
-                        String[] potionAsArray = fields[5].split("\\*\\*\\*");
-                        for (String potionInArray : potionAsArray) {
-                            String[] parts = potionInArray.split("\\*");
-                            ItemStack[] potionType = new ItemStack[1];
-                            try {
-                                potionType = ItemUtils.itemStackArrayFromBase64(parts[0]);
-                            } catch (IOException e) {
-                                throw new RuntimeException("Could not decode player potions", e);
-                            }
-                            int amount = Integer.parseInt(parts[1]);
-                            potions.put(potionType[0], amount);
-                        }
-                    }
-
-                    List<ItemStack> arrows = null;
-                    ItemStack[] arrowsAsItemStackArray;
-                    if (!fields[6].isEmpty()) {
-                        try {
-                            arrowsAsItemStackArray = ItemUtils.itemStackArrayFromBase64(fields[6]);
-                        } catch (IOException e) {
-                            throw new RuntimeException("Could not decode player arrows", e);
-                        }
-                        arrows = new LinkedList<>(Arrays.asList(arrowsAsItemStackArray));
-                    }
-
-                    List<ItemStack> blacklist = null;
-                    ItemStack[] blacklistAsItemStackArray;
-                    if (!fields[7].isEmpty()) {
-                        try {
-                            blacklistAsItemStackArray = ItemUtils.itemStackArrayFromBase64(fields[7]);
-                        } catch (IOException e) {
-                            throw new RuntimeException("Could not decode player blacklist", e);
-                        }
-                        blacklist = new LinkedList<>(Arrays.asList(blacklistAsItemStackArray));
-                    }
-
-                    int blacklistingMethod = Integer.parseInt(fields[8]);
-                    double balance = Double.parseDouble(fields[9]);
-                    int rank = Integer.parseInt(fields[10]);
-                    int saintRank = Integer.parseInt(fields[11]);
-                    int councilRank = Integer.parseInt(fields[12]);
-                    int architectRank = Integer.parseInt(fields[13]);
-
-                    List<Home> homes = new ArrayList<>();
-                    String[] homesStrings = null;
-                    if (!fields[14].isEmpty()) {
-                        homesStrings = fields[14].split("\\*\\*\\*");
-                    }
-
-                    // Only 1 empty index if no homes are set
-                    if (Objects.nonNull(homesStrings)) {
-                        for (String home : homesStrings) {
-                            String[] homeParts = home.split("\\*");
-                            if (homeParts.length < 8) {
-                                AranarthCore.getInstance().getLogger().warning("Skipping malformed home entry: " + home);
-                                continue;
-                            }
-                            String homeName = homeParts[0];
-                            String fileWorldName = homeParts[1];
-                            double x = Double.parseDouble(homeParts[2]);
-                            double y = Double.parseDouble(homeParts[3]);
-                            double z = Double.parseDouble(homeParts[4]);
-                            float yaw = Float.parseFloat(homeParts[5]);
-                            float pitch = Float.parseFloat(homeParts[6]);
-                            Material icon = Material.valueOf(homeParts[7]);
-
-                            // Translate old Survival-side "smp" world names to the "smp:" prefix format.
-                            String savedWorldName;
-                            if (fileWorldName.equals("smp")) {
-                                savedWorldName = "smp:world";
-                            } else if (fileWorldName.equals("smp_nether")) {
-                                savedWorldName = "smp:world_nether";
-                            } else if (fileWorldName.equals("smp_the_end")) {
-                                savedWorldName = "smp:world_the_end";
-                            } else if (fileWorldName.equals(PlotUtils.WORLD_NAME)) {
-                                savedWorldName = "smp:" + PlotUtils.WORLD_NAME;
-                            } else {
-                                savedWorldName = fileWorldName;
-                            }
-
-                            // Resolve the Bukkit World for this server.
-                            // SMP homes resolve to the local SMP world; survival homes resolve to
-                            // null on the SMP server (they live on the other server).
-                            World bukttiWorld;
-                            if (savedWorldName.startsWith("smp:")) {
-                                String smpPart = savedWorldName.substring(4);
-                                String localName;
-                                if (smpPart.equals("world")) {
-                                    localName = AranarthCore.getSmpMainWorldName();
-                                } else if (smpPart.equals("world_nether")) {
-                                    localName = AranarthCore.getSmpNetherWorldName();
-                                } else if (smpPart.equals("world_the_end")) {
-                                    localName = AranarthCore.getSmpEndWorldName();
-                                } else {
-                                    localName = smpPart;
-                                }
-                                bukttiWorld = Bukkit.getWorld(localName);
-                            } else if (AranarthCore.isSmpServer()) {
-                                // Non-SMP world names don't exist on the SMP server.
-                                // Keep null so CommandHome knows to cross-server transfer.
-                                bukttiWorld = null;
-                            } else {
-                                bukttiWorld = Bukkit.getWorld(savedWorldName);
-                            }
-
-                            Location loc = new Location(bukttiWorld, x, y, z, yaw, pitch);
-                            homes.add(new Home(homeName, loc, icon, savedWorldName));
-                        }
-                    }
-
-                    String muteEndDate = fields[15];
-                    int particles = Integer.parseInt(fields[16]);
-
-                    String[] perksValues = fields[17].split("\\*");
-                    Perk[] perkArray = Perk.values();
-                    HashMap<Perk, Integer> perks = new HashMap<>();
-                    for (int i = 0; i < perkArray.length && i < perksValues.length; i++) {
-                        Perk perk = perkArray[i];
-                        perks.put(perk, Integer.parseInt(perksValues[i]));
-                    }
-
-                    long saintExpireDate = Long.parseLong(fields[18]);
-                    boolean isCompressingItems = false;
-                    if (fields[19].equals("1")) {
-                        isCompressingItems = true;
-                    }
-
-                    int votePointsSpent = Integer.parseInt(fields[20]);
-                    int spawnBoostValue = Integer.parseInt(fields[21]);
-                    boolean isUsingSpawnBoost = spawnBoostValue == 1;
-
-                    String firstJoinDate = fields[22];
-
-                    // Keep pronouns at the end and add before this
-                    // No need to update the index as it will be dynamic
-                    Pronouns pronouns = Pronouns.MALE;
-                    if (fields[lastIndex].equals("F")) {
-                        pronouns = Pronouns.FEMALE;
-                    } else if (fields[lastIndex].equals("N")) {
-                        pronouns = Pronouns.NEUTRAL;
-                    }
-
-                    AranarthUtils.addPlayer(uuid, new AranarthPlayer(Bukkit.getOfflinePlayer(uuid).getName(), nickname,
-                            survivalInventory, arenaInventory, creativeInventory, potions, arrows, blacklist,
-                            blacklistingMethod, balance, rank, saintRank, councilRank, architectRank, homes,
-                            muteEndDate, particles, perks, saintExpireDate, isCompressingItems, votePointsSpent, isUsingSpawnBoost,
-                            firstJoinDate,
-                            pronouns)); // Keep pronouns at the end
-                    long conquestDisbandCooldownEnd = fields.length > 24 ? Long.parseLong(fields[23]) : 0L;
-                    String survivalEnderChest = fields.length > 25 ? fields[24] : "";
-                    double survivalHealth = fields.length > 26 ? Double.parseDouble(fields[25]) : 20.0;
-                    int survivalFoodLevel = fields.length > 27 ? Integer.parseInt(fields[26]) : 20;
-                    float survivalSaturation = fields.length > 28 ? Float.parseFloat(fields[27]) : 5.0f;
-                    int survivalExpLevel = fields.length > 29 ? Integer.parseInt(fields[28]) : 0;
-                    float survivalExpProgress = fields.length > 30 ? Float.parseFloat(fields[29]) : 0.0f;
-                    boolean isBarbarian = fields.length > 31 && fields[30].equals("1");
-                    long barbarianCooldownEnd = fields.length > 32 ? Long.parseLong(fields[31]) : 0L;
-                    int permanentSaintRank = fields.length > 33 ? Integer.parseInt(fields[32]) : 0;
-                    String survivalEffects = fields.length > 34 ? fields[33] : "";
-                    double lifeRipDrain = fields.length > 35 ? Double.parseDouble(fields[34]) : -1;
-                    double lifeRipGain = fields.length > 36 ? Double.parseDouble(fields[35]) : -1;
-                    AranarthUtils.getPlayer(uuid).setConquestDisbandCooldownEnd(conquestDisbandCooldownEnd);
-                    AranarthUtils.getPlayer(uuid).setSurvivalEnderChest(survivalEnderChest);
-                    AranarthUtils.getPlayer(uuid).setSurvivalHealth(survivalHealth);
-                    AranarthUtils.getPlayer(uuid).setSurvivalFoodLevel(survivalFoodLevel);
-                    AranarthUtils.getPlayer(uuid).setSurvivalSaturation(survivalSaturation);
-                    AranarthUtils.getPlayer(uuid).setSurvivalExpLevel(survivalExpLevel);
-                    AranarthUtils.getPlayer(uuid).setSurvivalExpProgress(survivalExpProgress);
-                    AranarthUtils.getPlayer(uuid).setBarbarian(isBarbarian);
-                    AranarthUtils.getPlayer(uuid).setBarbarianCooldownEnd(barbarianCooldownEnd);
-                    AranarthUtils.getPlayer(uuid).setPermanentSaintRank(permanentSaintRank);
-                    AranarthUtils.getPlayer(uuid).setSurvivalEffects(survivalEffects);
-                    AranarthUtils.getPlayer(uuid).setLifeRipDrain(lifeRipDrain);
-                    AranarthUtils.getPlayer(uuid).setLifeRipGain(lifeRipGain);
+                    parseAndAddAranarthPlayer(row);
                 } catch (Exception e) {
-                    // Skip malformed rows without aborting the rest of the load
-                    AranarthCore.getInstance().getLogger().warning("[Load] Skipping malformed player row (first 40 chars: "
-                            + (row.length() > 40 ? row.substring(0, 40) : row) + "): " + e.getMessage());
+                    holdUnreadableFileRow(row, e);
                 }
             }
             AranarthCore.getInstance().getLogger().info("All aranarth players have been initialized");
-            reader.close();
             loadAllBlacklistPresetsFromDatabase();
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the aranarth players!");
+            DataSafetyUtils.reportLoadFailure("aranarth players", e);
+        }
+    }
+
+    /**
+     * Holds the player of a file row that could not be read, so the row is written back as it was.
+     */
+    private static void holdUnreadableFileRow(String row, Exception cause) {
+        String key = row.split("\\|", 2)[0];
+        AranarthCore.getInstance().getLogger().severe("[Load] Could not read the player row of " + key + " in aranarth_players.txt: " + cause);
+        DataSafetyUtils.reportUnreadableRow("players", key, row, cause);
+        try {
+            DataSafetyUtils.holdPlayer(UUID.fromString(key), row);
+        } catch (IllegalArgumentException e) {
+            // Without a UUID the row cannot be kept through a save
+            DataSafetyUtils.reportLoadFailure("aranarth_players.txt has a row without a valid UUID", e);
         }
     }
 
@@ -601,6 +425,11 @@ public class PersistenceUtils {
      * Saves the contents of the players HashMap to the aranarth_players.txt file.
      */
     public static void saveAranarthPlayers() {
+        if (!DataSafetyUtils.isSavingAllowed()) {
+            AranarthCore.getInstance().getLogger().severe("Skipped saving the aranarth players because the data was not fully loaded");
+            return;
+        }
+
         HashMap<UUID, AranarthPlayer> aranarthPlayers = AranarthUtils.getAranarthPlayers();
         if (!aranarthPlayers.isEmpty()) {
             String currentPath = System.getProperty("user.dir");
@@ -624,39 +453,10 @@ public class PersistenceUtils {
                     AranarthCore.getInstance().getLogger().info("An error occurred in the creation of aranarth_players.txt");
                 }
 
-                // Write to a temp file first; only replace the real file if the entire
-                // write succeeds. This prevents a mid-write exception from truncating the
-                // live file (e.g. a NullPointerException from a home in an unloaded world).
-                // NOTE: Files.move() must be called AFTER the FileWriter is closed -
-                // on Windows, renaming an open file throws an exception.
-                File tempFile = new File(filePath + ".tmp");
-                boolean writeSucceeded = false;
-                try (FileWriter writer = new FileWriter(tempFile)) {
-                    // Template line
-                    writer.write(
-                            "#uuid|nickname|survivalInventory|arenaInventory|creativeInventory|potions|arrows|blacklist|isDeletingBlacklistedItems|balance|rank|saint|council|architect|homes|muteEndDate|particles|perks|saintExpirationDate|isCompressingItems|votePointsSpent|spawnBoostValue|firstJoinDate|conquestDisbandCooldownEnd|survivalEnderChest|survivalHealth|survivalFoodLevel|survivalSaturation|survivalExpLevel|survivalExpProgress|barbarianValue|barbarianCooldownEnd|permanentSaintRank|survivalEffects|lifeRipDrain|lifeRipGain|pronouns\n");
-
-                    for (Map.Entry<UUID, AranarthPlayer> entry : aranarthPlayers.entrySet()) {
-                        String row = buildAranarthPlayerRow(entry.getKey(), entry.getValue()) + "\n";
-                        writer.write(row);
-                    }
-                    writeSucceeded = true;
+                try {
+                    writePlayersFile(file, aranarthPlayers);
                 } catch (Exception e) {
                     AranarthCore.getInstance().getLogger().severe("Error saving aranarth players (live file unchanged): " + e.getMessage());
-                    if (!tempFile.delete()) {
-                        AranarthCore.getInstance().getLogger().warning("Could not delete temp file: " + tempFile.getPath());
-                    }
-                }
-                // Writer is now closed - safe to move on Windows.
-                if (writeSucceeded) {
-                    try {
-                        Files.move(tempFile.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                    } catch (Exception e) {
-                        AranarthCore.getInstance().getLogger().severe("Error replacing aranarth players file: " + e.getMessage());
-                        if (!tempFile.delete()) {
-                            AranarthCore.getInstance().getLogger().warning("Could not delete temp file: " + tempFile.getPath());
-                        }
-                    }
                 }
             }
         }
@@ -665,6 +465,63 @@ public class PersistenceUtils {
             runDbSync(
                     PersistenceUtils::syncAranarthPlayersToDatabase);
         }
+    }
+
+    /**
+     * Replaces the players file once every row has been written. A row that is not safe to store never replaces the one
+     * already in the file, and a copy of the file is kept if it would lose any players.
+     */
+    private static void writePlayersFile(File file, Map<UUID, AranarthPlayer> aranarthPlayers) throws IOException {
+        Map<UUID, String> storedRows = readStoredPlayerRows(file);
+        Map<UUID, String> rows = new LinkedHashMap<>();
+        for (Map.Entry<UUID, AranarthPlayer> entry : aranarthPlayers.entrySet()) {
+            UUID uuid = entry.getKey();
+            String row = buildAranarthPlayerRow(uuid, entry.getValue());
+            String problem = DataSafetyUtils.isPlayerHeld(uuid) ? "the player is held" : PlayerRowUtils.findProblem(uuid, row);
+            if (Objects.nonNull(problem)) {
+                AranarthCore.getInstance().getLogger().severe("Kept the stored row of " + uuid + " in aranarth_players.txt because " + problem);
+                row = storedRows.get(uuid);
+            }
+            if (Objects.nonNull(row)) {
+                rows.put(uuid, row);
+            }
+        }
+        rows.putAll(DataSafetyUtils.getHeldPlayerRows());
+
+        if (!rows.keySet().containsAll(storedRows.keySet())) {
+            File backup = new File(file.getPath() + "." + System.currentTimeMillis() + ".bak");
+            Files.copy(file.toPath(), backup.toPath());
+            AranarthCore.getInstance().getLogger().severe("aranarth_players.txt is about to lose players, so a copy was kept as " + backup.getName());
+        }
+
+        // Every row is built before the writer is opened, as closing it replaces the live file
+        StringBuilder contents = new StringBuilder(
+                "#uuid|nickname|survivalInventory|arenaInventory|creativeInventory|potions|arrows|blacklist|isDeletingBlacklistedItems|balance|rank|saint|council|architect|homes|muteEndDate|particles|perks|saintExpirationDate|isCompressingItems|votePointsSpent|spawnBoostValue|firstJoinDate|conquestDisbandCooldownEnd|survivalEnderChest|survivalHealth|survivalFoodLevel|survivalSaturation|survivalExpLevel|survivalExpProgress|barbarianValue|barbarianCooldownEnd|permanentSaintRank|survivalEffects|lifeRipDrain|lifeRipGain|pronouns\n");
+        for (String row : rows.values()) {
+            contents.append(row).append("\n");
+        }
+        try (FileWriter writer = new AtomicFileWriter(file)) {
+            writer.write(contents.toString());
+        }
+    }
+
+    private static Map<UUID, String> readStoredPlayerRows(File file) throws IOException {
+        Map<UUID, String> storedRows = new HashMap<>();
+        if (!file.exists()) {
+            return storedRows;
+        }
+
+        for (String row : Files.readAllLines(file.toPath())) {
+            if (row.startsWith("#") || row.isBlank()) {
+                continue;
+            }
+            try {
+                storedRows.put(UUID.fromString(row.split("\\|", 2)[0]), row);
+            } catch (IllegalArgumentException ignored) {
+                // Startup already refuses a file with such a row
+            }
+        }
+        return storedRows;
     }
 
     /**
@@ -681,9 +538,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the toggled file...");
 
             while (reader.hasNextLine()) {
@@ -988,9 +843,9 @@ public class PersistenceUtils {
                 AranarthUtils.setPlayer(uuid, aranarthPlayer);
             }
             AranarthCore.getInstance().getLogger().info("All toggled features have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the toggled features!");
+            DataSafetyUtils.reportLoadFailure("toggled features", e);
         }
     }
 
@@ -1109,10 +964,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
-
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the shops file...");
 
             while (reader.hasNextLine()) {
@@ -1150,9 +1002,9 @@ public class PersistenceUtils {
                 ShopUtils.addShop(uuid, playerShop);
             }
             AranarthCore.getInstance().getLogger().info("All shops have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the shops!");
+            DataSafetyUtils.reportLoadFailure("shops", e);
         }
     }
 
@@ -1237,9 +1089,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             int fieldCount = 0;
             int day = 0;
             int weekday = 0;
@@ -1302,9 +1152,9 @@ public class PersistenceUtils {
                 AranarthUtils.setActiveWorldEventIntensity(worldEventIntensity);
             }
             AranarthCore.getInstance().getLogger().info("The server date has been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the server date!");
+            DataSafetyUtils.reportLoadFailure("server date", e);
         }
     }
 
@@ -1373,10 +1223,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
-
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the lockedcontainers file...");
 
             while (reader.hasNextLine()) {
@@ -1423,9 +1270,9 @@ public class PersistenceUtils {
                 AranarthUtils.addLockedContainer(lockedContainer);
             }
             AranarthCore.getInstance().getLogger().info("All lockedcontainers have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the lockedcontainers!");
+            DataSafetyUtils.reportLoadFailure("lockedcontainers", e);
         }
     }
 
@@ -1520,9 +1367,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the dominions file...");
 
             while (reader.hasNextLine()) {
@@ -1533,210 +1378,20 @@ public class PersistenceUtils {
                     continue;
                 }
 
-                // #id|name|leader|members|allied|truced|enemied|world|chunks|x|y|z|yaw|pitch|food|claimableResources|conquered|balance|memberRanks|...|claimFoodYields(41)|disabledCategories(42)
-                String[] fields = row.split("\\|");
-
-                UUID id = null;
-                if (!fields[0].isEmpty()) {
-                    id = UUID.fromString(fields[0]);
+                try {
+                    parseAndAddDominionRow(row);
+                } catch (Exception e) {
+                    String key = row.split("\\|", 2)[0];
+                    AranarthCore.getInstance().getLogger().severe("Could not read the dominion " + key + " in dominions.txt: " + e);
+                    DataSafetyUtils.reportUnreadableRow("dominions", key, row, e);
+                    // The file is rewritten as a whole, so saving would remove this dominion from it
+                    DataSafetyUtils.reportLoadFailure("dominion " + key, e);
                 }
-
-                String name = fields[1];
-                UUID leader = UUID.fromString(fields[2]);
-                List<UUID> members = new ArrayList<>();
-                String[] memberParts = fields[3].split("\\*\\*\\*");
-                for (String member : memberParts) {
-                    members.add(UUID.fromString(member));
-                }
-
-                List<UUID> allies = new ArrayList<>();
-                String[] alliesParts = fields[4].split("\\*\\*\\*");
-                if (!alliesParts[0].isEmpty()) {
-                    for (String ally : alliesParts) {
-                        allies.add(UUID.fromString(ally));
-                    }
-                }
-
-                List<UUID> truced = new ArrayList<>();
-                String[] trucedParts = fields[5].split("\\*\\*\\*");
-                if (!trucedParts[0].isEmpty()) {
-                    for (String truce : trucedParts) {
-                        truced.add(UUID.fromString(truce));
-                    }
-                }
-
-                List<UUID> enemies = new ArrayList<>();
-                String[] enemyParts = fields[6].split("\\*\\*\\*");
-                if (!enemyParts[0].isEmpty()) {
-                    for (String enemy : enemyParts) {
-                        enemies.add(UUID.fromString(enemy));
-                    }
-                }
-
-                String worldName = fields[7];
-                // Strip "smp:" prefix only on the SMP server where those worlds actually exist as "world" etc.
-                // On other servers, keep the raw name so Bukkit.getWorld() returns null and the dominion is skipped.
-                String lookupName = (worldName.startsWith("smp:") && AranarthCore.isSmpServer())
-                        ? worldName.substring(4) : worldName;
-                World world = Bukkit.getWorld(lookupName);
-                if (Objects.isNull(world)) {
-                    // This dominion's home world does not exist on this server (e.g. SMP dominion on Survival server).
-                    continue;
-                }
-
-                List<Chunk> chunks = new ArrayList<>();
-                String[] claimedChunks = fields[8].split("\\*\\*\\*");
-                for (String chunk : claimedChunks) {
-                    String[] coordinates = chunk.split(",");
-                    int x = Integer.parseInt(coordinates[0]);
-                    int z = Integer.parseInt(coordinates[1]);
-                    chunks.add(world.getChunkAt(x, z));
-                }
-                double x = Double.parseDouble(fields[9]);
-                double y = Double.parseDouble(fields[10]);
-                double z = Double.parseDouble(fields[11]);
-                float yaw = Float.parseFloat(fields[12]);
-                float pitch = Float.parseFloat(fields[13]);
-                ItemStack[] food = new ItemStack[54];
-                if (!fields[14].isEmpty()) {
-                    food = ItemUtils.itemStackArrayFromBase64(fields[14]);
-                }
-                int claimableResources = Integer.parseInt(fields[15]);
-                List<UUID> conquered = new ArrayList<>();
-                String[] conqueredUuids = fields[16].split("_");
-                for (String uuid : conqueredUuids) {
-                    if (!uuid.isEmpty()) {
-                        conquered.add(UUID.fromString(uuid));
-                    }
-                }
-
-                // Keep balance at the end
-                double balance = Double.parseDouble(fields[17]);
-
-                Map<UUID, DominionRank> memberRanks = new HashMap<>();
-                if (fields.length > 18 && !fields[18].isEmpty()) {
-                    for (String entry : fields[18].split("\\*\\*\\*")) {
-                        String[] parts = entry.split(":");
-                        if (parts.length == 2) {
-                            memberRanks.put(UUID.fromString(parts[0]), DominionRank.valueOf(parts[1]));
-                        }
-                    }
-                }
-
-                // Back-fill ranks for any members not found in the persisted map
-                for (UUID memberUuid : members) {
-                    if (!memberRanks.containsKey(memberUuid)) {
-                        memberRanks.put(memberUuid, memberUuid.equals(leader) ? DominionRank.LEADER : DominionRank.CITIZEN);
-                    }
-                }
-
-                boolean memberPvpEnabled = fields.length > 19 && fields[19].equals("1");
-                boolean mobSpawningEnabled = fields.length > 20 && fields[20].equals("1");
-                boolean explosionEnabled = fields.length > 40 && fields[40].equals("1");
-                long conqueredRequestTimestamp = fields.length > 21 ? Long.parseLong(fields[21]) : 0L;
-                long lastConquerAttemptTimestamp = fields.length > 22 ? Long.parseLong(fields[22]) : 0L;
-                long rebelRequestTimestamp = fields.length > 23 ? Long.parseLong(fields[23]) : 0L;
-                // Backward-compatible: old saves stored a boolean "0"/"1" for field 24; treat both as 0L (no timestamp)
-                long conqueredRequestDefenderLastSeen = 0L;
-                if (fields.length > 24) {
-                    String f24 = fields[24];
-                    if (!f24.equals("0") && !f24.equals("1")) {
-                        conqueredRequestDefenderLastSeen = Long.parseLong(f24);
-                    }
-                }
-                long rebelRequestConquerorLastSeen = fields.length > 25 ? Long.parseLong(fields[25]) : 0L;
-                long lastRebelAttemptTimestamp = fields.length > 26 ? Long.parseLong(fields[26]) : 0L;
-                long conqueredTimestamp = fields.length > 27 ? Long.parseLong(fields[27]) : 0L;
-                int boughtChunks = fields.length > 28 ? Integer.parseInt(fields[28]) : 0;
-                int dominionLevel = fields.length > 29 ? Integer.parseInt(fields[29]) : 1;
-                int cachedFarmlandCount = fields.length > 30 ? Integer.parseInt(fields[30]) : 0;
-                int cachedLivestockCount = fields.length > 31 ? Integer.parseInt(fields[31]) : 0;
-                long foundedTimestamp = fields.length > 32 ? Long.parseLong(fields[32]) : 0L;
-                // Migrate old real-time ms values (pre-calendar system) to 0 (Ancient)
-                if (foundedTimestamp > 1_000_000_000L) {
-                    foundedTimestamp = 0L;
-                }
-                long levelDropTimestamp = fields.length > 33 ? Long.parseLong(fields[33]) : 0L;
-                int boughtOutpostChunks = fields.length > 34 ? Integer.parseInt(fields[34]) : 0;
-                String cachedLivestockByWorldString = fields.length > 35 ? fields[35] : "";
-                boolean bendingEnabled = fields.length <= 36 || !fields[36].equals("0");
-                UUID conqueredRequest = fields.length > 37 && !fields[37].isEmpty() ? UUID.fromString(fields[37]) : null;
-                UUID rebelRequest = fields.length > 38 && !fields[38].isEmpty() ? UUID.fromString(fields[38]) : null;
-                String mapColor = fields.length > 39 ? fields[39] : "";
-
-                Dominion dominion = new Dominion(id, name, leader, members, memberRanks, allies, truced, enemies, worldName, chunks,
-                        x, y, z, yaw, pitch, food, claimableResources, conquered, null,
-                        // Keep balance at the end
-                        balance);
-                if (fields.length > 41 && !fields[41].isEmpty()) {
-                    for (String s : fields[41].split(",")) {
-                        try {
-                            dominion.getClaimFoodYields().add(Double.parseDouble(s));
-                        } catch (NumberFormatException ignored) {
-                        }
-                    }
-                }
-                if (fields.length > 42 && !fields[42].isEmpty()) {
-                    for (String s : fields[42].split(",")) {
-                        try {
-                            dominion.getDisabledResourceCategories().add(DominionResourceCategory.valueOf(s));
-                        } catch (IllegalArgumentException ignored) {
-                        }
-                    }
-                }
-                if (fields.length > 43) {
-                    try {
-                        dominion.setCrumbleNotifiedChunks(Integer.parseInt(fields[43]));
-                    } catch (NumberFormatException ignored) {
-                    }
-                }
-                dominion.setMemberPvpEnabled(memberPvpEnabled);
-                dominion.setMobSpawningEnabled(mobSpawningEnabled);
-                dominion.setExplosionEnabled(explosionEnabled);
-                dominion.setConqueredRequestTimestamp(conqueredRequestTimestamp);
-                dominion.setLastConquerAttemptTimestamp(lastConquerAttemptTimestamp);
-                dominion.setRebelRequestTimestamp(rebelRequestTimestamp);
-                dominion.setConqueredRequestDefenderLastSeen(conqueredRequestDefenderLastSeen);
-                dominion.setRebelRequestConquerorLastSeen(rebelRequestConquerorLastSeen);
-                dominion.setLastRebelAttemptTimestamp(lastRebelAttemptTimestamp);
-                dominion.setConqueredTimestamp(conqueredTimestamp);
-                dominion.setBoughtChunks(boughtChunks);
-                dominion.setDominionLevel(dominionLevel);
-                dominion.setCachedFarmlandCount(cachedFarmlandCount);
-                dominion.setCachedLivestockCount(cachedLivestockCount);
-                dominion.setFoundedTimestamp(foundedTimestamp);
-                dominion.setLevelDropTimestamp(levelDropTimestamp);
-                if (boughtOutpostChunks > 0) {
-                    double refund = OutpostUtils.calculateBuyOutpostChunksCost(0, boughtOutpostChunks, dominion);
-                    dominion.setBalance(dominion.getBalance() + refund);
-                    AranarthCore.getInstance().getLogger().info("Refunded " + boughtOutpostChunks + " legacy outpost chunks to dominion " + dominion.getName()
-                            + " ($" + Math.round(refund) + ")");
-                }
-                dominion.setBoughtOutpostChunks(0);
-                dominion.setBendingEnabled(bendingEnabled);
-                dominion.setConqueredRequest(conqueredRequest);
-                dominion.setRebelRequest(rebelRequest);
-                dominion.setMapColor(mapColor);
-                if (!cachedLivestockByWorldString.isEmpty()) {
-                    for (String entry : cachedLivestockByWorldString.split(";")) {
-                        String[] kv = entry.split("=", 2);
-                        if (kv.length == 2) {
-                            try {
-                                dominion.getCachedLivestockByWorld().put(kv[0], Integer.parseInt(kv[1]));
-                            } catch (NumberFormatException ignored) {
-                            }
-                        }
-                    }
-                }
-                DominionUtils.resizeFoodArray(dominion);
-                DominionUtils.createDominion(dominion);
             }
             AranarthCore.getInstance().getLogger().info("All dominions have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the dominions!");
-        } catch (IOException e) {
-            AranarthCore.getInstance().getLogger().info("Something went wrong with instantiating a dominion's food");
+            DataSafetyUtils.reportLoadFailure("dominions", e);
         }
     }
 
@@ -1768,27 +1423,23 @@ public class PersistenceUtils {
                 }
 
                 List<Dominion> dominions = DominionUtils.getDominions();
-                try (FileWriter writer = new AtomicFileWriter(filePath)) {
-                    writer.write(
-                            "#id|name|leader|members|allied|truced|enemied|world|chunks|x|y|z|yaw|pitch|food|claimableResources|conquered|balance|memberRanks|memberPvpEnabled|mobSpawningEnabled|conqueredRequestTimestamp|lastConquerAttemptTimestamp|rebelRequestTimestamp|conqueredRequestDefenderLastSeen|rebelRequestConquerorLastSeen|lastRebelAttemptTimestamp|conqueredTimestamp|boughtChunks|dominionLevel|cachedFarmlandCount|cachedLivestockCount|foundedTimestamp|levelDropTimestamp|boughtOutpostChunks|cachedLivestockByWorld|bendingEnabled|conqueredRequest|rebelRequest\n");
-
-                    if (Objects.nonNull(dominions) && !dominions.isEmpty()) {
+                // Every row is built before the writer is opened, as closing it replaces the live file
+                StringBuilder contents = new StringBuilder(
+                        "#id|name|leader|members|allied|truced|enemied|world|chunks|x|y|z|yaw|pitch|food|claimableResources|conquered|balance|memberRanks|memberPvpEnabled|mobSpawningEnabled|conqueredRequestTimestamp|lastConquerAttemptTimestamp|rebelRequestTimestamp|conqueredRequestDefenderLastSeen|rebelRequestConquerorLastSeen|lastRebelAttemptTimestamp|conqueredTimestamp|boughtChunks|dominionLevel|cachedFarmlandCount|cachedLivestockCount|foundedTimestamp|levelDropTimestamp|boughtOutpostChunks|cachedLivestockByWorld|bendingEnabled|conqueredRequest|rebelRequest\n");
+                try {
+                    if (Objects.nonNull(dominions)) {
                         for (Dominion dominion : dominions) {
                             // Skip dominions that belong to the other server
-                            if (dominion.getChunks().isEmpty()) {
-                                continue;
-                            }
-                            try {
-                                String row = buildDominionRow(dominion) + "\n";
-                                writer.write(row);
-                            } catch (Exception rowEx) {
-                                AranarthCore.getInstance().getLogger().warning("Failed to serialize dominion "
-                                        + dominion.getId() + " (" + dominion.getName() + ") to file: " + rowEx.getMessage());
+                            if (!dominion.getChunks().isEmpty()) {
+                                contents.append(buildDominionRow(dominion)).append("\n");
                             }
                         }
                     }
-                } catch (IOException e) {
-                    AranarthCore.getInstance().getLogger().warning("There was an error saving dominions.txt: " + e.getMessage());
+                    try (FileWriter writer = new AtomicFileWriter(filePath)) {
+                        writer.write(contents.toString());
+                    }
+                } catch (Exception e) {
+                    AranarthCore.getInstance().getLogger().severe("There was an error saving dominions.txt (live file unchanged): " + e.getMessage());
                 }
             }
         }
@@ -1802,7 +1453,7 @@ public class PersistenceUtils {
      * Builds the pipe-delimited row string for a single Dominion (without trailing newline).
      * Extracted from saveDominions() so it can be reused by syncDominionsToDatabase().
      */
-    private static String buildDominionRow(Dominion dominion) {
+    static String buildDominionRow(Dominion dominion) {
         String name = dominion.getName();
         String leader = dominion.getLeader().toString();
         StringBuilder members = new StringBuilder();
@@ -1917,12 +1568,13 @@ public class PersistenceUtils {
                 + "|" + dominion.getMapColor()
                 + "|" + (dominion.isExplosionEnabled() ? "1" : "0")
                 + "|" + dominion.getClaimFoodYields().stream()
-                .map(v -> String.format("%.4f", v))
+                .map(v -> String.format(Locale.ROOT, "%.4f", v))
                 .collect(Collectors.joining(","))
                 + "|" + dominion.getDisabledResourceCategories().stream()
                 .map(Enum::name)
                 .collect(Collectors.joining(","))
-                + "|" + dominion.getCrumbleNotifiedChunks();
+                + "|" + dominion.getCrumbleNotifiedChunks()
+                + "|" + (Objects.nonNull(dominion.getSiege()) ? dominion.getSiege().serialize() : "");
     }
 
     /**
@@ -1939,9 +1591,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the dominions_permissions file...");
 
             while (reader.hasNextLine()) {
@@ -1966,9 +1616,9 @@ public class PersistenceUtils {
                 dominion.setDominionPermissions(parseDominionPermissions(fields[1]));
             }
             AranarthCore.getInstance().getLogger().info("All dominion permissions have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading dominion permissions!");
+            DataSafetyUtils.reportLoadFailure("dominion permissions", e);
         }
     }
 
@@ -2051,9 +1701,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the dominions_player_permissions file...");
 
             while (reader.hasNextLine()) {
@@ -2120,9 +1768,9 @@ public class PersistenceUtils {
             }
 
             AranarthCore.getInstance().getLogger().info("All dominion player permissions have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading dominion player permissions!");
+            DataSafetyUtils.reportLoadFailure("dominion player permissions", e);
         }
     }
 
@@ -2220,9 +1868,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the dominions_regions file...");
 
             while (reader.hasNextLine()) {
@@ -2251,7 +1897,6 @@ public class PersistenceUtils {
                 applyDominionRegionsString(fields[1], dominion);
             }
 
-            reader.close();
             AranarthCore.getInstance().getLogger().info("Dominion regions initialized from file");
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("dominions_regions.txt not found, skipping");
@@ -2364,6 +2009,7 @@ public class PersistenceUtils {
                 applyDominionRegionsString(entry.getValue(), dominion);
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse dominion regions for " + dominionId + ": " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("dominion regions", dominionId.toString(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info("Dominion regions initialized from MySQL");
@@ -2529,10 +2175,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
-
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the warps file...");
             List<Home> warps = new ArrayList<>();
 
@@ -2562,9 +2205,9 @@ public class PersistenceUtils {
             }
             AranarthUtils.setWarps(warps);
             AranarthCore.getInstance().getLogger().info("All warps have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the warps!");
+            DataSafetyUtils.reportLoadFailure("warps", e);
         }
     }
 
@@ -2640,10 +2283,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
-
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the punishments file...");
             HashMap<UUID, List<Punishment>> punishments = new HashMap<>();
 
@@ -2671,9 +2311,9 @@ public class PersistenceUtils {
                 AranarthUtils.addPunishment(uuid, punishment, true);
             }
             AranarthCore.getInstance().getLogger().info("All punishments have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the punishments!");
+            DataSafetyUtils.reportLoadFailure("punishments", e);
         }
     }
 
@@ -2752,10 +2392,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
-
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the avatars file...");
             HashMap<UUID, List<Punishment>> punishments = new HashMap<>();
 
@@ -2802,9 +2439,9 @@ public class PersistenceUtils {
                 AvatarUtils.addAvatar(avatar);
             }
             AranarthCore.getInstance().getLogger().info("All avatars have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the avatars!");
+            DataSafetyUtils.reportLoadFailure("avatars", e);
         }
     }
 
@@ -2889,10 +2526,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
-
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the avatar_binds file...");
             HashMap<UUID, List<Punishment>> punishments = new HashMap<>();
 
@@ -2910,9 +2544,9 @@ public class PersistenceUtils {
                 }
             }
             AranarthCore.getInstance().getLogger().info("The avatar's binds have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the avatar's binds!");
+            DataSafetyUtils.reportLoadFailure("avatar's binds", e);
         }
     }
 
@@ -2979,10 +2613,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
-
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the server boosts file...");
 
             while (reader.hasNextLine()) {
@@ -2999,9 +2630,9 @@ public class PersistenceUtils {
                 AranarthUtils.addServerBoost(boost, end, null, false);
             }
             AranarthCore.getInstance().getLogger().info("The server boosts have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the server boosts");
+            DataSafetyUtils.reportLoadFailure("server boosts", e);
         }
     }
 
@@ -3066,10 +2697,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
-
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the compressible items lists file...");
 
             while (reader.hasNextLine()) {
@@ -3082,9 +2710,9 @@ public class PersistenceUtils {
                 }
             }
             AranarthCore.getInstance().getLogger().info("The compressible items lists have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the compressible items lists");
+            DataSafetyUtils.reportLoadFailure("compressible items lists", e);
         }
     }
 
@@ -3158,10 +2786,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
-
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the shop locations file...");
 
             while (reader.hasNextLine()) {
@@ -3199,9 +2824,9 @@ public class PersistenceUtils {
                 }
             }
             AranarthCore.getInstance().getLogger().info("The shop locations have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the shop locations");
+            DataSafetyUtils.reportLoadFailure("shop locations", e);
         }
     }
 
@@ -3323,9 +2948,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the shop collaborators file...");
             while (reader.hasNextLine()) {
                 String row = reader.nextLine().trim();
@@ -3344,10 +2967,10 @@ public class PersistenceUtils {
                     }
                 }
             }
-            reader.close();
             AranarthCore.getInstance().getLogger().info("Shop collaborators have been initialized");
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading shop collaborators");
+            DataSafetyUtils.reportLoadFailure("shop collaborators", e);
         }
     }
 
@@ -3409,10 +3032,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
-
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the votes file...");
 
             while (reader.hasNextLine()) {
@@ -3429,9 +3049,9 @@ public class PersistenceUtils {
                 AranarthUtils.addVote(new AranarthVote(uuid, keyNum, timestamp));
             }
             AranarthCore.getInstance().getLogger().info("The votes have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the votes");
+            DataSafetyUtils.reportLoadFailure("votes", e);
         }
     }
 
@@ -3496,10 +3116,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
-
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the sentinels file...");
 
             while (reader.hasNextLine()) {
@@ -3565,9 +3182,9 @@ public class PersistenceUtils {
                 AranarthUtils.setPlayer(playerUuid, aranarthPlayer);
             }
             AranarthCore.getInstance().getLogger().info("The sentinels have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the sentinels");
+            DataSafetyUtils.reportLoadFailure("sentinels", e);
         }
     }
 
@@ -3679,10 +3296,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
-
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the kills and deaths file...");
             HashMap<UUID, List<Punishment>> punishments = new HashMap<>();
 
@@ -3706,9 +3320,9 @@ public class PersistenceUtils {
                 AranarthUtils.addPlayerKillDeathScore(pkds);
             }
             AranarthCore.getInstance().getLogger().info("All kills and deaths have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the kills and deaths!");
+            DataSafetyUtils.reportLoadFailure("kills and deaths", e);
         }
     }
 
@@ -3810,6 +3424,7 @@ public class PersistenceUtils {
             AranarthCore.getInstance().getLogger().info("All chat game guesses have been initialized");
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the chat game guesses!");
+            DataSafetyUtils.reportLoadFailure("chat game guesses", e);
         }
     }
 
@@ -3864,9 +3479,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the vote keys file...");
 
             while (reader.hasNextLine()) {
@@ -3881,9 +3494,9 @@ public class PersistenceUtils {
                 AranarthUtils.setPendingVoteKeys(uuid, amount);
             }
             AranarthCore.getInstance().getLogger().info("All pending vote keys have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the vote keys!");
+            DataSafetyUtils.reportLoadFailure("vote keys", e);
         }
     }
 
@@ -3933,9 +3546,8 @@ public class PersistenceUtils {
         if (!file.exists()) {
             return;
         }
-        try {
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the rare keys file...");
-            Scanner reader = new Scanner(file);
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
                 if (row.startsWith("#")) {
@@ -3944,10 +3556,10 @@ public class PersistenceUtils {
                 String[] parts = row.split("\\|");
                 AranarthUtils.setPendingRareKeys(UUID.fromString(parts[0]), Integer.parseInt(parts[1]));
             }
-            reader.close();
             AranarthCore.getInstance().getLogger().info("All pending rare keys have been initialized");
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the rare keys!");
+            DataSafetyUtils.reportLoadFailure("rare keys", e);
         }
     }
 
@@ -3987,9 +3599,8 @@ public class PersistenceUtils {
         if (!file.exists()) {
             return;
         }
-        try {
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the epic keys file...");
-            Scanner reader = new Scanner(file);
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
                 if (row.startsWith("#")) {
@@ -3998,10 +3609,10 @@ public class PersistenceUtils {
                 String[] parts = row.split("\\|");
                 AranarthUtils.setPendingEpicKeys(UUID.fromString(parts[0]), Integer.parseInt(parts[1]));
             }
-            reader.close();
             AranarthCore.getInstance().getLogger().info("All pending epic keys have been initialized");
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the epic keys!");
+            DataSafetyUtils.reportLoadFailure("epic keys", e);
         }
     }
 
@@ -4041,9 +3652,8 @@ public class PersistenceUtils {
         if (!file.exists()) {
             return;
         }
-        try {
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the godly keys file...");
-            Scanner reader = new Scanner(file);
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
                 if (row.startsWith("#")) {
@@ -4052,10 +3662,10 @@ public class PersistenceUtils {
                 String[] parts = row.split("\\|");
                 AranarthUtils.setPendingGodlyKeys(UUID.fromString(parts[0]), Integer.parseInt(parts[1]));
             }
-            reader.close();
             AranarthCore.getInstance().getLogger().info("All pending godly keys have been initialized");
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the godly keys!");
+            DataSafetyUtils.reportLoadFailure("godly keys", e);
         }
     }
 
@@ -4105,9 +3715,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the quest_state file...");
 
             while (reader.hasNextLine()) {
@@ -4124,9 +3732,9 @@ public class PersistenceUtils {
             }
 
             AranarthCore.getInstance().getLogger().info("Quest state has been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the quest state!");
+            DataSafetyUtils.reportLoadFailure("quest state", e);
         }
     }
 
@@ -4208,6 +3816,7 @@ public class PersistenceUtils {
             AranarthCore.getInstance().getLogger().info("Quest progress has been initialized for " + loaded + " players");
         } catch (FileNotFoundException | IllegalArgumentException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading quest progress!");
+            DataSafetyUtils.reportLoadFailure("quest progress", e);
         }
     }
 
@@ -4260,9 +3869,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the login_streaks file...");
 
             while (reader.hasNextLine()) {
@@ -4287,9 +3894,9 @@ public class PersistenceUtils {
             }
 
             AranarthCore.getInstance().getLogger().info("Login streaks have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading login streaks!");
+            DataSafetyUtils.reportLoadFailure("login streaks", e);
         }
     }
 
@@ -4372,9 +3979,7 @@ public class PersistenceUtils {
 
         GateUtils.clearGates();
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the gates file...");
 
             while (reader.hasNextLine()) {
@@ -4451,9 +4056,9 @@ public class PersistenceUtils {
             }
 
             AranarthCore.getInstance().getLogger().info("All gates have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading the gates!");
+            DataSafetyUtils.reportLoadFailure("gates", e);
         }
     }
 
@@ -4547,8 +4152,7 @@ public class PersistenceUtils {
             return;
         }
 
-        try {
-            Scanner reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the petprogress file...");
             while (reader.hasNextLine()) {
                 String row = reader.nextLine().trim();
@@ -4587,10 +4191,10 @@ public class PersistenceUtils {
                 } catch (Exception ignored) {
                 }
             }
-            reader.close();
             AranarthCore.getInstance().getLogger().info("Mount progress has been initialised");
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading petprogress.txt!");
+            DataSafetyUtils.reportLoadFailure("petprogress.txt", e);
         }
     }
 
@@ -4665,8 +4269,7 @@ public class PersistenceUtils {
             return;
         }
 
-        try {
-            Scanner reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the mail file...");
             HashMap<UUID, List<Mail>> mailData = new HashMap<>();
             while (reader.hasNextLine()) {
@@ -4688,11 +4291,11 @@ public class PersistenceUtils {
                 } catch (Exception ignored) {
                 }
             }
-            reader.close();
             MailUtils.setAllMail(mailData);
             AranarthCore.getInstance().getLogger().info("Mail has been initialised");
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().info("Something went wrong with loading mail.txt");
+            DataSafetyUtils.reportLoadFailure("mail.txt", e);
         }
     }
 
@@ -4759,9 +4362,7 @@ public class PersistenceUtils {
             return;
         }
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             AranarthCore.getInstance().getLogger().info("Attempting to read the outposts file...");
 
             while (reader.hasNextLine()) {
@@ -4832,7 +4433,6 @@ public class PersistenceUtils {
             }
 
             AranarthCore.getInstance().getLogger().info("All outposts have been initialized");
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().warning("outposts.txt not found - skipping outpost load.");
         }
@@ -4949,9 +4549,7 @@ public class PersistenceUtils {
         }
         List<DefenderEntry> entries = new ArrayList<>();
 
-        Scanner reader;
-        try {
-            reader = new Scanner(file);
+        try (Scanner reader = new Scanner(file)) {
             while (reader.hasNextLine()) {
                 String row = reader.nextLine();
                 if (row.startsWith("#")) {
@@ -5009,9 +4607,9 @@ public class PersistenceUtils {
                 } catch (IllegalArgumentException ignored) {
                 }
             }
-            reader.close();
         } catch (FileNotFoundException e) {
             AranarthCore.getInstance().getLogger().warning("Something went wrong with loading defenders.txt");
+            DataSafetyUtils.reportLoadFailure("defenders.txt", e);
             return;
         }
 
@@ -5301,7 +4899,7 @@ public class PersistenceUtils {
             if (Objects.nonNull(rawRow)) {
                 AranarthCore.getInstance().getLogger().info("[DB] reloadPlayerFromDatabase " + uuid
                         + " - raw_data length=" + rawRow.length() + " (non-null, will parse)");
-                parseAndAddAranarthPlayer(rawRow);
+                applyStoredRow(uuid, rawRow, null);
             } else {
                 AranarthCore.getInstance().getLogger().warning("[DB] reloadPlayerFromDatabase " + uuid
                         + " - raw_data is NULL in MySQL; in-memory snapshot unchanged");
@@ -5309,6 +4907,88 @@ public class PersistenceUtils {
             loadBlacklistPresetsForPlayer(uuid);
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to reload player " + uuid + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * Replaces the player in memory with their stored row, holding them if it cannot be read.
+     */
+    private static void applyStoredRow(UUID uuid, String rawRow, String username) throws Exception {
+        try {
+            parseAndAddAranarthPlayer(rawRow, username);
+        } catch (Exception e) {
+            holdPlayer(uuid, rawRow, e);
+            throw e;
+        }
+    }
+
+    /**
+     * Stops a player's stored row from being replaced, and disconnects them so that no progress is lost.
+     */
+    private static void holdPlayer(UUID uuid, String rawRow, Exception cause) {
+        AranarthCore.getInstance().getLogger().severe("[DB] The stored data of " + uuid + " could not be read, so it will not be replaced: " + cause);
+        DataSafetyUtils.holdPlayer(uuid, rawRow);
+        Player player = Bukkit.getPlayer(uuid);
+        if (Objects.nonNull(player)) {
+            Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () ->
+                    player.kickPlayer(ChatUtils.translateToColor(Lang.getFor(player, "join.data_unavailable"))));
+        }
+    }
+
+    /**
+     * Determines if a player's stored data can be read, or if they are certain to have none yet. Safe to call from any
+     * thread.
+     *
+     * @param uuid The UUID of the player.
+     * @return True if the player may join.
+     */
+    public static boolean isPlayerDataReadable(UUID uuid) {
+        boolean isHeld = DataSafetyUtils.isPlayerHeld(uuid);
+        if (Objects.nonNull(AranarthUtils.getLoadedPlayer(uuid)) && !isHeld) {
+            return true;
+        }
+        if (!DatabaseManager.isActive()) {
+            return !isHeld;
+        }
+
+        try {
+            String rawRow = DatabaseManager.getInstance().findAranarthPlayerRaw(uuid);
+            if (Objects.isNull(rawRow)) {
+                return !DataSafetyUtils.getHeldPlayerRows().containsKey(uuid);
+            }
+            parseAranarthPlayer(rawRow, null);
+            return true;
+        } catch (Exception e) {
+            AranarthCore.getInstance().getLogger().severe("[DB] The stored data of " + uuid + " could not be read: " + e);
+            return false;
+        }
+    }
+
+    /**
+     * Loads the stored data of a player who is joining. If it cannot be read they are held and disconnected, as
+     * treating them as a new player would replace everything they own.
+     *
+     * @param uuid The UUID of the player.
+     * @return True if they were loaded or have no stored data, false if they are being disconnected.
+     */
+    public static boolean loadJoiningPlayer(UUID uuid) {
+        if (!DatabaseManager.isActive()) {
+            return !DataSafetyUtils.isPlayerHeld(uuid);
+        }
+
+        String rawRow = null;
+        try {
+            rawRow = DatabaseManager.getInstance().findAranarthPlayerRaw(uuid);
+            if (Objects.nonNull(rawRow)) {
+                parseAndAddAranarthPlayer(rawRow);
+                loadBlacklistPresetsForPlayer(uuid);
+            } else if (!DataSafetyUtils.getHeldPlayerRows().containsKey(uuid)) {
+                DataSafetyUtils.releasePlayer(uuid);
+            }
+            return !DataSafetyUtils.isPlayerHeld(uuid);
+        } catch (Exception e) {
+            holdPlayer(uuid, rawRow, e);
+            return false;
         }
     }
 
@@ -5367,7 +5047,7 @@ public class PersistenceUtils {
      */
     public static boolean reloadPlayerFromRow(UUID uuid, String rawRow, String username) {
         try {
-            parseAndAddAranarthPlayer(rawRow, username);
+            applyStoredRow(uuid, rawRow, username);
             loadBlacklistPresetsForPlayer(uuid);
             return true;
         } catch (Exception e) {
@@ -6067,6 +5747,7 @@ public class PersistenceUtils {
             }
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().warning("Failed to parse mounts for " + uuid + ": " + e.getMessage());
+            DataSafetyUtils.reportUnreadableRow("mounts", uuid.toString(), json, e);
         }
     }
 
@@ -6230,6 +5911,7 @@ public class PersistenceUtils {
             obj.addProperty("prefixStyles", ap.getEncodedPrefixStyles());
             obj.addProperty("language", ap.getLanguage());
             RandomizerUtils.writeToJson(obj, ap);
+            RankBoostUtils.writeToJson(obj, ap);
             try {
                 db.savePlayerToggles(uuid, GSON.toJson(obj));
             } catch (Exception e) {
@@ -7387,6 +7069,7 @@ public class PersistenceUtils {
             OutpostUtils.registerOutpost(outpost);
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().warning("[Net] Failed to parse outpost from JSON: " + e.getMessage());
+            DataSafetyUtils.reportUnreadableRow("outposts", String.valueOf(obj.get("id")), obj.toString(), e);
         }
     }
 
@@ -7428,7 +7111,8 @@ public class PersistenceUtils {
         // Reconcile: delete any DB outpost records for locally-owned dominions that are no
         // longer in memory (e.g., an outpost disbanded whose async deleteOutpost task didn't
         // complete before a previous shutdown).
-        if (!localDominionIds.isEmpty()) {
+        // An outpost whose row could not be read is also missing from memory, but must be kept.
+        if (!localDominionIds.isEmpty() && !DataSafetyUtils.hasUnreadableRows("outposts")) {
             try {
                 Map<UUID, String> allDbOutposts = db.loadAllOutposts();
                 for (Map.Entry<UUID, String> entry : allDbOutposts.entrySet()) {
@@ -7553,12 +7237,35 @@ public class PersistenceUtils {
     }
 
     /**
-     * Shared parser - same logic as the while-loop body in loadAranarthPlayers().
+     * Parses a pipe-delimited player row and registers the player. The player in memory is only replaced once the
+     * whole row has been read, so an unreadable row never leaves a partly loaded player behind.
      *
      * @param storedUsername The username from the aranarth_players table, or null to look it up if needed.
      */
     static void parseAndAddAranarthPlayer(String row, String storedUsername) throws Exception {
+        AranarthPlayer aranarthPlayer = parseAranarthPlayer(row, storedUsername);
+        UUID uuid = UUID.fromString(row.split("\\|", 2)[0]);
+
+        // Vanish is not stored in MySQL, so the in-memory state (kept in sync between servers) must survive the reload
+        AranarthPlayer previous = AranarthUtils.getLoadedPlayer(uuid);
+        aranarthPlayer.setVanished(Objects.nonNull(previous) && previous.isVanished());
+        AranarthUtils.addPlayer(uuid, aranarthPlayer);
+        DataSafetyUtils.releasePlayer(uuid);
+    }
+
+    /**
+     * Parses a pipe-delimited player row without registering the player.
+     *
+     * @param row The stored row.
+     * @param storedUsername The username from the aranarth_players table, or null to look it up if needed.
+     * @return The player.
+     * @throws Exception If any field of the row cannot be read.
+     */
+    static AranarthPlayer parseAranarthPlayer(String row, String storedUsername) throws Exception {
         String[] fields = row.split("\\|");
+        if (fields.length > PlayerRowUtils.FIELD_COUNT) {
+            throw new IOException("The row has " + fields.length + " fields but at most " + PlayerRowUtils.FIELD_COUNT + " are known");
+        }
         int lastIndex = fields.length - 1;
 
         UUID uuid = UUID.fromString(fields[0]);
@@ -7659,7 +7366,7 @@ public class PersistenceUtils {
             }
         }
 
-        String muteEndDate = fields.length > 15 ? fields[15] : "none";
+        String muteEndDate = fields.length > 15 ? fields[15] : "";
         int particles = fields.length > 16 ? Integer.parseInt(fields[16]) : 0;
 
         HashMap<Perk, Integer> perks = deserializePerks(fields.length > 17 ? fields[17] : "");
@@ -7686,18 +7393,14 @@ public class PersistenceUtils {
                     + ", arenaInventory=" + (arenaInventory.isEmpty() ? "empty" : "set") + ")"
                     + " - will skip clear if they switch to survival");
         }
-        // Vanish is not stored in MySQL, so the in-memory state (kept in sync between servers) must survive the reload
-        AranarthPlayer previous = AranarthUtils.getLoadedPlayer(uuid);
-        boolean wasVanished = Objects.nonNull(previous) && previous.isVanished();
-        AranarthUtils.addPlayer(uuid, new AranarthPlayer(resolveUsername(uuid, storedUsername), nickname,
+        AranarthPlayer aranarthPlayer = new AranarthPlayer(resolveUsername(uuid, storedUsername), nickname,
                 survivalInventory, arenaInventory, creativeInventory, potions, arrows, blacklist,
                 blacklistingMethod, balance, rank, saintRank, councilRank, architectRank, homes,
                 muteEndDate, particles, perks, saintExpireDate, isCompressingItems, votePointsSpent, isUsingSpawnBoost,
                 firstJoinDate,
-                pronouns));
-        AranarthUtils.getPlayer(uuid).setVanished(wasVanished);
+                pronouns);
         // Stamp the snapshot so cross-server delta logic knows what this server loaded from DB
-        AranarthUtils.getPlayer(uuid).setBalanceSnapshot(balance);
+        aranarthPlayer.setBalanceSnapshot(balance);
         long conquestDisbandCooldownEnd = fields.length > 24 ? Long.parseLong(fields[23]) : 0L;
         String survivalEnderChest = fields.length > 25 ? fields[24] : "";
         double survivalHealth = fields.length > 26 ? Double.parseDouble(fields[25]) : 20.0;
@@ -7711,19 +7414,20 @@ public class PersistenceUtils {
         String survivalEffects = fields.length > 34 ? fields[33] : "";
         double lifeRipDrain = fields.length > 35 ? Double.parseDouble(fields[34]) : -1;
         double lifeRipGain = fields.length > 36 ? Double.parseDouble(fields[35]) : -1;
-        AranarthUtils.getPlayer(uuid).setConquestDisbandCooldownEnd(conquestDisbandCooldownEnd);
-        AranarthUtils.getPlayer(uuid).setSurvivalEnderChest(survivalEnderChest);
-        AranarthUtils.getPlayer(uuid).setSurvivalHealth(survivalHealth);
-        AranarthUtils.getPlayer(uuid).setSurvivalFoodLevel(survivalFoodLevel);
-        AranarthUtils.getPlayer(uuid).setSurvivalSaturation(survivalSaturation);
-        AranarthUtils.getPlayer(uuid).setSurvivalExpLevel(survivalExpLevel);
-        AranarthUtils.getPlayer(uuid).setSurvivalExpProgress(survivalExpProgress);
-        AranarthUtils.getPlayer(uuid).setBarbarian(isBarbarian);
-        AranarthUtils.getPlayer(uuid).setBarbarianCooldownEnd(barbarianCooldownEnd);
-        AranarthUtils.getPlayer(uuid).setPermanentSaintRank(permanentSaintRank);
-        AranarthUtils.getPlayer(uuid).setSurvivalEffects(survivalEffects);
-        AranarthUtils.getPlayer(uuid).setLifeRipDrain(lifeRipDrain);
-        AranarthUtils.getPlayer(uuid).setLifeRipGain(lifeRipGain);
+        aranarthPlayer.setConquestDisbandCooldownEnd(conquestDisbandCooldownEnd);
+        aranarthPlayer.setSurvivalEnderChest(survivalEnderChest);
+        aranarthPlayer.setSurvivalHealth(survivalHealth);
+        aranarthPlayer.setSurvivalFoodLevel(survivalFoodLevel);
+        aranarthPlayer.setSurvivalSaturation(survivalSaturation);
+        aranarthPlayer.setSurvivalExpLevel(survivalExpLevel);
+        aranarthPlayer.setSurvivalExpProgress(survivalExpProgress);
+        aranarthPlayer.setBarbarian(isBarbarian);
+        aranarthPlayer.setBarbarianCooldownEnd(barbarianCooldownEnd);
+        aranarthPlayer.setPermanentSaintRank(permanentSaintRank);
+        aranarthPlayer.setSurvivalEffects(survivalEffects);
+        aranarthPlayer.setLifeRipDrain(lifeRipDrain);
+        aranarthPlayer.setLifeRipGain(lifeRipGain);
+        return aranarthPlayer;
     }
 
     /**
@@ -7740,23 +7444,14 @@ public class PersistenceUtils {
         AranarthCore.getInstance().getLogger().info("Loading " + rawRows.size() + " players from MySQL...");
         // Loaded in one query, as Bukkit does not know the names of players who have never joined this server
         Map<UUID, String> usernames = db.loadAllPlayerUsernames();
-        int failCount = 0;
         for (Map.Entry<UUID, String> entry : rawRows.entrySet()) {
             try {
                 parseAndAddAranarthPlayer(entry.getValue(), usernames.getOrDefault(entry.getKey(), ""));
             } catch (Exception e) {
-                failCount++;
-                AranarthCore.getInstance().getLogger().warning("Failed to parse DB player row for " + entry.getKey() + ": " + e.getMessage());
+                AranarthCore.getInstance().getLogger().severe("Failed to parse DB player row for " + entry.getKey() + ": " + e);
+                DataSafetyUtils.reportUnreadableRow("players", entry.getKey().toString(), entry.getValue(), e);
+                DataSafetyUtils.holdPlayer(entry.getKey(), entry.getValue());
             }
-        }
-        // If the majority of rows failed to parse, the raw_data is likely in an incompatible
-        // format. Fall back to the flat file so startup isn't crippled.
-        if (failCount > 0 && failCount >= rawRows.size() / 2) {
-            AranarthCore.getInstance().getLogger().severe(failCount + "/" + rawRows.size()
-                    + " player rows failed to parse - raw_data format is incompatible. Falling back to flat file.");
-            AranarthUtils.getAranarthPlayers().clear();
-            loadAranarthPlayers();
-            return;
         }
         // Supplement with flat file entries for any players whose raw_data is still null
         loadFlatFilePlayersForMissing();
@@ -7788,7 +7483,8 @@ public class PersistenceUtils {
                 }
                 try {
                     UUID uuid = UUID.fromString(fields[0]);
-                    if (!AranarthUtils.getAranarthPlayers().containsKey(uuid)) {
+                    // The file may be older than a row in MySQL that could not be read, so it must not replace that row
+                    if (!AranarthUtils.getAranarthPlayers().containsKey(uuid) && !DataSafetyUtils.isPlayerHeld(uuid)) {
                         parseAndAddAranarthPlayer(row);
                         // Immediately persist to MySQL so /baltop and future startups
                         // don't require this player to log in first.
@@ -7901,6 +7597,7 @@ public class PersistenceUtils {
                     }
                 } catch (Exception e) {
                     AranarthCore.getInstance().getLogger().warning("Failed to parse vote history for " + uuid + ": " + e.getMessage());
+                    DataSafetyUtils.reportUnreadableRow("vote history", uuid.toString(), entry.getValue(), e);
                 }
             }
             AranarthCore.getInstance().getLogger().info(
@@ -7969,6 +7666,7 @@ public class PersistenceUtils {
             AranarthCore.getInstance().getLogger().info("Quest state initialized from MySQL");
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().warning("Failed to parse quest state from DB: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("quest state", e);
             loadQuestState();
         }
     }
@@ -8025,6 +7723,7 @@ public class PersistenceUtils {
                 LoginStreakUtils.setLastLoginEpochDay(uuid, lastLogin);
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse login streak for " + uuid + ": " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("login streak", uuid.toString(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info("Login streaks initialized from MySQL");
@@ -8066,6 +7765,7 @@ public class PersistenceUtils {
                 mailData.put(recipientUuid, list);
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse mail for " + recipientUuid + ": " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("mail", recipientUuid.toString(), entry.getValue(), e);
             }
         }
         MailUtils.setAllMail(mailData);
@@ -8119,6 +7819,7 @@ public class PersistenceUtils {
                 }
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse punishments for " + uuid + ": " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("punishments", uuid.toString(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info("Punishments initialized from MySQL");
@@ -8155,6 +7856,7 @@ public class PersistenceUtils {
             AranarthCore.getInstance().getLogger().info("Boosts initialized from MySQL: " + loaded + " active");
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().warning("Failed to parse boosts from DB: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("boosts", e);
             loadBoosts();
         }
     }
@@ -8189,6 +7891,7 @@ public class PersistenceUtils {
             AranarthCore.getInstance().getLogger().info("Homepads initialized from MySQL");
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().warning("Failed to parse homepads from DB: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("homepads", e);
             loadHomepads();
         }
     }
@@ -8373,9 +8076,11 @@ public class PersistenceUtils {
                     ap.setLanguage(obj.get("language").getAsString());
                 }
                 RandomizerUtils.readFromJson(obj, ap);
+                RankBoostUtils.readFromJson(obj, ap);
                 AranarthUtils.setPlayer(uuid, ap);
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse toggles for " + uuid + ": " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("toggles", uuid.toString(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info("Toggled features initialized from MySQL");
@@ -8448,6 +8153,7 @@ public class PersistenceUtils {
         obj.addProperty("prefixStyles", ap.getEncodedPrefixStyles());
         obj.addProperty("language", ap.getLanguage());
         RandomizerUtils.writeToJson(obj, ap);
+        RankBoostUtils.writeToJson(obj, ap);
         return GSON.toJson(obj);
     }
 
@@ -8641,6 +8347,7 @@ public class PersistenceUtils {
                 ap.setLanguage(obj.get("language").getAsString());
             }
             RandomizerUtils.readFromJson(obj, ap);
+            RankBoostUtils.readFromJson(obj, ap);
             AranarthUtils.setPlayer(uuid, ap);
             // Toggles load after the join permissions, and an Architect's permissions depend on architect mode
             Player player = Bukkit.getPlayer(uuid);
@@ -8673,6 +8380,7 @@ public class PersistenceUtils {
                 }
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse shops for " + uuid + ": " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("shops", uuid.toString(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info("Shops initialized from MySQL");
@@ -8696,6 +8404,7 @@ public class PersistenceUtils {
             AranarthCore.getInstance().getLogger().info("Server shops initialized from MySQL");
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().warning("Failed to parse server shops from DB: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("server shops", e);
         }
     }
 
@@ -8813,6 +8522,7 @@ public class PersistenceUtils {
             AranarthCore.getInstance().getLogger().info("Server date initialized from MySQL");
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().warning("Failed to parse server date from DB: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("server date", e);
             loadServerDate();
         }
     }
@@ -8853,13 +8563,14 @@ public class PersistenceUtils {
             AranarthCore.getInstance().getLogger().info("Locked containers initialized from MySQL");
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().warning("Failed to parse locked containers from DB: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("locked containers", e);
             loadLockedContainers();
         }
     }
 
     /**
      * Parses a single pipe-delimited dominion row and registers it via DominionUtils.
-     * Mirrors the while-loop body of loadDominions().
+     * Shared by the file and MySQL loaders.
      */
     private static void parseAndAddDominionRow(String row) throws Exception {
         DominionUtils.createDominion(parseDominionRow(row, true));
@@ -8871,7 +8582,7 @@ public class PersistenceUtils {
      * @param resolveChunks False to skip loading the claimed chunks, for example when only the other
      * fields of an already loaded dominion are being refreshed.
      */
-    private static Dominion parseDominionRow(String row, boolean resolveChunks) throws Exception {
+    static Dominion parseDominionRow(String row, boolean resolveChunks) throws Exception {
         String[] fields = row.split("\\|");
 
         UUID id = null;
@@ -9041,6 +8752,9 @@ public class PersistenceUtils {
             } catch (NumberFormatException ignored) {
             }
         }
+        if (fields.length > 44) {
+            dominion.setSiege(DominionSiege.parse(fields[44]));
+        }
         dominion.setMemberPvpEnabled(memberPvpEnabled);
         dominion.setMobSpawningEnabled(mobSpawningEnabled);
         dominion.setExplosionEnabled(explosionEnabled);
@@ -9105,6 +8819,7 @@ public class PersistenceUtils {
                 String preview = Objects.nonNull(raw) && raw.length() > 200 ? raw.substring(0, 200) + "..." : raw;
                 AranarthCore.getInstance().getLogger().warning("Failed to parse DB dominion row for " + entry.getKey()
                         + ": " + e.getMessage() + " | row preview: " + preview);
+                DataSafetyUtils.reportUnreadableRow("dominions", entry.getKey().toString(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info("All dominions initialized from MySQL");
@@ -9277,6 +8992,7 @@ public class PersistenceUtils {
                 dominion.setDominionPermissions(parseDominionPermissions(entry.getValue()));
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse dominion permissions for " + dominionId + ": " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("dominion permissions", dominionId.toString(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info("Dominion permissions initialized from MySQL");
@@ -9334,6 +9050,7 @@ public class PersistenceUtils {
                 dominion.setPlayerPermissionOverrides(allOverrides);
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse dominion player perms for " + dominionId + ": " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("dominion player perms", dominionId.toString(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info("Dominion player permissions initialized from MySQL");
@@ -9370,6 +9087,7 @@ public class PersistenceUtils {
             AranarthCore.getInstance().getLogger().info("Warps initialized from MySQL");
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().warning("Failed to parse warps from DB: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("warps", e);
             loadWarps();
         }
     }
@@ -9411,6 +9129,7 @@ public class PersistenceUtils {
             AvatarUtils.logInfo("Loaded from MySQL: " + AvatarUtils.describeState());
         } catch (Exception e) {
             AvatarUtils.logError("FAILED to parse the avatars from MySQL, falling back to the files", e);
+            DataSafetyUtils.reportLoadFailure("avatars", e);
             loadAvatars();
             loadAvatarBinds();
         }
@@ -9440,6 +9159,7 @@ public class PersistenceUtils {
                 }
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse compressible for " + uuid + ": " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("compressible", uuid.toString(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info("Compressible items initialized from MySQL");
@@ -9476,6 +9196,7 @@ public class PersistenceUtils {
                 }
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse shop location for " + uuid + ": " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("shop location", uuid.toString(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info("Shop locations initialized from MySQL");
@@ -9504,6 +9225,7 @@ public class PersistenceUtils {
                 }
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse shop collaborators for " + uuid + ": " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("shop collaborators", uuid.toString(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info("Shop collaborators initialized from MySQL");
@@ -9556,6 +9278,7 @@ public class PersistenceUtils {
                 AranarthUtils.setPlayer(playerUuid, ap);
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse sentinels for " + playerUuid + ": " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("sentinels", playerUuid.toString(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info("Sentinels initialized from MySQL");
@@ -9621,6 +9344,7 @@ public class PersistenceUtils {
             AranarthCore.getInstance().getLogger().info("Gates initialized from MySQL");
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().warning("Failed to parse gates from DB: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("gates", e);
             loadGates();
         }
     }
@@ -9639,6 +9363,7 @@ public class PersistenceUtils {
                 PlotUtils.loadPlot(PlotUtils.fromJson(GSON.fromJson(entry.getValue(), JsonObject.class)));
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse creative plot " + entry.getKey() + " from DB: " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("creative plots", entry.getKey(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info(all.size() + " creative plots initialized from MySQL");
@@ -9663,6 +9388,7 @@ public class PersistenceUtils {
             AranarthCore.getInstance().getLogger().info(array.size() + " creative plots initialized from creative_plots.json");
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().warning("Failed to load creative_plots.json: " + e.getMessage());
+            DataSafetyUtils.reportLoadFailure("creative plots", e);
         }
     }
 
@@ -9722,6 +9448,7 @@ public class PersistenceUtils {
                 loadSingleOutpostFromJson(obj);
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse outpost " + entry.getKey() + " from DB: " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("outposts", entry.getKey().toString(), entry.getValue(), e);
             }
         }
         AranarthCore.getInstance().getLogger().info("Outposts initialized from MySQL");
@@ -9791,6 +9518,7 @@ public class PersistenceUtils {
                 }
             } catch (Exception e) {
                 AranarthCore.getInstance().getLogger().warning("Failed to parse defenders for dominion " + dominionId + ": " + e.getMessage());
+                DataSafetyUtils.reportUnreadableRow("defenders", dominionId.toString(), entry.getValue(), e);
             }
         }
 

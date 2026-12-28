@@ -24,6 +24,7 @@ import com.aearost.aranarthcore.utils.PetInventoryUtils;
 import com.aearost.aranarthcore.utils.ProduceTradeUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
+import com.aearost.aranarthcore.utils.ShipUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.AbstractHorse;
@@ -60,6 +61,11 @@ public class PlayerInteractEntityEventListener implements Listener {
     public void onPlayerInteract(PlayerInteractEntityEvent e) {
         // SmpVisitorListener already stopped this for a visitor, so nothing may react to it
         if (SmpVisitorUtils.isVisitor(e.getPlayer())) {
+            return;
+        }
+
+        // A ship's invisible deck seats the clicker at the helm or on a bench, and nothing else may react to it
+        if (ShipUtils.handleInteract(e)) {
             return;
         }
 

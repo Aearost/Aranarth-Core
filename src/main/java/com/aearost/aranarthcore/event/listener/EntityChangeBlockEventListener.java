@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.abilities.earthbending.sandbending.Crumble;
 import com.aearost.aranarthcore.abilities.waterbending.combo.IceDiscs;
 import com.aearost.aranarthcore.event.block.ConcretePowderGravityPrevent;
 import com.aearost.aranarthcore.event.mob.EndermanPickupCancel;
@@ -28,6 +29,11 @@ public class EntityChangeBlockEventListener implements Listener {
         } else if (e.getEntity() instanceof FallingBlock fb) {
             // Prevent IceDiscs projectiles from placing snow blocks on landing
             if (fb.getPersistentDataContainer().has(IceDiscs.getDiscKey(), PersistentDataType.BYTE)) {
+                e.setCancelled(true);
+                return;
+            }
+            // Crumbled sand and gravel stay put, as a fallen copy would remain after the original block returns
+            if (Crumble.isCrumbledBlock(e.getBlock())) {
                 e.setCancelled(true);
                 return;
             }

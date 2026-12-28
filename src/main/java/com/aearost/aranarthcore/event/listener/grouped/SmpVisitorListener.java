@@ -265,13 +265,14 @@ public class SmpVisitorListener implements Listener {
     }
 
     /**
-     * Prevents visitors from picking up items, which would otherwise let them carry SMP items back to Survival.
+     * Prevents visitors from picking up items, which would otherwise let them carry SMP items back to Survival. Items
+     * reserved for them, such as those left over from a trade, can still be picked up.
      *
      * @param e The event.
      */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPickup(EntityPickupItemEvent e) {
-        if (e.getEntity() instanceof Player player && SmpVisitorUtils.isVisitor(player)) {
+        if (e.getEntity() instanceof Player player && SmpVisitorUtils.isVisitor(player) && !SmpVisitorUtils.canPickUp(player, e.getItem())) {
             e.setCancelled(true);
         }
     }
@@ -720,7 +721,7 @@ public class SmpVisitorListener implements Listener {
 
     /**
      * Prevents visitors from using the commands that would change something in the SMP, such as Dominion and homepad
-     * commands or trading.
+     * commands.
      *
      * @param e The event.
      */

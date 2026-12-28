@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AquaticArmorUtils;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.BloodbendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
@@ -95,6 +96,7 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
         this.hitRadius = AbilityConfig.getDouble("BloodFreeze.HitRadius");
         this.chargeDuration = AbilityConfig.getLong("BloodFreeze.ChargeDuration");
         this.castDuration = AbilityConfig.getLong("BloodFreeze.Duration");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         LivingEntity found = findTarget();
         if (Objects.isNull(found)) {
@@ -186,6 +188,7 @@ public class BloodFreeze extends BloodAbility implements AddonAbility {
         }
 
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_CONDUIT_AMBIENT, 0.7f, 0.3f);
+        BendingMotionUtils.play(this);
     }
 
     private void progressCasting() {

@@ -12,6 +12,8 @@ import com.aearost.aranarthcore.objects.DominionResourceCategory;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.block.Biome;
@@ -114,20 +116,7 @@ public class GuiDominionResourcesClick {
         dominion.setBiomeResourcesBeingClaimed(biome);
         DominionUtils.updateDominion(dominion);
 
-        // Warn about disabled categories first, before the prompt
-        Set<DominionResourceCategory> disabled = dominion.getDisabledResourceCategories();
-        if (!disabled.isEmpty()) {
-            String categoryNames = disabled.stream()
-                    .map(cat -> ChatUtils.translateToColor("&c" + Lang.getFor(player, "gui.dominionresourcefilters.category_" + cat.name().toLowerCase())))
-                    .collect(Collectors.joining("&7, "));
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.resources_categories_disabled", "categories", categoryNames)));
-        }
-
-        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.resources_enter_claims", "biome", biomeNameUnformatted)));
-        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.resources_available", "chunks",
-                dominion.getClaimableResources() + "/" + DominionUtils.getMaxClaimableResourcesAmount(dominion), "biome", biomeNameUnformatted)));
-
-        // Show average claim yield across all pending slots
+        // Average claim yield across all pending slots
         List<Double> yields = dominion.getClaimFoodYields();
         int claimable = dominion.getClaimableResources();
         double avgYield;
@@ -140,8 +129,10 @@ public class GuiDominionResourcesClick {
         }
         int avgYieldPct = (int) Math.round(avgYield * 100);
         String yieldColor = avgYieldPct >= 80 ? "&a" : avgYieldPct >= 50 ? "&e" : "&c";
-        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.resources_avg_yield", "color", yieldColor, "yield", avgYieldPct)));
-        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.resources_timer_hint")));
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.resources_available", "biome", biomeNameUnformatted,
+                "chunks", claimable + "/" + DominionUtils.getMaxClaimableResourcesAmount(dominion), "color", yieldColor, "yield", avgYieldPct)));
+        sendDisabledCategories(player, dominion);
+        player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "dominion.resources_enter_claims")));
         player.playSound(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.5F, 1F);
         player.closeInventory();
 
@@ -163,5 +154,28 @@ public class GuiDominionResourcesClick {
             }
         }, 200L); // 10 seconds
         claimTimerTasks.put(dominionId, task);
+    }
+
+    /**
+     * Warns the player about the resource categories their Dominion has disabled, with how to re-enable them on hover.
+     *
+     * @param player The player claiming the resources.
+     * @param dominion The Dominion the resources are claimed for.
+     */
+    private void sendDisabledCategories(Player player, Dominion dominion) {
+        Set<DominionResourceCategory> disabled = dominion.getDisabledResourceCategories();
+        if (disabled.isEmpty()) {
+            return;
+        }
+
+        // The category names carry their own color for the GUI, which would override the red
+        String categoryNames = disabled.stream()
+                .map(category -> "&c" + ChatUtils.stripColorFormatting(
+                        Lang.getFor(player, "gui.dominionresourcefilters.category_" + category.name().toLowerCase())))
+                .collect(Collectors.joining("&7, "));
+        String message = ChatUtils.chatMessage(Lang.getFor(player, "dominion.resources_categories_disabled", "categories", categoryNames));
+        String hint = ChatUtils.translateToColor(Lang.getFor(player, "dominion.resources_categories_hint"));
+        player.sendMessage(LegacyComponentSerializer.legacySection().deserialize(message)
+                .hoverEvent(HoverEvent.showText(LegacyComponentSerializer.legacySection().deserialize(hint))));
     }
 }

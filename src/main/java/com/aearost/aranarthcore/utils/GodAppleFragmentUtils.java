@@ -3,9 +3,7 @@ package com.aearost.aranarthcore.utils;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
-import io.papermc.paper.datacomponent.item.Consumable;
 import io.papermc.paper.datacomponent.item.FoodProperties;
-import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -52,8 +50,7 @@ public class GodAppleFragmentUtils {
     public static void makeEdible(ItemStack item) {
         item.setData(DataComponentTypes.FOOD, FoodProperties.food().nutrition(NUTRITION).saturation(SATURATION)
                 .canAlwaysEat(true).build());
-        item.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(ProduceType.SMALL_FRUIT_EAT_SECONDS)
-                .animation(ItemUseAnimation.EAT).build());
+        CropUtils.setEatSeconds(item, ProduceType.SNACK_EAT_SECONDS);
     }
 
     /**

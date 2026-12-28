@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.waterbending.bloodbending;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AquaticArmorUtils;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.BloodbendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
@@ -102,6 +103,7 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
         this.hitRadius = AbilityConfig.getDouble("BloodGrip.HitRadius");
         this.chargeDuration = AbilityConfig.getLong("BloodGrip.ChargeDuration");
         this.controlDuration = AbilityConfig.getLong("BloodGrip.Duration");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         LivingEntity found = findTarget();
         if (Objects.isNull(found)) {
@@ -465,6 +467,7 @@ public class BloodGrip extends BloodAbility implements AddonAbility {
         target.setVelocity(velocity);
 
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1.0f, 0.8f);
+        BendingMotionUtils.play(this);
 
         finishWithCooldown();
     }

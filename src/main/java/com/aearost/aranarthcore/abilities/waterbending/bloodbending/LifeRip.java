@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AquaticArmorUtils;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.BloodbendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
@@ -84,6 +85,7 @@ public class LifeRip extends BloodAbility implements AddonAbility {
         this.range = AbilityConfig.getDouble("LifeRip.Range");
         this.castDuration = AbilityConfig.getLong("LifeRip.Duration");
         this.casterMaxHealthGain = AbilityConfig.getDouble("LifeRip.CasterMaxHealthGain");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         Player found = findTarget();
         if (Objects.isNull(found)) {
@@ -210,6 +212,7 @@ public class LifeRip extends BloodAbility implements AddonAbility {
         target.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 80, 0, false, true, true));
         player.getWorld().playSound(target.getLocation(), Sound.ENTITY_WITHER_AMBIENT, 1.0f, 0.3f);
         spawnSuccessBurst();
+        BendingMotionUtils.play(this);
     }
 
     public static void resetTargetDrain(Player target) {

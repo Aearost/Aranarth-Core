@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.crops.CropHeads;
+import com.aearost.aranarthcore.crops.Crops;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceHeads;
 import com.aearost.aranarthcore.items.produce.ProduceType;
@@ -221,6 +222,11 @@ public class PricklyPearUtils {
      */
     private static boolean tickTower(World world, long key, double chance) {
         Block bottom = BlockPositionUtils.unpack(world, key);
+        // The cactus stalk of a dragonfruit plant grows dragonfruit instead
+        if (Crops.isCropBlock(bottom)) {
+            return false;
+        }
+
         boolean standing = bottom.getType() == Material.CACTUS && bottom.getRelative(BlockFace.DOWN).getType() != Material.CACTUS;
         int height = standing ? getHeight(bottom) : 0;
         Map<Block, List<ItemDisplay>> pears = findTowerPears(bottom);

@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.abilities.waterbending.bloodbending;
 import com.aearost.aranarthcore.utils.AbilityConfig;
 import com.aearost.aranarthcore.utils.AquaticArmorUtils;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
+import com.aearost.aranarthcore.utils.BendingMotionUtils;
 import com.aearost.aranarthcore.utils.BloodbendingUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
@@ -88,6 +89,7 @@ public class Disalignment extends BloodAbility implements AddonAbility {
         this.hitRadius = AbilityConfig.getDouble("Disalignment.HitRadius");
         this.chargeDuration = AbilityConfig.getLong("Disalignment.ChargeDuration");
         this.disalignmentDuration = AbilityConfig.getLong("Disalignment.Duration");
+        AranarthBendingUtils.calculateAttributesEarly(this);
 
         LivingEntity found = findTarget();
         if (Objects.isNull(found)) {
@@ -216,6 +218,7 @@ public class Disalignment extends BloodAbility implements AddonAbility {
 
         spawnDisalignmentImpact();
         player.getWorld().playSound(target.getLocation(), Sound.ENTITY_WITHER_HURT, 0.4f, 1.5f);
+        BendingMotionUtils.play(this);
     }
 
     private void progressDisaligning() {

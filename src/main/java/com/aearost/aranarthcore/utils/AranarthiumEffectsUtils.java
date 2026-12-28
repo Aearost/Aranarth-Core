@@ -44,9 +44,12 @@ public class AranarthiumEffectsUtils {
     private static final Vector SCORCHED_HORN_TIP = new Vector(0.53, 1.09, -0.49);
     private static final double NECK_HEIGHT = 1.5;
     private static final double SNEAK_DROP = 0.3;
+    // Scorched glide: a puff of smoke drifting out behind the wings a few times a second
+    private static final double GLIDE_SMOKE_PER_SECOND = 5;
 
     // Points on the body relative to the feet, in blocks at scale 1 (x = left, y = up, z = forward), following body yaw
-    private static final Vector SHOULDER = new Vector(0.39, 1.56, 0);
+    // Just outside the upper arm and slightly behind it, well below eye level so the wearer's own view stays clear
+    private static final Vector UPPER_ARM = new Vector(0.45, 1.15, -0.1);
     private static final Vector CHEST_GEM = new Vector(0, 1.19, 0.21);
     private static final Vector HEAD_TOP = new Vector(0, 0.55, 0);
 
@@ -55,7 +58,7 @@ public class AranarthiumEffectsUtils {
     private static final int TIDE_CYCLE_TICKS = 200;
     private static final int TIDE_CALL_TICKS = 50;
     private static final double TIDE_PER_SECOND = 3;
-    // Elven: a leaf every second or so from the shoulders
+    // Elven: a leaf every second or so from below the shoulders
     private static final double LEAVES_PER_SECOND = 1.1;
     private static final Color[] LEAF_COLOURS = {Color.fromRGB(0x52962E), Color.fromRGB(0x408023), Color.fromRGB(0x6AA83A)};
     // Fae: pink and gold fairy dust drifting around the wearer
@@ -153,15 +156,15 @@ public class AranarthiumEffectsUtils {
     }
 
     /**
-     * A leaf drifts down from one of the Elven shoulders every second or so.
+     * A leaf drifts down from beside one of the Elven wearer's upper arms every second or so.
      */
     private static void playElvenLeaves(Player wearer) {
         if (!roll(LEAVES_PER_SECOND)) {
             return;
         }
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        Vector shoulder = SHOULDER.clone().setX(SHOULDER.getX() * (random.nextBoolean() ? 1 : -1));
-        AranarthiumUtils.spawn(wearer, Particle.TINTED_LEAVES, bodyPoint(wearer, shoulder), 1, 0.05, 0.05, 0.05, 0,
+        Vector arm = UPPER_ARM.clone().setX(UPPER_ARM.getX() * (random.nextBoolean() ? 1 : -1));
+        AranarthiumUtils.spawn(wearer, Particle.TINTED_LEAVES, bodyPoint(wearer, arm), 1, 0.05, 0.05, 0.05, 0,
                 LEAF_COLOURS[random.nextInt(LEAF_COLOURS.length)]);
     }
 
@@ -197,7 +200,8 @@ public class AranarthiumEffectsUtils {
     }
 
     /**
-     * While gliding, each set's own particles stream off the elytra's wing tips.
+     * While gliding, each set's own particles stream off the elytra's wing tips. Scorched also leaves a smoke trail
+     * drifting out behind the wearer.
      */
     private static void playGlideTrail(Player wearer, String set) {
         double scale = getScale(wearer);
@@ -205,10 +209,15 @@ public class AranarthiumEffectsUtils {
         double yaw = Math.toRadians(loc.getYaw());
         Vector left = new Vector(Math.cos(yaw), 0, Math.sin(yaw));
         Vector back = loc.getDirection().multiply(-0.4 * scale);
+        if ("scorched".equals(set) && roll(GLIDE_SMOKE_PER_SECOND)) {
+            Location trail = loc.clone().add(0, 0.3 * scale, 0).add(back.clone().multiply(2));
+            // Count 0 = the offsets are a direction, so the smoke drifts further back
+            AranarthiumUtils.spawn(wearer, Particle.LARGE_SMOKE, trail, 0, back.getX(), back.getY(), back.getZ(), 0.08, null);
+        }
         for (int side : new int[]{1, -1}) {
             Location tip = loc.clone().add(0, 0.3 * scale, 0).add(left.clone().multiply(0.8 * scale * side)).add(back);
             switch (set) {
-                case "scorched" -> AranarthiumUtils.spawn(wearer, Particle.SMALL_FLAME, tip, 1, 0.02, 0.02, 0.02, 0, null);
+                case "scorched" -> AranarthiumUtils.spawn(wearer, Particle.FLAME, tip, 1, 0.03, 0.03, 0.03, 0.005, null);
                 case "echo" -> AranarthiumUtils.spawn(wearer, Particle.SCULK_CHARGE_POP, tip, 1, 0.02, 0.02, 0.02, 0, null);
                 default -> AranarthiumUtils.spawn(wearer, Particle.DUST, tip, 1, 0.02, 0.02, 0.02, 0, new Particle.DustOptions(glideColour(set), 0.9f));
             }

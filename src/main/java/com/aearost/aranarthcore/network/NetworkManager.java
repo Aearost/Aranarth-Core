@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.abilities.airbending.spiritual.AstralProjection;
 import com.aearost.aranarthcore.commands.council.CommandGive;
 import com.aearost.aranarthcore.database.DatabaseManager;
+import com.aearost.aranarthcore.enums.ChatGameType;
 import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.enums.Pronouns;
@@ -25,6 +26,7 @@ import com.aearost.aranarthcore.objects.Boost;
 import com.aearost.aranarthcore.objects.ChatPrefix;
 import com.aearost.aranarthcore.objects.CreativePlot;
 import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.objects.DominionSiege;
 import com.aearost.aranarthcore.objects.Outpost;
 import com.aearost.aranarthcore.objects.Perk;
 import com.aearost.aranarthcore.objects.Punishment;
@@ -43,6 +45,7 @@ import com.aearost.aranarthcore.utils.CouponUtils;
 import com.aearost.aranarthcore.utils.CreativeSwapUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
+import com.aearost.aranarthcore.utils.DominionSiegeUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.InteractiveChatManager;
 import com.aearost.aranarthcore.utils.InvseeUtils;
@@ -92,6 +95,7 @@ import org.bukkit.entity.IronGolem;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Wolf;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -139,6 +143,7 @@ public class NetworkManager {
     public static final String CH_TRANSFER = "aranarth:transfer";
     public static final String CH_SYNC_TIME = "aranarth:sync_time";
     public static final String CH_SYNC_WEATHER = "aranarth:sync_weather";
+    public static final String CH_FULL_SNOW = "aranarth:full_snow";
     public static final String CH_NEW_DAY = "aranarth:new_day";
     public static final String CH_DM = "aranarth:dm";
     public static final String CH_SLEEP = "aranarth:sleep";
@@ -655,6 +660,7 @@ public class NetworkManager {
             case CH_TRANSFER -> handleTransfer(json);
             case CH_SYNC_TIME -> handleSyncTime(json);
             case CH_SYNC_WEATHER -> handleSyncWeather(json);
+            case CH_FULL_SNOW -> handleFullSnow(json);
             case CH_NEW_DAY -> handleNewDay(json);
             case CH_DM -> handleDirectMessage(json);
             case CH_SLEEP -> handleSleepMessage(json);
@@ -992,6 +998,7 @@ public class NetworkManager {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
         json.addProperty("time", time);
+        json.addProperty("fullTime", Bukkit.getWorlds().getFirst().getFullTime());
         json.addProperty("isSleepSkip", isSleepSkip);
         publish(CH_SYNC_TIME, json);
     }
@@ -1087,6 +1094,18 @@ public class NetworkManager {
     }
 
     /**
+     * Tells the other server to turn full snow on or off.
+     *
+     * @param isEnabled Whether full snow is on.
+     */
+    public void publishFullSnow(boolean isEnabled) {
+        JsonObject json = new JsonObject();
+        json.addProperty("server", thisServer);
+        json.addProperty("enabled", isEnabled);
+        publish(CH_FULL_SNOW, json);
+    }
+
+    /**
      * Relays a server-wide broadcast (from Bukkit.broadcastMessage) to all other servers.
      * The message should already contain translated § color codes.
      */
@@ -1144,12 +1163,14 @@ public class NetworkManager {
     }
 
     /**
-     * Relays a server tip message to all other servers.
+     * Relays a server tip to all other servers, which show it to each player in their own language.
+     *
+     * @param tipKey The lang key of the tip.
      */
-    public void publishServerTip(String rawMessage) {
+    public void publishServerTip(String tipKey) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
-        json.addProperty("message", rawMessage);
+        json.addProperty("tipKey", tipKey);
         json.addProperty("type", "server_tip");
         publish(CH_BROADCAST, json);
     }
@@ -2816,8 +2837,15 @@ public class NetworkManager {
 
         long time = json.get("time").getAsLong();
         List<World> syncWorlds = AranarthUtils.getSyncWorlds();
+        // Survival decides the day count, which keeps the moon phase the same on both servers. Setting only the time of day
+        // always moves the clock forward, so a server that is slightly ahead would skip a day and its moon phase.
+        boolean isFullTimeSynced = AranarthCore.isSmpServer() && json.has("fullTime");
         for (World w : syncWorlds) {
-            w.setTime(time);
+            if (isFullTimeSynced) {
+                w.setFullTime(json.get("fullTime").getAsLong());
+            } else {
+                w.setTime(time);
+            }
         }
         // Only sleeping may end a storm before its planned duration is reached
         boolean isSleepSkip = json.has("isSleepSkip") && json.get("isSleepSkip").getAsBoolean();
@@ -2845,6 +2873,15 @@ public class NetworkManager {
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () ->
                 DateUtils.applyNewDay(dayNum, weekdayNum, month, yearNum, isNewMonth)
         );
+    }
+
+    private void handleFullSnow(JsonObject json) {
+        String originServer = json.get("server").getAsString();
+        if (originServer.equals(thisServer)) {
+            return;
+        }
+
+        DateUtils.setFullSnow(json.get("enabled").getAsBoolean());
     }
 
     private void handleSyncWeather(JsonObject json) {
@@ -3409,16 +3446,13 @@ public class NetworkManager {
             }
             return;
         }
+        if (json.has("tipKey")) {
+            ChatUtils.sendServerTipLocal(json.get("tipKey").getAsString());
+            return;
+        }
         String message = json.get("message").getAsString();
-        boolean isServerTip = json.has("type") && json.get("type").getAsString().equals("server_tip");
         boolean isPing = json.has("ping") && json.get("ping").getAsBoolean();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (isServerTip) {
-                AranarthPlayer ap = AranarthUtils.getPlayer(player.getUniqueId());
-                if (Objects.nonNull(ap) && ap.isServerTipsDisabled()) {
-                    continue;
-                }
-            }
             player.sendMessage(message);
             if (isPing) {
                 AranarthUtils.playPingSound(player);
@@ -3777,24 +3811,30 @@ public class NetworkManager {
     }
 
     /**
-     * Notifies all other servers that a new word-scramble game has started on this server.
+     * Notifies all other servers that a new chat game round has started on this server.
+     *
+     * @param type The game.
+     * @param prompt What the round shows players.
+     * @param answer The answer of the round.
      */
-    public void publishChatGameStart(String scrambled, String answer) {
+    public void publishChatGameStart(ChatGameType type, String prompt, String answer) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
-        json.addProperty("scrambled", scrambled);
+        json.addProperty("type", type.name());
+        json.addProperty("scrambled", prompt);
         json.addProperty("answer", answer);
         publish(CH_CHAT_GAME_START, json);
     }
 
     /**
-     * Notifies all other servers that the word-scramble game was won on this server.
+     * Notifies all other servers that the chat game round was won.
      */
-    public void publishChatGameWin(String winnerNickname, String answer, UUID winnerUUID,
+    public void publishChatGameWin(ChatGameType type, String winnerNickname, String answer, UUID winnerUUID,
             double elapsedSeconds, boolean newGlobalRecord, String newHolderNickname,
             UUID newHolderUUID, double newGlobalBestTime, int streakCount) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
+        json.addProperty("type", type.name());
         json.addProperty("winner", winnerNickname);
         json.addProperty("answer", answer);
         json.addProperty("winnerUUID", winnerUUID.toString());
@@ -3822,11 +3862,15 @@ public class NetworkManager {
     }
 
     /**
-     * Notifies all other servers that the word-scramble game expired with no winner.
+     * Notifies all other servers that the chat game round expired with no winner.
+     *
+     * @param type The game.
+     * @param answer The answer of the round.
      */
-    public void publishChatGameExpire(String answer) {
+    public void publishChatGameExpire(ChatGameType type, String answer) {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
+        json.addProperty("type", type.name());
         json.addProperty("answer", answer);
         publish(CH_CHAT_GAME_EXPIRE, json);
     }
@@ -5133,6 +5177,7 @@ public class NetworkManager {
      * <ul>
      *   <li>"conquer_request" - a=conqueror, b=defender</li>
      *   <li>"rebel_request"   - a=rebel,     b=conqueror</li>
+     *   <li>"siege_request"   - a=conqueror, b=besieged</li>
      *   <li>All other types  - no extra notifications (global broadcast is sent via publishBroadcast)</li>
      * </ul>
      *
@@ -5178,6 +5223,31 @@ public class NetworkManager {
         json.addProperty(prefix + "RebelRequestTs", d.getRebelRequestTimestamp());
         json.addProperty(prefix + "RebelRequestConquerorLastSeen", d.getRebelRequestConquerorLastSeen());
         json.addProperty(prefix + "LastRebelAttemptTs", d.getLastRebelAttemptTimestamp());
+        json.addProperty(prefix + "Siege", Objects.nonNull(d.getSiege()) ? d.getSiege().serialize() : "");
+    }
+
+    /**
+     * Relays a week of a siege to the other server so the members of both Dominions there see how it went.
+     *
+     * @param type Either {@code siege_week} or {@code siege_held}.
+     * @param besieged The besieged Dominion.
+     * @param conqueror The besieging Dominion.
+     * @param landName The name of the besieged land.
+     * @param taken The number of chunks taken this week.
+     * @param left The number of chunks the besieged land has left.
+     */
+    public void publishSiegeWeek(String type, Dominion besieged, Dominion conqueror, String landName, int taken, int left) {
+        JsonObject json = new JsonObject();
+        json.addProperty("server", thisServer);
+        json.addProperty("type", type);
+        json.addProperty("dominionAId", besieged.getId().toString());
+        addConquestState(json, besieged, "a");
+        json.addProperty("dominionBId", conqueror.getId().toString());
+        addConquestState(json, conqueror, "b");
+        json.addProperty("landName", landName);
+        json.addProperty("taken", taken);
+        json.addProperty("left", left);
+        publish(CH_DOMINION_CONQUEST_UPDATE, json);
     }
 
     private void handleDominionConquestUpdate(JsonObject json) {
@@ -5207,6 +5277,14 @@ public class NetworkManager {
                 }
             }
 
+            if (type.equals("siege_week") || type.equals("siege_held")) {
+                if (Objects.nonNull(b)) {
+                    // a=besieged, b=conqueror
+                    DominionSiegeUtils.sendSiegeWeekMessages(type, b, a, json.get("landName").getAsString(),
+                            json.get("taken").getAsInt(), json.get("left").getAsInt());
+                }
+                return;
+            }
             sendConquestMemberNotifications(type, a, b);
         });
     }
@@ -5236,6 +5314,9 @@ public class NetworkManager {
         d.setRebelRequestTimestamp(json.get(prefix + "RebelRequestTs").getAsLong());
         d.setRebelRequestConquerorLastSeen(json.get(prefix + "RebelRequestConquerorLastSeen").getAsLong());
         d.setLastRebelAttemptTimestamp(json.get(prefix + "LastRebelAttemptTs").getAsLong());
+        if (json.has(prefix + "Siege")) {
+            d.setSiege(DominionSiege.parse(json.get(prefix + "Siege").getAsString()));
+        }
     }
 
     /**
@@ -5262,6 +5343,24 @@ public class NetworkManager {
                             p.playSound(p, Sound.ITEM_GOAT_HORN_SOUND_4, 2F * (domVol / 100f), 1F);
                         }
                         p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, "dominion.notify_conquering", "dominion", a.getName())));
+                        p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, "dominion.conquest_auto_warning")));
+                    }
+                }
+            }
+            case "siege_request" -> {
+                // a=conqueror, b=besieged
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    int domVol = AranarthUtils.getPlayer(p.getUniqueId()).getDominionSoundVolume();
+                    if (a.getMembers().contains(p.getUniqueId())) {
+                        if (domVol > 0) {
+                            p.playSound(p, Sound.ITEM_GOAT_HORN_SOUND_2, 2F * (domVol / 100f), 1F);
+                        }
+                        p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, "dominion.conquer_attempt_notify", "name", b.getName())));
+                    } else if (b.getMembers().contains(p.getUniqueId())) {
+                        if (domVol > 0) {
+                            p.playSound(p, Sound.ITEM_GOAT_HORN_SOUND_4, 2F * (domVol / 100f), 1F);
+                        }
+                        p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, "dominion.being_conquered_notify", "name", a.getName())));
                         p.sendMessage(ChatUtils.chatMessage(Lang.getFor(p, "dominion.conquest_auto_warning")));
                     }
                 }
@@ -5294,9 +5393,13 @@ public class NetworkManager {
             return;
         }
 
-        String scrambled = json.get("scrambled").getAsString();
+        ChatGameType type = readChatGameType(json);
+        if (Objects.isNull(type)) {
+            return;
+        }
+        String prompt = json.get("scrambled").getAsString();
         String answer = json.get("answer").getAsString();
-        ChatGameUtils.applyNetworkGameStart(scrambled, answer, originServer);
+        ChatGameUtils.applyNetworkGameStart(type, prompt, answer, originServer);
     }
 
     private void handleChatGameWin(JsonObject json) {
@@ -5305,6 +5408,10 @@ public class NetworkManager {
             return;
         }
 
+        ChatGameType type = readChatGameType(json);
+        if (Objects.isNull(type)) {
+            return;
+        }
         String winner = json.get("winner").getAsString();
         String answer = json.get("answer").getAsString();
         UUID winnerUUID = UUID.fromString(json.get("winnerUUID").getAsString());
@@ -5315,7 +5422,7 @@ public class NetworkManager {
                 ? UUID.fromString(json.get("newHolderUUID").getAsString()) : null;
         double newGlobalBestTime = newGlobalRecord && json.has("newGlobalBestTime") ? json.get("newGlobalBestTime").getAsDouble() : 0;
         int streakCount = json.has("streakCount") ? json.get("streakCount").getAsInt() : 0;
-        ChatGameUtils.applyNetworkGameWin(AranarthCore.getInstance(), winner, answer, winnerUUID,
+        ChatGameUtils.applyNetworkGameWin(type, winner, answer, winnerUUID,
                 elapsedSeconds, newGlobalRecord, newHolderNickname, newHolderUUID, newGlobalBestTime, streakCount);
     }
 
@@ -5325,8 +5432,25 @@ public class NetworkManager {
             return;
         }
 
+        ChatGameType type = readChatGameType(json);
+        if (Objects.isNull(type)) {
+            return;
+        }
         String answer = json.get("answer").getAsString();
-        ChatGameUtils.applyNetworkGameExpire(AranarthCore.getInstance(), answer);
+        ChatGameUtils.applyNetworkGameExpire(type, answer);
+    }
+
+    /**
+     * Reads the game of a chat game message, which messages from older versions leave out.
+     *
+     * @param json The message.
+     * @return The game, Unscramble if the message has none, or null if this version does not know it.
+     */
+    private ChatGameType readChatGameType(JsonObject json) {
+        if (!json.has("type")) {
+            return ChatGameType.UNSCRAMBLE;
+        }
+        return ChatGameType.fromName(json.get("type").getAsString());
     }
 
     private void handleChatGameClaim(JsonObject json) {
@@ -5338,7 +5462,7 @@ public class NetworkManager {
         UUID playerUUID = UUID.fromString(json.get("playerUUID").getAsString());
         String playerNickname = json.get("playerNickname").getAsString();
         double elapsedSeconds = json.get("elapsedSeconds").getAsDouble();
-        ChatGameUtils.processRemoteClaim(AranarthCore.getInstance(), playerUUID, playerNickname, elapsedSeconds);
+        ChatGameUtils.processRemoteClaim(playerUUID, playerNickname, elapsedSeconds);
     }
 
     /**
@@ -5383,14 +5507,15 @@ public class NetworkManager {
                 if (entity instanceof Horse h) {
                     data.addProperty("horseColor", h.getColor().name());
                     data.addProperty("horseStyle", h.getStyle().name());
-                    ItemStack saddle = h.getInventory().getSaddle();
-                    ItemStack armor = h.getInventory().getArmor();
-                    if (Objects.nonNull(saddle) && saddle.getType() != Material.AIR) {
-                        data.addProperty("saddleItem", Base64.getEncoder().encodeToString(saddle.serializeAsBytes()));
-                    }
-                    if (Objects.nonNull(armor) && armor.getType() != Material.AIR) {
-                        data.addProperty("armorItem", Base64.getEncoder().encodeToString(armor.serializeAsBytes()));
-                    }
+                }
+                // Read through the equipment slots so undead horses, which can also wear armor, never lose it
+                ItemStack saddle = horse.getEquipment().getItem(EquipmentSlot.SADDLE);
+                ItemStack armor = horse.getEquipment().getItem(EquipmentSlot.BODY);
+                if (!saddle.isEmpty()) {
+                    data.addProperty("saddleItem", Base64.getEncoder().encodeToString(saddle.serializeAsBytes()));
+                }
+                if (!armor.isEmpty()) {
+                    data.addProperty("armorItem", Base64.getEncoder().encodeToString(armor.serializeAsBytes()));
                 }
             }
             entity.remove();

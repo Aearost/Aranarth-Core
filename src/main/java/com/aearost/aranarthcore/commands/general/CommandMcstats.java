@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.gui.GuiMcstats;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.RankUtils;
 import com.gmail.nossr50.api.ExperienceAPI;
 import com.gmail.nossr50.datatypes.database.PlayerStat;
 import com.gmail.nossr50.datatypes.skills.PrimarySkillType;
@@ -104,7 +105,7 @@ public class CommandMcstats implements CommandExecutor {
             }
 
             // A category is ranked by how many players have a strictly higher total in it
-            int[] categoryTotals = AranarthUtils.getMcmmoCategoryTotals(skill -> GuiMcstats.getLevel(skill, targetLevels));
+            int[] categoryTotals = RankUtils.getMcmmoCategoryTotals(skill -> GuiMcstats.getLevel(skill, targetLevels));
             int[] categoryRanks = new int[categoryTotals.length];
             List<int[]> allCategoryTotals = getAllCategoryTotals();
             for (int i = 0; i < categoryTotals.length; i++) {
@@ -157,7 +158,7 @@ public class CommandMcstats implements CommandExecutor {
         // Leaderboards are keyed by username, and only contain players with a level above 0 in that skill
         Map<String, Map<PrimarySkillType, Integer>> levelsByPlayer = new HashMap<>();
         try {
-            for (PrimarySkillType skill : AranarthUtils.getMcmmoCategoryParentSkills()) {
+            for (PrimarySkillType skill : RankUtils.getMcmmoCategoryParentSkills()) {
                 for (PlayerStat stat : mcMMO.getDatabaseManager().readLeaderboard(skill, 1, LEADERBOARD_SIZE)) {
                     levelsByPlayer.computeIfAbsent(stat.playerName().toLowerCase(), k -> new HashMap<>()).put(skill, stat.value());
                 }
@@ -169,7 +170,7 @@ public class CommandMcstats implements CommandExecutor {
 
         List<int[]> allTotals = new ArrayList<>();
         for (Map<PrimarySkillType, Integer> levels : levelsByPlayer.values()) {
-            allTotals.add(AranarthUtils.getMcmmoCategoryTotals(skill -> GuiMcstats.getLevel(skill, levels)));
+            allTotals.add(RankUtils.getMcmmoCategoryTotals(skill -> GuiMcstats.getLevel(skill, levels)));
         }
         cachedCategoryTotals = allTotals;
         cachedCategoryTotalsTime = System.currentTimeMillis();

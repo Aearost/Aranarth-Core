@@ -673,7 +673,8 @@ public class MountListener implements Listener {
     public void onEntityDeath(EntityDeathEvent event) {
         LivingEntity mount = event.getEntity();
         MountTypeConfig config = getConfig(mount);
-        if (Objects.isNull(config)) {
+        // Wild mobs of the same types keep their drops
+        if (Objects.isNull(config) || !mount.getPersistentDataContainer().has(CustomKeys.MOUNT_ELEMENT, PersistentDataType.STRING)) {
             return;
         }
         UUID id = mount.getUniqueId();

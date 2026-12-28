@@ -1,12 +1,12 @@
 package com.aearost.aranarthcore.event.block;
 
+import com.aearost.aranarthcore.utils.EnchantingUtils;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.world.LootGenerateEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.loot.LootTable;
 import org.bukkit.loot.LootTables;
 import org.bukkit.potion.PotionEffect;
@@ -343,7 +343,7 @@ public class StructureLootLuck {
             if (roll < 91) {
                 return new ItemStack(Material.NETHERITE_INGOT, 1);
             }
-            return createEnchantedBook(Enchantment.SOUL_SPEED, 3);
+            return EnchantingUtils.createEnchantedBook(Enchantment.SOUL_SPEED, 3);
         }
         if (luckLevel == 2) {
             if (roll < 80) {
@@ -355,7 +355,7 @@ public class StructureLootLuck {
             if (roll < 95) {
                 return new ItemStack(Material.ANCIENT_DEBRIS, 1);
             }
-            return createEnchantedBook(Enchantment.SOUL_SPEED, 2);
+            return EnchantingUtils.createEnchantedBook(Enchantment.SOUL_SPEED, 2);
         }
         // Luck I
         if (roll < 40) {
@@ -367,7 +367,7 @@ public class StructureLootLuck {
         if (roll < 85) {
             return new ItemStack(Material.NETHERITE_UPGRADE_SMITHING_TEMPLATE, 1);
         }
-        return createEnchantedBook(Enchantment.SOUL_SPEED, 1);
+        return EnchantingUtils.createEnchantedBook(Enchantment.SOUL_SPEED, 1);
     }
 
     /**
@@ -404,7 +404,7 @@ public class StructureLootLuck {
         int roll = rng.nextInt(100);
         if (luckLevel >= 3) {
             if (roll < 30) {
-                return createEnchantedBook(Enchantment.SWIFT_SNEAK, 3);
+                return EnchantingUtils.createEnchantedBook(Enchantment.SWIFT_SNEAK, 3);
             }
             if (roll < 55) {
                 return new ItemStack(Material.RECOVERY_COMPASS, 1);
@@ -416,7 +416,7 @@ public class StructureLootLuck {
         }
         if (luckLevel == 2) {
             if (roll < 30) {
-                return createEnchantedBook(Enchantment.SWIFT_SNEAK, 2);
+                return EnchantingUtils.createEnchantedBook(Enchantment.SWIFT_SNEAK, 2);
             }
             if (roll < 55) {
                 return new ItemStack(Material.DISC_FRAGMENT_5, rng.nextInt(2, 4));
@@ -428,7 +428,7 @@ public class StructureLootLuck {
         }
         // Luck I
         if (roll < 35) {
-            return createEnchantedBook(Enchantment.SWIFT_SNEAK, 1);
+            return EnchantingUtils.createEnchantedBook(Enchantment.SWIFT_SNEAK, 1);
         }
         if (roll < 70) {
             return new ItemStack(Material.ECHO_SHARD, rng.nextInt(1, 3));
@@ -497,16 +497,6 @@ public class StructureLootLuck {
         return Objects.isNull(luck) ? 0 : luck.getAmplifier() + 1;
     }
 
-    /**
-     * Creates an enchanted book with the given enchantment at the specified level.
-     */
-    private ItemStack createEnchantedBook(Enchantment enchantment, int level) {
-        ItemStack book = new ItemStack(Material.ENCHANTED_BOOK);
-        EnchantmentStorageMeta meta = (EnchantmentStorageMeta) book.getItemMeta();
-        meta.addStoredEnchant(enchantment, level, true);
-        book.setItemMeta(meta);
-        return book;
-    }
 
     private static final class NamespacedKeyComparator {
 
