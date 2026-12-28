@@ -38,6 +38,8 @@ import org.bukkit.util.noise.SimplexNoiseGenerator;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -68,6 +70,9 @@ public class DateUtils {
     /** World UUID - noise that shapes the patches of snow and ice in the fade near a hot biome. */
     private static final Map<UUID, SimplexNoiseGenerator> coldCoverNoise = new ConcurrentHashMap<>();
 
+    private static final DateTimeFormatter WORLD_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
+    /** The clock time at tick 0 of a Minecraft day. */
+    private static final LocalTime WORLD_DAY_START = LocalTime.of(6, 0);
     private static final long FROSTBITE_DAYTIME_THRESHOLD_MS = 15 * 60 * 1000L;
     private static final long FROSTBITE_NIGHTTIME_THRESHOLD_MS = 5 * 60 * 1000L;
     /** Radius around a spot that is checked for existing grass and ferns before seasonal growth. */
@@ -333,6 +338,18 @@ public class DateUtils {
     }
 
     /**
+     * Provides the current time of the main world as a 24-hour clock, where tick 0 is {@code 06:00}.
+     *
+     * @return The formatted time.
+     */
+    public static String getFormattedWorldTime() {
+        // The main world's time is synced to every survival world on both servers
+        long ticks = Bukkit.getWorlds().getFirst().getTime();
+        // 1000 ticks are one in-game hour
+        return WORLD_DAY_START.plusSeconds(ticks * 3600 / 1000).format(WORLD_TIME_FORMAT);
+    }
+
+    /**
      * Confirms if the current month is a winter month.
      *
      * @param month The current month.
@@ -445,10 +462,18 @@ public class DateUtils {
             return plainKey;
         }
 
+        return isNight() ? "weather.rainbow_night" : "weather.rainbow";
+    }
+
+    /**
+     * Confirms if it is currently night in the main world.
+     *
+     * @return True if it is night.
+     */
+    public static boolean isNight() {
         // The main world's time is synced to every weather world on both servers
         long time = Bukkit.getWorlds().getFirst().getTime();
-        boolean isNight = time >= 13000 && time < 23000;
-        return isNight ? "weather.rainbow_night" : "weather.rainbow";
+        return time >= 13000 && time < 23000;
     }
 
     /**

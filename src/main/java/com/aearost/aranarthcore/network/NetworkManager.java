@@ -998,6 +998,7 @@ public class NetworkManager {
         JsonObject json = new JsonObject();
         json.addProperty("server", thisServer);
         json.addProperty("time", time);
+        json.addProperty("fullTime", Bukkit.getWorlds().getFirst().getFullTime());
         json.addProperty("isSleepSkip", isSleepSkip);
         publish(CH_SYNC_TIME, json);
     }
@@ -2836,8 +2837,15 @@ public class NetworkManager {
 
         long time = json.get("time").getAsLong();
         List<World> syncWorlds = AranarthUtils.getSyncWorlds();
+        // Survival decides the day count, which keeps the moon phase the same on both servers. Setting only the time of day
+        // always moves the clock forward, so a server that is slightly ahead would skip a day and its moon phase.
+        boolean isFullTimeSynced = AranarthCore.isSmpServer() && json.has("fullTime");
         for (World w : syncWorlds) {
-            w.setTime(time);
+            if (isFullTimeSynced) {
+                w.setFullTime(json.get("fullTime").getAsLong());
+            } else {
+                w.setTime(time);
+            }
         }
         // Only sleeping may end a storm before its planned duration is reached
         boolean isSleepSkip = json.has("isSleepSkip") && json.get("isSleepSkip").getAsBoolean();

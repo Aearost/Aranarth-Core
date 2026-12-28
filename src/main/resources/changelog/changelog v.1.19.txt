@@ -70,6 +70,7 @@ Chat, UI & Sounds
 [~] Overhauled the /aranarth guide with new Social, Creative, and Mobs topics, a page per bending element, and many new pages
 [+] Added support to all chat games under /topguesses
 [~] Changed the order of the tables in /tables
+[+] Added the current world time, weather, and moon phase to the tab list
 
 Quality of Life
 [+] Added /ft, /gs, /sc and /sm aliases for the Fletching Table, Grindstone, Stonecutter and Sawmill commands

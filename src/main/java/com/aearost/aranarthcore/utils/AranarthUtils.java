@@ -3875,14 +3875,19 @@ public class AranarthUtils {
         String weekday = DateUtils.provideWeekdayName(AranarthUtils.getWeekday());
         String month = DateUtils.provideMonthName(AranarthUtils.getMonth());
         int year = AranarthUtils.getYear();
+        String time = DateUtils.getFormattedWorldTime();
+        String skyIcons = TabIconUtils.getSkyIcons();
         String tps = String.format("%.1f", Bukkit.getServer().getTPS()[0]);
 
         // Header / Footer
         for (Player player : onlinePlayers) {
             String dateLine = Lang.getFor(player, "tab.date", "weekday", weekday, "day", DateUtils.getDayNumWithSuffix(player, day), "month", month, "year",
                     year);
-            String infoLine = Lang.getFor(player, onlineNum == 1 ? "tab.info_one" : "tab.info_many", "count", onlineNum, "tps", tps);
-            player.setPlayerListHeader(ChatUtils.translateToColor(Lang.getFor(player, "tab.header", "date", dateLine, "info", infoLine)));
+            String infoLine = Lang.getFor(player, onlineNum == 1 ? "tab.info_one" : "tab.info_many", "count", onlineNum, "weather", skyIcons,
+                    "time", time, "tps", tps);
+            Component header = LegacyComponentSerializer.legacySection()
+                    .deserialize(ChatUtils.translateToColor(Lang.getFor(player, "tab.header", "date", dateLine, "info", infoLine)));
+            player.sendPlayerListHeader(TabIconUtils.applyIconFont(header));
             player.setPlayerListFooter(ChatUtils.translateToColor(buildBoostFooter(player)));
         }
 
