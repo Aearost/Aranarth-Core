@@ -92,6 +92,7 @@ import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.ChiBlockUtils;
 import com.aearost.aranarthcore.utils.CombustionSmokeUtils;
 import com.aearost.aranarthcore.utils.ComboAliasUtils;
+import com.aearost.aranarthcore.utils.ComboHitUtils;
 import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
@@ -146,6 +147,7 @@ import com.projectkorra.projectkorra.event.BendingReloadEvent;
 import com.projectkorra.projectkorra.event.PlayerCooldownChangeEvent;
 import com.projectkorra.projectkorra.event.PlayerSwingEvent;
 import com.projectkorra.projectkorra.util.TempBlock;
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
@@ -980,7 +982,7 @@ public class AranarthCoreBendingListener implements Listener {
     }
 
     /**
-     * Clears the sneak state of a leaving player.
+     * Clears the sneak state and the last combo hit of a leaving player.
      *
      * @param e The event.
      */
@@ -988,6 +990,7 @@ public class AranarthCoreBendingListener implements Listener {
     public void onPlayerQuitClearSneak(PlayerQuitEvent e) {
         AranarthUtils.setPhysicallySneaking(e.getPlayer().getUniqueId(), false);
         restrictedSneakers.remove(e.getPlayer().getUniqueId());
+        ComboHitUtils.clear(e.getPlayer().getUniqueId());
     }
 
     /**
@@ -995,6 +998,36 @@ public class AranarthCoreBendingListener implements Listener {
      */
     private boolean isSneakingToBend(Player player) {
         return player.isSneaking() && !restrictedSneakers.contains(player.getUniqueId());
+    }
+
+    /**
+     * Counts a left-click that hits an entity as a combo step, which PK misses.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onAttackComboStep(PrePlayerAttackEntityEvent e) {
+        ComboHitUtils.recordHit(e);
+    }
+
+    /**
+     * Keeps PK from matching a click that already counted as a hit while it handles the same click again.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onInteractHideComboHit(PlayerInteractEvent e) {
+        ComboHitUtils.hideRecordedHit(e);
+    }
+
+    /**
+     * Removes the duplicate combo step PK recorded for a click that already counted as a hit.
+     *
+     * @param e The event.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onInteractRestoreComboHit(PlayerInteractEvent e) {
+        ComboHitUtils.restoreRecordedHit(e);
     }
 
     /**

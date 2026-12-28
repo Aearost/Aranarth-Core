@@ -42,6 +42,7 @@ Bending & Abilities
 [~] Fixed Illumination not activating for Firebenders without Earth, and made it work at any light level
 [~] Decreased the range of SonicClap from 12 to 9 blocks
 [~] Fixed the chiblock chance of QuickStrike, SwiftKick, and Kyoshi's Fans not applying
+[~] Fixed combos such as Immobilize not counting left-clicks that hit an entity
 
 Dominion
 [+] Implemented Illager Onslaughts on Dominions, instead of Pillager Patrols on occasion
