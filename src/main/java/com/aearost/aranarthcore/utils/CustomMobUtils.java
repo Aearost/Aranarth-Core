@@ -24,6 +24,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Frog;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
+import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -170,6 +171,10 @@ public class CustomMobUtils {
         if (type == CustomMobType.DART_FROG && !DartFrogUtils.isAvailable()) {
             return false;
         }
+        boolean isNatural = reason == CreatureSpawnEvent.SpawnReason.NATURAL;
+        if (type == CustomMobType.TAPIR && isNatural && !CreatureBodyUtils.hasRoom(location)) {
+            return false;
+        }
 
         Entity entity = location.getWorld().spawnEntity(location, type.getBaseType(), reason, spawned -> {
             if (spawned instanceof Ageable ageable) {
@@ -191,22 +196,25 @@ public class CustomMobUtils {
                 activeMobs.putIfAbsent(mob, 0);
                 if (mob instanceof Frog frog) {
                     DartFrogUtils.restoreColor(frog);
+                } else if (getType(mob) == CustomMobType.TAPIR) {
+                    TapirUtils.prepare((Pig) mob);
                 }
             }
         }
     }
 
     /**
-     * Stops a player from feeding a custom animal its breeding food, as they only live in the wild.
+     * Stops a player from feeding a custom animal its breeding food or saddling it, as they only live in the wild.
      *
      * @param e The event.
      * @return True if the player was stopped.
      */
-    public static boolean preventBreeding(PlayerInteractEntityEvent e) {
+    public static boolean preventTaming(PlayerInteractEntityEvent e) {
         if (!(e.getRightClicked() instanceof Animals animal) || Objects.isNull(getType(animal))) {
             return false;
         }
-        if (!animal.isBreedItem(e.getPlayer().getInventory().getItem(e.getHand()))) {
+        ItemStack item = e.getPlayer().getInventory().getItem(e.getHand());
+        if (!animal.isBreedItem(item) && item.getType() != Material.SADDLE) {
             return false;
         }
         e.setCancelled(true);
@@ -294,7 +302,11 @@ public class CustomMobUtils {
             creeper.setExplosionRadius(ALPHA_CREEPER_RADIUS);
         } else if (mob instanceof Frog frog) {
             DartFrogUtils.applyRandomColor(frog);
-            WildAnimalUtils.makeWild(frog);
+        } else if (type == CustomMobType.TAPIR) {
+            TapirUtils.prepare((Pig) mob);
+        }
+        if (mob instanceof Animals animal) {
+            WildAnimalUtils.makeWild(animal);
         }
         activeMobs.put(mob, 0);
     }
@@ -329,6 +341,10 @@ public class CustomMobUtils {
             }
             if (mob instanceof Frog frog) {
                 DartFrogUtils.poisonTouchingPlayers(frog);
+                continue;
+            }
+            if (type == CustomMobType.TAPIR) {
+                entry.setValue(TapirUtils.tick((Pig) mob, entry.getValue()));
                 continue;
             }
             if (now < entry.getValue()) {
@@ -386,7 +402,7 @@ public class CustomMobUtils {
                 shootVolley(mob, target);
                 yield VOLLEY_COOLDOWN;
             }
-            case ALPHA_CREEPER, DART_FROG -> 0;
+            case ALPHA_CREEPER, DART_FROG, TAPIR -> 0;
         };
     }
 

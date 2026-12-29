@@ -44,7 +44,8 @@ public class WildAnimalUtils {
     private static final int SPAWN_ATTEMPTS = 10;
     /** How far the animals of a group are apart at most, on each axis. */
     private static final int GROUP_SPREAD = 4;
-    private static final double DART_FROG_CHANCE = 0.5;
+    private static final double DART_FROG_CHANCE = 0.4;
+    private static final double TAPIR_CHANCE = 0.2;
     private static final Set<Material> GROUND = Set.of(Material.GRASS_BLOCK, Material.PODZOL);
 
     /** The loaded animals that despawn. */
@@ -152,9 +153,10 @@ public class WildAnimalUtils {
         }
 
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        boolean isDartFrogGroup = hasDartFrogs && random.nextDouble() < DART_FROG_CHANCE;
-        EntityType type = isDartFrogGroup ? EntityType.FROG : rollAnimal();
-        int size = Math.min(room, type == EntityType.PANDA ? 1 : random.nextInt(1, 4));
+        CustomMobType customType = rollCustomAnimal(center, hasDartFrogs);
+        EntityType type = Objects.isNull(customType) ? rollAnimal() : customType.getBaseType();
+        int maxSize = type == EntityType.PANDA ? 1 : customType == CustomMobType.TAPIR ? 2 : 3;
+        int size = Math.min(room, random.nextInt(1, maxSize + 1));
         for (int i = 0; i < size; i++) {
             Location location = i == 0 ? center : findGround(center.getWorld(),
                     center.getBlockX() + random.nextInt(-GROUP_SPREAD, GROUP_SPREAD + 1),
@@ -163,8 +165,8 @@ public class WildAnimalUtils {
                 continue;
             }
             // A natural spawn, so that everything that reacts to or blocks those does the same here
-            if (isDartFrogGroup) {
-                CustomMobUtils.spawn(location, CustomMobType.DART_FROG, CreatureSpawnEvent.SpawnReason.NATURAL);
+            if (Objects.nonNull(customType)) {
+                CustomMobUtils.spawn(location, customType, CreatureSpawnEvent.SpawnReason.NATURAL);
                 continue;
             }
             Entity entity = location.getWorld().spawnEntity(location, type, CreatureSpawnEvent.SpawnReason.NATURAL);
@@ -172,6 +174,19 @@ public class WildAnimalUtils {
                 makeWild((Animals) entity);
             }
         }
+    }
+
+    /**
+     * Rolls which custom animal a group consists of.
+     *
+     * @return The type of custom animal, or null for one of the vanilla animals.
+     */
+    private static CustomMobType rollCustomAnimal(Location location, boolean hasDartFrogs) {
+        double roll = ThreadLocalRandom.current().nextDouble();
+        if (roll < DART_FROG_CHANCE) {
+            return hasDartFrogs ? CustomMobType.DART_FROG : null;
+        }
+        return roll < DART_FROG_CHANCE + TAPIR_CHANCE && CreatureBodyUtils.hasRoom(location) ? CustomMobType.TAPIR : null;
     }
 
     private static int countNearby(Location location) {

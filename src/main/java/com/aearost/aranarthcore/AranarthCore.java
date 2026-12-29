@@ -207,6 +207,7 @@ import com.aearost.aranarthcore.event.listener.InventoryOpenEventListener;
 import com.aearost.aranarthcore.event.listener.ItemSpawnEventListener;
 import com.aearost.aranarthcore.event.listener.LootGenerateEventListener;
 import com.aearost.aranarthcore.event.listener.OverLeveledAnvilListener;
+import com.aearost.aranarthcore.event.listener.PigZapEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerArmSwingEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerArmorChangeEventListener;
 import com.aearost.aranarthcore.event.listener.PlayerCommandPreprocessEventListener;
@@ -1575,6 +1576,7 @@ public class AranarthCore extends JavaPlugin {
         new ProjectileHitEventListener(this);
         new GenericGameEventListener(this);
         new PlayerUntrackEntityEventListener(this);
+        new PigZapEventListener(this);
         new ProjectileLaunchEventListener(this);
         new PlayerCommandPreprocessEventListener(this);
         new EntityBreedEventListener(this);

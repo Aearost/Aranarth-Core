@@ -91,7 +91,7 @@ public class PlayerInteractEntityEventListener implements Listener {
         if (MaskRelicUtils.handleInteractEntity(e)) {
             return;
         }
-        if (CustomMobUtils.preventBreeding(e)) {
+        if (CustomMobUtils.preventTaming(e)) {
             return;
         }
         // Checked a tick later, so it only replenishes if the mob actually took the last item

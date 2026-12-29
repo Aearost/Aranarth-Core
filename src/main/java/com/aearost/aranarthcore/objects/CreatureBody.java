@@ -70,6 +70,8 @@ public abstract class CreatureBody {
     private static final float ANGLE_STEP = 360F / 256;
 
     private static final int FLASH_TICKS = 10;
+    /** Ticks a mob takes to fall over when it dies. */
+    private static final float DEATH_TICKS = 12;
     private static final Color FLASH_TINT = Color.fromRGB(255, 120, 120);
     /** Blocks moved in a tick past which the mob was teleported instead of moving on its own. */
     private static final double MAX_STEP = 5;
@@ -106,6 +108,7 @@ public abstract class CreatureBody {
     private Location lastNameLocation;
     private double lastHealth;
     private int flashTicks;
+    private int deathTicks;
     private Color dyeColor = Color.WHITE;
     private Component shownName;
 
@@ -127,7 +130,21 @@ public abstract class CreatureBody {
         fillerIds = new int[seatCount - 1];
         Arrays.setAll(fillerIds, i -> SpigotReflectionUtil.generateEntityId(mob.getWorld()));
         nameId = SpigotReflectionUtil.generateEntityId(mob.getWorld());
+        hideMob();
+    }
+
+    /**
+     * Hides the mob under its body. Called while the body is still being created.
+     */
+    protected void hideMob() {
         mob.setInvisible(true);
+    }
+
+    /**
+     * Makes the mob look like itself again, as it lost its body.
+     */
+    protected void showMob() {
+        mob.setInvisible(false);
     }
 
     /**
@@ -159,6 +176,16 @@ public abstract class CreatureBody {
      */
     protected float getLean() {
         return 0;
+    }
+
+    /**
+     * Provides whether the head turns apart from the body while nobody rides the mob, in which case the body follows the
+     * mob's own body. Otherwise the whole creature turns to where the mob looks.
+     *
+     * @return True if {@link #lookYaw} and {@link #lookPitch} follow the head of the mob.
+     */
+    protected boolean canTurnHead() {
+        return false;
     }
 
     /**
@@ -235,20 +262,24 @@ public abstract class CreatureBody {
         pitch += (getLean() - pitch) * 0.15F;
 
         if (!isSteered) {
-            yaw = location.getYaw();
+            // The yaw of a mob's location is that of its head
+            yaw = canTurnHead() ? mob.getBodyYaw() : location.getYaw();
             riderYaw = yaw;
-            lookYaw = 0;
-            lookPitch = 0;
+            lookYaw = canTurnHead() ? Location.normalizeYaw(location.getYaw() - yaw) : 0;
+            lookPitch = canTurnHead() ? location.getPitch() : 0;
         }
         isSteered = false;
     }
 
     /**
-     * Reddens the body for a moment when the mob gets hurt, like a vanilla mob.
+     * Reddens the body for a moment when the mob gets hurt, and for good when it dies, like a vanilla mob.
      */
     private void updateFlash() {
         double health = mob.getHealth();
-        if (health < lastHealth) {
+        if (mob.isDead()) {
+            deathTicks++;
+        }
+        if (health < lastHealth || mob.isDead()) {
             flashTicks = FLASH_TICKS;
         } else if (flashTicks > 0) {
             flashTicks--;
@@ -335,7 +366,7 @@ public abstract class CreatureBody {
         }
         // The list this body sends itself already has them
         for (int passenger : passengers) {
-            if (passenger == fillerIds[0]) {
+            if (passenger == pieces.getFirst().entityId) {
                 return null;
             }
         }
@@ -368,7 +399,7 @@ public abstract class CreatureBody {
     }
 
     /**
-     * Takes the body off every screen and makes the mob itself visible again.
+     * Takes the body off every screen and makes the mob itself visible again, unless it is dead.
      */
     public void remove() {
         for (UUID viewerUuid : viewers) {
@@ -378,17 +409,21 @@ public abstract class CreatureBody {
             }
         }
         viewers.clear();
-        mob.setInvisible(false);
+        if (!mob.isDead()) {
+            showMob();
+        }
     }
 
     /**
-     * Works out where every piece is and how it is turned, each one following the piece it is attached to.
+     * Works out where every piece is and how it is turned, each one following the piece it is attached to. The whole
+     * body falls on its side when the mob dies.
      */
     private void placePieces() {
+        Quaternionf fall = new Quaternionf().rotationZ((float) Math.toRadians(90 * Math.min(1, deathTicks / DEATH_TICKS)));
         for (Piece piece : pieces) {
             if (Objects.isNull(piece.parent)) {
-                piece.place.set(piece.pivot);
-                piece.turn.set(piece.rotation);
+                fall.transform(piece.pivot, piece.place);
+                fall.mul(piece.rotation, piece.turn);
             } else {
                 piece.pivot.sub(piece.parent.pivot, piece.place).rotate(piece.parent.turn).add(piece.parent.place);
                 piece.parent.turn.mul(piece.rotation, piece.turn);
@@ -512,7 +547,7 @@ public abstract class CreatureBody {
      * Shows the mob's name above it while nobody rides it, as the client hides the name of an invisible mob.
      */
     private void updateName() {
-        Component name = isRidden || !mob.isCustomNameVisible() ? null : mob.customName();
+        Component name = isRidden || !mob.isInvisible() || !mob.isCustomNameVisible() ? null : mob.customName();
         if (!Objects.equals(name, shownName)) {
             boolean wasShown = Objects.nonNull(shownName);
             shownName = name;

@@ -12,7 +12,8 @@ public enum CustomMobType {
     ALPHA_CREEPER("Alpha Creeper", EntityType.CREEPER, 1.4, 40, 0, 3, true),
     ALPHA_ENDERMAN("Alpha Enderman", EntityType.ENDERMAN, 1.3, 80, 10, 3, true),
     ALPHA_SKELETON("Alpha Skeleton", EntityType.SKELETON, 1.25, 40, 4, 3, true),
-    DART_FROG("Dart Frog", EntityType.FROG, 0.75, 10, 0, 1, false);
+    DART_FROG("Dart Frog", EntityType.FROG, 0.75, 10, 0, 1, false),
+    TAPIR("Tapir", EntityType.PIG, 1.3, 10, 0, 1, false);
 
     private final String displayName;
     private final EntityType baseType;

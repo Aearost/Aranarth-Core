@@ -8,6 +8,7 @@ World & Events
 [+] Implemented a custom Flying Bison texture
 [+] Flying Bison mounts can walk on the ground, taking off or landing by double-tapping the spacebar
 [+] Implemented a custom Dart Frog mob and texture
+[+] Implemented a custom Tapir mob and texture
 
 Bending & Abilities
 

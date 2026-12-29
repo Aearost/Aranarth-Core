@@ -7,6 +7,7 @@ import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -22,6 +23,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * Keeps track of the creatures that wear a {@link CreatureBody} and moves them every tick.
  */
 public class CreatureBodyUtils {
+
+    private static final int MAX_BODIES_PER_CHUNK = 6;
+    private static final int MAX_BODIES_PER_WORLD = 60;
 
     /** Mob UUID - its body. Read by the network threads too. */
     private static final Map<UUID, CreatureBody> bodies = new ConcurrentHashMap<>();
@@ -70,6 +74,28 @@ public class CreatureBodyUtils {
     }
 
     /**
+     * Checks whether another wild creature may wear a body, as every one of them costs the players around it frames.
+     *
+     * @param location The location of the creature.
+     * @return True if neither the chunk nor the world has too many bodies.
+     */
+    public static boolean hasRoom(Location location) {
+        int chunkCount = 0;
+        int worldCount = 0;
+        for (CreatureBody body : bodies.values()) {
+            Location other = body.getMob().getLocation();
+            if (!location.getWorld().equals(other.getWorld())) {
+                continue;
+            }
+            worldCount++;
+            if (location.getBlockX() >> 4 == other.getBlockX() >> 4 && location.getBlockZ() >> 4 == other.getBlockZ() >> 4) {
+                chunkCount++;
+            }
+        }
+        return chunkCount < MAX_BODIES_PER_CHUNK && worldCount < MAX_BODIES_PER_WORLD;
+    }
+
+    /**
      * Provides the body that a mob wears.
      *
      * @param mob The mob.
@@ -95,7 +121,7 @@ public class CreatureBodyUtils {
     private static void tick() {
         for (Map.Entry<UUID, CreatureBody> entry : bodies.entrySet()) {
             CreatureBody body = entry.getValue();
-            if (body.getMob().isValid()) {
+            if (body.getMob().isValid() || isDying(body.getMob())) {
                 body.tick();
                 continue;
             }
@@ -107,6 +133,14 @@ public class CreatureBodyUtils {
                 attach(body.createFor(copy));
             }
         }
+    }
+
+    /**
+     * Checks whether a mob was killed but is still falling over, during which it keeps its body.
+     */
+    private static boolean isDying(LivingEntity mob) {
+        // A mob that was removed or went to another world still has its health
+        return mob.isDead() && mob.getHealth() <= 0 && Objects.nonNull(Bukkit.getEntity(mob.getUniqueId()));
     }
 
     /**

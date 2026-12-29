@@ -14,7 +14,7 @@ import java.util.Objects;
 
 /**
  * Installs the server datapack that changes vanilla data the plugin API cannot reach, such as entity type tags
- * and frog variants.
+ * and the variants of animals.
  */
 public class DatapackUtils {
 
@@ -111,6 +111,14 @@ public class DatapackUtils {
                     }
                     """.formatted(color.getVariantName()));
         }
+        // The see-through skin of the pig under a Tapir
+        files.put("data/aranarthcore/pig_variant/" + TapirUtils.VARIANT_NAME + ".json", """
+                {
+                  "asset_id": "aranarthcore:entity/pig/%1$s",
+                  "baby_asset_id": "aranarthcore:entity/pig/%1$s",
+                  "spawn_conditions": []
+                }
+                """.formatted(TapirUtils.VARIANT_NAME));
         return files;
     }
 }

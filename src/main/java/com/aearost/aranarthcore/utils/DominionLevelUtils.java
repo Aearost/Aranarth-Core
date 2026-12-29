@@ -582,6 +582,10 @@ public class DominionLevelUtils {
         if (WildAnimalUtils.isWild(entity)) {
             return false;
         }
+        // A kept Tapir is not a farm animal, although it is a pig underneath
+        if (Objects.nonNull(CustomMobUtils.getType(entity))) {
+            return false;
+        }
         EntityType type = entity.getType();
         if (FARM_ANIMAL_TYPES.contains(type)) {
             return true;
