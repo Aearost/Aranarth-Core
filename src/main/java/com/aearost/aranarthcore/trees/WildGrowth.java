@@ -8,6 +8,7 @@ import com.aearost.aranarthcore.objects.Dominion;
 import com.aearost.aranarthcore.objects.Outpost;
 import com.aearost.aranarthcore.trees.CustomTrees.Variant;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BiomeUtils;
 import com.aearost.aranarthcore.utils.BlockPositionUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CustomTreeUtils;
@@ -168,7 +169,7 @@ public class WildGrowth {
                     block -> block.getWorld().getBiome(block.getX(), block.getY(), block.getZ()) != Biome.PLAINS
                             || nearWater(block, 15), SOIL,
                     Variant.LEMON_TREE, Variant.ORANGE_TREE, Variant.LIME_TREE),
-            trees(Shape.CLUSTER, 2, 4, Set.of(Biome.JUNGLE, Biome.SPARSE_JUNGLE, Biome.BAMBOO_JUNGLE), null, SOIL,
+            trees(Shape.CLUSTER, 2, 4, BiomeUtils.JUNGLES, null, SOIL,
                     Variant.MANGO_TREE, Variant.BANANA_PLANT, Variant.AVOCADO_TREE, Variant.LYCHEE_TREE),
             trees(Shape.CLUSTER, 2, 4, Set.of(Biome.SAVANNA, Biome.SAVANNA_PLATEAU, Biome.WOODED_BADLANDS), null, SOIL,
                     Variant.FIG_TREE, Variant.POMEGRANATE_TREE),
@@ -905,8 +906,7 @@ public class WildGrowth {
         }
         Biome biome = run.world.getBiome(post.getX(), post.getY(), post.getZ());
         Material fence = biome == Biome.SAVANNA || biome == Biome.SAVANNA_PLATEAU ? Material.ACACIA_FENCE
-                : biome == Biome.JUNGLE || biome == Biome.SPARSE_JUNGLE || biome == Biome.BAMBOO_JUNGLE
-                ? Material.JUNGLE_FENCE : Material.OAK_FENCE;
+                : BiomeUtils.JUNGLES.contains(biome) ? Material.JUNGLE_FENCE : Material.OAK_FENCE;
         for (int h = 0; h < height; h++) {
             post.getRelative(0, h, 0).setType(fence, false);
         }

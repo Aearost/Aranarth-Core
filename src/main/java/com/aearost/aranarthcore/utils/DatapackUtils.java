@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.DartFrogColor;
 import org.bukkit.Bukkit;
 
 import java.io.File;
@@ -12,7 +13,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Installs the server datapack that changes vanilla data the plugin API cannot reach, such as entity type tags.
+ * Installs the server datapack that changes vanilla data the plugin API cannot reach, such as entity type tags
+ * and frog variants.
  */
 public class DatapackUtils {
 
@@ -100,6 +102,15 @@ public class DatapackUtils {
                   ]
                 }
                 """);
+        // Without spawn conditions the game never picks a variant by itself, so regular frogs keep their own colors
+        for (DartFrogColor color : DartFrogColor.values()) {
+            files.put("data/aranarthcore/frog_variant/" + color.getVariantName() + ".json", """
+                    {
+                      "asset_id": "aranarthcore:entity/frog/%s",
+                      "spawn_conditions": []
+                    }
+                    """.formatted(color.getVariantName()));
+        }
         return files;
     }
 }

@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.event.listener;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.utils.ArrowModelUtils;
 import com.aearost.aranarthcore.utils.CustomMobUtils;
+import com.aearost.aranarthcore.utils.WildAnimalUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -26,5 +27,6 @@ public class EntitiesLoadEventListener implements Listener {
     public void onEntitiesLoad(EntitiesLoadEvent e) {
         ArrowModelUtils.handleEntitiesLoad(e);
         CustomMobUtils.trackAll(e.getEntities());
+        WildAnimalUtils.trackAll(e.getEntities());
     }
 }

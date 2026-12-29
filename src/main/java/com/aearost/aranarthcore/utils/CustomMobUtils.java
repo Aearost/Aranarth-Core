@@ -15,17 +15,20 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Ageable;
+import org.bukkit.entity.Animals;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.CaveSpider;
 import org.bukkit.entity.Creeper;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Frog;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
@@ -138,7 +141,7 @@ public class CustomMobUtils {
             return;
         }
 
-        CustomMobType type = getTypeFor(mob.getType());
+        CustomMobType type = getMonsterFor(mob.getType());
         if (Objects.isNull(type) || ThreadLocalRandom.current().nextInt(MONSTER_CHANCE) != 0) {
             return;
         }
@@ -160,10 +163,15 @@ public class CustomMobUtils {
      *
      * @param location The location.
      * @param type The type of custom mob.
+     * @param reason The reason of the spawn, which decides what may block it.
      * @return True if the mob was spawned, false if something blocked it.
      */
-    public static boolean spawn(Location location, CustomMobType type) {
-        Entity entity = location.getWorld().spawnEntity(location, type.getBaseType(), CreatureSpawnEvent.SpawnReason.CUSTOM, spawned -> {
+    public static boolean spawn(Location location, CustomMobType type, CreatureSpawnEvent.SpawnReason reason) {
+        if (type == CustomMobType.DART_FROG && !DartFrogUtils.isAvailable()) {
+            return false;
+        }
+
+        Entity entity = location.getWorld().spawnEntity(location, type.getBaseType(), reason, spawned -> {
             if (spawned instanceof Ageable ageable) {
                 ageable.setAdult();
             }
@@ -181,18 +189,38 @@ public class CustomMobUtils {
         for (Entity entity : entities) {
             if (entity instanceof Mob mob && Objects.nonNull(getType(mob))) {
                 activeMobs.putIfAbsent(mob, 0);
+                if (mob instanceof Frog frog) {
+                    DartFrogUtils.restoreColor(frog);
+                }
             }
         }
     }
 
     /**
-     * Adds the extra drops of a custom mob killed by a player, and releases the brood of a Broodmother.
+     * Stops a player from feeding a custom animal its breeding food, as they only live in the wild.
+     *
+     * @param e The event.
+     * @return True if the player was stopped.
+     */
+    public static boolean preventBreeding(PlayerInteractEntityEvent e) {
+        if (!(e.getRightClicked() instanceof Animals animal) || Objects.isNull(getType(animal))) {
+            return false;
+        }
+        if (!animal.isBreedItem(e.getPlayer().getInventory().getItem(e.getHand()))) {
+            return false;
+        }
+        e.setCancelled(true);
+        return true;
+    }
+
+    /**
+     * Adds the extra drops of a custom monster killed by a player, and releases the brood of a Broodmother.
      *
      * @param e The event.
      */
     public static void handleDeath(EntityDeathEvent e) {
         CustomMobType type = getType(e.getEntity());
-        if (Objects.isNull(type)) {
+        if (Objects.isNull(type) || !type.isMonster()) {
             return;
         }
 
@@ -226,9 +254,9 @@ public class CustomMobUtils {
         }
     }
 
-    private static CustomMobType getTypeFor(EntityType entityType) {
+    private static CustomMobType getMonsterFor(EntityType entityType) {
         for (CustomMobType type : CustomMobType.values()) {
-            if (type.getBaseType() == entityType) {
+            if (type.isMonster() && type.getBaseType() == entityType) {
                 return type;
             }
         }
@@ -264,6 +292,9 @@ public class CustomMobUtils {
             setBase(mob, Attribute.KNOCKBACK_RESISTANCE, 0.5);
             creeper.setMaxFuseTicks(40);
             creeper.setExplosionRadius(ALPHA_CREEPER_RADIUS);
+        } else if (mob instanceof Frog frog) {
+            DartFrogUtils.applyRandomColor(frog);
+            WildAnimalUtils.makeWild(frog);
         }
         activeMobs.put(mob, 0);
     }
@@ -294,6 +325,10 @@ public class CustomMobUtils {
                 if (creeper.isPowered() && creeper.getExplosionRadius() > CHARGED_ALPHA_CREEPER_RADIUS) {
                     creeper.setExplosionRadius(CHARGED_ALPHA_CREEPER_RADIUS);
                 }
+                continue;
+            }
+            if (mob instanceof Frog frog) {
+                DartFrogUtils.poisonTouchingPlayers(frog);
                 continue;
             }
             if (now < entry.getValue()) {
@@ -351,7 +386,7 @@ public class CustomMobUtils {
                 shootVolley(mob, target);
                 yield VOLLEY_COOLDOWN;
             }
-            case ALPHA_CREEPER -> 0;
+            case ALPHA_CREEPER, DART_FROG -> 0;
         };
     }
 

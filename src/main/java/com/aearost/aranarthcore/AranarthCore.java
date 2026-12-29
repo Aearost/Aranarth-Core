@@ -459,6 +459,7 @@ import com.aearost.aranarthcore.utils.SparUtils;
 import com.aearost.aranarthcore.utils.SpawnBoostUtils;
 import com.aearost.aranarthcore.utils.SpecialistFurnaceUtils;
 import com.aearost.aranarthcore.utils.WaterfallUtils;
+import com.aearost.aranarthcore.utils.WildAnimalUtils;
 import com.aearost.aranarthcore.utils.WorldBendingUtils;
 import com.aearost.aranarthcore.voice.VoiceChatManager;
 import com.dre.brewery.recipe.PluginItem;
@@ -1474,6 +1475,7 @@ public class AranarthCore extends JavaPlugin {
         runSafely("MaskRelicUtils", () -> MaskRelicUtils.initialize(this));
         runSafely("NametagUtils", () -> NametagUtils.initialize(this));
         runSafely("CustomMobUtils", () -> CustomMobUtils.initialize(this));
+        runSafely("WildAnimalUtils", () -> WildAnimalUtils.initialize(this));
         runSafely("MobHeadUtils", () -> MobHeadUtils.initialize(this));
         runSafely("HeadsDatabaseManager", () -> HeadsDatabaseManager.initialize(this));
         runSafely("CouponUtils", () -> CouponUtils.initialize(getDataFolder()));
@@ -2217,6 +2219,7 @@ public class AranarthCore extends JavaPlugin {
         runSafely("Stopping MaskRelicUtils", MaskRelicUtils::disable);
         runSafely("Stopping NametagUtils", NametagUtils::disable);
         runSafely("Stopping CustomMobUtils", CustomMobUtils::disable);
+        runSafely("Stopping WildAnimalUtils", WildAnimalUtils::disable);
         runSafely("Stopping CreatureBodyUtils", CreatureBodyUtils::disable);
         saveAll();
 

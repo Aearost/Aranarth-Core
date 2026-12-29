@@ -7,11 +7,12 @@ import org.bukkit.entity.EntityType;
  */
 public enum CustomMobType {
 
-    HULKING_ZOMBIE("Hulking Zombie", EntityType.ZOMBIE, 1.7, 60, 6, 3),
-    BROODMOTHER("Broodmother", EntityType.SPIDER, 2, 50, 4, 3),
-    ALPHA_CREEPER("Alpha Creeper", EntityType.CREEPER, 1.4, 40, 0, 3),
-    ALPHA_ENDERMAN("Alpha Enderman", EntityType.ENDERMAN, 1.3, 80, 10, 3),
-    ALPHA_SKELETON("Alpha Skeleton", EntityType.SKELETON, 1.25, 40, 4, 3);
+    HULKING_ZOMBIE("Hulking Zombie", EntityType.ZOMBIE, 1.7, 60, 6, 3, true),
+    BROODMOTHER("Broodmother", EntityType.SPIDER, 2, 50, 4, 3, true),
+    ALPHA_CREEPER("Alpha Creeper", EntityType.CREEPER, 1.4, 40, 0, 3, true),
+    ALPHA_ENDERMAN("Alpha Enderman", EntityType.ENDERMAN, 1.3, 80, 10, 3, true),
+    ALPHA_SKELETON("Alpha Skeleton", EntityType.SKELETON, 1.25, 40, 4, 3, true),
+    DART_FROG("Dart Frog", EntityType.FROG, 0.75, 10, 0, 1, false);
 
     private final String displayName;
     private final EntityType baseType;
@@ -19,14 +20,17 @@ public enum CustomMobType {
     private final double health;
     private final double attackDamage;
     private final double hunterPayMultiplier;
+    private final boolean isMonster;
 
-    CustomMobType(String displayName, EntityType baseType, double scale, double health, double attackDamage, double hunterPayMultiplier) {
+    CustomMobType(String displayName, EntityType baseType, double scale, double health, double attackDamage, double hunterPayMultiplier,
+            boolean isMonster) {
         this.displayName = displayName;
         this.baseType = baseType;
         this.scale = scale;
         this.health = health;
         this.attackDamage = attackDamage;
         this.hunterPayMultiplier = hunterPayMultiplier;
+        this.isMonster = isMonster;
     }
 
     public String getDisplayName() {
@@ -51,5 +55,9 @@ public enum CustomMobType {
 
     public double getHunterPayMultiplier() {
         return hunterPayMultiplier;
+    }
+
+    public boolean isMonster() {
+        return isMonster;
     }
 }

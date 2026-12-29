@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.event.listener.grouped.PlayerRespawnEventListener;
 import com.aearost.aranarthcore.event.mob.DefenderDeath;
 import com.aearost.aranarthcore.event.mob.FaunivorExtraDeathDrops;
+import com.aearost.aranarthcore.event.mob.FrogDeath;
 import com.aearost.aranarthcore.event.mob.GoatDeath;
 import com.aearost.aranarthcore.event.mob.MobHeadDrop;
 import com.aearost.aranarthcore.event.mob.PhantomSpawnNotify;
@@ -61,6 +62,8 @@ public class EntityDeathEventListener implements Listener {
             new WanderingTraderDeath().execute(e);
         } else if (e.getEntityType() == EntityType.GOAT) {
             new GoatDeath().execute(e);
+        } else if (e.getEntityType() == EntityType.FROG) {
+            new FrogDeath().execute(e);
         } else if (e.getEntityType() == EntityType.PHANTOM) {
             new PhantomSpawnNotify().execute(e);
         } else if (e.getEntityType() == EntityType.PLAYER

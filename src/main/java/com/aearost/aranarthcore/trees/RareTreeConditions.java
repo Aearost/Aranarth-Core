@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.trees;
 
 import com.aearost.aranarthcore.trees.CustomTrees.Variant;
+import com.aearost.aranarthcore.utils.BiomeUtils;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
@@ -27,7 +28,6 @@ public class RareTreeConditions {
 
     private static final Set<Biome> DESERT = Set.of(Biome.DESERT);
     private static final Set<Biome> BEACH = Set.of(Biome.BEACH);
-    private static final Set<Biome> JUNGLE = Set.of(Biome.JUNGLE, Biome.SPARSE_JUNGLE, Biome.BAMBOO_JUNGLE);
     private static final Set<Biome> SWAMP = Set.of(Biome.SWAMP);
     private static final Set<Biome> BADLANDS = Set.of(Biome.BADLANDS, Biome.ERODED_BADLANDS, Biome.WOODED_BADLANDS);
     private static final Set<Biome> MEADOW = Set.of(Biome.MEADOW);
@@ -56,8 +56,8 @@ public class RareTreeConditions {
         CONDITIONS.put(Variant.DRAGONBLOOD, spot -> inBiome(spot, DESERT));
         CONDITIONS.put(Variant.COCONUT_PALM, spot -> inBiome(spot, BEACH));
         CONDITIONS.put(Variant.DATE_PALM, spot -> inBiome(spot, DESERT) && nearWater(spot, WATER_RANGE));
-        CONDITIONS.put(Variant.RAINBOW_EUCALYPTUS, spot -> inBiome(spot, JUNGLE) && nearWater(spot, WATER_RANGE));
-        CONDITIONS.put(Variant.STRANGLER_FIG, spot -> inBiome(spot, JUNGLE));
+        CONDITIONS.put(Variant.RAINBOW_EUCALYPTUS, spot -> inBiome(spot, BiomeUtils.JUNGLES) && nearWater(spot, WATER_RANGE));
+        CONDITIONS.put(Variant.STRANGLER_FIG, spot -> inBiome(spot, BiomeUtils.JUNGLES));
         CONDITIONS.put(Variant.GIANT_SEQUOIA, spot -> inBiome(spot, Set.of(Biome.OLD_GROWTH_PINE_TAIGA)));
         CONDITIONS.put(Variant.REDWOOD, spot -> inBiome(spot, Set.of(Biome.OLD_GROWTH_SPRUCE_TAIGA)));
         CONDITIONS.put(Variant.BALD_CYPRESS, spot -> inBiome(spot, SWAMP) && nearWater(spot, BANK_RANGE));

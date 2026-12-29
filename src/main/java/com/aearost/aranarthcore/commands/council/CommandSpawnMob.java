@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.utils.CustomMobUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 
 /**
  * Spawns a custom mob at the player's location.
@@ -36,7 +37,8 @@ public class CommandSpawnMob {
             return true;
         }
 
-        boolean isSpawned = AranarthUtils.isSurvivalWorld(player.getWorld().getName()) && CustomMobUtils.spawn(player.getLocation(), type);
+        boolean isSpawned = AranarthUtils.isSurvivalWorld(player.getWorld().getName())
+                && CustomMobUtils.spawn(player.getLocation(), type, CreatureSpawnEvent.SpawnReason.CUSTOM);
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, isSpawned ? "custom_mob.spawned" : "custom_mob.cannot_spawn",
                 "mob", type.getDisplayName())));
         return true;

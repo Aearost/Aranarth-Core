@@ -1,0 +1,14 @@
+package com.aearost.aranarthcore.utils;
+
+import org.bukkit.block.Biome;
+
+import java.util.Set;
+
+/**
+ * Provides the groups of biomes that several features share.
+ */
+public class BiomeUtils {
+
+    /** Every type of jungle. */
+    public static final Set<Biome> JUNGLES = Set.of(Biome.JUNGLE, Biome.SPARSE_JUNGLE, Biome.BAMBOO_JUNGLE);
+}

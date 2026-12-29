@@ -578,6 +578,10 @@ public class DominionLevelUtils {
     }
 
     public static boolean isCountedLivestock(Entity entity) {
+        // Extra animals spawn by themselves and despawn again, so they would level up a jungle Dominion for free
+        if (WildAnimalUtils.isWild(entity)) {
+            return false;
+        }
         EntityType type = entity.getType();
         if (FARM_ANIMAL_TYPES.contains(type)) {
             return true;

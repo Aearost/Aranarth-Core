@@ -13,6 +13,7 @@ import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
 import com.aearost.aranarthcore.event.player.QuestNpcInteract;
 import com.aearost.aranarthcore.gui.GuiPetFood;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.CustomMobUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
@@ -88,6 +89,9 @@ public class PlayerInteractEntityEventListener implements Listener {
         }
         // Right-click by the Blue Spirit with a sword in each hand swings the main-hand sword at a foe
         if (MaskRelicUtils.handleInteractEntity(e)) {
+            return;
+        }
+        if (CustomMobUtils.preventBreeding(e)) {
             return;
         }
         // Checked a tick later, so it only replenishes if the mob actually took the last item
