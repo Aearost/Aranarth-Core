@@ -4,6 +4,7 @@ import com.aearost.aranarthcore.enums.ChatGameType;
 import com.aearost.aranarthcore.enums.DrinkwareType;
 import com.aearost.aranarthcore.enums.PastryType;
 import com.aearost.aranarthcore.enums.SimonSaysTask;
+import com.aearost.aranarthcore.enums.CustomMobType;
 import com.aearost.aranarthcore.enums.WorldEvent;
 import com.aearost.aranarthcore.items.Drinkware;
 import com.aearost.aranarthcore.items.Plate;
@@ -49,7 +50,7 @@ public class CommandACCompleter implements TabCompleter {
     private static final List<String> COUNCIL_OPTIONS = List.of(
             "admin", "architect", "ban", "broadcast", "clearchat", "dateset", "disable", "discordreload", "dominionrank",
             "enable", "fullsnow", "give", "home", "invsee", "invswap", "msg", "mute", "og", "perks", "punishments", "questnpc", "rankset",
-            "reload", "resetquest", "schemtransfer", "speed", "spy", "sudo", "time", "tp", "tpf", "tpw", "u", "unban", "unmute",
+            "reload", "resetquest", "schemtransfer", "spawnmob", "speed", "spy", "sudo", "time", "tp", "tpf", "tpw", "u", "unban", "unmute",
             "unscramble", "user", "vanish", "vpedit", "warn", "weather", "whereis", "worldevent"
     );
 
@@ -386,6 +387,8 @@ public class CommandACCompleter implements TabCompleter {
                 }
                 yield List.of();
             }
+            case "spawnmob" -> args.length == 2
+                    ? filter(Arrays.stream(CustomMobType.values()).map(Enum::name).collect(Collectors.toList()), args[1]) : List.of();
             case "worldevent" -> {
                 if (args.length == 2) {
                     List<String> eventNames = Arrays.stream(WorldEvent.values())

@@ -681,7 +681,7 @@ public class RelicUtils {
         String newOwnerName = AranarthUtils.getNickname(newOwner);
         String previousOwnerName = AranarthUtils.getNickname(Bukkit.getOfflinePlayer(previousOwner));
         Lang.broadcast("relic.transferred", "player", newOwnerName, "relic", Lang.key(relic.getType().getNameKey()), "owner", previousOwnerName);
-        DiscordUtils.relicMessage(Lang.getDefault("relic.transferred", "player", newOwnerName, "relic",
+        DiscordUtils.rolesAndLoreMessage(Lang.getDefault("relic.transferred", "player", newOwnerName, "relic",
                 Lang.getDefault(relic.getType().getNameKey()), "owner", previousOwnerName), TRANSFER_COLOR);
         AranarthCore.getInstance().getLogger().info("Relic " + relic.getId() + " (" + relic.getType().getId() + ") now belongs to "
                 + newOwner.getName() + " (was " + previousOwner + ")");
@@ -1042,7 +1042,7 @@ public class RelicUtils {
 
         String ownerName = AranarthUtils.getNickname(Bukkit.getOfflinePlayer(relic.getOwnerUuid()));
         Lang.broadcast(cause.getMessageKey(), "owner", ownerName, "relic", Lang.key(relic.getType().getNameKey()));
-        DiscordUtils.relicMessage(Lang.getDefault(cause.getMessageKey(), "owner", ownerName, "relic",
+        DiscordUtils.rolesAndLoreMessage(Lang.getDefault(cause.getMessageKey(), "owner", ownerName, "relic",
                 Lang.getDefault(relic.getType().getNameKey())), DESTROYED_COLOR);
         AranarthCore.getInstance().getLogger().info("Relic " + relic.getId() + " (" + relic.getType().getId() + ") of " + ownerName
                 + " was destroyed: " + cause.getId());

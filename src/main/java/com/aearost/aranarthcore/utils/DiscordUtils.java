@@ -1043,12 +1043,13 @@ public class DiscordUtils {
     }
 
     /**
-     * Announces a relic unlock, ownership transfer or destruction in #roles-and-lore.
+     * Announces something that happened in the world, such as a relic unlock or a Wandering Trader spawn, in
+     * #roles-and-lore.
      *
      * @param message The message, which may contain color codes.
      * @param color The color of the Discord message.
      */
-    public static void relicMessage(String message, Color color) {
+    public static void rolesAndLoreMessage(String message, Color color) {
         String plainMessage = ChatUtils.stripColorFormatting(message).replaceAll("&[a-z0-9]", "");
         EmbedBuilder embed = new EmbedBuilder();
         embed.setTitle(plainMessage).setColor(color);

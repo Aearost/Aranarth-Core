@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.enums.WanderingTraderType;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.DiscordUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.WanderingTraderUtils;
 import org.bukkit.Bukkit;
@@ -14,12 +15,15 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.awt.Color;
 import java.util.Objects;
 
 /**
  * Assigns the type of trader and announces the spawning of a new Wandering Trader.
  */
 public class WanderingTraderSpawn {
+
+    private static final Color TRADER_COLOR = new Color(68, 112, 176);
 
     public void execute(EntitySpawnEvent e) {
         if (e.isCancelled()) {
@@ -69,7 +73,12 @@ public class WanderingTraderSpawn {
                 }
             }
             if (Objects.nonNull(nearbyPlayer)) {
-                Lang.broadcast("trader.spawned_nearby", "type", typeName, "player", AranarthUtils.getNickname(nearbyPlayer));
+                String nickname = AranarthUtils.getNickname(nearbyPlayer);
+                Lang.broadcast("trader.spawned_nearby", "type", typeName, "player", nickname);
+                // The public server check must come first, as loading DiscordUtils needs a connected DiscordSRV
+                if (AranarthCore.isPublicServer()) {
+                    DiscordUtils.rolesAndLoreMessage(Lang.getDefault("trader.spawned_nearby", "type", typeName, "player", nickname), TRADER_COLOR);
+                }
             }
         }, 1L);
     }

@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.utils.CreatureBodyUtils;
 import com.aearost.aranarthcore.utils.NametagUtils;
 import io.papermc.paper.event.player.PlayerUntrackEntityEvent;
 import org.bukkit.Bukkit;
@@ -17,12 +18,13 @@ public class PlayerUntrackEntityEventListener implements Listener {
     }
 
     /**
-     * Removes the nametag of a player who goes out of the viewer's sight.
+     * Removes the nametag of a player, or the body of a creature, that goes out of the viewer's sight.
      *
      * @param e The event.
      */
     @EventHandler
     public void onPlayerUntrackEntity(PlayerUntrackEntityEvent e) {
         NametagUtils.handleUntrack(e.getPlayer(), e.getEntity());
+        CreatureBodyUtils.handleUntrack(e.getPlayer(), e.getEntity());
     }
 }

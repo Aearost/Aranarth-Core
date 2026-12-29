@@ -586,7 +586,8 @@ public class SpecialArrowUtils {
         Location arrowLocation = arrow.getLocation();
         for (Entity entity : arrow.getNearbyEntities(HOMING_RANGE, HOMING_RANGE, HOMING_RANGE)) {
             if (!(entity instanceof LivingEntity living) || living instanceof ArmorStand || living.isDead()
-                    || living.equals(shooter) || living.isInvisible() || living.hasPotionEffect(PotionEffectType.INVISIBILITY)) {
+                    || living.equals(shooter) || living.isInvisible() && Objects.isNull(CreatureBodyUtils.getBody(living))
+                    || living.hasPotionEffect(PotionEffectType.INVISIBILITY)) {
                 continue;
             }
             if (living instanceof Tameable tameable && Objects.nonNull(tameable.getOwner())

@@ -91,4 +91,6 @@ public class CustomKeys {
     public static final NamespacedKey SPECIALIST_FURNACE_BURN = new NamespacedKey(AranarthCore.getInstance(), "specialist_furnace_burn");
     /** The experience waiting in a Blast Furnace or Smoker. */
     public static final NamespacedKey SPECIALIST_FURNACE_EXPERIENCE = new NamespacedKey(AranarthCore.getInstance(), "specialist_furnace_experience");
+    /** Which custom mob an entity is, as the name of its CustomMobType. */
+    public static final NamespacedKey CUSTOM_MOB_TYPE = new NamespacedKey(AranarthCore.getInstance(), "custom_mob_type");
 }

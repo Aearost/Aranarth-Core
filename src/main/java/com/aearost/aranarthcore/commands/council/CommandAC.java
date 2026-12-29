@@ -167,6 +167,8 @@ public class CommandAC implements CommandExecutor {
             commandResult = CommandOG.onCommand(sender, args);
         } else if (args[0].equalsIgnoreCase("worldevent")) {
             commandResult = CommandWorldEvent.onCommand(sender, args);
+        } else if (args[0].equalsIgnoreCase("spawnmob")) {
+            commandResult = CommandSpawnMob.onCommand(sender, args);
         } else if (args[0].equalsIgnoreCase("dominionrank")) {
             commandResult = CommandDominionRank.onCommand(sender, args);
         } else if (args[0].equalsIgnoreCase("disable") || args[0].equalsIgnoreCase("enable")) {

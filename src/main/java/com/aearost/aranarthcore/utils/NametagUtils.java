@@ -1,21 +1,17 @@
 package com.aearost.aranarthcore.utils;
 
-import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.PrefixStyle;
 import com.aearost.aranarthcore.objects.ChatPrefix;
 import com.aearost.aranarthcore.objects.Dominion;
-import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.util.LegacyComponent;
 import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.util.Vector3f;
-import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTeams;
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -28,14 +24,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
 
@@ -55,17 +49,9 @@ public class NametagUtils {
     private static final String TEAM_NAME = "aranarth_nametag";
 
     /** Metadata indexes of a text display, as the client numbers them. */
-    private static final int TRANSLATION_INDEX = 11;
-    private static final int SCALE_INDEX = 12;
-    private static final int BILLBOARD_INDEX = 15;
-    private static final int VIEW_RANGE_INDEX = 17;
-    private static final int TEXT_INDEX = 23;
     private static final int LINE_WIDTH_INDEX = 24;
     private static final int TEXT_OPACITY_INDEX = 26;
-    private static final int STYLE_FLAGS_INDEX = 27;
 
-    private static final byte BILLBOARD_CENTER = 3;
-    private static final byte SEE_THROUGH_FLAG = 0x02;
     private static final byte FULL_OPACITY = -1;
     /** Half opacity (128 as a signed byte), as the vanilla nametag of a sneaking player fades too. */
     private static final byte SNEAKING_OPACITY = -128;
@@ -85,21 +71,8 @@ public class NametagUtils {
 
     /** Player UUID - their nametag. */
     private static final Map<UUID, Nametag> nametags = new HashMap<>();
-    /** The queue of packets that Paper has yet to send to a player, or null if this version of Paper has none. */
-    private static final Field pendingPacketsField = findPendingPacketsField();
     private static BukkitTask tickTask;
     private static int checksUntilNameRefresh;
-
-    private static Field findPendingPacketsField() {
-        try {
-            Field field = SpigotReflectionUtil.NETWORK_MANAGER_CLASS.getDeclaredField("pendingActions");
-            field.setAccessible(true);
-            return field;
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            AranarthCore.getInstance().getLogger().warning("Nametags can not wait for queued packets on this version of Paper: " + e);
-            return null;
-        }
-    }
 
     /**
      * Starts showing the nametags, including those of the players who are already online.
@@ -129,7 +102,7 @@ public class NametagUtils {
         }
         nametags.clear();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            send(player, new WrapperPlayServerTeams(TEAM_NAME, WrapperPlayServerTeams.TeamMode.REMOVE,
+            PacketDisplayUtils.send(player, new WrapperPlayServerTeams(TEAM_NAME, WrapperPlayServerTeams.TeamMode.REMOVE,
                     Optional.empty(), List.of()));
         }
     }
@@ -143,7 +116,7 @@ public class NametagUtils {
         createTeam(player);
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             if (!viewer.equals(player)) {
-                send(viewer, new WrapperPlayServerTeams(TEAM_NAME, WrapperPlayServerTeams.TeamMode.ADD_ENTITIES,
+                PacketDisplayUtils.send(viewer, new WrapperPlayServerTeams(TEAM_NAME, WrapperPlayServerTeams.TeamMode.ADD_ENTITIES,
                         Optional.empty(), List.of(player.getName())));
             }
         }
@@ -194,7 +167,7 @@ public class NametagUtils {
                 LegacyComponent.empty(), LegacyComponent.empty(), LegacyComponent.empty(),
                 WrapperPlayServerTeams.NameTagVisibility.NEVER, WrapperPlayServerTeams.CollisionRule.ALWAYS,
                 NamedTextColor.WHITE, WrapperPlayServerTeams.OptionData.FRIENDLY_FIRE);
-        send(viewer, new WrapperPlayServerTeams(TEAM_NAME, WrapperPlayServerTeams.TeamMode.CREATE, Optional.of(info), names));
+        PacketDisplayUtils.send(viewer, new WrapperPlayServerTeams(TEAM_NAME, WrapperPlayServerTeams.TeamMode.CREATE, Optional.of(info), names));
     }
 
     /**
@@ -253,26 +226,6 @@ public class NametagUtils {
     private static String formatHeartCount(double health) {
         int halfHearts = (int) Math.ceil(health);
         return halfHearts / 2 + (halfHearts % 2 == 0 ? "" : ".5");
-    }
-
-    /**
-     * Determines if Paper is still holding back packets for the viewer, which it does while a chunk is being hidden by
-     * the anti-xray. Nametag packets skip that queue, so they could arrive before the player they have to ride.
-     */
-    private static boolean hasPendingPackets(Player viewer) {
-        if (Objects.isNull(pendingPacketsField)) {
-            return false;
-        }
-        try {
-            return pendingPacketsField.get(SpigotReflectionUtil.getNetworkManager(viewer)) instanceof Queue<?> queue && !queue.isEmpty();
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            // The viewer is disconnecting, so the order no longer matters
-            return false;
-        }
-    }
-
-    private static void send(Player viewer, PacketWrapper<?> packet) {
-        PacketEvents.getAPI().getPlayerManager().sendPacket(viewer, packet);
     }
 
     /**
@@ -356,7 +309,7 @@ public class NametagUtils {
             }
             if (Objects.isNull(current)) {
                 // The next check tries again
-                if (!hasPendingPackets(viewer)) {
+                if (!PacketDisplayUtils.hasPendingPackets(viewer)) {
                     spawnFor(viewer, lines, isSneaking);
                 }
                 return;
@@ -369,13 +322,13 @@ public class NametagUtils {
             for (int i = 0; i < lines.size(); i++) {
                 List<EntityData<?>> changes = new ArrayList<>();
                 if (!current.lines().get(i).equals(lines.get(i))) {
-                    changes.add(getTextData(lines.get(i)));
+                    changes.add(PacketDisplayUtils.getTextData(LegacyComponentSerializer.legacySection().deserialize(lines.get(i))));
                 }
                 if (current.isSneaking() != isSneaking) {
                     changes.addAll(getSneakingData(isSneaking));
                 }
                 if (!changes.isEmpty()) {
-                    send(viewer, new WrapperPlayServerEntityMetadata(current.entityIds()[i], changes));
+                    PacketDisplayUtils.send(viewer, new WrapperPlayServerEntityMetadata(current.entityIds()[i], changes));
                 }
             }
         }
@@ -389,29 +342,23 @@ public class NametagUtils {
             int[] entityIds = new int[lines.size()];
             float height = HEIGHT_OFFSET;
             for (int i = 0; i < entityIds.length; i++) {
-                // Entity IDs are only unique within a world, so each viewer gets new ones every time it is shown
-                entityIds[i] = SpigotReflectionUtil.generateEntityId(player.getWorld());
                 float scale = i == NAME_LINE ? 1 : SMALL_SCALE;
                 List<EntityData<?>> data = new ArrayList<>();
-                data.add(new EntityData<>(TRANSLATION_INDEX, EntityDataTypes.VECTOR3F, new Vector3f(0, height, 0)));
-                data.add(new EntityData<>(SCALE_INDEX, EntityDataTypes.VECTOR3F, new Vector3f(scale, scale, scale)));
-                data.add(new EntityData<>(BILLBOARD_INDEX, EntityDataTypes.BYTE, BILLBOARD_CENTER));
+                data.add(new EntityData<>(PacketDisplayUtils.TRANSLATION_INDEX, EntityDataTypes.VECTOR3F, new Vector3f(0, height, 0)));
+                data.add(new EntityData<>(PacketDisplayUtils.SCALE_INDEX, EntityDataTypes.VECTOR3F, new Vector3f(scale, scale, scale)));
+                data.add(new EntityData<>(PacketDisplayUtils.BILLBOARD_INDEX, EntityDataTypes.BYTE, PacketDisplayUtils.BILLBOARD_CENTER));
                 data.add(new EntityData<>(LINE_WIDTH_INDEX, EntityDataTypes.INT, LINE_WIDTH));
-                data.add(getTextData(lines.get(i)));
+                data.add(PacketDisplayUtils.getTextData(LegacyComponentSerializer.legacySection().deserialize(lines.get(i))));
                 data.addAll(getSneakingData(isSneaking));
                 height += LINE_HEIGHT * scale;
 
-                send(viewer, new WrapperPlayServerSpawnEntity(entityIds[i], Optional.of(UUID.randomUUID()), EntityTypes.TEXT_DISPLAY,
-                        position, 0, 0, 0, 0, Optional.empty()));
-                send(viewer, new WrapperPlayServerEntityMetadata(entityIds[i], data));
+                // Entity IDs are only unique within a world, so each viewer gets new ones every time it is shown
+                entityIds[i] = SpigotReflectionUtil.generateEntityId(player.getWorld());
+                PacketDisplayUtils.spawn(viewer, entityIds[i], EntityTypes.TEXT_DISPLAY, position, data);
             }
 
             shown.put(viewer.getUniqueId(), new ShownNametag(entityIds, lines, isSneaking));
-            send(viewer, new WrapperPlayServerSetPassengers(player.getEntityId(), entityIds));
-        }
-
-        private EntityData<?> getTextData(String text) {
-            return new EntityData<>(TEXT_INDEX, EntityDataTypes.ADV_COMPONENT, LegacyComponentSerializer.legacySection().deserialize(text));
+            PacketDisplayUtils.send(viewer, new WrapperPlayServerSetPassengers(player.getEntityId(), entityIds));
         }
 
         /**
@@ -420,9 +367,9 @@ public class NametagUtils {
          */
         private List<EntityData<?>> getSneakingData(boolean isSneaking) {
             return List.of(
-                    new EntityData<>(VIEW_RANGE_INDEX, EntityDataTypes.FLOAT, isSneaking ? SNEAKING_VIEW_RANGE : VIEW_RANGE),
+                    new EntityData<>(PacketDisplayUtils.VIEW_RANGE_INDEX, EntityDataTypes.FLOAT, isSneaking ? SNEAKING_VIEW_RANGE : VIEW_RANGE),
                     new EntityData<>(TEXT_OPACITY_INDEX, EntityDataTypes.BYTE, isSneaking ? SNEAKING_OPACITY : FULL_OPACITY),
-                    new EntityData<>(STYLE_FLAGS_INDEX, EntityDataTypes.BYTE, isSneaking ? (byte) 0 : SEE_THROUGH_FLAG));
+                    new EntityData<>(PacketDisplayUtils.STYLE_FLAGS_INDEX, EntityDataTypes.BYTE, isSneaking ? (byte) 0 : PacketDisplayUtils.SEE_THROUGH_FLAG));
         }
 
         /**
@@ -432,7 +379,7 @@ public class NametagUtils {
             for (Map.Entry<UUID, ShownNametag> entry : shown.entrySet()) {
                 Player viewer = Bukkit.getPlayer(entry.getKey());
                 if (Objects.nonNull(viewer)) {
-                    send(viewer, new WrapperPlayServerSetPassengers(player.getEntityId(), entry.getValue().entityIds()));
+                    PacketDisplayUtils.send(viewer, new WrapperPlayServerSetPassengers(player.getEntityId(), entry.getValue().entityIds()));
                 }
             }
         }
@@ -441,7 +388,7 @@ public class NametagUtils {
             ShownNametag current = shown.remove(viewerUuid);
             Player viewer = Bukkit.getPlayer(viewerUuid);
             if (Objects.nonNull(current) && Objects.nonNull(viewer)) {
-                send(viewer, new WrapperPlayServerDestroyEntities(current.entityIds()));
+                PacketDisplayUtils.send(viewer, new WrapperPlayServerDestroyEntities(current.entityIds()));
             }
         }
 

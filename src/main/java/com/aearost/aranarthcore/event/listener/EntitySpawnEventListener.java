@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.event.mob.ChargedCreeperSpawn;
 import com.aearost.aranarthcore.event.mob.VentivorBreezeSpawn;
 import com.aearost.aranarthcore.event.mob.WanderingTraderSpawn;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.CustomMobUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.EntityType;
 import org.bukkit.event.EventHandler;
@@ -42,5 +43,7 @@ public class EntitySpawnEventListener implements Listener {
         if (AranarthUtils.getMonth() == Month.VENTIVOR) {
             new VentivorBreezeSpawn().execute(e);
         }
+
+        CustomMobUtils.handleSpawn(e);
     }
 }

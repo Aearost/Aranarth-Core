@@ -4,6 +4,8 @@ World & Events
 [~] Ships now come in small, medium and large sizes, each with their own speed, acceleration, and turning
 [~] Ships can now break through regular ice when sailing
 [~] Ships now make water and wave sounds while sailing
+[+] Added five new alpha monsters that can replace regular ones
+[+] Flying Bison mounts now have a custom texture and can walk on the ground, taking off or landing by double-tapping the spacebar
 
 Bending & Abilities
 
@@ -17,6 +19,7 @@ Chat, UI & Sounds
 [+] Chat games can now be played from Discord's server chat, providing winnings to the linked account
 
 Quality of Life
+[+] Wandering Trader spawns are now announced in Discord's roles-and-lore channel
 
 Cross-server & Technical
 [~] Fixed inventories rolling back when logging in while the SMP is still offline after a shutdown

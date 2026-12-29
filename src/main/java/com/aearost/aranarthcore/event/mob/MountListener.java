@@ -7,15 +7,21 @@ import com.aearost.aranarthcore.event.listener.grouped.JobEventListener;
 import com.aearost.aranarthcore.event.listener.grouped.QuestEventListener;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthMount;
+import com.aearost.aranarthcore.objects.CreatureBody;
 import com.aearost.aranarthcore.objects.CustomKeys;
+import com.aearost.aranarthcore.objects.FlyingBisonBody;
 import com.aearost.aranarthcore.objects.Mount;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
+import com.aearost.aranarthcore.utils.CreatureBodyUtils;
+import com.aearost.aranarthcore.utils.FlyingBisonUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MountUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.Equippable;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Input;
@@ -89,6 +95,16 @@ public class MountListener implements Listener {
         void cleanup(UUID mountId);
 
         default boolean isPassive() {
+            return false;
+        }
+
+        /**
+         * Provides whether space also does something that visitors on the SMP may do, in which case the action itself
+         * has to deny them the rest.
+         *
+         * @return True if a visitor pressing space reaches the action.
+         */
+        default boolean isOpenToVisitors() {
             return false;
         }
     }
@@ -197,6 +213,15 @@ public class MountListener implements Listener {
 
         @Override
         public void start(LivingEntity mount, Player rider, AranarthMount mountData) {
+            FlyingBisonUtils.pressJump(mount, rider, () -> bellow(mount, rider, mountData));
+        }
+
+        private void bellow(LivingEntity mount, Player rider, AranarthMount mountData) {
+            if (SmpVisitorUtils.isVisitor(rider)) {
+                SmpVisitorUtils.deny(rider, "visitor.mount_ability_disabled");
+                return;
+            }
+
             UUID id = mount.getUniqueId();
             long now = System.currentTimeMillis();
             long end = cooldownEnds.getOrDefault(id, 0L);
@@ -215,12 +240,18 @@ public class MountListener implements Listener {
 
         @Override
         public void stop(UUID mountId) {
-            // This ability uses a cooldown, so this is ignored
+            FlyingBisonUtils.releaseJump(mountId);
         }
 
         @Override
         public void cleanup(UUID mountId) {
             cooldownEnds.remove(mountId);
+            FlyingBisonUtils.endRide(mountId);
+        }
+
+        @Override
+        public boolean isOpenToVisitors() {
+            return true;
         }
     }
 
@@ -441,6 +472,8 @@ public class MountListener implements Listener {
                         continue;
                     }
                     if (mount.getLocation().distance(owner.getLocation()) > TETHER_DISTANCE) {
+                        // Wakes up a Flying Bison that was left standing on the ground
+                        mount.setAware(true);
                         mount.getPathfinder().moveTo(owner, 1.0);
                     }
                 }
@@ -539,7 +572,7 @@ public class MountListener implements Listener {
             Material harnessMaterial = getHarnessMaterialFromDye(mainHand.getType());
             if (Objects.nonNull(harnessMaterial)) {
                 if (player.hasPermission("aranarth.mount.harness")) {
-                    happyGhast.getEquipment().setItem(EquipmentSlot.BODY, new ItemStack(harnessMaterial));
+                    happyGhast.getEquipment().setItem(EquipmentSlot.BODY, createHarness(harnessMaterial));
                     String colorName = mainHand.getType().name().replace("_DYE", "");
                     Mount mountData = MountUtils.get(ownerUUID, "AIR");
                     if (Objects.nonNull(mountData)) {
@@ -582,7 +615,7 @@ public class MountListener implements Listener {
         SpecialAction action = activeSpecialActions.get(mountId);
         if (Objects.nonNull(action)) {
             // Visitors on the SMP can ride their mount, but not tunnel, ram, bite or bellow with it
-            if (input.isJump() && SmpVisitorUtils.isVisitor(player)) {
+            if (input.isJump() && !action.isOpenToVisitors() && SmpVisitorUtils.isVisitor(player)) {
                 SmpVisitorUtils.deny(player, "visitor.mount_ability_disabled");
                 return;
             }
@@ -780,9 +813,11 @@ public class MountListener implements Listener {
         float riderYaw = rider.getLocation().getYaw();
         // EnderDragon rotation is handled exclusively by the teleport location below
         if (!(mount instanceof EnderDragon)) {
-            mount.setRotation(riderYaw, 0);
+            CreatureBody body = CreatureBodyUtils.getBody(mount);
+            float mountYaw = Objects.nonNull(body) ? body.steer(rider) : riderYaw;
+            mount.setRotation(mountYaw, 0);
             if (mount instanceof Mob mob) {
-                mob.setBodyYaw(riderYaw);
+                mob.setBodyYaw(mountYaw);
             }
         }
 
@@ -876,9 +911,11 @@ public class MountListener implements Listener {
             if (moveLen > 0.001) {
                 moveVec.multiply(speed / moveLen);
             }
-            vx = moveVec.getX();
-            vz = moveVec.getZ();
-            vertY = moveVec.getY(); // 0 when idle as the ghast hovers naturally
+            // Hovers when idle in flight, and is pulled down to the ground when walking
+            Vector velocity = FlyingBisonUtils.getVelocity(mount, moveVec, new Vector(vx, 0, vz));
+            vx = velocity.getX();
+            vz = velocity.getZ();
+            vertY = velocity.getY();
         } else {
             // Use 0 when grounded to avoid fighting Minecraft's gravity simulation (jitter)
             vertY = mount.isOnGround() ? 0.0 : mount.getVelocity().getY();
@@ -973,7 +1010,8 @@ public class MountListener implements Listener {
         }
 
         // Flying mounts also have a FLYING_SPEED attribute that must be suppressed.
-        if (mount instanceof HappyGhast) {
+        if (mount instanceof HappyGhast bison) {
+            FlyingBisonUtils.startRide(bison, player);
             AttributeInstance flyAttr = mount.getAttribute(Attribute.FLYING_SPEED);
             if (Objects.nonNull(flyAttr)) {
                 originalFlyingSpeeds.put(mount.getUniqueId(), flyAttr.getBaseValue());
@@ -1183,11 +1221,12 @@ public class MountListener implements Listener {
                     }
                 });
 
-        // Apply saved harness color to Flying Bison (defaults to brown), and mute its Happy Ghast sounds
+        // Give the Flying Bison its own body and saved harness color (defaults to brown), and mute its Happy Ghast sounds
         if (mount instanceof HappyGhast happyGhast) {
             happyGhast.setSilent(true);
             Material harnessMaterial = getHarnessMaterialFromColorName(mountData.getHarnessColor());
-            happyGhast.getEquipment().setItem(EquipmentSlot.BODY, new ItemStack(harnessMaterial));
+            happyGhast.getEquipment().setItem(EquipmentSlot.BODY, createHarness(harnessMaterial));
+            CreatureBodyUtils.attach(new FlyingBisonBody(happyGhast));
         }
 
         mountEntity(mount, player, config);
@@ -1340,6 +1379,16 @@ public class MountListener implements Listener {
         } catch (IllegalArgumentException e) {
             return Material.BROWN_HARNESS;
         }
+    }
+
+    /**
+     * Creates a harness that lets the rider steer the Flying Bison but is not drawn, as the bison's body has its own
+     * saddle in the same color.
+     */
+    private ItemStack createHarness(Material harnessMaterial) {
+        ItemStack harness = new ItemStack(harnessMaterial);
+        harness.setData(DataComponentTypes.EQUIPPABLE, Equippable.equippable(EquipmentSlot.BODY).canBeSheared(false));
+        return harness;
     }
 
     private UUID readOwner(LivingEntity mount) {

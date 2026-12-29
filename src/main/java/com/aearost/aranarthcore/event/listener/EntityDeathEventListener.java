@@ -23,6 +23,7 @@ import com.aearost.aranarthcore.event.player.PlayerReaperCapture;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ArdentArmorUtils;
+import com.aearost.aranarthcore.utils.CustomMobUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.DuelUtils;
 import com.aearost.aranarthcore.utils.IllagerOnslaughtUtils;
@@ -100,6 +101,7 @@ public class EntityDeathEventListener implements Listener {
         if (e.getEntityType() != EntityType.PLAYER) {
             ArdentArmorUtils.applyExtraMobDrops(e);
             new MobHeadDrop().execute(e);
+            CustomMobUtils.handleDeath(e);
         }
 
         if (DefenderUtils.isDefender(e.getEntity().getUniqueId())) {

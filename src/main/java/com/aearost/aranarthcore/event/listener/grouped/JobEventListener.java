@@ -11,6 +11,7 @@ import com.aearost.aranarthcore.objects.DominionPermission;
 import com.aearost.aranarthcore.objects.JobData;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.BlockPositionUtils;
+import com.aearost.aranarthcore.utils.CustomMobUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import com.aearost.aranarthcore.utils.JobUtils;
 import com.aearost.aranarthcore.utils.Lang;
@@ -613,7 +614,7 @@ public class JobEventListener implements Listener {
 
         double pay = getHunterMobPay(entity.getType());
         if (pay > 0) {
-            double finalPay = fromSpawner ? pay * 0.25 : pay;
+            double finalPay = (fromSpawner ? pay * 0.25 : pay) * CustomMobUtils.getHunterPayMultiplier(entity);
             JobUtils.awardJob(killer, JobType.HUNTER, finalPay);
         }
     }

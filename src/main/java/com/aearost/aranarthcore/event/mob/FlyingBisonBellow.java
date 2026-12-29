@@ -1,6 +1,8 @@
 package com.aearost.aranarthcore.event.mob;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.objects.FlyingBisonBody;
+import com.aearost.aranarthcore.utils.CreatureBodyUtils;
 import com.aearost.aranarthcore.utils.MountUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -48,6 +50,9 @@ public class FlyingBisonBellow {
         Random random = new Random();
 
         playBellowSound(rider, random);
+        if (CreatureBodyUtils.getBody(ghast) instanceof FlyingBisonBody body) {
+            body.bellow();
+        }
 
         // Apply effects to every living entity in the AOE
         int hits = 0;

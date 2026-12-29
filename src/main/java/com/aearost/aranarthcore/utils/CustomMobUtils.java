@@ -1,0 +1,448 @@
+package com.aearost.aranarthcore.utils;
+
+import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.CustomMobType;
+import com.aearost.aranarthcore.objects.CustomKeys;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.Ageable;
+import org.bukkit.entity.Arrow;
+import org.bukkit.entity.CaveSpider;
+import org.bukkit.entity.Creeper;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntitySpawnEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
+
+/**
+ * Handles the custom mobs of Aranarth: turning natural spawns into them, their special moves and their extra drops.
+ */
+public class CustomMobUtils {
+
+    /** One in this many eligible natural monster spawns becomes a custom mob. */
+    private static final int MONSTER_CHANCE = 30;
+    private static final long TICK_PERIOD = 10L;
+    private static final int CHARGE_WINDUP = 15; // ticks
+    private static final int CHARGE_COOLDOWN = 160; // ticks
+    private static final int WEB_COOLDOWN = 140; // ticks
+    private static final int WEB_DURATION = 50; // ticks
+    private static final int BLINK_COOLDOWN = 180; // ticks
+    private static final int BLINK_DARKNESS_DURATION = 50; // ticks
+    private static final int VOLLEY_COOLDOWN = 140; // ticks
+    private static final double VOLLEY_SPREAD = Math.toRadians(9);
+    private static final int BROOD_SIZE = 3;
+    private static final int ALPHA_CREEPER_RADIUS = 4;
+    /** The radius of a charged Alpha Creeper, which the game doubles, so it ends up as strong as any charged Creeper. */
+    private static final int CHARGED_ALPHA_CREEPER_RADIUS = 3;
+
+    /** Loaded custom mob - the server tick from which it may use its special move again. */
+    private static final Map<Mob, Integer> activeMobs = new HashMap<>();
+    private static BukkitTask tickTask;
+
+    /**
+     * Picks up the custom mobs that are already loaded and starts the tick of their special moves.
+     *
+     * @param plugin The plugin.
+     */
+    public static void initialize(Plugin plugin) {
+        disable();
+        for (World world : Bukkit.getWorlds()) {
+            trackAll(world.getEntitiesByClass(Mob.class));
+        }
+        tickTask = Bukkit.getScheduler().runTaskTimer(plugin, CustomMobUtils::tick, TICK_PERIOD, TICK_PERIOD);
+    }
+
+    /**
+     * Stops the tick of the special moves. The mobs themselves stay in the world.
+     */
+    public static void disable() {
+        if (Objects.nonNull(tickTask)) {
+            tickTask.cancel();
+            tickTask = null;
+        }
+        activeMobs.clear();
+    }
+
+    /**
+     * Provides which custom mob the entity is.
+     *
+     * @param entity The entity.
+     * @return The type of custom mob, or null if it is a regular entity.
+     */
+    public static CustomMobType getType(Entity entity) {
+        String typeName = entity.getPersistentDataContainer().get(CustomKeys.CUSTOM_MOB_TYPE, PersistentDataType.STRING);
+        if (Objects.isNull(typeName)) {
+            return null;
+        }
+
+        try {
+            return CustomMobType.valueOf(typeName);
+        } catch (IllegalArgumentException ignored) {
+            // A type that no longer exists behaves as the mob it was built on
+            return null;
+        }
+    }
+
+    /**
+     * Provides how many times the Hunter pay of its vanilla mob a mob is worth.
+     *
+     * @param entity The mob.
+     * @return The multiplier, which is 1 for regular mobs.
+     */
+    public static double getHunterPayMultiplier(Entity entity) {
+        CustomMobType type = getType(entity);
+        return Objects.isNull(type) ? 1 : type.getHunterPayMultiplier();
+    }
+
+    /**
+     * Turns a natural monster spawn into the custom version of that monster at a low chance. The mob keeps its place in
+     * the mob cap, and spawners, eggs and other sources never count, so they cannot be used to farm custom mobs.
+     *
+     * @param e The event.
+     */
+    public static void handleSpawn(EntitySpawnEvent e) {
+        if (e.isCancelled() || !(e instanceof CreatureSpawnEvent creatureSpawnEvent)
+                || creatureSpawnEvent.getSpawnReason() != CreatureSpawnEvent.SpawnReason.NATURAL) {
+            return;
+        }
+        if (!(e.getEntity() instanceof Mob mob) || !AranarthUtils.isSurvivalWorld(e.getLocation().getWorld().getName())) {
+            return;
+        }
+
+        CustomMobType type = getTypeFor(mob.getType());
+        if (Objects.isNull(type) || ThreadLocalRandom.current().nextInt(MONSTER_CHANCE) != 0) {
+            return;
+        }
+        if (mob instanceof Ageable ageable && !ageable.isAdult()) {
+            return;
+        }
+        if (mob instanceof Creeper creeper && creeper.isPowered()) {
+            return;
+        }
+        if (!hasSpace(mob, type.getScale())) {
+            return;
+        }
+
+        apply(mob, type);
+    }
+
+    /**
+     * Spawns a custom mob.
+     *
+     * @param location The location.
+     * @param type The type of custom mob.
+     * @return True if the mob was spawned, false if something blocked it.
+     */
+    public static boolean spawn(Location location, CustomMobType type) {
+        Entity entity = location.getWorld().spawnEntity(location, type.getBaseType(), CreatureSpawnEvent.SpawnReason.CUSTOM, spawned -> {
+            if (spawned instanceof Ageable ageable) {
+                ageable.setAdult();
+            }
+            apply((Mob) spawned, type);
+        });
+        return entity.isValid();
+    }
+
+    /**
+     * Tracks the custom mobs among entities that were just loaded, so they can use their special moves.
+     *
+     * @param entities The entities.
+     */
+    public static void trackAll(Collection<? extends Entity> entities) {
+        for (Entity entity : entities) {
+            if (entity instanceof Mob mob && Objects.nonNull(getType(mob))) {
+                activeMobs.putIfAbsent(mob, 0);
+            }
+        }
+    }
+
+    /**
+     * Adds the extra drops of a custom mob killed by a player, and releases the brood of a Broodmother.
+     *
+     * @param e The event.
+     */
+    public static void handleDeath(EntityDeathEvent e) {
+        CustomMobType type = getType(e.getEntity());
+        if (Objects.isNull(type)) {
+            return;
+        }
+
+        if (type == CustomMobType.BROODMOTHER) {
+            releaseBrood(e.getEntity());
+        }
+        if (Objects.isNull(e.getEntity().getKiller())) {
+            return;
+        }
+
+        e.setDroppedExp(e.getDroppedExp() * 3);
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        List<ItemStack> drops = e.getDrops();
+        switch (type) {
+            case HULKING_ZOMBIE -> {
+                drops.add(new ItemStack(Material.ROTTEN_FLESH, random.nextInt(1, 4)));
+                if (random.nextInt(3) == 0) {
+                    drops.add(new ItemStack(Material.IRON_INGOT, random.nextInt(1, 3)));
+                }
+            }
+            case BROODMOTHER -> {
+                drops.add(new ItemStack(Material.STRING, random.nextInt(2, 5)));
+                drops.add(new ItemStack(Material.COBWEB, 1));
+            }
+            case ALPHA_CREEPER -> drops.add(new ItemStack(Material.GUNPOWDER, random.nextInt(2, 5)));
+            case ALPHA_ENDERMAN -> drops.add(new ItemStack(Material.ENDER_PEARL, random.nextInt(1, 3)));
+            case ALPHA_SKELETON -> {
+                drops.add(new ItemStack(Material.BONE, random.nextInt(1, 4)));
+                drops.add(new ItemStack(Material.ARROW, random.nextInt(4, 9)));
+            }
+        }
+    }
+
+    private static CustomMobType getTypeFor(EntityType entityType) {
+        for (CustomMobType type : CustomMobType.values()) {
+            if (type.getBaseType() == entityType) {
+                return type;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Checks that a mob still fits where it stands once it has grown, as it would suffocate otherwise.
+     */
+    private static boolean hasSpace(Mob mob, double scale) {
+        double halfWidth = mob.getWidth() * scale / 2;
+        Location location = mob.getLocation();
+        // Slightly above the ground, so the block below does not count
+        BoundingBox box = new BoundingBox(location.getX() - halfWidth, location.getY() + 0.1, location.getZ() - halfWidth,
+                location.getX() + halfWidth, location.getY() + mob.getHeight() * scale, location.getZ() + halfWidth);
+        return !mob.getWorld().hasCollisionsIn(box);
+    }
+
+    private static void apply(Mob mob, CustomMobType type) {
+        mob.getPersistentDataContainer().set(CustomKeys.CUSTOM_MOB_TYPE, PersistentDataType.STRING, type.name());
+        mob.customName(Component.text(type.getDisplayName()));
+        setBase(mob, Attribute.SCALE, type.getScale());
+        setBase(mob, Attribute.MAX_HEALTH, type.getHealth());
+        mob.setHealth(type.getHealth());
+        if (type.getAttackDamage() > 0) {
+            setBase(mob, Attribute.ATTACK_DAMAGE, type.getAttackDamage());
+        }
+
+        if (type == CustomMobType.HULKING_ZOMBIE) {
+            setBase(mob, Attribute.MOVEMENT_SPEED, 0.19);
+            setBase(mob, Attribute.KNOCKBACK_RESISTANCE, 0.8);
+        } else if (mob instanceof Creeper creeper) {
+            setBase(mob, Attribute.KNOCKBACK_RESISTANCE, 0.5);
+            creeper.setMaxFuseTicks(40);
+            creeper.setExplosionRadius(ALPHA_CREEPER_RADIUS);
+        }
+        activeMobs.put(mob, 0);
+    }
+
+    private static void setBase(Mob mob, Attribute attribute, double value) {
+        AttributeInstance instance = mob.getAttribute(attribute);
+        if (Objects.nonNull(instance)) {
+            instance.setBaseValue(value);
+        }
+    }
+
+    /**
+     * Lets every custom mob in a fight use its special move, and forgets the ones that died or unloaded.
+     */
+    private static void tick() {
+        int now = Bukkit.getCurrentTick();
+        Iterator<Map.Entry<Mob, Integer>> iterator = activeMobs.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<Mob, Integer> entry = iterator.next();
+            Mob mob = entry.getKey();
+            CustomMobType type = getType(mob);
+            if (!mob.isValid() || Objects.isNull(type)) {
+                iterator.remove();
+                continue;
+            }
+
+            if (mob instanceof Creeper creeper) {
+                if (creeper.isPowered() && creeper.getExplosionRadius() > CHARGED_ALPHA_CREEPER_RADIUS) {
+                    creeper.setExplosionRadius(CHARGED_ALPHA_CREEPER_RADIUS);
+                }
+                continue;
+            }
+            if (now < entry.getValue()) {
+                continue;
+            }
+
+            LivingEntity target = mob.getTarget();
+            if (!isValidTarget(mob, target)) {
+                continue;
+            }
+            int cooldown = useSpecialMove(mob, type, target);
+            if (cooldown > 0) {
+                entry.setValue(now + cooldown);
+            }
+        }
+    }
+
+    private static boolean isValidTarget(Mob mob, LivingEntity target) {
+        if (Objects.isNull(target) || !target.isValid() || !target.getWorld().equals(mob.getWorld())) {
+            return false;
+        }
+        if (target instanceof Player player && player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) {
+            return false;
+        }
+        return mob.hasLineOfSight(target);
+    }
+
+    /**
+     * Uses the special move of a mob if its target is in range for it.
+     *
+     * @return The ticks until the next move, or 0 if the move was not used.
+     */
+    private static int useSpecialMove(Mob mob, CustomMobType type, LivingEntity target) {
+        double distance = mob.getLocation().distance(target.getLocation());
+        return switch (type) {
+            case HULKING_ZOMBIE -> {
+                if (distance < 4 || distance > 12 || !mob.isOnGround()) {
+                    yield 0;
+                }
+                startCharge(mob, target);
+                yield CHARGE_COOLDOWN;
+            }
+            case BROODMOTHER -> {
+                if (distance < 3 || distance > 10) {
+                    yield 0;
+                }
+                shootWeb(mob, target);
+                yield WEB_COOLDOWN;
+            }
+            case ALPHA_ENDERMAN -> distance <= 16 && blinkBehind(mob, target) ? BLINK_COOLDOWN : 0;
+            case ALPHA_SKELETON -> {
+                if (distance > 16) {
+                    yield 0;
+                }
+                shootVolley(mob, target);
+                yield VOLLEY_COOLDOWN;
+            }
+            case ALPHA_CREEPER -> 0;
+        };
+    }
+
+    /**
+     * Roars and then leaps at the target after a short windup, so the target has time to step aside.
+     */
+    private static void startCharge(Mob mob, LivingEntity target) {
+        mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 0.8F, 1.2F);
+        mob.getWorld().spawnParticle(Particle.ANGRY_VILLAGER, mob.getEyeLocation(), 5, 0.4, 0.3, 0.4);
+        Vector direction = getFlatDirection(mob.getLocation(), target.getLocation());
+
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
+            if (mob.isValid() && mob.isOnGround()) {
+                mob.setVelocity(direction.multiply(1.3).setY(0.25));
+            }
+        }, CHARGE_WINDUP);
+    }
+
+    /**
+     * Webs the target in place for a moment. No blocks are placed, so claims and builds are never touched.
+     */
+    private static void shootWeb(Mob mob, LivingEntity target) {
+        Location start = mob.getEyeLocation();
+        Vector path = target.getLocation().add(0, 1, 0).toVector().subtract(start.toVector());
+        for (double progress = 0; progress <= 1; progress += 0.1) {
+            mob.getWorld().spawnParticle(Particle.ITEM_COBWEB, start.clone().add(path.clone().multiply(progress)), 2, 0.05, 0.05, 0.05, 0);
+        }
+        mob.getWorld().spawnParticle(Particle.ITEM_COBWEB, target.getLocation().add(0, 0.5, 0), 25, 0.4, 0.5, 0.4, 0);
+        mob.getWorld().playSound(target.getLocation(), Sound.BLOCK_COBWEB_PLACE, 1.2F, 0.7F);
+        target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, WEB_DURATION, 3));
+    }
+
+    /**
+     * Teleports the Enderman behind its target and darkens the target's sight.
+     *
+     * @return True if there was room behind the target.
+     */
+    private static boolean blinkBehind(Mob mob, LivingEntity target) {
+        Location destination = target.getLocation();
+        destination.setPitch(0);
+        destination.subtract(destination.getDirection().multiply(2.5));
+        double halfWidth = mob.getWidth() / 2;
+        BoundingBox box = new BoundingBox(destination.getX() - halfWidth, destination.getY() + 0.1, destination.getZ() - halfWidth,
+                destination.getX() + halfWidth, destination.getY() + mob.getHeight(), destination.getZ() + halfWidth);
+        boolean hasGround = !destination.clone().subtract(0, 0.5, 0).getBlock().isPassable();
+        if (!hasGround || mob.getWorld().hasCollisionsIn(box) || destination.getBlock().isLiquid()) {
+            return false;
+        }
+
+        Location origin = mob.getLocation();
+        if (!mob.teleport(destination)) {
+            return false;
+        }
+        mob.getWorld().playSound(origin, Sound.ENTITY_ENDERMAN_TELEPORT, 1F, 0.7F);
+        mob.getWorld().playSound(destination, Sound.ENTITY_ENDERMAN_TELEPORT, 1F, 0.7F);
+        mob.getWorld().spawnParticle(Particle.PORTAL, origin.add(0, 1.5, 0), 40, 0.4, 1, 0.4);
+        target.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, BLINK_DARKNESS_DURATION, 0));
+        return true;
+    }
+
+    /**
+     * Shoots three arrows side by side, which cannot be picked up.
+     */
+    private static void shootVolley(Mob mob, LivingEntity target) {
+        Vector aim = target.getEyeLocation().toVector().subtract(mob.getEyeLocation().toVector());
+        // Aims higher the further away the target is, as arrows drop
+        aim.setY(aim.getY() + aim.length() * 0.12);
+        aim.normalize().multiply(1.6);
+        for (int offset = -1; offset <= 1; offset++) {
+            Arrow arrow = mob.launchProjectile(Arrow.class, aim.clone().rotateAroundY(offset * VOLLEY_SPREAD));
+            arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+        }
+        mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_SKELETON_SHOOT, 1F, 0.7F);
+    }
+
+    /**
+     * Spawns the Cave Spiders of a dying Broodmother, unless she died in land where mobs may not spawn.
+     */
+    private static void releaseBrood(LivingEntity broodmother) {
+        Location location = broodmother.getLocation();
+        if (!DominionUtils.isMobSpawningAllowed(location.getChunk())) {
+            return;
+        }
+
+        for (int i = 0; i < BROOD_SIZE; i++) {
+            location.getWorld().spawn(location, CaveSpider.class);
+        }
+    }
+
+    private static Vector getFlatDirection(Location from, Location to) {
+        Vector direction = to.toVector().subtract(from.toVector()).setY(0);
+        return direction.lengthSquared() == 0 ? direction : direction.normalize();
+    }
+}

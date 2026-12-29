@@ -779,6 +779,21 @@ public class DominionUtils {
     }
 
     /**
+     * Checks whether hostile mobs may spawn in the chunk, using the outpost flag first and then the Dominion flag.
+     *
+     * @param chunk The chunk.
+     * @return True if the chunk is unclaimed or its owner allows mob spawning.
+     */
+    public static boolean isMobSpawningAllowed(Chunk chunk) {
+        Outpost outpost = OutpostUtils.getOutpostOfChunk(chunk);
+        if (Objects.nonNull(outpost)) {
+            return outpost.isMobSpawningEnabled();
+        }
+        Dominion dominion = getDominionOfChunk(chunk);
+        return Objects.isNull(dominion) || dominion.isMobSpawningEnabled();
+    }
+
+    /**
      * Returns the dominion that owns the chunk with the given lookup key, without loading the chunk.
      *
      * @param chunkKey The chunk key in the format world:x:z.

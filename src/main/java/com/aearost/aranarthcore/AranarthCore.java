@@ -409,6 +409,8 @@ import com.aearost.aranarthcore.utils.CouponUtils;
 import com.aearost.aranarthcore.utils.CreativeSwapUtils;
 import com.aearost.aranarthcore.utils.CropUtils;
 import com.aearost.aranarthcore.utils.DataSafetyUtils;
+import com.aearost.aranarthcore.utils.CreatureBodyUtils;
+import com.aearost.aranarthcore.utils.CustomMobUtils;
 import com.aearost.aranarthcore.utils.DatapackUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
@@ -1471,6 +1473,7 @@ public class AranarthCore extends JavaPlugin {
         runSafely("HookSwordsRelicUtils", () -> HookSwordsRelicUtils.initialize(this));
         runSafely("MaskRelicUtils", () -> MaskRelicUtils.initialize(this));
         runSafely("NametagUtils", () -> NametagUtils.initialize(this));
+        runSafely("CustomMobUtils", () -> CustomMobUtils.initialize(this));
         runSafely("MobHeadUtils", () -> MobHeadUtils.initialize(this));
         runSafely("HeadsDatabaseManager", () -> HeadsDatabaseManager.initialize(this));
         runSafely("CouponUtils", () -> CouponUtils.initialize(getDataFolder()));
@@ -1625,6 +1628,7 @@ public class AranarthCore extends JavaPlugin {
         new SitListener(this);
         new SparListener(this);
         new MountListener(this);
+        runSafely("CreatureBodyUtils", () -> CreatureBodyUtils.initialize(this));
         new PotionAlchemyExpListener(this);
         new TamedPetStealPreventListener(this);
         new RootingArrowMovePrevent(this);
@@ -2212,6 +2216,8 @@ public class AranarthCore extends JavaPlugin {
         runSafely("Stopping RelicPairSwingUtils", RelicPairSwingUtils::disable);
         runSafely("Stopping MaskRelicUtils", MaskRelicUtils::disable);
         runSafely("Stopping NametagUtils", NametagUtils::disable);
+        runSafely("Stopping CustomMobUtils", CustomMobUtils::disable);
+        runSafely("Stopping CreatureBodyUtils", CreatureBodyUtils::disable);
         saveAll();
 
         EchoArmorUtils.disable();

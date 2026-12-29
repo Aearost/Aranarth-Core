@@ -839,18 +839,9 @@ public class DominionProtectionListener implements Listener {
         if (e.getSpawnReason() == CreatureSpawnEvent.SpawnReason.JOCKEY && isFromSpawner(e.getEntity().getVehicle())) {
             return;
         }
-        // Only hostile mobs will make it this far - check per-outpost flag first, then dominion flag
-        Chunk spawnChunk = e.getLocation().getChunk();
-        Outpost spawnOutpost = OutpostUtils.getOutpostOfChunk(spawnChunk);
-        if (Objects.nonNull(spawnOutpost)) {
-            if (!spawnOutpost.isMobSpawningEnabled()) {
-                e.setCancelled(true);
-            }
-        } else {
-            Dominion chunkDominion = DominionUtils.getDominionOfChunk(spawnChunk);
-            if (Objects.nonNull(chunkDominion) && !chunkDominion.isMobSpawningEnabled()) {
-                e.setCancelled(true);
-            }
+        // Only hostile mobs will make it this far
+        if (!DominionUtils.isMobSpawningAllowed(e.getLocation().getChunk())) {
+            e.setCancelled(true);
         }
     }
 
