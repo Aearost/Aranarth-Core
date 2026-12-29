@@ -18,5 +18,6 @@ Chat, UI & Sounds
 Quality of Life
 
 Cross-server & Technical
+[~] Fixed inventories rolling back when logging in while the SMP is still offline after a shutdown
 
 Miscellaneous

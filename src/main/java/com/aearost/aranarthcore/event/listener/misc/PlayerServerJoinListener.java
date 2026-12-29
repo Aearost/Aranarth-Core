@@ -850,8 +850,8 @@ public class PlayerServerJoinListener implements Listener {
                         //
                         // On Survival (non-SMP): check MySQL for a fallback snapshot that SMP
                         // writes every 30s. If found, apply it and let the player stay with their
-                        // correct SMP items. If not found (crash with no recent write), kick so
-                        // no stale state is written to MySQL.
+                        // correct SMP items. If not found, route them to SMP if it is online, or
+                        // apply the inventory last saved to MySQL if it is not.
                         //
                         // On SMP: the player was last on Survival and Velocity sent them here
                         // instead. Route them back to Survival the same way the original code
@@ -876,21 +876,22 @@ public class PlayerServerJoinListener implements Listener {
                                         ? DatabaseManager.getInstance().loadTempData(
                                         NetworkManager.KEY_SMP_RESTART_INV + uuidForAsync)
                                         : null;
-                                // A snapshot written before SMP's latest startup means SMP has already
-                                // come back up since, so route the player there instead of keeping them here
-                                if (Objects.nonNull(loadedSnapJson) && isSnapshotFromPreviousRun(loadedSnapJson, sourceServer)) {
-                                    DatabaseManager.getInstance().deleteTempData(NetworkManager.KEY_SMP_RESTART_INV + uuidForAsync);
-                                    AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
-                                            + " - fallback snapshot predates " + sourceServer + "'s latest startup; discarded.");
-                                    loadedSnapJson = null;
-                                }
-                                String snapJson = loadedSnapJson;
                                 // Read from MySQL rather than relying only on heartbeat messages, which this
                                 // server misses if it started up after the source server's last heartbeat
                                 boolean sourceOnline = NetworkManager.isActive()
                                         && (DatabaseManager.isActive()
                                         ? NetworkManager.getInstance().isServerOnlineInDatabase(sourceServer)
                                         : NetworkManager.getInstance().isServerOnline(sourceServer));
+                                // A snapshot written before SMP's latest startup means SMP has already
+                                // come back up since, so route the player there instead of keeping them here.
+                                // While SMP is still starting up it cannot be joined, so the snapshot is still needed
+                                if (sourceOnline && Objects.nonNull(loadedSnapJson) && isSnapshotFromPreviousRun(loadedSnapJson, sourceServer)) {
+                                    DatabaseManager.getInstance().deleteTempData(NetworkManager.KEY_SMP_RESTART_INV + uuidForAsync);
+                                    AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
+                                            + " - fallback snapshot predates " + sourceServer + "'s latest startup; discarded.");
+                                    loadedSnapJson = null;
+                                }
+                                String snapJson = loadedSnapJson;
                                 Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
                                     if (!player.isOnline()) {
                                         return;
@@ -961,15 +962,7 @@ public class PlayerServerJoinListener implements Listener {
                                                 AranarthUtils.setPlayer(uuidForAsync, ap);
                                             }
                                             // Paper restored their last position on this server, which may be in a world with another inventory
-                                            if (!AranarthUtils.isSurvivalWorld(player.getWorld().getName())) {
-                                                World fallbackWorld = Bukkit.getWorld("spawn");
-                                                if (Objects.isNull(fallbackWorld)) {
-                                                    fallbackWorld = Bukkit.getWorld("world");
-                                                }
-                                                if (Objects.nonNull(fallbackWorld)) {
-                                                    player.teleport(new Location(fallbackWorld, 0.5, 101, 0.5, 180, 0));
-                                                }
-                                            }
+                                            moveToSurvivalWorld(player);
                                             player.setGameMode(GameMode.SURVIVAL);
                                             // Consume the snapshot (one-use) so it cannot be applied again.
                                             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
@@ -1012,15 +1005,23 @@ public class PlayerServerJoinListener implements Listener {
                                             NetworkManager.getInstance().setPendingAndTransfer(player, velocityTarget, pt);
                                         } else {
                                             // SMP is offline (crashed or not yet reachable). Keep the player
-                                            // on Survival - their SMP items are safe in SMP's player.dat and
-                                            // will be there when SMP comes back up.
+                                            // on Survival with the inventory last saved to MySQL. The one Paper
+                                            // loaded is from their last visit here, and would replace their SMP
+                                            // items as soon as they switch servers.
                                             NetworkManager.getInstance().clearNonAuthoritative(uuidForAsync);
                                             NetworkManager.getInstance().unlockPlayer(uuidForAsync);
                                             reloadFallbackLandingData(uuidForAsync, true);
-                                            LifeRip.syncMaxHealth(player);
+                                            boolean isApplied = applyStoredSurvivalInventory(player);
+                                            if (isApplied) {
+                                                AranarthUtils.applyPotionEffects(player, AranarthUtils.getPlayer(uuidForAsync).getSurvivalEffects());
+                                                moveToSurvivalWorld(player);
+                                                player.setGameMode(GameMode.SURVIVAL);
+                                            } else {
+                                                LifeRip.syncMaxHealth(player);
+                                            }
                                             AranarthCore.getInstance().getLogger().warning("[Join] " + player.getName()
-                                                    + " - no SMP fallback snapshot found and " + sourceServer
-                                                    + " is offline; player stays on Survival with existing Survival inventory.");
+                                                    + " - no SMP fallback snapshot found and " + sourceServer + " is offline; player stays on Survival with "
+                                                    + (isApplied ? "their inventory from MySQL." : "existing Survival inventory."));
                                         }
                                     }
                                 });
@@ -1082,45 +1083,7 @@ public class PlayerServerJoinListener implements Listener {
                 if (!hadPendingTp && Objects.nonNull(lastLoc) && NetworkManager.isActive()
                         && lastLoc.server.equals(NetworkManager.getInstance().getThisServer())
                         && AranarthUtils.isSurvivalWorld(lastLoc.world)) {
-                    AranarthPlayer apInv = AranarthUtils.getPlayer(player.getUniqueId());
-                    if (Objects.nonNull(apInv) && !apInv.getSurvivalInventory().isEmpty()) {
-                        try {
-                            player.getInventory().setContents(
-                                    ItemUtils.itemStackArrayFromBase64(apInv.getSurvivalInventory()));
-                            int nonNull = 0;
-                            for (ItemStack is : player.getInventory().getContents()) {
-                                if (Objects.nonNull(is)) {
-                                    nonNull++;
-                                }
-                            }
-                            AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
-                                    + " - same-server MySQL inventory restore applied: " + nonNull + " item(s).");
-                        } catch (Exception ex) {
-                            AranarthCore.getInstance().getLogger().warning(
-                                    "[Inv] Failed to apply survival inventory on login for " + player.getName() + ": " + ex.getMessage());
-                        }
-                        if (!apInv.getSurvivalEnderChest().isEmpty()) {
-                            try {
-                                player.getEnderChest().setContents(
-                                        ItemUtils.itemStackArrayFromBase64(apInv.getSurvivalEnderChest()));
-                            } catch (Exception ex) {
-                                AranarthCore.getInstance().getLogger().warning(
-                                        "[Inv] Failed to apply ender chest on login for " + player.getName() + ": " + ex.getMessage());
-                            }
-                        }
-                        LifeRip.syncMaxHealth(player);
-                        if (apInv.getSurvivalHealth() > 0) {
-                            player.setHealth(Math.min(apInv.getSurvivalHealth(), player.getAttribute(Attribute.MAX_HEALTH).getValue()));
-                        }
-                        player.setFoodLevel(apInv.getSurvivalFoodLevel());
-                        player.setSaturation(apInv.getSurvivalSaturation());
-                        player.setLevel(apInv.getSurvivalExpLevel());
-                        player.setExp(apInv.getSurvivalExpProgress());
-                    } else {
-                        AranarthCore.getInstance().getLogger().info("[Join] " + player.getName()
-                                + " - same-server MySQL inventory restore skipped: snapshot is "
-                                + (Objects.isNull(apInv) ? "null (no AranarthPlayer)" : "empty"));
-                    }
+                    applyStoredSurvivalInventory(player);
                 }
 
                 // Anyone not waiting to be routed elsewhere now holds their own inventory
@@ -1282,6 +1245,75 @@ public class PlayerServerJoinListener implements Listener {
             return Objects.nonNull(startedAt) && snap.get("ts").getAsLong() < Long.parseLong(startedAt);
         } catch (Exception e) {
             return false;
+        }
+    }
+
+    /**
+     * Gives the player the survival inventory, ender chest and stats of their loaded player data.
+     *
+     * @param player The player.
+     * @return True if the stored inventory was applied.
+     */
+    private boolean applyStoredSurvivalInventory(Player player) {
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        if (Objects.isNull(aranarthPlayer) || aranarthPlayer.getSurvivalInventory().isEmpty()) {
+            AranarthCore.getInstance().getLogger().info("[Join] " + player.getName() + " - MySQL inventory restore skipped: snapshot is "
+                    + (Objects.isNull(aranarthPlayer) ? "null (no AranarthPlayer)" : "empty"));
+            return false;
+        }
+
+        boolean isApplied = false;
+        try {
+            player.getInventory().setContents(ItemUtils.itemStackArrayFromBase64(aranarthPlayer.getSurvivalInventory()));
+            isApplied = true;
+            int itemCount = 0;
+            for (ItemStack item : player.getInventory().getContents()) {
+                if (Objects.nonNull(item)) {
+                    itemCount++;
+                }
+            }
+            AranarthCore.getInstance().getLogger().info("[Join] " + player.getName() + " - MySQL inventory restore applied: " + itemCount + " item(s).");
+        } catch (Exception e) {
+            AranarthCore.getInstance().getLogger().warning(
+                    "[Inv] Failed to apply survival inventory on login for " + player.getName() + ": " + e.getMessage());
+        }
+
+        if (!aranarthPlayer.getSurvivalEnderChest().isEmpty()) {
+            try {
+                player.getEnderChest().setContents(ItemUtils.itemStackArrayFromBase64(aranarthPlayer.getSurvivalEnderChest()));
+            } catch (Exception e) {
+                AranarthCore.getInstance().getLogger().warning(
+                        "[Inv] Failed to apply ender chest on login for " + player.getName() + ": " + e.getMessage());
+            }
+        }
+
+        LifeRip.syncMaxHealth(player);
+        if (aranarthPlayer.getSurvivalHealth() > 0) {
+            player.setHealth(Math.min(aranarthPlayer.getSurvivalHealth(), player.getAttribute(Attribute.MAX_HEALTH).getValue()));
+        }
+        player.setFoodLevel(aranarthPlayer.getSurvivalFoodLevel());
+        player.setSaturation(aranarthPlayer.getSurvivalSaturation());
+        player.setLevel(aranarthPlayer.getSurvivalExpLevel());
+        player.setExp(aranarthPlayer.getSurvivalExpProgress());
+        return isApplied;
+    }
+
+    /**
+     * Moves the player to spawn if they are in a world with another inventory, such as creative or arena.
+     *
+     * @param player The player.
+     */
+    private void moveToSurvivalWorld(Player player) {
+        if (AranarthUtils.isSurvivalWorld(player.getWorld().getName())) {
+            return;
+        }
+
+        World fallbackWorld = Bukkit.getWorld("spawn");
+        if (Objects.isNull(fallbackWorld)) {
+            fallbackWorld = Bukkit.getWorld("world");
+        }
+        if (Objects.nonNull(fallbackWorld)) {
+            player.teleport(new Location(fallbackWorld, 0.5, 101, 0.5, 180, 0));
         }
     }
 

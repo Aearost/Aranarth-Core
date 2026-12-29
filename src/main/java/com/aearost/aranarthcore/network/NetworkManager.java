@@ -242,6 +242,14 @@ public class NetworkManager {
     public static final String KEY_SERVER_STARTED = "server_started:";
     public static final String KEY_HEARTBEAT = "heartbeat:";
     private static final int HEARTBEAT_TTL_SECONDS = 90;
+    /**
+     * How long a fallback snapshot outlives SMP going down, long enough for the server to stay off for a while.
+     */
+    private static final int SMP_SNAPSHOT_TTL_SECONDS = 24 * 60 * 60;
+    /**
+     * How long the snapshot of a kicked or timed out player lasts, short as SMP is usually still online.
+     */
+    private static final int SMP_QUIT_SNAPSHOT_TTL_SECONDS = 600;
     private static NetworkManager instance;
     private final String thisServer;
     private final DatabaseManager db;
@@ -416,7 +424,7 @@ public class NetworkManager {
     /**
      * Periodically snapshots every online SMP player's inventory + stats to MySQL so
      * that Survival can restore them if Velocity routes a player there as a fallback
-     * during an SMP restart or crash. TTL is 10 minutes; refreshed every 30 seconds.
+     * during an SMP restart or crash. Refreshed every 30 seconds.
      */
     private void startSmpFallbackSnapshots() {
         // Collect inventory data synchronously on the main thread, then write async.
@@ -434,7 +442,7 @@ public class NetworkManager {
                                 continue;
                             }
                             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(),
-                                    () -> db.saveTempData(key, json, 600)); // 10-min TTL
+                                    () -> db.saveTempData(key, json, SMP_SNAPSHOT_TTL_SECONDS));
                         } catch (Exception e) {
                             AranarthCore.getInstance().getLogger().warning("[SmpSnapshot] Failed to snapshot " + p.getName() + ": " + e.getMessage());
                         }
@@ -548,8 +556,11 @@ public class NetworkManager {
      * Writes a one-off SMP fallback snapshot for this player synchronously (no async
      * dispatch). Used during shutdown where async tasks may not complete, and on quit.
      * Safe to call from any thread.
+     *
+     * @param player The player to snapshot.
+     * @param isShutdown Whether SMP is going down, which keeps the snapshot until it is back.
      */
-    public void writeSmpFallbackSnapshot(Player player) {
+    public void writeSmpFallbackSnapshot(Player player, boolean isShutdown) {
         if (!DatabaseManager.isActive()) {
             return;
         }
@@ -558,7 +569,8 @@ public class NetworkManager {
             if (Objects.isNull(json)) {
                 return;
             }
-            db.saveTempData(KEY_SMP_RESTART_INV + player.getUniqueId(), json, 600);
+            db.saveTempData(KEY_SMP_RESTART_INV + player.getUniqueId(), json,
+                    isShutdown ? SMP_SNAPSHOT_TTL_SECONDS : SMP_QUIT_SNAPSHOT_TTL_SECONDS);
             AranarthCore.getInstance().getLogger().info("[SmpSnapshot] Snapshot written for " + player.getName());
         } catch (Exception e) {
             AranarthCore.getInstance().getLogger().warning("[SmpSnapshot] Failed to write shutdown snapshot for " + player.getName() + ": " + e.getMessage());

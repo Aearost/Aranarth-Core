@@ -250,7 +250,7 @@ public class PlayerServerQuitListener implements Listener {
             if (e.getReason() == PlayerQuitEvent.QuitReason.DISCONNECTED) {
                 DatabaseManager.getInstance().deleteTempData(NetworkManager.KEY_SMP_RESTART_INV + player.getUniqueId());
             } else {
-                NetworkManager.getInstance().writeSmpFallbackSnapshot(player);
+                NetworkManager.getInstance().writeSmpFallbackSnapshot(player, false);
             }
         }
 

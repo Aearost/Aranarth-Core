@@ -2357,7 +2357,7 @@ public class AranarthCore extends JavaPlugin {
         // write for the final seconds before the server stops accepting connections.
         if (isSmpServer() && NetworkManager.isActive()) {
             for (Player p : onlinePlayers) {
-                NetworkManager.getInstance().writeSmpFallbackSnapshot(p);
+                NetworkManager.getInstance().writeSmpFallbackSnapshot(p, true);
             }
         }
 
