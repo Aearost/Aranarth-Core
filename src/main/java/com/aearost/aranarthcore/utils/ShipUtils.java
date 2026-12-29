@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.ShipSize;
 import com.aearost.aranarthcore.enums.ShipState;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.Dominion;
@@ -280,7 +281,9 @@ public class ShipUtils {
                 ChatUtils.translateToColor(Lang.getFor(player, "ship.launch_button_hover")), "/ship launch confirm", false);
         Component cancel = ChatUtils.clickableCommand(toComponent(Lang.getFor(player, "ship.cancel_button")),
                 ChatUtils.translateToColor(Lang.getFor(player, "ship.cancel_button_hover")), "/ship launch cancel", false);
-        player.sendMessage(toComponent(ChatUtils.chatMessage(Lang.getFor(player, "ship.launch_ready", "count", scan.getBlocks().size())))
+        int blockCount = scan.getBlocks().size();
+        String sizeName = Lang.getFor(player, ShipSize.of(blockCount).getLangKey());
+        player.sendMessage(toComponent(ChatUtils.chatMessage(Lang.getFor(player, "ship.launch_ready", "count", blockCount, "size", sizeName)))
                 .append(Component.space()).append(launch).append(Component.space()).append(cancel));
     }
 
@@ -530,8 +533,7 @@ public class ShipUtils {
     private static void spawnActive(ShipRecord record, Map<Long, BaseBlock> blocks, ShipBlueprint blueprint, World world, double centerX,
             double centerZ, float yaw) {
         Ship ship = new Ship(world, blueprint, centerX, record.getWaterBlockY(), centerZ, yaw);
-        double[] factors = ShipBuildUtils.getSizeFactors(record.getBlockCount());
-        ship.setSizeFactors(factors[0], (float) factors[1]);
+        ship.setSize(ShipSize.of(record.getBlockCount()), ShipBuildUtils.getTurnFactor(record.getBlockCount()));
         ActiveShip active = new ActiveShip(record, blocks);
         activeShips.put(ship, active);
         addShip(ship);

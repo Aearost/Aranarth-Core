@@ -1,6 +1,7 @@
 AranarthCore v. 1.20
 
 World & Events
+[~] Ships now come in small, medium and large sizes, each with their own speed, acceleration, and turning
 [~] Ships can now break through regular ice when sailing
 
 Bending & Abilities

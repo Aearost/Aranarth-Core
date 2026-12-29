@@ -59,14 +59,10 @@ public class ShipBuildUtils {
     /** The only entities a ship carries along. Anything else aboard stays where it is when the ship launches. */
     private static final Set<EntityType> CARRIED_ENTITIES = EnumSet.of(EntityType.ITEM_FRAME, EntityType.GLOW_ITEM_FRAME, EntityType.PAINTING,
             EntityType.ARMOR_STAND);
-    /** Blocks per tick a vanilla boat sails on open water. */
-    private static final double VANILLA_BOAT_SPEED = 0.4;
-    /** Ships up to this many blocks sail as fast as a vanilla boat, and bigger ships sail faster. */
-    private static final int BASE_SPEED_BLOCKS = 100;
-    /** How many times as fast as a vanilla boat the biggest ship sails. */
-    private static final double MAX_SPEED_MULTIPLIER = 3;
-    /** The share of the full turning speed the biggest ship turns at. */
-    private static final float MIN_TURN_FACTOR = 0.6F;
+    /** The share of the full turning speed the smallest ship turns at. */
+    private static final float MAX_TURN_FACTOR = 1.4F;
+    /** The share of the full turning speed the biggest ship any rank may build turns at. */
+    private static final float MIN_TURN_FACTOR = 0.5F;
     /** Past this many solid boxes, only the boxes players stand on are kept, so a huge ship stays light. */
     private static final int MAX_COLLIDERS = 400;
     /** The biggest cube a stretch of deck is merged into. */
@@ -153,17 +149,14 @@ public class ShipBuildUtils {
     }
 
     /**
-     * Provides how fast a ship of the given size sails and how well it turns. Up to 100 blocks it sails as fast as a
-     * vanilla boat; bigger ships carry more sail, up to 3 times that speed at the biggest ship any rank may build (1500 blocks),
-     * but turn more slowly, down to 60% of the turning speed.
+     * Provides how well a ship of the given size turns: the more blocks it has, the slower it turns.
      *
      * @param blockCount How many blocks the ship is made of.
-     * @return The top speed in blocks per tick, and the turn factor.
+     * @return The share of the full turning speed the ship reaches.
      */
-    public static double[] getSizeFactors(int blockCount) {
-        int maxBlocks = RANK_CAPS[RANK_CAPS.length - 1][0];
-        double share = Math.max(0, Math.min(1, (blockCount - BASE_SPEED_BLOCKS) / (double) (maxBlocks - BASE_SPEED_BLOCKS)));
-        return new double[]{VANILLA_BOAT_SPEED * (1 + (MAX_SPEED_MULTIPLIER - 1) * share), 1 - (1 - MIN_TURN_FACTOR) * share};
+    public static float getTurnFactor(int blockCount) {
+        float share = Math.min(1F, blockCount / (float) RANK_CAPS[RANK_CAPS.length - 1][0]);
+        return MAX_TURN_FACTOR - (MAX_TURN_FACTOR - MIN_TURN_FACTOR) * share;
     }
 
     /**

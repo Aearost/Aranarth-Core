@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.objects;
 
+import com.aearost.aranarthcore.enums.ShipSize;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.BlockPositionUtils;
 import com.aearost.aranarthcore.utils.PlacedFoodUtils;
@@ -49,12 +50,8 @@ import java.util.UUID;
  */
 public class Ship {
 
-    /** Blocks per tick at full sail, unless the ship's size sets its own top speed. */
-    private static final double MAX_SPEED = 0.3;
-    /** Ticks a ship takes to reach full sail from a standstill, whatever its top speed. */
-    private static final double ACCELERATION_TICKS = 50;
-    /** Ticks a ship braking from full sail takes to stop, whatever its top speed. */
-    private static final double BRAKING_TICKS = 25;
+    /** How many times as fast a ship brakes as it speeds up. */
+    private static final double BRAKING_FACTOR = 2;
     /**
      * The longest step the ship is checked against the world in. A fast ship moves more than a block a tick, so it
      * is checked at every step along the way and can never skip through a thin wall or pillar.
@@ -77,8 +74,14 @@ public class Ship {
     private static final double DRAG = 0.97;
     /** Speed under which a drifting ship stops. */
     private static final double MIN_SPEED = 0.002;
-    /** The share of its full sail speed a ship needs to break through ice. */
+    /** The share of its full sail speed a ship needs to break into ice. */
     private static final double ICE_BREAK_SPEED_SHARE = 0.5;
+    /** The share of its full sail speed under which a medium ship already plowing through ice gets stuck in it. */
+    private static final double ICE_STUCK_SPEED_SHARE = 0.1;
+    /** The share of its full sail speed a medium ship loses for each block of ice it breaks. */
+    private static final double ICE_SPEED_LOSS = 0.005;
+    /** Ticks after breaking ice in which a medium ship cannot speed up, long enough to reach the next row of ice. */
+    private static final int PLOW_TICKS = 20;
     /** How far away breaking ice can be heard, in blocks. */
     private static final double ICE_BREAK_SOUND_RANGE = 16;
     /** Degrees per tick the ship turns at standstill. */
@@ -123,8 +126,9 @@ public class Ship {
     private double speed;
     private int tickCount;
     private int stillTicks;
-    /** Blocks per tick this ship sails at full sail. */
-    private double maxSpeed = MAX_SPEED;
+    private ShipSize size = ShipSize.SMALL;
+    /** Ticks left in which the ship counts as plowing through ice. */
+    private int plowTicks;
     /** The share of the full turning speed this ship reaches, lower for bigger ships. */
     private float turnFactor = 1F;
     private boolean wasMoving;
@@ -310,6 +314,7 @@ public class Ship {
      */
     public void tick() {
         tickCount++;
+        plowTicks = Math.max(0, plowTicks - 1);
         shipPlayers.clear();
         for (Cow seat : seats) {
             for (Entity passenger : seat.getPassengers()) {
@@ -407,6 +412,7 @@ public class Ship {
         if (!fitsAlongTheWay(newX, newZ, newYaw)) {
             // Run aground: stop dead, but still let the helmsman turn away from the obstacle
             speed = 0;
+            plowTicks = 0;
             newX = x;
             newZ = z;
             if (turn == 0F || !fitsAlongTheWay(x, z, newYaw)) {
@@ -426,7 +432,7 @@ public class Ship {
         yaw = newYaw;
         filledBlocks = null;
         root.teleport(new Location(world, x, deckY, z));
-        if (Math.abs(speed) > maxSpeed / 2 && tickCount % 4 == 0) {
+        if (Math.abs(speed) > size.getMaxSpeed() / 2 && tickCount % 4 == 0) {
             spawnWake();
         }
         return true;
@@ -454,7 +460,8 @@ public class Ship {
     }
 
     /**
-     * Breaks the ice the ship is sailing into: open water in the hull's way, and nothing above the water line.
+     * Breaks the ice the ship is sailing into: open water in the hull's way, and nothing above the water line. Every
+     * block of it slows a medium ship down.
      */
     private void breakIce() {
         if (iceInTheWay.isEmpty()) {
@@ -467,6 +474,10 @@ public class Ship {
         }
         // One sound for all of it, as a wide bow breaks many blocks at once
         playIceBreakSound(iceInTheWay.iterator().next().getLocation());
+        if (size == ShipSize.MEDIUM) {
+            speed = Math.max(0, speed - size.getMaxSpeed() * ICE_SPEED_LOSS * iceInTheWay.size());
+            plowTicks = PLOW_TICKS;
+        }
         iceInTheWay.clear();
     }
 
@@ -531,14 +542,15 @@ public class Ship {
     }
 
     /**
-     * Provides whether the ship is fast enough to break the block and it is regular ice. Ice from bending is left
+     * Provides whether the ship is big and fast enough to break the block and it is regular ice. Ice from bending is left
      * alone as it reverts by itself, and so is ice at the water line over air, where its water would pour down.
      *
      * @param block The block in the way.
      * @return True if the ship can break the block.
      */
     private boolean isBreakableIce(Block block) {
-        return block.getType() == Material.ICE && Math.abs(speed) >= maxSpeed * ICE_BREAK_SPEED_SHARE && !TempBlock.isTempBlock(block)
+        double neededShare = plowTicks > 0 ? ICE_STUCK_SPEED_SHARE : ICE_BREAK_SPEED_SHARE;
+        return block.getType() == Material.ICE && size != ShipSize.SMALL && speed >= size.getMaxSpeed() * neededShare && !TempBlock.isTempBlock(block)
                 && (block.getY() > waterBlockY || !block.getRelative(BlockFace.DOWN).isEmpty());
     }
 
@@ -746,10 +758,15 @@ public class Ship {
      */
     private float readHelm(Player helmsman) {
         Input input = helmsman.getCurrentInput();
+        double maxSpeed = size.getMaxSpeed();
+        double acceleration = maxSpeed / size.getAccelerationTicks();
         if (input.isForward()) {
-            speed = Math.min(maxSpeed, speed + maxSpeed / ACCELERATION_TICKS);
+            // A ship plowing through ice only keeps the speed it has left, or it would never get stuck
+            if (plowTicks == 0) {
+                speed = Math.min(maxSpeed, speed + acceleration);
+            }
         } else if (input.isBackward()) {
-            speed = Math.max(-MAX_REVERSE_SPEED, speed - maxSpeed / BRAKING_TICKS);
+            speed = Math.max(-MAX_REVERSE_SPEED, speed - acceleration * BRAKING_FACTOR);
         } else {
             drift();
         }
@@ -993,13 +1010,13 @@ public class Ship {
     }
 
     /**
-     * Sets how fast the ship sails and how well it turns for its size.
+     * Sets how the ship sails and turns for its size.
      *
-     * @param maxSpeed The blocks per tick the ship sails at full sail.
+     * @param size The size of the ship.
      * @param turnFactor The share of the full turning speed the ship reaches.
      */
-    public void setSizeFactors(double maxSpeed, float turnFactor) {
-        this.maxSpeed = maxSpeed;
+    public void setSize(ShipSize size, float turnFactor) {
+        this.size = size;
         this.turnFactor = turnFactor;
     }
 
