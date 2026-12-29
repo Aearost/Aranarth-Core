@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Represents a ship sailing on the water. It is drawn with block displays riding one anchor, and while it is still
@@ -84,6 +85,18 @@ public class Ship {
     private static final int PLOW_TICKS = 20;
     /** How far away breaking ice can be heard, in blocks. */
     private static final double ICE_BREAK_SOUND_RANGE = 16;
+    /** How far away from its middle a sailing ship can be heard, in blocks. */
+    private static final double SAIL_SOUND_RANGE = 16;
+    /** Ticks between two sounds of water washing along the hull. */
+    private static final int HULL_SOUND_TICKS = 8;
+    /** Ticks between two waves breaking on the bow, which only happens above half of full sail. */
+    private static final int WAVE_SOUND_TICKS = 40;
+    /** The volume of water along the hull when the ship barely moves. */
+    private static final float MIN_HULL_VOLUME = 0.2F;
+    /** The volume of water along the hull at full sail. */
+    private static final float MAX_HULL_VOLUME = 0.7F;
+    /** The volume of a wave breaking on the bow. */
+    private static final float WAVE_VOLUME = 0.3F;
     /** Degrees per tick the ship turns at standstill. */
     private static final float MIN_TURN_RATE = 0.8F;
     /** Degrees per tick the ship turns at full sail. */
@@ -435,7 +448,65 @@ public class Ship {
         if (Math.abs(speed) > size.getMaxSpeed() / 2 && tickCount % 4 == 0) {
             spawnWake();
         }
+        playSailSounds();
         return true;
+    }
+
+    /**
+     * Plays the water washing along the hull, louder the faster the ship sails, and waves breaking on the bow once it
+     * is fast enough to throw spray. Bigger ships sound deeper. A ship turning on the spot is silent.
+     */
+    private void playSailSounds() {
+        if (speed == 0) {
+            return;
+        }
+
+        float speedShare = (float) Math.min(1, Math.abs(speed) / size.getMaxSpeed());
+        if (tickCount % HULL_SOUND_TICKS == 0) {
+            float volume = MIN_HULL_VOLUME + (MAX_HULL_VOLUME - MIN_HULL_VOLUME) * speedShare;
+            playSailSound(Sound.ENTITY_BOAT_PADDLE_WATER, volume, size.getHullPitch());
+        }
+        if (speedShare > 0.5F && tickCount % WAVE_SOUND_TICKS == 0) {
+            playSailSound(Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, WAVE_VOLUME, size.getWavePitch());
+        }
+    }
+
+    /**
+     * Plays a sound of the sailing ship to its riders and everyone nearby. The sound is tied to an entity instead of a
+     * place, as a fast ship would leave it behind. Riders hear it from themselves, so it is just as loud in every seat.
+     *
+     * @param sound The sound.
+     * @param volume The volume before the listener's own setting.
+     * @param basePitch The lowest pitch, raised a little at random so that the sound does not feel looped.
+     */
+    private void playSailSound(Sound sound, float volume, float basePitch) {
+        float pitch = basePitch + ThreadLocalRandom.current().nextFloat() * 0.25F;
+        for (Player rider : getRiders()) {
+            playTransportationSound(rider, rider, sound, volume, pitch);
+        }
+        for (Player listener : world.getNearbyPlayers(root.getLocation(), SAIL_SOUND_RANGE)) {
+            if (!shipPlayers.contains(listener.getUniqueId())) {
+                playTransportationSound(listener, root, sound, volume, pitch);
+            }
+        }
+    }
+
+    private void playTransportationSound(Player listener, Entity source, Sound sound, float volume, float pitch) {
+        float share = getTransportationVolume(listener);
+        if (share > 0) {
+            listener.playSound(source, sound, SoundCategory.BLOCKS, volume * share, pitch);
+        }
+    }
+
+    /**
+     * Provides the player's own Transportation volume from {@code /sounds}.
+     *
+     * @param listener The player hearing the sound.
+     * @return The share of the full volume to play sounds at, where 0 is muted.
+     */
+    private static float getTransportationVolume(Player listener) {
+        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(listener.getUniqueId());
+        return Objects.isNull(aranarthPlayer) ? 1F : aranarthPlayer.getTransportationSoundVolume() / 100F;
     }
 
     /**
@@ -488,10 +559,9 @@ public class Ship {
      */
     private void playIceBreakSound(Location location) {
         for (Player listener : world.getNearbyPlayers(location, ICE_BREAK_SOUND_RANGE)) {
-            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(listener.getUniqueId());
-            int percent = Objects.isNull(aranarthPlayer) ? 100 : aranarthPlayer.getTransportationSoundVolume();
-            if (percent > 0) {
-                listener.playSound(location, Sound.BLOCK_GLASS_BREAK, SoundCategory.BLOCKS, percent / 100F, 0.8F);
+            float volume = getTransportationVolume(listener);
+            if (volume > 0) {
+                listener.playSound(location, Sound.BLOCK_GLASS_BREAK, SoundCategory.BLOCKS, volume, 0.8F);
             }
         }
     }

@@ -5,21 +5,25 @@ package com.aearost.aranarthcore.enums;
  */
 public enum ShipSize {
     /** The nimblest ship. It gets up to speed the quickest, but ice stops it. */
-    SMALL(500, 0.75, 25, "ship.size_small"),
+    SMALL(500, 0.75, 25, 0.8F, 0.7F, "ship.size_small"),
     /** The fastest ship. It plows through ice, but every block of it costs speed. */
-    MEDIUM(1000, 0.95, 50, "ship.size_medium"),
+    MEDIUM(1000, 0.95, 50, 0.65F, 0.6F, "ship.size_medium"),
     /** The slowest ship. It crushes ice without slowing down. */
-    LARGE(Integer.MAX_VALUE, 0.65, 100, "ship.size_large");
+    LARGE(Integer.MAX_VALUE, 0.65, 100, 0.5F, 0.5F, "ship.size_large");
 
     private final int maxBlocks;
     private final double maxSpeed;
     private final int accelerationTicks;
+    private final float hullPitch;
+    private final float wavePitch;
     private final String langKey;
 
-    ShipSize(int maxBlocks, double maxSpeed, int accelerationTicks, String langKey) {
+    ShipSize(int maxBlocks, double maxSpeed, int accelerationTicks, float hullPitch, float wavePitch, String langKey) {
         this.maxBlocks = maxBlocks;
         this.maxSpeed = maxSpeed;
         this.accelerationTicks = accelerationTicks;
+        this.hullPitch = hullPitch;
+        this.wavePitch = wavePitch;
         this.langKey = langKey;
     }
 
@@ -54,6 +58,24 @@ public enum ShipSize {
      */
     public int getAccelerationTicks() {
         return accelerationTicks;
+    }
+
+    /**
+     * Provides how deep the water washing along the hull sounds. Bigger ships sound deeper.
+     *
+     * @return The lowest pitch of the sound, where 0.5 is the deepest the game can play.
+     */
+    public float getHullPitch() {
+        return hullPitch;
+    }
+
+    /**
+     * Provides how deep the waves breaking on the bow sound. Bigger ships sound deeper.
+     *
+     * @return The lowest pitch of the sound, where 0.5 is the deepest the game can play.
+     */
+    public float getWavePitch() {
+        return wavePitch;
     }
 
     public String getLangKey() {
