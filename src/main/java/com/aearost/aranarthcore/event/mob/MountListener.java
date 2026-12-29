@@ -592,17 +592,26 @@ public class MountListener implements Listener {
         }
     }
 
+    /**
+     * Provides whether the player is steering a mount, rather than only sitting on one as a passenger.
+     *
+     * @param player The player.
+     * @return True if the player is the first passenger of an active mount.
+     */
+    public static boolean isSteering(Player player) {
+        Entity mount = player.getVehicle();
+        if (Objects.isNull(mount) || !activeMounts.containsKey(mount.getUniqueId())) {
+            return false;
+        }
+
+        List<Entity> passengers = mount.getPassengers();
+        return !passengers.isEmpty() && passengers.getFirst().equals(player);
+    }
+
     @EventHandler
     public void onPlayerInput(PlayerInputEvent event) {
         Player player = event.getPlayer();
-        if (!(player.getVehicle() instanceof LivingEntity mount)) {
-            return;
-        }
-        if (!activeMounts.containsKey(mount.getUniqueId())) {
-            return;
-        }
-        List<Entity> passengers = mount.getPassengers();
-        if (passengers.isEmpty() || !passengers.get(0).equals(player)) {
+        if (!(player.getVehicle() instanceof LivingEntity mount) || !isSteering(player)) {
             return;
         }
 

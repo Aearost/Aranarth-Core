@@ -23,5 +23,6 @@ Quality of Life
 
 Cross-server & Technical
 [~] Fixed inventories rolling back when logging in while the SMP is still offline after a shutdown
+[~] Fixed the anti-cheat flagging players for ignoring knockback while riding their mount
 
 Miscellaneous
