@@ -7,6 +7,7 @@ import com.aearost.aranarthcore.enums.QuestTrigger;
 import com.aearost.aranarthcore.enums.SimonSaysTask;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
+import com.aearost.aranarthcore.objects.ChatGameCredit;
 import com.aearost.aranarthcore.objects.ChatGameRound;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
@@ -32,12 +33,14 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Runs the chat games: picks which game each round plays, keeps the round in sync across the network, and handles
  * winning, streaks, rewards and records for every game. Each game creates its rounds and checks its answers in its
  * own Utils ({@link UnscrambleUtils}, {@link MissingLettersUtils}, {@link QuickMathUtils}, {@link TriviaUtils} and
- * {@link SimonSaysUtils}). Survival schedules the rounds; SMP only joins them.
+ * {@link SimonSaysUtils}), and {@link ChatGameDiscordUtils} plays them in Discord. Survival schedules the rounds; SMP
+ * only joins them.
  */
 public class ChatGameUtils {
 
@@ -301,6 +304,7 @@ public class ChatGameUtils {
         if (NetworkManager.isActive()) {
             NetworkManager.getInstance().publishChatGameStart(round.type(), round.prompt(), round.answer());
         }
+        ChatGameDiscordUtils.announceStart(round);
         return true;
     }
 
@@ -390,6 +394,7 @@ public class ChatGameUtils {
         if (NetworkManager.isActive()) {
             NetworkManager.getInstance().publishChatGameExpire(type, expectedAnswer);
         }
+        ChatGameDiscordUtils.announceNobody(type, getShownAnswer(type, expectedAnswer));
         scheduleNextGame();
     }
 
@@ -401,10 +406,21 @@ public class ChatGameUtils {
      * @return True if the player answered correctly, so the chat message should be cancelled.
      */
     public static boolean tryAnswer(Player player, String message) {
+        String answer = getMatchingAnswer(message);
+        return Objects.nonNull(answer) && claimWin(player, answer);
+    }
+
+    /**
+     * Provides the answer of the active round if the given message is a correct answer to it.
+     *
+     * @param message The message.
+     * @return The answer, which identifies the round, or null if the message is wrong or no round is active.
+     */
+    static String getMatchingAnswer(String message) {
         ChatGameType type = currentType;
         String answer = currentAnswer;
         if (Objects.isNull(type) || Objects.isNull(answer)) {
-            return false;
+            return null;
         }
 
         boolean isCorrect = switch (type) {
@@ -415,7 +431,7 @@ public class ChatGameUtils {
             // Simon Says is won by actions, not chat
             case SIMON_SAYS -> false;
         };
-        return isCorrect && claimWin(player, answer);
+        return isCorrect ? answer : null;
     }
 
     /**
@@ -460,15 +476,88 @@ public class ChatGameUtils {
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             String winnerNickname = AranarthUtils.getPlayer(player.getUniqueId()).getNickname();
             announceWin(type, winnerNickname, expectedAnswer, elapsedSeconds, localStreakCount);
-            rewardWinner(player, type, elapsedSeconds, localStreakCount);
+            rewardWinner(player.getUniqueId(), type, elapsedSeconds, localStreakCount);
             boolean newGlobalRecord = updateGlobalRecord(type, player.getUniqueId(), winnerNickname, elapsedSeconds);
-            if (NetworkManager.isActive()) {
-                NetworkManager.getInstance().publishChatGameWin(type, winnerNickname, expectedAnswer, player.getUniqueId(),
-                        elapsedSeconds, newGlobalRecord, winnerNickname, player.getUniqueId(), elapsedSeconds, localStreakCount);
-            }
-            scheduleNextGame();
+            finishWonRound(type, winnerNickname, expectedAnswer, player.getUniqueId(), elapsedSeconds, newGlobalRecord, localStreakCount);
         });
         return true;
+    }
+
+    /**
+     * Ends the round in favor of someone who answered in Discord. Every server sees the Discord message, so only the
+     * server that started the round processes it.
+     *
+     * @param winnerUUID The UUID of the player linked to the Discord account, or null if it is not linked.
+     * @param discordId The Discord user ID of the winner.
+     * @param discordName The name of the winner in Discord.
+     * @param expectedAnswer The answer of the round they won.
+     * @param rewardHandler Receives how the win was rewarded, on the main thread.
+     * @return True if the answer won the round, or another server is processing it.
+     */
+    static boolean claimDiscordWin(UUID winnerUUID, String discordId, String discordName, String expectedAnswer, Consumer<DiscordReward> rewardHandler) {
+        // Someone without a linked account still needs an identity for their streak
+        UUID streakUUID = Objects.nonNull(winnerUUID) ? winnerUUID
+                : UUID.nameUUIDFromBytes(("discord:" + discordId).getBytes(StandardCharsets.UTF_8));
+        ChatGameType type;
+        int streak;
+        double elapsedSeconds;
+        synchronized (gameLock) {
+            if (!expectedAnswer.equals(currentAnswer)) {
+                return false;
+            }
+            if (!isThisServer(currentGameOrigin)) {
+                return true;
+            }
+
+            elapsedSeconds = (System.currentTimeMillis() - gameStartTime) / 1000.0;
+            type = currentType;
+            clearRound();
+            streak = advanceStreak(streakUUID);
+        }
+
+        Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
+            AranarthPlayer aranarthPlayer = Objects.nonNull(winnerUUID) ? AranarthUtils.getPlayer(winnerUUID) : null;
+            boolean isLinked = Objects.nonNull(aranarthPlayer);
+            String winnerName = isLinked ? aranarthPlayer.getNickname() : discordName;
+            announceWin(type, winnerName, expectedAnswer, elapsedSeconds, streak);
+
+            double reward = getReward(aranarthPlayer, streak);
+            boolean newGlobalRecord = false;
+            if (isLinked) {
+                // A winner who is online on another server is rewarded there once the win reaches it
+                boolean isOnlineElsewhere = Objects.isNull(Bukkit.getPlayer(winnerUUID))
+                        && NetworkManager.isActive() && Objects.nonNull(NetworkManager.getInstance().getRemotePlayer(winnerUUID));
+                if (!isOnlineElsewhere) {
+                    rewardWinner(winnerUUID, type, elapsedSeconds, streak);
+                }
+                newGlobalRecord = updateGlobalRecord(type, winnerUUID, winnerName, elapsedSeconds);
+            }
+            finishWonRound(type, winnerName, expectedAnswer, streakUUID, elapsedSeconds, newGlobalRecord, streak);
+            rewardHandler.accept(new DiscordReward(isLinked, new ChatGameCredit(type, reward, elapsedSeconds, streak)));
+        });
+        return true;
+    }
+
+    /**
+     * Sends a win to the other servers and to Discord, then schedules the next round. Called on the server that started
+     * the round.
+     *
+     * @param type The game.
+     * @param winnerName The name of the winner.
+     * @param answer The answer of the round.
+     * @param winnerUUID The UUID of the winner.
+     * @param elapsedSeconds How long the winner took, in seconds.
+     * @param newGlobalRecord True if the win set a new global record.
+     * @param streak The winner's streak count.
+     */
+    private static void finishWonRound(ChatGameType type, String winnerName, String answer, UUID winnerUUID, double elapsedSeconds,
+            boolean newGlobalRecord, int streak) {
+        if (NetworkManager.isActive()) {
+            NetworkManager.getInstance().publishChatGameWin(type, winnerName, answer, winnerUUID,
+                    elapsedSeconds, newGlobalRecord, winnerName, winnerUUID, elapsedSeconds, streak);
+        }
+        ChatGameDiscordUtils.announceWin(type, winnerName, getShownAnswer(type, answer), elapsedSeconds, streak);
+        scheduleNextGame();
     }
 
     /**
@@ -518,9 +607,7 @@ public class ChatGameUtils {
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             announceWin(type, winnerNickname, answer, elapsedSeconds, localStreakCount);
             boolean newGlobalRecord = updateGlobalRecord(type, winnerUUID, winnerNickname, elapsedSeconds);
-            NetworkManager.getInstance().publishChatGameWin(type, winnerNickname, answer, winnerUUID,
-                    elapsedSeconds, newGlobalRecord, winnerNickname, winnerUUID, elapsedSeconds, localStreakCount);
-            scheduleNextGame();
+            finishWonRound(type, winnerNickname, answer, winnerUUID, elapsedSeconds, newGlobalRecord, localStreakCount);
         });
     }
 
@@ -578,10 +665,9 @@ public class ChatGameUtils {
 
         Bukkit.getScheduler().runTask(AranarthCore.getInstance(), () -> {
             announceWin(type, winnerNickname, answer, elapsedSeconds, networkStreakCount);
-            // The winner answered on this server, so they are rewarded here
-            Player winner = Bukkit.getPlayer(winnerUUID);
-            if (Objects.nonNull(winner)) {
-                rewardWinner(winner, type, elapsedSeconds, networkStreakCount);
+            // A winner who is online on this server is rewarded here
+            if (Objects.nonNull(Bukkit.getPlayer(winnerUUID))) {
+                rewardWinner(winnerUUID, type, elapsedSeconds, networkStreakCount);
             }
         });
 
@@ -698,24 +784,46 @@ public class ChatGameUtils {
     }
 
     /**
-     * Pays the round's reward to a winner on this server and records their win, personal best and streak.
+     * Pays the round's reward to a winner and records their win, personal best and streak. The winner is only offline
+     * if they answered in Discord.
      *
-     * @param winner The winner.
+     * @param uuid The UUID of the winner.
      * @param type The game.
      * @param elapsedSeconds How long the winner took, in seconds.
      * @param streak The winner's streak count.
      */
-    private static void rewardWinner(Player winner, ChatGameType type, double elapsedSeconds, int streak) {
-        UUID uuid = winner.getUniqueId();
-        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(uuid);
-        double multiplier = Math.min(1.0 + 0.1 * (streak - 1), 2.0);
-        double reward = getRankReward(aranarthPlayer) * multiplier;
-
+    private static void rewardWinner(UUID uuid, ChatGameType type, double elapsedSeconds, int streak) {
+        double reward = getReward(AranarthUtils.getPlayer(uuid), streak);
         BalanceUtils.adjustBalance(uuid, reward);
+        recordWin(uuid, type, reward, elapsedSeconds, streak);
+
+        Player winner = Bukkit.getPlayer(uuid);
+        if (Objects.isNull(winner)) {
+            return;
+        }
+
+        QuestUtils.progress(winner, QuestTrigger.CHAT_GAME, "WIN", 1);
+        String rewardText = formatMoney(reward);
+        if (streak > 1) {
+            winner.sendMessage(ChatUtils.chatMessage(Lang.getFor(winner, "unscramble.reward_streak", "reward", rewardText, "count", streak)));
+        } else {
+            winner.sendMessage(ChatUtils.chatMessage(Lang.getFor(winner, "unscramble.reward", "reward", rewardText)));
+        }
+    }
+
+    /**
+     * Records a win in the winner's totals, game record, personal best and longest streak.
+     *
+     * @param uuid The UUID of the winner.
+     * @param type The game.
+     * @param reward The money earned from the win.
+     * @param elapsedSeconds How long the winner took, in seconds.
+     * @param streak The winner's streak count.
+     */
+    static void recordWin(UUID uuid, ChatGameType type, double reward, double elapsedSeconds, int streak) {
         AranarthUtils.addChatGameGuess(uuid);
         AranarthUtils.addChatGameEarnings(uuid, reward);
         ChatGameStatsUtils.recordWin(uuid, type, reward, elapsedSeconds);
-        QuestUtils.progress(winner, QuestTrigger.CHAT_GAME, "WIN", 1);
         // Increment in the DB so /topguesses is always accurate across servers
         if (DatabaseManager.isActive()) {
             Bukkit.getScheduler().runTaskAsynchronously(AranarthCore.getInstance(), () ->
@@ -740,13 +848,18 @@ public class ChatGameUtils {
                         DatabaseManager.getInstance().updateHighestStreak(uuid, streak));
             }
         }
+    }
 
-        String rewardText = formatMoney(reward);
-        if (streak > 1) {
-            winner.sendMessage(ChatUtils.chatMessage(Lang.getFor(winner, "unscramble.reward_streak", "reward", rewardText, "count", streak)));
-        } else {
-            winner.sendMessage(ChatUtils.chatMessage(Lang.getFor(winner, "unscramble.reward", "reward", rewardText)));
-        }
+    /**
+     * Provides the reward for a win, including the streak bonus.
+     *
+     * @param aranarthPlayer The winner, or null for the lowest rank's reward.
+     * @param streak The winner's streak count.
+     * @return The reward.
+     */
+    private static double getReward(AranarthPlayer aranarthPlayer, int streak) {
+        double multiplier = Math.min(1.0 + 0.1 * (streak - 1), 2.0);
+        return (Objects.isNull(aranarthPlayer) ? RANK_REWARDS[0] : getRankReward(aranarthPlayer)) * multiplier;
     }
 
     /**
@@ -880,5 +993,14 @@ public class ChatGameUtils {
 
     static String getCurrentAnswer() {
         return currentAnswer;
+    }
+
+    /**
+     * Represents how a win in Discord was rewarded.
+     *
+     * @param isPaid True if a linked player was paid, false if the win still has to be stored until they link.
+     * @param win The win and what it is worth.
+     */
+    record DiscordReward(boolean isPaid, ChatGameCredit win) {
     }
 }

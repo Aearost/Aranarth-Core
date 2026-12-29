@@ -21,6 +21,7 @@ import com.aearost.aranarthcore.utils.AranarthiumAppearanceUtils;
 import com.aearost.aranarthcore.utils.AranarthiumUtils;
 import com.aearost.aranarthcore.utils.ArrowModelUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
+import com.aearost.aranarthcore.utils.ChatGameDiscordUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.DataSafetyUtils;
 import com.aearost.aranarthcore.utils.DateUtils;
@@ -458,6 +459,7 @@ public class PlayerServerJoinListener implements Listener {
             AranarthPlayer apForNetwork = AranarthUtils.getPlayer(player.getUniqueId());
             NetworkManager.getInstance().publishPlayerJoin(player.getUniqueId(), apForNetwork);
         }
+        ChatGameDiscordUtils.payCreditsAfterJoin(player.getUniqueId());
         SmpVisitorUtils.sendWelcome(player);
         // A cross-server arrival teleports afterwards, which applies them again at the destination
         SpawnBoostUtils.applySpawnBoostNextTick(player);

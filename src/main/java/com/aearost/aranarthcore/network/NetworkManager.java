@@ -39,6 +39,7 @@ import com.aearost.aranarthcore.utils.AfkUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.AvatarUtils;
 import com.aearost.aranarthcore.utils.BrewRecipeUtils;
+import com.aearost.aranarthcore.utils.ChatGameDiscordUtils;
 import com.aearost.aranarthcore.utils.ChatGameUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CouponUtils;
@@ -166,6 +167,7 @@ public class NetworkManager {
     public static final String CH_CHAT_GAME_WIN = "aranarth:chat_game_win";
     public static final String CH_CHAT_GAME_EXPIRE = "aranarth:chat_game_expire";
     public static final String CH_CHAT_GAME_CLAIM = "aranarth:chat_game_claim";
+    public static final String CH_CHAT_GAME_CREDIT = "aranarth:chat_game_credit";
     public static final String CH_DEATH = "aranarth:death";
     public static final String CH_BREW_UNLOCK = "aranarth:brew_unlock";
     public static final String CH_BALANCE_ADJUST = "aranarth:balance_adjust";
@@ -695,6 +697,7 @@ public class NetworkManager {
             case CH_CHAT_GAME_WIN -> handleChatGameWin(json);
             case CH_CHAT_GAME_EXPIRE -> handleChatGameExpire(json);
             case CH_CHAT_GAME_CLAIM -> handleChatGameClaim(json);
+            case CH_CHAT_GAME_CREDIT -> handleChatGameCredit(json);
             case CH_DEATH -> handleDeath(json);
             case CH_BREW_UNLOCK -> handleBrewUnlock(json);
             case CH_BALANCE_ADJUST -> handleBalanceAdjust(json);
@@ -3874,6 +3877,19 @@ public class NetworkManager {
     }
 
     /**
+     * Notifies all other servers that a chat game win was stored for a Discord user, as they may be linked on one of
+     * those servers instead.
+     *
+     * @param discordId The Discord user ID of the winner.
+     */
+    public void publishChatGameCredit(String discordId) {
+        JsonObject json = new JsonObject();
+        json.addProperty("server", thisServer);
+        json.addProperty("discordId", discordId);
+        publish(CH_CHAT_GAME_CREDIT, json);
+    }
+
+    /**
      * Notifies all other servers that the chat game round expired with no winner.
      *
      * @param type The game.
@@ -5475,6 +5491,14 @@ public class NetworkManager {
         String playerNickname = json.get("playerNickname").getAsString();
         double elapsedSeconds = json.get("elapsedSeconds").getAsDouble();
         ChatGameUtils.processRemoteClaim(playerUUID, playerNickname, elapsedSeconds);
+    }
+
+    private void handleChatGameCredit(JsonObject json) {
+        if (json.get("server").getAsString().equals(thisServer)) {
+            return;
+        }
+
+        ChatGameDiscordUtils.payCreditsIfLinked(json.get("discordId").getAsString());
     }
 
     /**

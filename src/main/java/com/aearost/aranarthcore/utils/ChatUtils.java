@@ -735,8 +735,16 @@ public class ChatUtils {
      * @return Confirmation if the player is currently muted.
      */
     public static boolean isPlayerMuted(Player player) {
-        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+        return isPlayerMuted(AranarthUtils.getPlayer(player.getUniqueId()));
+    }
 
+    /**
+     * Determines whether the player is currently muted, whether or not they are online.
+     *
+     * @param aranarthPlayer The player.
+     * @return True if the player is muted.
+     */
+    public static boolean isPlayerMuted(AranarthPlayer aranarthPlayer) {
         // YYMMDDhhmm
         String muteEndDate = aranarthPlayer.getMuteEndDate();
 

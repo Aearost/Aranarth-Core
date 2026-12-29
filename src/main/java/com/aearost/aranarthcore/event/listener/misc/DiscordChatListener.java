@@ -3,9 +3,11 @@ package com.aearost.aranarthcore.event.listener.misc;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.ChatGameDiscordUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import github.scarsz.discordsrv.DiscordSRV;
 import github.scarsz.discordsrv.api.Subscribe;
+import github.scarsz.discordsrv.api.events.AccountLinkedEvent;
 import github.scarsz.discordsrv.api.events.DiscordGuildMessageReceivedEvent;
 import github.scarsz.discordsrv.dependencies.jda.api.entities.Member;
 import github.scarsz.discordsrv.dependencies.jda.api.entities.TextChannel;
@@ -18,7 +20,7 @@ import java.util.Objects;
 import java.util.regex.Matcher;
 
 /**
- * Handles formatting chat messages from Discord to in-game.
+ * Handles relaying chat messages from Discord to in-game, chat game answers typed in Discord, and account linking.
  */
 public class DiscordChatListener {
 
@@ -53,6 +55,11 @@ public class DiscordChatListener {
             return;
         }
 
+        // A winning answer is announced by the chat game instead of being relayed, the same as in-game
+        if (ChatGameDiscordUtils.tryAnswer(e.getMessage(), discordName, content)) {
+            return;
+        }
+
         String formatted = ChatUtils.translateToColor("&8[&6Discord&8] &e" + discordName + " &7» &r" + ChatUtils.discordMarkdownToFormatCodes(content));
         Component message = ChatUtils.containsSpoiler(content)
                 ? buildSpoilerMessage(discordName, content)
@@ -66,6 +73,16 @@ public class DiscordChatListener {
             player.sendMessage(message);
         }
         Bukkit.getConsoleSender().sendMessage(LegacyComponentSerializer.legacySection().deserialize(formatted));
+    }
+
+    /**
+     * Pays a player the chat game winnings they earned in Discord before linking their account.
+     *
+     * @param e The event.
+     */
+    @Subscribe
+    public void onAccountLinked(AccountLinkedEvent e) {
+        ChatGameDiscordUtils.payCredits(e.getPlayer().getUniqueId());
     }
 
     /**

@@ -997,6 +997,27 @@ public class DiscordUtils {
     }
 
     /**
+     * Sends a chat game message to #server-chat.
+     *
+     * @param message The message, which may contain color codes and Discord markdown.
+     * @param color The color of the Discord message.
+     */
+    public static void chatGameMessage(String message, Color color) {
+        if (Objects.isNull(serverChatChannel)) {
+            return;
+        }
+
+        EmbedBuilder embed = new EmbedBuilder();
+        embed.setDescription(ChatUtils.stripColorFormatting(message)).setColor(color);
+        try {
+            serverChatChannel.sendMessageEmbeds(embed.build()).queue();
+        } catch (RuntimeException e) {
+            // A Discord problem must never stop the round or the scheduling of the next one
+            AranarthCore.getInstance().getLogger().warning("Failed to send a chat game message to Discord: " + e.getMessage());
+        }
+    }
+
+    /**
      * Handles applying the muted role in Discord.
      *
      * @param uuid The uuid of the player.

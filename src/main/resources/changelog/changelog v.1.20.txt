@@ -14,6 +14,7 @@ Aranarthium, Items & Crafting
 Economy, Jobs & Quests
 
 Chat, UI & Sounds
+[+] Chat games can now be played from Discord's server chat, providing winnings to the linked account
 
 Quality of Life
 

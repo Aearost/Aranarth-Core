@@ -6,6 +6,7 @@ import com.aearost.aranarthcore.enums.RelicDestroyCause;
 import com.aearost.aranarthcore.enums.RelicStatus;
 import com.aearost.aranarthcore.enums.RelicType;
 import com.aearost.aranarthcore.network.NetworkPlayer;
+import com.aearost.aranarthcore.objects.ChatGameCredit;
 import com.aearost.aranarthcore.objects.ChatGameStat;
 import com.aearost.aranarthcore.objects.Coupon;
 import com.aearost.aranarthcore.objects.Relic;
@@ -286,6 +287,17 @@ public class DatabaseManager {
                 earnings DOUBLE NOT NULL DEFAULT 0,
                 best_time DOUBLE NOT NULL DEFAULT 0,
                 PRIMARY KEY (uuid, game)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            """,
+                """
+            CREATE TABLE IF NOT EXISTS discord_chat_game_credits (
+                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                discord_id VARCHAR(32) NOT NULL,
+                game VARCHAR(32) NOT NULL,
+                amount DOUBLE NOT NULL,
+                seconds DOUBLE NOT NULL,
+                streak INT NOT NULL,
+                INDEX idx_discord_id (discord_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """,
                 """
@@ -1204,6 +1216,77 @@ public class DatabaseManager {
         } catch (SQLException e) {
             AranarthCore.getInstance().getLogger().warning("[DB] Failed to record chat game win for " + uuid + ": " + e.getMessage());
         }
+    }
+
+    /**
+     * Stores a chat game win for a Discord user who has not linked their account yet.
+     *
+     * @param discordId The Discord user ID of the winner.
+     * @param credit The win.
+     * @return True if the win was stored.
+     */
+    public boolean saveChatGameCredit(String discordId, ChatGameCredit credit) {
+        String sql = "INSERT INTO discord_chat_game_credits (discord_id, game, amount, seconds, streak) VALUES (?, ?, ?, ?, ?)";
+        try (Connection conn = dataSource.getConnection();
+                PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, discordId);
+            ps.setString(2, Objects.isNull(credit.type()) ? "" : credit.type().name());
+            ps.setDouble(3, credit.amount());
+            ps.setDouble(4, credit.seconds());
+            ps.setInt(5, credit.streak());
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to save a chat game credit of " + credit.amount()
+                    + " for Discord user " + discordId + ": " + e.getMessage());
+        }
+        return false;
+    }
+
+    /**
+     * Removes and returns every stored chat game win of a Discord user. The rows are locked while they are read, so
+     * two servers can never both receive the same win.
+     *
+     * @param discordId The Discord user ID.
+     * @return The wins, empty if there are none or they could not be removed.
+     */
+    public List<ChatGameCredit> takeChatGameCredits(String discordId) {
+        String select = "SELECT id, game, amount, seconds, streak FROM discord_chat_game_credits WHERE discord_id = ? ORDER BY id FOR UPDATE";
+        String delete = "DELETE FROM discord_chat_game_credits WHERE discord_id = ? AND id <= ?";
+        try (Connection conn = dataSource.getConnection()) {
+            conn.setAutoCommit(false);
+            try {
+                List<ChatGameCredit> credits = new ArrayList<>();
+                long lastId = 0;
+                try (PreparedStatement ps = conn.prepareStatement(select)) {
+                    ps.setString(1, discordId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            lastId = rs.getLong("id");
+                            credits.add(new ChatGameCredit(ChatGameType.fromName(rs.getString("game")), rs.getDouble("amount"),
+                                    rs.getDouble("seconds"), rs.getInt("streak")));
+                        }
+                    }
+                }
+                if (!credits.isEmpty()) {
+                    try (PreparedStatement ps = conn.prepareStatement(delete)) {
+                        ps.setString(1, discordId);
+                        ps.setLong(2, lastId);
+                        ps.executeUpdate();
+                    }
+                }
+                conn.commit();
+                return credits;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(true);
+            }
+        } catch (SQLException e) {
+            AranarthCore.getInstance().getLogger().warning("[DB] Failed to take the chat game credits of Discord user " + discordId + ": " + e.getMessage());
+        }
+        return List.of();
     }
 
     /**
