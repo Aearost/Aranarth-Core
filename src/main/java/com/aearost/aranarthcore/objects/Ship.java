@@ -1,10 +1,10 @@
 package com.aearost.aranarthcore.objects;
 
 import com.aearost.aranarthcore.enums.ShipSize;
-import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.BlockPositionUtils;
 import com.aearost.aranarthcore.utils.PlacedFoodUtils;
 import com.aearost.aranarthcore.utils.ShipUtils;
+import com.aearost.aranarthcore.utils.SoundUtils;
 import com.projectkorra.projectkorra.util.TempBlock;
 import org.bukkit.Input;
 import org.bukkit.Location;
@@ -492,21 +492,10 @@ public class Ship {
     }
 
     private void playTransportationSound(Player listener, Entity source, Sound sound, float volume, float pitch) {
-        float share = getTransportationVolume(listener);
+        float share = SoundUtils.getVolumeShare(listener, AranarthPlayer::getTransportationSoundVolume);
         if (share > 0) {
             listener.playSound(source, sound, SoundCategory.BLOCKS, volume * share, pitch);
         }
-    }
-
-    /**
-     * Provides the player's own Transportation volume from {@code /sounds}.
-     *
-     * @param listener The player hearing the sound.
-     * @return The share of the full volume to play sounds at, where 0 is muted.
-     */
-    private static float getTransportationVolume(Player listener) {
-        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(listener.getUniqueId());
-        return Objects.isNull(aranarthPlayer) ? 1F : aranarthPlayer.getTransportationSoundVolume() / 100F;
     }
 
     /**
@@ -559,7 +548,7 @@ public class Ship {
      */
     private void playIceBreakSound(Location location) {
         for (Player listener : world.getNearbyPlayers(location, ICE_BREAK_SOUND_RANGE)) {
-            float volume = getTransportationVolume(listener);
+            float volume = SoundUtils.getVolumeShare(listener, AranarthPlayer::getTransportationSoundVolume);
             if (volume > 0) {
                 listener.playSound(location, Sound.BLOCK_GLASS_BREAK, SoundCategory.BLOCKS, volume, 0.8F);
             }

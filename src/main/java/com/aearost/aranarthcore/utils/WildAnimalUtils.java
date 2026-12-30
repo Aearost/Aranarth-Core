@@ -1,19 +1,21 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.enums.CustomMobType;
+import com.aearost.aranarthcore.enums.WildHabitat;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.GameRules;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Tameable;
 import org.bukkit.event.entity.CreatureSpawnEvent;
@@ -28,15 +30,20 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Handles the extra wildlife of the jungles. It spawns around players and despawns once they are far away, like
+ * Handles the extra wildlife of the habitats that should feel alive. It spawns around players and despawns once they are far away, like
  * monsters do, as vanilla animals never despawn and would pile up.
  */
 public class WildAnimalUtils {
 
-    private static final long SPAWN_PERIOD = 1200L; // ticks
-    private static final long DESPAWN_PERIOD = 40L; // ticks
-    /** The most extra animals there can be around a player. */
-    private static final int MAX_NEARBY = 12;
+    private static final long SPAWN_PERIOD = 300L; // ticks
+    private static final long DESPAWN_PERIOD = 100L; // ticks
+    /** The share of the regular number of animals in the months with the fewest and with the most animals. */
+    private static final double LOWEST_SHARE = 2 / 3.0;
+    private static final double HIGHEST_SHARE = 2;
+    private static final double LOWEST_MULTIPLIER = 0.25;
+    private static final double HIGHEST_MULTIPLIER = 3;
+    /** How many groups spawn at once while less than half of those are there, so that a habitat comes alive soon after somebody enters it. */
+    private static final int FILL_GROUPS = 3;
     private static final double NEARBY_DISTANCE = 64;
     private static final double MIN_SPAWN_DISTANCE = 24;
     private static final double MAX_SPAWN_DISTANCE = 48;
@@ -44,9 +51,9 @@ public class WildAnimalUtils {
     private static final int SPAWN_ATTEMPTS = 10;
     /** How far the animals of a group are apart at most, on each axis. */
     private static final int GROUP_SPREAD = 4;
-    private static final double DART_FROG_CHANCE = 0.4;
+    private static final double DART_FROG_CHANCE = 0.35;
     private static final double TAPIR_CHANCE = 0.2;
-    private static final Set<Material> GROUND = Set.of(Material.GRASS_BLOCK, Material.PODZOL);
+    private static final double TOUCAN_CHANCE = 0.2;
 
     /** The loaded animals that despawn. */
     private static final Set<Animals> wildAnimals = new HashSet<>();
@@ -115,13 +122,77 @@ public class WildAnimalUtils {
         return entity.getPersistentDataContainer().has(CustomKeys.WILD_ANIMAL, PersistentDataType.BYTE);
     }
 
-    private static void spawnAroundPlayers() {
-        boolean hasDartFrogs = DartFrogUtils.isAvailable();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (canAttractAnimals(player)) {
-                spawnGroup(player, hasDartFrogs);
+    /**
+     * Checks whether nobody keeps an extra animal.
+     *
+     * @param animal The animal.
+     * @return True if the animal roams freely.
+     */
+    public static boolean isFree(Animals animal) {
+        return isWild(animal) && !animal.isLeashed() && !animal.isInsideVehicle();
+    }
+
+    /**
+     * Finds a player who is close enough to scare an animal. One that somebody keeps is used to people.
+     *
+     * @param animal The animal.
+     * @param distance How close a player may come.
+     * @param sneakingDistance How close a sneaking player may come.
+     * @return The player, or null if there is none.
+     */
+    public static Player findScaryPlayer(Animals animal, double distance, double sneakingDistance) {
+        if (!isFree(animal)) {
+            return null;
+        }
+        for (Player player : animal.getTrackedBy()) {
+            if (player.getGameMode() != GameMode.SPECTATOR && isWithin(player, animal, player.isSneaking() ? sneakingDistance : distance)
+                    && !AranarthUtils.getPlayer(player.getUniqueId()).isVanished()) {
+                return player;
             }
         }
+        return null;
+    }
+
+    /**
+     * Checks whether two entities are close to each other.
+     *
+     * @param first The first entity.
+     * @param second The second entity.
+     * @param distance The distance.
+     * @return True if they are in the same world and closer than the distance.
+     */
+    public static boolean isWithin(Entity first, Entity second, double distance) {
+        return first.getWorld().equals(second.getWorld()) && first.getLocation().distanceSquared(second.getLocation()) < distance * distance;
+    }
+
+    private static void spawnAroundPlayers() {
+        boolean hasDartFrogs = DartFrogUtils.isAvailable();
+        double multiplier = AranarthUtils.getMonth().getAnimalSpawnMultiplier();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            WildHabitat habitat = canAttractAnimals(player) ? getHabitat(player.getLocation()) : null;
+            if (Objects.isNull(habitat)) {
+                continue;
+            }
+            int maxNearby = getMaxNearby(habitat.getAnimalLimit(), multiplier);
+            int groups = countNearby(player.getLocation()) < maxNearby / 2 ? FILL_GROUPS : 1;
+            for (int i = 0; i < groups; i++) {
+                spawnGroup(player, habitat, hasDartFrogs, maxNearby);
+            }
+        }
+    }
+
+    /**
+     * Works out the most extra animals there can be around a player, which follows the seasons more gently than the
+     * regular animals do, as these habitats are never empty.
+     *
+     * @param regularLimit The most animals in a regular month.
+     * @param multiplier How many animals there are this month compared to a regular one.
+     */
+    static int getMaxNearby(int regularLimit, double multiplier) {
+        double share = multiplier < 1
+                ? 1 - (1 - LOWEST_SHARE) * (1 - multiplier) / (1 - LOWEST_MULTIPLIER)
+                : 1 + (multiplier - 1) / (HIGHEST_MULTIPLIER - 1);
+        return (int) Math.round(regularLimit * Math.clamp(share, LOWEST_SHARE, HIGHEST_SHARE));
     }
 
     private static boolean canAttractAnimals(Player player) {
@@ -129,36 +200,39 @@ public class WildAnimalUtils {
         if (player.isDead() || player.getGameMode() == GameMode.SPECTATOR || !AranarthUtils.isSurvivalWorld(world.getName())) {
             return false;
         }
-        if (!Boolean.TRUE.equals(world.getGameRuleValue(GameRules.SPAWN_MOBS)) || !isInJungle(player.getLocation())) {
+        if (!Boolean.TRUE.equals(world.getGameRuleValue(GameRules.SPAWN_MOBS))) {
             return false;
         }
         return !AfkUtils.isAfk(AranarthUtils.getPlayer(player.getUniqueId()));
     }
 
-    private static boolean isInJungle(Location location) {
-        return BiomeUtils.JUNGLES.contains(location.getWorld().getBiome(location));
+    private static WildHabitat getHabitat(Location location) {
+        return WildHabitat.of(location.getWorld().getBiome(location));
     }
 
     /**
      * Spawns a small group of one animal around the player, unless there are enough extra animals there already.
      */
-    private static void spawnGroup(Player player, boolean hasDartFrogs) {
-        int room = MAX_NEARBY - countNearby(player.getLocation());
+    private static void spawnGroup(Player player, WildHabitat habitat, boolean hasDartFrogs, int maxNearby) {
+        int room = maxNearby - countNearby(player.getLocation());
         if (room <= 0) {
             return;
         }
-        Location center = findGroupLocation(player);
+        Location center = findGroupLocation(player, habitat, false);
         if (Objects.isNull(center)) {
             return;
         }
 
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        CustomMobType customType = rollCustomAnimal(center, hasDartFrogs);
-        EntityType type = Objects.isNull(customType) ? rollAnimal() : customType.getBaseType();
-        int maxSize = type == EntityType.PANDA ? 1 : customType == CustomMobType.TAPIR ? 2 : 3;
-        int size = Math.min(room, random.nextInt(1, maxSize + 1));
+        CustomMobType customType = habitat == WildHabitat.JUNGLE ? rollCustomAnimal(center, hasDartFrogs) : null;
+        if (customType == CustomMobType.TOUCAN) {
+            spawnToucans(player, room);
+            return;
+        }
+        EntityType type = Objects.isNull(customType) ? rollAnimal(habitat) : customType.getBaseType();
+        int size = Math.min(room, customType == CustomMobType.TAPIR ? random.nextInt(1, 3) : rollGroupSize(type));
         for (int i = 0; i < size; i++) {
-            Location location = i == 0 ? center : findGround(center.getWorld(),
+            Location location = i == 0 ? center : findGround(center.getWorld(), habitat,
                     center.getBlockX() + random.nextInt(-GROUP_SPREAD, GROUP_SPREAD + 1),
                     center.getBlockZ() + random.nextInt(-GROUP_SPREAD, GROUP_SPREAD + 1));
             if (Objects.isNull(location)) {
@@ -169,10 +243,26 @@ public class WildAnimalUtils {
                 CustomMobUtils.spawn(location, customType, CreatureSpawnEvent.SpawnReason.NATURAL);
                 continue;
             }
-            Entity entity = location.getWorld().spawnEntity(location, type, CreatureSpawnEvent.SpawnReason.NATURAL);
-            if (entity.isValid()) {
-                makeWild((Animals) entity);
-            }
+            location.getWorld().spawnEntity(location, type, CreatureSpawnEvent.SpawnReason.NATURAL, spawned -> makeWild((Animals) spawned));
+        }
+    }
+
+    /**
+     * Spawns a pair of Toucans in the trees around the player.
+     */
+    private static void spawnToucans(Player player, int room) {
+        Location location = findGroupLocation(player, WildHabitat.JUNGLE, true);
+        if (Objects.isNull(location) || !(CustomMobUtils.spawn(location, CustomMobType.TOUCAN, CreatureSpawnEvent.SpawnReason.NATURAL) instanceof Parrot first)
+                || room < 2) {
+            return;
+        }
+
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        Location mateLocation = findTreetop(location.getWorld(), location.getBlockX() + random.nextInt(1, GROUP_SPREAD + 1),
+                location.getBlockZ() + random.nextInt(-GROUP_SPREAD, GROUP_SPREAD + 1));
+        if (CustomMobUtils.spawn(Objects.isNull(mateLocation) ? location : mateLocation, CustomMobType.TOUCAN,
+                CreatureSpawnEvent.SpawnReason.NATURAL) instanceof Parrot second) {
+            ToucanUtils.pair(first, second);
         }
     }
 
@@ -186,7 +276,10 @@ public class WildAnimalUtils {
         if (roll < DART_FROG_CHANCE) {
             return hasDartFrogs ? CustomMobType.DART_FROG : null;
         }
-        return roll < DART_FROG_CHANCE + TAPIR_CHANCE && CreatureBodyUtils.hasRoom(location) ? CustomMobType.TAPIR : null;
+        if (roll >= DART_FROG_CHANCE + TAPIR_CHANCE + TOUCAN_CHANCE || !CreatureBodyUtils.hasRoom(location)) {
+            return null;
+        }
+        return roll < DART_FROG_CHANCE + TAPIR_CHANCE ? CustomMobType.TAPIR : CustomMobType.TOUCAN;
     }
 
     private static int countNearby(Location location) {
@@ -200,10 +293,43 @@ public class WildAnimalUtils {
         return count;
     }
 
+    private static int rollGroupSize(EntityType type) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        return switch (type) {
+            case PANDA -> 1;
+            case DONKEY -> random.nextInt(1, 3);
+            case HORSE, LLAMA -> random.nextInt(2, 5);
+            default -> random.nextInt(1, 4);
+        };
+    }
+
+    private static EntityType rollAnimal(WildHabitat habitat) {
+        return switch (habitat) {
+            case JUNGLE -> rollJungleAnimal();
+            case SWAMP -> EntityType.FROG;
+            case SAVANNA -> rollSavannaAnimal();
+        };
+    }
+
+    /**
+     * Rolls one of the animals that vanilla barely spawns in savannas, as it fills them with farm animals already.
+     */
+    private static EntityType rollSavannaAnimal() {
+        int roll = ThreadLocalRandom.current().nextInt(100);
+        if (roll < 30) {
+            return EntityType.HORSE;
+        } else if (roll < 45) {
+            return EntityType.DONKEY;
+        } else if (roll < 65) {
+            return EntityType.LLAMA;
+        }
+        return EntityType.ARMADILLO;
+    }
+
     /**
      * Rolls one of the animals that live in jungles, about as often as vanilla picks them.
      */
-    private static EntityType rollAnimal() {
+    private static EntityType rollJungleAnimal() {
         int roll = ThreadLocalRandom.current().nextInt(100);
         if (roll < 40) {
             return EntityType.PARROT;
@@ -222,16 +348,20 @@ public class WildAnimalUtils {
     /**
      * Finds a place around the player that no player is close to and that the player cannot see.
      *
+     * @param player The player.
+     * @param habitat The habitat the place has to be in.
+     * @param isInTree True for a place on top of a tree, false for one on the ground.
      * @return The location, or null if there is none.
      */
-    private static Location findGroupLocation(Player player) {
+    private static Location findGroupLocation(Player player, WildHabitat habitat, boolean isInTree) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Location origin = player.getLocation();
         for (int attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
             double angle = random.nextDouble(2 * Math.PI);
             double distance = random.nextDouble(MIN_SPAWN_DISTANCE, MAX_SPAWN_DISTANCE);
-            Location location = findGround(origin.getWorld(), (int) Math.floor(origin.getX() + Math.cos(angle) * distance),
-                    (int) Math.floor(origin.getZ() + Math.sin(angle) * distance));
+            int x = (int) Math.floor(origin.getX() + Math.cos(angle) * distance);
+            int z = (int) Math.floor(origin.getZ() + Math.sin(angle) * distance);
+            Location location = isInTree ? findTreetop(origin.getWorld(), x, z) : findGround(origin.getWorld(), habitat, x, z);
             if (Objects.nonNull(location) && !isPlayerWithin(location, MIN_SPAWN_DISTANCE)
                     && !player.hasLineOfSight(location.clone().add(0, 0.5, 0))) {
                 return location;
@@ -241,26 +371,37 @@ public class WildAnimalUtils {
     }
 
     /**
-     * Finds the jungle ground of a column where an animal may spawn, without loading any chunk.
+     * Finds the ground of a column in a habitat where an animal may spawn, without loading any chunk.
      *
      * @return The location on top of the ground, or null if no animal may spawn there.
      */
-    private static Location findGround(World world, int x, int z) {
+    private static Location findGround(World world, WildHabitat habitat, int x, int z) {
         if (!world.isChunkLoaded(x >> 4, z >> 4)) {
             return null;
         }
         Block ground = world.getHighestBlockAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
         Block feet = ground.getRelative(BlockFace.UP);
         Block head = feet.getRelative(BlockFace.UP);
-        if (!GROUND.contains(ground.getType()) || !feet.isPassable() || feet.isLiquid() || !head.isPassable() || head.isLiquid()) {
+        if (!habitat.getGround().contains(ground.getType()) || !feet.isPassable() || feet.isLiquid() || !head.isPassable() || head.isLiquid()) {
             return null;
         }
 
         Location location = feet.getLocation().add(0.5, 0, 0.5);
-        if (!isInJungle(location) || AranarthUtils.isProtectedSpawnLocation(location) || !DominionUtils.isMobSpawningAllowed(ground.getChunk())) {
-            return null;
-        }
-        return location;
+        return isSpawnAllowed(location, habitat) ? location : null;
+    }
+
+    /**
+     * Finds the top of a jungle tree in a column where an animal may spawn, without loading any chunk.
+     *
+     * @return The location on top of the leaves, or null if no animal may spawn there.
+     */
+    private static Location findTreetop(World world, int x, int z) {
+        Location location = ToucanUtils.findTreetop(world, x, z);
+        return Objects.nonNull(location) && isSpawnAllowed(location, WildHabitat.JUNGLE) ? location : null;
+    }
+
+    private static boolean isSpawnAllowed(Location location, WildHabitat habitat) {
+        return getHabitat(location) == habitat && !AranarthUtils.isProtectedSpawnLocation(location) && DominionUtils.isMobSpawningAllowed(location.getChunk());
     }
 
     private static boolean isPlayerWithin(Location location, double distance) {
@@ -297,7 +438,9 @@ public class WildAnimalUtils {
      */
     private static boolean isKept(Animals animal) {
         // A name tag makes the game keep the animal
+        // Anybody can sit on a wild horse for a moment, so only taming one counts
+        boolean isTransporting = !animal.getPassengers().isEmpty() && !(animal instanceof AbstractHorse);
         return !animal.getRemoveWhenFarAway() || animal.isLeashed() || animal.isLoveMode() || animal.isInsideVehicle()
-                || !animal.getPassengers().isEmpty() || animal instanceof Tameable tameable && tameable.isTamed();
+                || isTransporting || animal instanceof Tameable tameable && tameable.isTamed();
     }
 }

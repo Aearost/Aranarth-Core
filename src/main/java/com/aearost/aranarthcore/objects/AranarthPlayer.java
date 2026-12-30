@@ -162,6 +162,7 @@ public class AranarthPlayer {
     private int voiceChatSoundVolume = 100;
     private int relicSoundVolume = 100;
     private int transportationSoundVolume = 100;
+    private int customMobSoundVolume = 100;
     private long containerToggleExpiry = 0;
     private long bulkTransactionExpiry = 0;
     private int bulkTransactionQuantity = 0;
@@ -2187,6 +2188,14 @@ public class AranarthPlayer {
 
     public void setTransportationSoundVolume(int transportationSoundVolume) {
         this.transportationSoundVolume = transportationSoundVolume;
+    }
+
+    public int getCustomMobSoundVolume() {
+        return customMobSoundVolume;
+    }
+
+    public void setCustomMobSoundVolume(int customMobSoundVolume) {
+        this.customMobSoundVolume = customMobSoundVolume;
     }
 
     public boolean isInteractiveChatEnabled() {

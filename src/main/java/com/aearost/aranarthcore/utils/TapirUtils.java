@@ -1,7 +1,6 @@
 package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
-import com.aearost.aranarthcore.enums.CustomMobType;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
 import com.aearost.aranarthcore.objects.TapirBody;
 import com.aearost.aranarthcore.trees.CustomTrees.Variant;
@@ -9,7 +8,6 @@ import com.destroystokyo.paper.entity.Pathfinder;
 import com.destroystokyo.paper.entity.ai.VanillaGoal;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -110,7 +108,7 @@ public class TapirUtils {
     public static int tick(Pig pig, int nextDigTick) {
         updateBody(pig);
         removeSaddle(pig);
-        showGivenName(pig);
+        CustomMobUtils.showGivenName(pig);
         if (flee(pig)) {
             return nextDigTick;
         }
@@ -130,12 +128,7 @@ public class TapirUtils {
      * Gives the Tapir its body, or leaves it looking like a pig for as long as there are too many bodies around.
      */
     private static void updateBody(Pig pig) {
-        if (Objects.nonNull(CreatureBodyUtils.getBody(pig))) {
-            return;
-        }
-        if (CreatureBodyUtils.hasRoom(pig.getLocation())) {
-            CreatureBodyUtils.attach(new TapirBody(pig));
-        } else {
+        if (!CreatureBodyUtils.attachIfRoom(pig, TapirBody::new)) {
             // It may have been saved while it wore its body
             showPig(pig);
         }
@@ -152,22 +145,12 @@ public class TapirUtils {
     }
 
     /**
-     * Shows the name that a player gave the Tapir, which the client would hide with the pig.
-     */
-    private static void showGivenName(Pig pig) {
-        if (pig.isInvisible() && !pig.isCustomNameVisible() && Objects.nonNull(pig.customName())
-                && !Component.text(CustomMobType.TAPIR.getDisplayName()).equals(pig.customName())) {
-            pig.setCustomNameVisible(true);
-        }
-    }
-
-    /**
      * Makes the Tapir walk away from a player who is too close.
      *
      * @return True if a player is too close.
      */
     private static boolean flee(Pig pig) {
-        Player player = findScaryPlayer(pig);
+        Player player = WildAnimalUtils.findScaryPlayer(pig, SHY_DISTANCE, SHY_DISTANCE_SNEAKING);
         if (Objects.isNull(player)) {
             return false;
         }
@@ -192,25 +175,6 @@ public class TapirUtils {
             }
         }
         return true;
-    }
-
-    /**
-     * Finds a player who is close enough to scare the Tapir. One that somebody keeps is used to people.
-     *
-     * @return The player, or null if there is none.
-     */
-    private static Player findScaryPlayer(Pig pig) {
-        if (!isFree(pig)) {
-            return null;
-        }
-        for (Player player : pig.getTrackedBy()) {
-            double distance = player.isSneaking() ? SHY_DISTANCE_SNEAKING : SHY_DISTANCE;
-            if (player.getGameMode() != GameMode.SPECTATOR && isWithin(player, pig, distance)
-                    && !AranarthUtils.getPlayer(player.getUniqueId()).isVanished()) {
-                return player;
-            }
-        }
-        return null;
     }
 
     /**
@@ -248,23 +212,12 @@ public class TapirUtils {
 
     private static boolean hasActivePlayer(Pig pig) {
         for (Player player : pig.getTrackedBy()) {
-            if (player.getGameMode() != GameMode.SPECTATOR && isWithin(player, pig, DIG_PLAYER_DISTANCE)
+            if (player.getGameMode() != GameMode.SPECTATOR && WildAnimalUtils.isWithin(player, pig, DIG_PLAYER_DISTANCE)
                     && !AfkUtils.isAfk(AranarthUtils.getPlayer(player.getUniqueId()))) {
                 return true;
             }
         }
         return false;
-    }
-
-    private static boolean isWithin(Player player, Pig pig, double distance) {
-        return player.getWorld().equals(pig.getWorld()) && player.getLocation().distanceSquared(pig.getLocation()) < distance * distance;
-    }
-
-    /**
-     * Checks whether nobody keeps the Tapir.
-     */
-    private static boolean isFree(Pig pig) {
-        return WildAnimalUtils.isWild(pig) && !pig.isLeashed() && !pig.isInsideVehicle();
     }
 
     /**
@@ -281,7 +234,8 @@ public class TapirUtils {
             public void run() {
                 ticks += DIG_STEP;
                 if (!pig.isValid() || !pig.getWorld().equals(start.getWorld()) || pig.getHealth() < health || !canDig(pig)
-                        || pig.getLocation().distanceSquared(start) > 0.5 || Objects.nonNull(findScaryPlayer(pig))) {
+                        || pig.getLocation().distanceSquared(start) > 0.5
+                        || Objects.nonNull(WildAnimalUtils.findScaryPlayer(pig, SHY_DISTANCE, SHY_DISTANCE_SNEAKING))) {
                     setDigging(pig, false);
                     cancel();
                     return;
@@ -291,14 +245,14 @@ public class TapirUtils {
                 Location trunk = getTrunkLocation(pig);
                 Block ground = getGround(pig);
                 pig.getWorld().spawnParticle(Particle.BLOCK, trunk, 6, 0.15, 0.05, 0.15, ground.getBlockData());
-                pig.getWorld().playSound(trunk, ground.getBlockSoundGroup().getHitSound(), 0.4F, 0.9F);
+                CustomMobUtils.playSound(trunk, ground.getBlockSoundGroup().getHitSound(), 0.4F, 0.9F);
                 if (ticks < DIG_DURATION) {
                     return;
                 }
 
                 setDigging(pig, false);
                 cancel();
-                if (isFree(pig) && ThreadLocalRandom.current().nextDouble() < FIND_CHANCE) {
+                if (WildAnimalUtils.isFree(pig) && ThreadLocalRandom.current().nextDouble() < FIND_CHANCE) {
                     pig.getWorld().dropItemNaturally(trunk, rollFind());
                 }
             }

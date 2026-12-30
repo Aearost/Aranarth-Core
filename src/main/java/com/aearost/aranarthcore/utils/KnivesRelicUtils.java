@@ -497,11 +497,8 @@ public class KnivesRelicUtils {
      * Plays the sound of a ready charged throw to the thrower alone, at their Relic sound volume.
      */
     private static void playChargedSound(Player player) {
-        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
-        int percent = Objects.isNull(aranarthPlayer) ? 100 : aranarthPlayer.getRelicSoundVolume();
-        if (percent > 0) {
-            player.playSound(player.getLocation(), Sound.ITEM_CROSSBOW_LOADING_END, CHARGED_SOUND_VOLUME * (percent / 100F), CHARGED_SOUND_PITCH);
-        }
+        SoundUtils.playScaledSound(player, player.getLocation(), Sound.ITEM_CROSSBOW_LOADING_END, CHARGED_SOUND_VOLUME, CHARGED_SOUND_PITCH,
+                AranarthPlayer::getRelicSoundVolume);
     }
 
     /**

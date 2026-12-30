@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.objects;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.utils.MinimapMarkerUtils;
 import com.aearost.aranarthcore.utils.PacketDisplayUtils;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
@@ -82,6 +83,8 @@ public abstract class CreatureBody {
     /** Empty displays that fill the first seats of the mob, so that every piece always sits on its last seat. */
     private final int[] fillerIds;
     private final int nameId;
+    /** The entity ID of the marker that shows the creature on minimaps, for the bodies that have one. */
+    private final int markerId;
     /** The place of the mob's last seat, which is where the client puts every piece. */
     private final Vector3f seat;
     private final float nameHeight;
@@ -130,6 +133,7 @@ public abstract class CreatureBody {
         fillerIds = new int[seatCount - 1];
         Arrays.setAll(fillerIds, i -> SpigotReflectionUtil.generateEntityId(mob.getWorld()));
         nameId = SpigotReflectionUtil.generateEntityId(mob.getWorld());
+        markerId = SpigotReflectionUtil.generateEntityId(mob.getWorld());
         hideMob();
     }
 
@@ -145,6 +149,32 @@ public abstract class CreatureBody {
      */
     protected void showMob() {
         mob.setInvisible(false);
+    }
+
+    /**
+     * Provides the frog variant whose marker shows the creature on minimaps, for a mob that has no see-through skin of
+     * its own.
+     *
+     * @return The name of the variant, or null if the body has no marker.
+     */
+    protected String getMarkerVariant() {
+        return null;
+    }
+
+    /**
+     * Provides the name that minimaps can show for the marker.
+     *
+     * @return The name, or null if the body has no marker.
+     */
+    protected String getMarkerName() {
+        return null;
+    }
+
+    /**
+     * Handles the mob losing health or dying.
+     */
+    protected void handleHurt() {
+
     }
 
     /**
@@ -279,6 +309,9 @@ public abstract class CreatureBody {
         if (mob.isDead()) {
             deathTicks++;
         }
+        if (health < lastHealth) {
+            handleHurt();
+        }
         if (health < lastHealth || mob.isDead()) {
             flashTicks = FLASH_TICKS;
         } else if (flashTicks > 0) {
@@ -338,6 +371,11 @@ public abstract class CreatureBody {
                     getTranslationData(piece), getRotationData(piece), piece.itemData)));
         }
 
+        String markerVariant = getMarkerVariant();
+        if (Objects.nonNull(markerVariant)) {
+            packets.addAll(MinimapMarkerUtils.createSpawnPackets(markerId, markerVariant, getMarkerName(), lastLocation));
+        }
+
         viewers.add(viewer.getUniqueId());
         int[] passengers = mob.getPassengers().stream().mapToInt(Entity::getEntityId).toArray();
         packets.add(new WrapperPlayServerSetPassengers(mob.getEntityId(), extendPassengers(viewer.getUniqueId(), mob.getEntityId(), passengers)));
@@ -371,12 +409,25 @@ public abstract class CreatureBody {
             }
         }
 
-        int[] extended = Arrays.copyOf(passengers, passengers.length + fillerIds.length + pieces.size());
+        // The client skips the marker if the body has none
+        int[] extended = Arrays.copyOf(passengers, passengers.length + fillerIds.length + pieces.size() + 1);
         System.arraycopy(fillerIds, 0, extended, passengers.length, fillerIds.length);
         for (int i = 0; i < pieces.size(); i++) {
             extended[passengers.length + fillerIds.length + i] = pieces.get(i).entityId;
         }
+        extended[extended.length - 1] = markerId;
         return extended;
+    }
+
+    /**
+     * Checks whether a player clicked the minimap marker instead of the mob it belongs to. Called by the network threads.
+     *
+     * @param viewerUuid The UUID of the player.
+     * @param entityId The entity ID of what the player clicked.
+     * @return True if the click was meant for the mob.
+     */
+    public boolean isMarker(UUID viewerUuid, int entityId) {
+        return entityId == markerId && viewers.contains(viewerUuid);
     }
 
     /**
@@ -390,10 +441,11 @@ public abstract class CreatureBody {
             return;
         }
 
-        int[] entityIds = Arrays.copyOf(fillerIds, fillerIds.length + pieces.size() + 1);
+        int[] entityIds = Arrays.copyOf(fillerIds, fillerIds.length + pieces.size() + 2);
         for (int i = 0; i < pieces.size(); i++) {
             entityIds[fillerIds.length + i] = pieces.get(i).entityId;
         }
+        entityIds[entityIds.length - 2] = markerId;
         entityIds[entityIds.length - 1] = nameId;
         PacketDisplayUtils.send(viewer, new WrapperPlayServerDestroyEntities(entityIds));
     }

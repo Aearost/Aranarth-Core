@@ -38,8 +38,6 @@ public class AranarthiumUtils {
     public static final double NORMAL_SCALE = 1.0;
     /** Same reach as World#spawnParticle. */
     private static final double VIEW_RANGE = 32;
-    /** Distance a sound at volume 1 can be heard from, like vanilla. */
-    private static final double HEARING_RANGE = 16;
 
     /**
      * Updates the wearers of every set, in a fixed order on the same tick.
@@ -398,7 +396,7 @@ public class AranarthiumUtils {
      */
     public static void playSound(Player wearer, Location at, Sound sound, float volume, float pitch) {
         boolean isSelfOnly = Objects.nonNull(wearer) && wearer.getGameMode() == GameMode.SPECTATOR;
-        double range = HEARING_RANGE * Math.max(1, volume);
+        double range = SoundUtils.getHearingRange(volume);
         for (Player listener : at.getWorld().getPlayers()) {
             if (Objects.nonNull(wearer) && !listener.equals(wearer) && (isSelfOnly || !listener.canSee(wearer))) {
                 continue;
@@ -406,7 +404,7 @@ public class AranarthiumUtils {
             if (listener.getLocation().distanceSquared(at) > range * range) {
                 continue;
             }
-            playScaledSound(listener, at, sound, volume, pitch);
+            SoundUtils.playScaledSound(listener, at, sound, volume, pitch, AranarthPlayer::getAranarthiumSoundVolume);
         }
     }
 
@@ -420,14 +418,6 @@ public class AranarthiumUtils {
      * @param pitch The pitch.
      */
     public static void playWearerSound(Player wearer, Location at, Sound sound, float volume, float pitch) {
-        playScaledSound(wearer, at, sound, volume, pitch);
-    }
-
-    private static void playScaledSound(Player listener, Location at, Sound sound, float volume, float pitch) {
-        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(listener.getUniqueId());
-        int percent = Objects.isNull(aranarthPlayer) ? 100 : aranarthPlayer.getAranarthiumSoundVolume();
-        if (percent > 0) {
-            listener.playSound(at, sound, volume * (percent / 100f), pitch);
-        }
+        SoundUtils.playScaledSound(wearer, at, sound, volume, pitch, AranarthPlayer::getAranarthiumSoundVolume);
     }
 }

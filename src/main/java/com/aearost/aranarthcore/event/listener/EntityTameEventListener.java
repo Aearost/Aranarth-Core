@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.event.listener;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.objects.Dominion;
+import com.aearost.aranarthcore.utils.CustomMobUtils;
 import com.aearost.aranarthcore.utils.DominionLevelUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
 import org.bukkit.Bukkit;
@@ -18,10 +19,18 @@ public class EntityTameEventListener implements Listener {
     }
 
     /**
-     * Increments the owning dominion's cached livestock count when a tameable mob is tamed.
+     * Keeps custom animals from being tamed, and increments the owning dominion's cached livestock count when any other
+     * tameable mob is tamed.
+     *
+     * @param e The event.
      */
     @EventHandler
     public void onEntityTame(EntityTameEvent e) {
+        if (Objects.nonNull(CustomMobUtils.getType(e.getEntity()))) {
+            e.setCancelled(true);
+            return;
+        }
+
         if (DominionLevelUtils.isCountedLivestock(e.getEntity())) {
             Dominion dominion = DominionUtils.getDominionOfChunkAnywhere(e.getEntity().getLocation().getChunk());
             if (Objects.nonNull(dominion)) {

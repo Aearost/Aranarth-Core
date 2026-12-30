@@ -9,6 +9,8 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 
+import java.util.Objects;
+
 /**
  * Spawns a custom mob at the player's location.
  */
@@ -38,7 +40,7 @@ public class CommandSpawnMob {
         }
 
         boolean isSpawned = AranarthUtils.isSurvivalWorld(player.getWorld().getName())
-                && CustomMobUtils.spawn(player.getLocation(), type, CreatureSpawnEvent.SpawnReason.CUSTOM);
+                && Objects.nonNull(CustomMobUtils.spawn(player.getLocation(), type, CreatureSpawnEvent.SpawnReason.CUSTOM));
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, isSpawned ? "custom_mob.spawned" : "custom_mob.cannot_spawn",
                 "mob", type.getDisplayName())));
         return true;

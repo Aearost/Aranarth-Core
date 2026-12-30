@@ -95,6 +95,10 @@ public class CustomKeys {
     public static final NamespacedKey CUSTOM_MOB_TYPE = new NamespacedKey(AranarthCore.getInstance(), "custom_mob_type");
     /** The color of a Dart Frog, as the name of its DartFrogColor. */
     public static final NamespacedKey DART_FROG_COLOR = new NamespacedKey(AranarthCore.getInstance(), "dart_frog_color");
+    /** The color of a Toucan, as the name of its ToucanColor. */
+    public static final NamespacedKey TOUCAN_COLOR = new NamespacedKey(AranarthCore.getInstance(), "toucan_color");
+    /** The UUID of the other Toucan of a pair. */
+    public static final NamespacedKey TOUCAN_MATE = new NamespacedKey(AranarthCore.getInstance(), "toucan_mate");
     /** Marks an extra animal that despawns once every player is far away. */
     public static final NamespacedKey WILD_ANIMAL = new NamespacedKey(AranarthCore.getInstance(), "wild_animal");
 }

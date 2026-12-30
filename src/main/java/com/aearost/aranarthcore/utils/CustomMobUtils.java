@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.CustomMobType;
+import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -10,6 +11,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -24,6 +26,7 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Frog;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
+import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.CreatureSpawnEvent;
@@ -45,6 +48,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -65,6 +69,8 @@ public class CustomMobUtils {
     private static final double VOLLEY_SPREAD = Math.toRadians(9);
     private static final int BROOD_SIZE = 3;
     private static final int ALPHA_CREEPER_RADIUS = 4;
+    /** The wild animals that wear a body of several pieces, of which there can only be so many. */
+    private static final Set<CustomMobType> BODY_WEARERS = Set.of(CustomMobType.TAPIR, CustomMobType.TOUCAN);
     /** The radius of a charged Alpha Creeper, which the game doubles, so it ends up as strong as any charged Creeper. */
     private static final int CHARGED_ALPHA_CREEPER_RADIUS = 3;
 
@@ -165,15 +171,15 @@ public class CustomMobUtils {
      * @param location The location.
      * @param type The type of custom mob.
      * @param reason The reason of the spawn, which decides what may block it.
-     * @return True if the mob was spawned, false if something blocked it.
+     * @return The mob, or null if something blocked it.
      */
-    public static boolean spawn(Location location, CustomMobType type, CreatureSpawnEvent.SpawnReason reason) {
+    public static Mob spawn(Location location, CustomMobType type, CreatureSpawnEvent.SpawnReason reason) {
         if (type == CustomMobType.DART_FROG && !DartFrogUtils.isAvailable()) {
-            return false;
+            return null;
         }
         boolean isNatural = reason == CreatureSpawnEvent.SpawnReason.NATURAL;
-        if (type == CustomMobType.TAPIR && isNatural && !CreatureBodyUtils.hasRoom(location)) {
-            return false;
+        if (BODY_WEARERS.contains(type) && isNatural && !CreatureBodyUtils.hasRoom(location)) {
+            return null;
         }
 
         Entity entity = location.getWorld().spawnEntity(location, type.getBaseType(), reason, spawned -> {
@@ -182,7 +188,7 @@ public class CustomMobUtils {
             }
             apply((Mob) spawned, type);
         });
-        return entity.isValid();
+        return entity.isValid() ? (Mob) entity : null;
     }
 
     /**
@@ -198,13 +204,28 @@ public class CustomMobUtils {
                     DartFrogUtils.restoreColor(frog);
                 } else if (getType(mob) == CustomMobType.TAPIR) {
                     TapirUtils.prepare((Pig) mob);
+                } else if (getType(mob) == CustomMobType.TOUCAN) {
+                    ToucanUtils.prepare((Parrot) mob);
                 }
             }
         }
     }
 
     /**
-     * Stops a player from feeding a custom animal its breeding food or saddling it, as they only live in the wild.
+     * Shows the name that a player gave a custom animal, which the client would hide with the mob under its body.
+     *
+     * @param mob The custom animal.
+     */
+    public static void showGivenName(Mob mob) {
+        CustomMobType type = getType(mob);
+        if (mob.isInvisible() && !mob.isCustomNameVisible() && Objects.nonNull(mob.customName()) && Objects.nonNull(type)
+                && !Component.text(type.getDisplayName()).equals(mob.customName())) {
+            mob.setCustomNameVisible(true);
+        }
+    }
+
+    /**
+     * Stops a player from breeding, taming, poisoning or saddling a custom animal, as they only live in the wild.
      *
      * @param e The event.
      * @return True if the player was stopped.
@@ -214,7 +235,10 @@ public class CustomMobUtils {
             return false;
         }
         ItemStack item = e.getPlayer().getInventory().getItem(e.getHand());
-        if (!animal.isBreedItem(item) && item.getType() != Material.SADDLE) {
+        // Parrots have no breeding food, but seeds tame them and cookies kill them
+        boolean isParrotFood = animal instanceof Parrot
+                && (Tag.ITEMS_PARROT_FOOD.isTagged(item.getType()) || Tag.ITEMS_PARROT_POISONOUS_FOOD.isTagged(item.getType()));
+        if (!animal.isBreedItem(item) && !isParrotFood && item.getType() != Material.SADDLE) {
             return false;
         }
         e.setCancelled(true);
@@ -304,6 +328,9 @@ public class CustomMobUtils {
             DartFrogUtils.applyRandomColor(frog);
         } else if (type == CustomMobType.TAPIR) {
             TapirUtils.prepare((Pig) mob);
+        } else if (type == CustomMobType.TOUCAN) {
+            ToucanUtils.applyRandomColor((Parrot) mob);
+            ToucanUtils.prepare((Parrot) mob);
         }
         if (mob instanceof Animals animal) {
             WildAnimalUtils.makeWild(animal);
@@ -345,6 +372,10 @@ public class CustomMobUtils {
             }
             if (type == CustomMobType.TAPIR) {
                 entry.setValue(TapirUtils.tick((Pig) mob, entry.getValue()));
+                continue;
+            }
+            if (type == CustomMobType.TOUCAN) {
+                ToucanUtils.tick((Parrot) mob);
                 continue;
             }
             if (now < entry.getValue()) {
@@ -402,15 +433,27 @@ public class CustomMobUtils {
                 shootVolley(mob, target);
                 yield VOLLEY_COOLDOWN;
             }
-            case ALPHA_CREEPER, DART_FROG, TAPIR -> 0;
+            case ALPHA_CREEPER, DART_FROG, TAPIR, TOUCAN -> 0;
         };
+    }
+
+    /**
+     * Plays a sound of a custom mob to everyone in earshot, at their Custom Mobs volume from {@code /sounds}.
+     *
+     * @param at Where the sound plays.
+     * @param sound The sound.
+     * @param volume The volume before the players' own setting.
+     * @param pitch The pitch.
+     */
+    public static void playSound(Location at, Sound sound, float volume, float pitch) {
+        SoundUtils.playNearbySound(at, sound, volume, pitch, AranarthPlayer::getCustomMobSoundVolume);
     }
 
     /**
      * Roars and then leaps at the target after a short windup, so the target has time to step aside.
      */
     private static void startCharge(Mob mob, LivingEntity target) {
-        mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 0.8F, 1.2F);
+        playSound(mob.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 0.8F, 1.2F);
         mob.getWorld().spawnParticle(Particle.ANGRY_VILLAGER, mob.getEyeLocation(), 5, 0.4, 0.3, 0.4);
         Vector direction = getFlatDirection(mob.getLocation(), target.getLocation());
 
@@ -431,7 +474,7 @@ public class CustomMobUtils {
             mob.getWorld().spawnParticle(Particle.ITEM_COBWEB, start.clone().add(path.clone().multiply(progress)), 2, 0.05, 0.05, 0.05, 0);
         }
         mob.getWorld().spawnParticle(Particle.ITEM_COBWEB, target.getLocation().add(0, 0.5, 0), 25, 0.4, 0.5, 0.4, 0);
-        mob.getWorld().playSound(target.getLocation(), Sound.BLOCK_COBWEB_PLACE, 1.2F, 0.7F);
+        playSound(target.getLocation(), Sound.BLOCK_COBWEB_PLACE, 1.2F, 0.7F);
         target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, WEB_DURATION, 3));
     }
 
@@ -456,8 +499,8 @@ public class CustomMobUtils {
         if (!mob.teleport(destination)) {
             return false;
         }
-        mob.getWorld().playSound(origin, Sound.ENTITY_ENDERMAN_TELEPORT, 1F, 0.7F);
-        mob.getWorld().playSound(destination, Sound.ENTITY_ENDERMAN_TELEPORT, 1F, 0.7F);
+        playSound(origin, Sound.ENTITY_ENDERMAN_TELEPORT, 1F, 0.7F);
+        playSound(destination, Sound.ENTITY_ENDERMAN_TELEPORT, 1F, 0.7F);
         mob.getWorld().spawnParticle(Particle.PORTAL, origin.add(0, 1.5, 0), 40, 0.4, 1, 0.4);
         target.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, BLINK_DARKNESS_DURATION, 0));
         return true;
@@ -475,7 +518,7 @@ public class CustomMobUtils {
             Arrow arrow = mob.launchProjectile(Arrow.class, aim.clone().rotateAroundY(offset * VOLLEY_SPREAD));
             arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
         }
-        mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_SKELETON_SHOOT, 1F, 0.7F);
+        playSound(mob.getLocation(), Sound.ENTITY_SKELETON_SHOOT, 1F, 0.7F);
     }
 
     /**

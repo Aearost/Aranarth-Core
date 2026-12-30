@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.event.listener.grouped;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.utils.WildAnimalUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
@@ -28,6 +29,9 @@ import static org.bukkit.attribute.Attribute.JUMP_STRENGTH;
 import static org.bukkit.attribute.Attribute.MOVEMENT_SPEED;
 
 public class MountStatsListener implements Listener {
+
+    /** How many of the 10 brackets a horse of a wild herd can roll, which are the lowest ones. */
+    private static final int HERD_BRACKETS = 4;
 
     private final double minHorseHealth = 16;
     private final double maxHorseHealth = 60;
@@ -73,10 +77,12 @@ public class MountStatsListener implements Listener {
             }
 
             Random r = new Random();
+            // Savanna herds keep coming back, so they only have ordinary horses
+            int brackets = WildAnimalUtils.isWild(horse) ? HERD_BRACKETS : 10;
 
             // A maximum limit of 30 hearts (60 half-hearts) --> 60
             // Will need a minimum of 8 hearts (16 half-hearts)
-            double healthBracket = r.nextInt(10) + 1;
+            double healthBracket = r.nextInt(brackets) + 1;
             double healthMin;
             double healthMax;
             if (healthBracket < 5) {
@@ -95,7 +101,7 @@ public class MountStatsListener implements Listener {
 
             // A maximum limit of 8 blocks of jump --> 1.28
             // A minimum limit of 2 blocks of jump --> 0.57
-            int jumpBracket = r.nextInt(10) + 1;
+            int jumpBracket = r.nextInt(brackets) + 1;
             double jumpMin;
             double jumpMax;
             if (jumpBracket < 5) {
@@ -114,7 +120,7 @@ public class MountStatsListener implements Listener {
 
             // A maximum limit of 25 m/s --> 0.592417062
             // A minimum limit of 8 m/s --> 0.19
-            int speedBracket = r.nextInt(10) + 1;
+            int speedBracket = r.nextInt(brackets) + 1;
             double speedMin;
             double speedMax;
             if (speedBracket < 5) {

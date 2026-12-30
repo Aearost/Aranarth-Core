@@ -170,11 +170,8 @@ public class RelicMissionUtils {
     }
 
     private static void playScaledHeadshotSound(Player listener) {
-        AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(listener.getUniqueId());
-        int percent = Objects.isNull(aranarthPlayer) ? 100 : aranarthPlayer.getRelicSoundVolume();
-        if (percent > 0) {
-            listener.playSound(listener.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, HEADSHOT_SOUND_VOLUME * (percent / 100F), HEADSHOT_SOUND_PITCH);
-        }
+        SoundUtils.playScaledSound(listener, listener.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, HEADSHOT_SOUND_VOLUME, HEADSHOT_SOUND_PITCH,
+                AranarthPlayer::getRelicSoundVolume);
     }
 
     /**

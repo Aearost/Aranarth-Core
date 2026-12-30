@@ -177,6 +177,13 @@ public class GuiSoundsClick {
                 player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "sounds.volume_set", "type", "Transportation", "volume", volume)));
                 refreshGui(player, slot, Material.OAK_BOAT, Lang.getFor(player, "gui.sounds.transportation"), volume);
             }
+            case 29 -> {
+                int volume = adjustVolume(aranarthPlayer.getCustomMobSoundVolume(), e.isLeftClick(), e.isShiftClick());
+                aranarthPlayer.setCustomMobSoundVolume(volume);
+                AranarthUtils.setPlayer(player.getUniqueId(), aranarthPlayer);
+                player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "sounds.volume_set", "type", "Custom mobs", "volume", volume)));
+                refreshGui(player, slot, Material.ZOMBIE_HEAD, Lang.getFor(player, "gui.sounds.custom_mobs"), volume);
+            }
         }
     }
 

@@ -865,18 +865,7 @@ public class DateUtils {
             spawnBasesCached = true;
         }
 
-        double animalMultiplier = switch (month) {
-            case FAUNIVOR -> 3.00;
-            case FOLLIVOR, STRIGAVOR -> 2.00;
-            case ARDORVOR, SOLARVOR, CALORVOR -> 1.50;
-            case AESTIVOR -> 1.25;
-            case AQUINVOR, VENTIVOR, FLORIVOR -> 1.00;
-            case IGNIVOR -> 0.60;
-            case UMBRAVOR -> 1.00;
-            case GLACIVOR -> 0.50;
-            case OBSCURVOR -> 0.40;
-            case FRIGORVOR -> 0.25;
-        };
+        double animalMultiplier = month.getAnimalSpawnMultiplier();
 
         double monsterMultiplier = switch (month) {
             case ARDORVOR -> 0.50;

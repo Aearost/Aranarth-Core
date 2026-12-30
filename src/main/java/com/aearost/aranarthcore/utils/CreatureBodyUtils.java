@@ -3,8 +3,11 @@ package com.aearost.aranarthcore.utils;
 import com.aearost.aranarthcore.objects.CreatureBody;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
+import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -18,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 /**
  * Keeps track of the creatures that wear a {@link CreatureBody} and moves them every tick.
@@ -71,6 +75,24 @@ public class CreatureBodyUtils {
         if (Objects.nonNull(previous)) {
             previous.remove();
         }
+    }
+
+    /**
+     * Gives a wild creature its body if it has none yet and there are not too many around.
+     *
+     * @param mob The mob.
+     * @param bodyCreator Creates the body of the mob.
+     * @return True if the mob wears a body.
+     */
+    public static boolean attachIfRoom(LivingEntity mob, Function<LivingEntity, CreatureBody> bodyCreator) {
+        if (Objects.nonNull(getBody(mob))) {
+            return true;
+        }
+        if (!hasRoom(mob.getLocation())) {
+            return false;
+        }
+        attach(bodyCreator.apply(mob));
+        return true;
     }
 
     /**
@@ -144,8 +166,8 @@ public class CreatureBodyUtils {
     }
 
     /**
-     * Adds the pieces of a body to every list of its mob's passengers that is sent to someone who sees it. Otherwise
-     * the body would fall off whenever somebody gets on or off.
+     * Adds the pieces of a body to every list of its mob's passengers that is sent to someone who sees it, as the body
+     * would fall off whenever somebody gets on or off otherwise. Also passes clicks on a minimap marker on to its mob.
      */
     private static class PassengerPacketListener extends PacketListenerAbstract {
 
@@ -169,6 +191,43 @@ public class CreatureBodyUtils {
                     return;
                 }
             }
+        }
+
+        /**
+         * Handles a player clicking an entity.
+         *
+         * @param e The event.
+         */
+        @Override
+        public void onPacketReceive(PacketReceiveEvent e) {
+            if (bodies.isEmpty() || Objects.isNull(e.getUser().getUUID())) {
+                return;
+            }
+
+            if (e.getPacketType() == PacketType.Play.Client.ATTACK) {
+                WrapperPlayClientAttack packet = new WrapperPlayClientAttack(e);
+                LivingEntity mob = findMobOfMarker(e.getUser().getUUID(), packet.getEntityId());
+                if (Objects.nonNull(mob)) {
+                    packet.setEntityId(mob.getEntityId());
+                    e.markForReEncode(true);
+                }
+            } else if (e.getPacketType() == PacketType.Play.Client.INTERACT_ENTITY) {
+                WrapperPlayClientInteractEntity packet = new WrapperPlayClientInteractEntity(e);
+                LivingEntity mob = findMobOfMarker(e.getUser().getUUID(), packet.getEntityId());
+                if (Objects.nonNull(mob)) {
+                    packet.setEntityId(mob.getEntityId());
+                    e.markForReEncode(true);
+                }
+            }
+        }
+
+        private static LivingEntity findMobOfMarker(UUID viewerUuid, int entityId) {
+            for (CreatureBody body : bodies.values()) {
+                if (body.isMarker(viewerUuid, entityId)) {
+                    return body.getMob();
+                }
+            }
+            return null;
         }
     }
 }

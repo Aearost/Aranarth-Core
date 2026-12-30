@@ -11,4 +11,8 @@ public class BiomeUtils {
 
     /** Every type of jungle. */
     public static final Set<Biome> JUNGLES = Set.of(Biome.JUNGLE, Biome.SPARSE_JUNGLE, Biome.BAMBOO_JUNGLE);
+    /** Every type of swamp. */
+    public static final Set<Biome> SWAMPS = Set.of(Biome.SWAMP, Biome.MANGROVE_SWAMP);
+    /** Every type of savanna. */
+    public static final Set<Biome> SAVANNAS = Set.of(Biome.SAVANNA, Biome.SAVANNA_PLATEAU, Biome.WINDSWEPT_SAVANNA);
 }

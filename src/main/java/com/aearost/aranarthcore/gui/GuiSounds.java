@@ -111,6 +111,7 @@ public class GuiSounds {
         gui.setItem(27, buildVolumeItem(player, Material.TARGET, Lang.getFor(player, "gui.sounds.relic"), aranarthPlayer.getRelicSoundVolume()));
         gui.setItem(28, buildVolumeItem(player, Material.OAK_BOAT, Lang.getFor(player, "gui.sounds.transportation"),
                 aranarthPlayer.getTransportationSoundVolume()));
+        gui.setItem(29, buildVolumeItem(player, Material.ZOMBIE_HEAD, Lang.getFor(player, "gui.sounds.custom_mobs"), aranarthPlayer.getCustomMobSoundVolume()));
 
         return gui;
     }

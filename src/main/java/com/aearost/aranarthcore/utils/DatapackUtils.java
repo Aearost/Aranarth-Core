@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.utils;
 
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.DartFrogColor;
+import com.aearost.aranarthcore.enums.ToucanColor;
 import org.bukkit.Bukkit;
 
 import java.io.File;
@@ -104,12 +105,11 @@ public class DatapackUtils {
                 """);
         // Without spawn conditions the game never picks a variant by itself, so regular frogs keep their own colors
         for (DartFrogColor color : DartFrogColor.values()) {
-            files.put("data/aranarthcore/frog_variant/" + color.getVariantName() + ".json", """
-                    {
-                      "asset_id": "aranarthcore:entity/frog/%s",
-                      "spawn_conditions": []
-                    }
-                    """.formatted(color.getVariantName()));
+            addFrogVariant(files, color.getVariantName());
+        }
+        // The see-through skins of the markers that show Toucans on minimaps
+        for (ToucanColor color : ToucanColor.values()) {
+            addFrogVariant(files, color.getMarkerName());
         }
         // The see-through skin of the pig under a Tapir
         files.put("data/aranarthcore/pig_variant/" + TapirUtils.VARIANT_NAME + ".json", """
@@ -120,5 +120,14 @@ public class DatapackUtils {
                 }
                 """.formatted(TapirUtils.VARIANT_NAME));
         return files;
+    }
+
+    private static void addFrogVariant(Map<String, String> files, String variantName) {
+        files.put("data/aranarthcore/frog_variant/" + variantName + ".json", """
+                {
+                  "asset_id": "aranarthcore:entity/frog/%s",
+                  "spawn_conditions": []
+                }
+                """.formatted(variantName));
     }
 }

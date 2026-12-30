@@ -40,7 +40,7 @@ public class DartFrogUtils {
      */
     public static boolean isAvailable() {
         for (DartFrogColor color : DartFrogColor.values()) {
-            if (Objects.isNull(getVariant(color))) {
+            if (Objects.isNull(getVariant(color.getVariantName()))) {
                 return false;
             }
         }
@@ -118,14 +118,20 @@ public class DartFrogUtils {
     }
 
     private static void applyColor(Frog frog, DartFrogColor color) {
-        Frog.Variant variant = getVariant(color);
+        Frog.Variant variant = getVariant(color.getVariantName());
         if (Objects.nonNull(variant)) {
             frog.setVariant(variant);
         }
     }
 
-    private static Frog.Variant getVariant(DartFrogColor color) {
-        NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), color.getVariantName());
+    /**
+     * Provides a frog variant of the server datapack.
+     *
+     * @param variantName The name of the variant.
+     * @return The variant, or null if the server does not know it until it restarts.
+     */
+    public static Frog.Variant getVariant(String variantName) {
+        NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), variantName);
         return RegistryAccess.registryAccess().getRegistry(RegistryKey.FROG_VARIANT).get(key);
     }
 }
