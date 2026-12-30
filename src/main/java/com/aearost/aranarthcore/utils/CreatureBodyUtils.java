@@ -1,22 +1,34 @@
 package com.aearost.aranarthcore.utils;
 
+import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.enums.Month;
 import com.aearost.aranarthcore.objects.CreatureBody;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
+import com.github.retrooper.packetevents.netty.buffer.ByteBufHelper;
+import com.github.retrooper.packetevents.protocol.attribute.Attributes;
+import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateAttributes;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -30,9 +42,17 @@ public class CreatureBodyUtils {
 
     private static final int MAX_BODIES_PER_CHUNK = 6;
     private static final int MAX_BODIES_PER_WORLD = 60;
+    /** The most monsters with a body in a world in a regular month, and the least and most that months and events make of it. */
+    private static final int REGULAR_MONSTERS_PER_WORLD = 20;
+    private static final int MIN_MONSTERS_PER_WORLD = 10;
+    private static final int MAX_MONSTERS_PER_WORLD = 40;
+    /** The last metadata index that every mob has, after which come those of its own type. */
+    private static final int LAST_MOB_DATA_INDEX = 15;
 
     /** Mob UUID - its body. Read by the network threads too. */
     private static final Map<UUID, CreatureBody> bodies = new ConcurrentHashMap<>();
+    /** Entity ID of a mob that clients see as another one - the mob they see. Read by the network threads too. */
+    private static final Map<Integer, CreatureBody.StandIn> standIns = new ConcurrentHashMap<>();
     private static BukkitTask tickTask;
     private static PassengerPacketListener packetListener;
 
@@ -63,6 +83,7 @@ public class CreatureBodyUtils {
             body.remove();
         }
         bodies.clear();
+        standIns.clear();
     }
 
     /**
@@ -75,10 +96,54 @@ public class CreatureBodyUtils {
         if (Objects.nonNull(previous)) {
             previous.remove();
         }
+        if (Objects.nonNull(body.getStandIn())) {
+            showStandIn(body);
+        }
     }
 
     /**
-     * Gives a wild creature its body if it has none yet and there are not too many around.
+     * Lets clients see the stand-in of a mob from now on.
+     */
+    private static void showStandIn(CreatureBody body) {
+        LivingEntity mob = body.getMob();
+        if (mob.getTrackedBy().isEmpty()) {
+            standIns.put(mob.getEntityId(), body.getStandIn());
+            return;
+        }
+
+        // The game only sends the mob as invisible from the next tick on, so the stand-in would show for a moment
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
+            if (getBody(mob) == body && mob.isValid()) {
+                standIns.put(mob.getEntityId(), body.getStandIn());
+                sendAgain(mob);
+            }
+        }, 1L);
+    }
+
+    /**
+     * Takes the body of a mob off every screen, and shows the real mob to clients that saw another one.
+     */
+    private static void remove(CreatureBody body) {
+        body.remove();
+        if (Objects.nonNull(standIns.remove(body.getMob().getEntityId())) && body.getMob().isValid()) {
+            sendAgain(body.getMob());
+        }
+    }
+
+    /**
+     * Makes the clients that already see a mob load it again, as a mob cannot change its type.
+     */
+    private static void sendAgain(LivingEntity mob) {
+        for (Player viewer : List.copyOf(mob.getTrackedBy())) {
+            if (viewer.canSee(mob)) {
+                viewer.hideEntity(AranarthCore.getInstance(), mob);
+                viewer.showEntity(AranarthCore.getInstance(), mob);
+            }
+        }
+    }
+
+    /**
+     * Gives a wild creature or a monster its body if it has none yet and there are not too many around.
      *
      * @param mob The mob.
      * @param bodyCreator Creates the body of the mob.
@@ -88,7 +153,7 @@ public class CreatureBodyUtils {
         if (Objects.nonNull(getBody(mob))) {
             return true;
         }
-        if (!hasRoom(mob.getLocation())) {
+        if (!hasRoom(mob.getLocation(), mob instanceof Enemy)) {
             return false;
         }
         attach(bodyCreator.apply(mob));
@@ -103,22 +168,24 @@ public class CreatureBodyUtils {
     public static void detach(Entity mob) {
         CreatureBody body = bodies.remove(mob.getUniqueId());
         if (Objects.nonNull(body)) {
-            body.remove();
+            remove(body);
         }
     }
 
     /**
      * Checks whether another wild creature may wear a body, as every one of them costs the players around it frames.
+     * Monsters and animals have room of their own, so that a full jungle never leaves a monster without its look.
      *
      * @param location The location of the creature.
+     * @param isMonster True for a monster, of which there can be more in the months that have more of them.
      * @return True if neither the chunk nor the world has too many bodies.
      */
-    public static boolean hasRoom(Location location) {
+    public static boolean hasRoom(Location location, boolean isMonster) {
         double chunkCount = 0;
         double worldCount = 0;
         for (CreatureBody body : bodies.values()) {
             Location other = body.getMob().getLocation();
-            if (!location.getWorld().equals(other.getWorld())) {
+            if (!location.getWorld().equals(other.getWorld()) || body.getMob() instanceof Enemy != isMonster) {
                 continue;
             }
             worldCount += body.getRoomShare();
@@ -126,7 +193,20 @@ public class CreatureBodyUtils {
                 chunkCount += body.getRoomShare();
             }
         }
-        return chunkCount < MAX_BODIES_PER_CHUNK && worldCount < MAX_BODIES_PER_WORLD;
+        Month month = AranarthUtils.getMonth();
+        // The month is missing if the date could not be loaded
+        double multiplier = isMonster && Objects.nonNull(month) ? DateUtils.getMonsterSpawnMultiplier(month) : 1;
+        int worldLimit = isMonster ? getMonsterLimit(multiplier) : MAX_BODIES_PER_WORLD;
+        return chunkCount < MAX_BODIES_PER_CHUNK && worldCount < worldLimit;
+    }
+
+    /**
+     * Works out how many monsters in a world may wear a body.
+     *
+     * @param multiplier How many monsters there are right now compared to a regular month.
+     */
+    static int getMonsterLimit(double multiplier) {
+        return Math.clamp(Math.round(REGULAR_MONSTERS_PER_WORLD * multiplier), MIN_MONSTERS_PER_WORLD, MAX_MONSTERS_PER_WORLD);
     }
 
     /**
@@ -160,7 +240,7 @@ public class CreatureBodyUtils {
                 continue;
             }
 
-            body.remove();
+            remove(body);
             bodies.remove(entry.getKey());
             // A mob that goes to another world is replaced by a copy of itself
             if (Bukkit.getEntity(entry.getKey()) instanceof LivingEntity copy && copy.isValid()) {
@@ -179,17 +259,21 @@ public class CreatureBodyUtils {
 
     /**
      * Adds the pieces of a body to every list of its mob's passengers that is sent to someone who sees it, as the body
-     * would fall off whenever somebody gets on or off otherwise. Also passes clicks on a minimap marker on to its mob.
+     * would fall off whenever somebody gets on or off otherwise. Also passes clicks on a minimap marker on to its mob, and
+     * tells clients that a mob with a stand-in is that one.
      */
     private static class PassengerPacketListener extends PacketListenerAbstract {
 
         /**
-         * Handles a list of passengers that is on its way to a player.
+         * Handles a list of passengers, or anything about a mob with a stand-in, that is on its way to a player.
          *
          * @param e The event.
          */
         @Override
         public void onPacketSend(PacketSendEvent e) {
+            if (!standIns.isEmpty()) {
+                replaceMob(e);
+            }
             if (e.getPacketType() != PacketType.Play.Server.SET_PASSENGERS || bodies.isEmpty() || Objects.isNull(e.getUser().getUUID())) {
                 return;
             }
@@ -203,6 +287,41 @@ public class CreatureBodyUtils {
                     return;
                 }
             }
+        }
+
+        /**
+         * Changes the type and the size of a mob to those of its stand-in, and leaves out what only the real mob has.
+         */
+        private static void replaceMob(PacketSendEvent e) {
+            PacketTypeCommon type = e.getPacketType();
+            if (type != PacketType.Play.Server.SPAWN_ENTITY && type != PacketType.Play.Server.ENTITY_METADATA
+                    && type != PacketType.Play.Server.UPDATE_ATTRIBUTES) {
+                return;
+            }
+            // Only the ID is read at first, as nearly all of these packets are about other entities
+            Object buffer = e.getByteBuf();
+            int start = ByteBufHelper.readerIndex(buffer);
+            CreatureBody.StandIn standIn = standIns.get(ByteBufHelper.readVarInt(buffer));
+            ByteBufHelper.readerIndex(buffer, start);
+            if (Objects.isNull(standIn)) {
+                return;
+            }
+
+            if (type == PacketType.Play.Server.SPAWN_ENTITY) {
+                new WrapperPlayServerSpawnEntity(e).setEntityType(standIn.type());
+            } else if (type == PacketType.Play.Server.ENTITY_METADATA) {
+                WrapperPlayServerEntityMetadata packet = new WrapperPlayServerEntityMetadata(e);
+                List<EntityData<?>> data = new ArrayList<>(packet.getEntityMetadata());
+                data.removeIf(entry -> entry.getIndex() > LAST_MOB_DATA_INDEX);
+                packet.setEntityMetadata(data);
+            } else {
+                for (WrapperPlayServerUpdateAttributes.Property property : new WrapperPlayServerUpdateAttributes(e).getProperties()) {
+                    if (property.getAttribute() == Attributes.SCALE) {
+                        property.setValue(standIn.scale());
+                    }
+                }
+            }
+            e.markForReEncode(true);
         }
 
         /**

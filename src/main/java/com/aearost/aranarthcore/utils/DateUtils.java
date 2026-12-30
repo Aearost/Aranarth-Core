@@ -866,39 +866,7 @@ public class DateUtils {
         }
 
         double animalMultiplier = month.getAnimalSpawnMultiplier();
-
-        double monsterMultiplier = switch (month) {
-            case ARDORVOR -> 0.50;
-            case CALORVOR, SOLARVOR -> 0.60;
-            case AESTIVOR, FOLLIVOR -> 0.75;
-            case STRIGAVOR -> 0.85;
-            case FAUNIVOR -> 0.90;
-            case AQUINVOR, VENTIVOR, FLORIVOR -> 1.00;
-            case UMBRAVOR -> 1.15;
-            case IGNIVOR -> 1.20;
-            case GLACIVOR -> 1.40;
-            case OBSCURVOR -> 1.35;
-            case FRIGORVOR -> 1.65;
-        };
-
-        // World event overrides
-        WorldEvent activeWorldEvent = AranarthUtils.getActiveWorldEvent();
-        if (activeWorldEvent == WorldEvent.SOLARIS) {
-            int intensity = AranarthUtils.getActiveWorldEventIntensity();
-            double suppressFactor = switch (intensity) {
-                case 0 -> 0.50;
-                case 2 -> 0.10;
-                default -> 0.25;
-            };
-            monsterMultiplier *= suppressFactor;
-        } else if (activeWorldEvent == WorldEvent.LUNARIS) {
-            int intensity = AranarthUtils.getActiveWorldEventIntensity();
-            monsterMultiplier = switch (intensity) {
-                case 0 -> 2.0;
-                case 2 -> 4.0;
-                default -> 3.0;
-            };
-        }
+        double monsterMultiplier = getMonsterSpawnMultiplier(month);
 
         int animalLimit = Math.max(5, (int) Math.round(baseAnimalLimit * animalMultiplier));
         int monsterLimit = Math.max(20, (int) Math.round(baseMonsterLimit * monsterMultiplier));
@@ -920,6 +888,33 @@ public class DateUtils {
             world.setTicksPerSpawns(SpawnCategory.ANIMAL, animalTicks);
             world.setTicksPerSpawns(SpawnCategory.MONSTER, monsterTicks);
         }
+    }
+
+    /**
+     * Provides how many monsters there are right now compared to a regular month, which also depends on world events.
+     *
+     * @param month The current server month.
+     * @return The multiplier.
+     */
+    public static double getMonsterSpawnMultiplier(Month month) {
+        WorldEvent activeWorldEvent = AranarthUtils.getActiveWorldEvent();
+        int intensity = AranarthUtils.getActiveWorldEventIntensity();
+        if (activeWorldEvent == WorldEvent.SOLARIS) {
+            double suppressFactor = switch (intensity) {
+                case 0 -> 0.50;
+                case 2 -> 0.10;
+                default -> 0.25;
+            };
+            return month.getMonsterSpawnMultiplier() * suppressFactor;
+        }
+        if (activeWorldEvent == WorldEvent.LUNARIS) {
+            return switch (intensity) {
+                case 0 -> 2.0;
+                case 2 -> 4.0;
+                default -> 3.0;
+            };
+        }
+        return month.getMonsterSpawnMultiplier();
     }
 
     /**

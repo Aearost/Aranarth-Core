@@ -13,6 +13,7 @@ import com.aearost.aranarthcore.event.player.PlayerAutoReplenishSlot;
 import com.aearost.aranarthcore.event.player.QuestNpcInteract;
 import com.aearost.aranarthcore.gui.GuiPetFood;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BroodmotherUtils;
 import com.aearost.aranarthcore.utils.CustomMobUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.FansRelicUtils;
@@ -135,7 +136,7 @@ public class PlayerInteractEntityEventListener implements Listener {
                     || e.getRightClicked() instanceof Ravager || e.getRightClicked() instanceof HappyGhast
                     || e.getRightClicked() instanceof PolarBear) {
                 new MountStats().execute(e);
-            } else if (e.getRightClicked() instanceof CaveSpider) {
+            } else if (e.getRightClicked() instanceof CaveSpider || BroodmotherUtils.isBroodmother(e.getRightClicked())) {
                 new CaveSpiderPoisonExtract().execute(e);
             }
 

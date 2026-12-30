@@ -111,8 +111,9 @@ public class DatapackUtils {
         for (ToucanColor color : ToucanColor.values()) {
             addFrogVariant(files, color.getMarkerName());
         }
-        // The same for Monkeys
+        // The same for Monkeys and Broodmothers
         addFrogVariant(files, MonkeyUtils.MARKER_NAME);
+        addFrogVariant(files, BroodmotherUtils.MARKER_NAME);
         // The see-through skins of the pigs under Tapirs and Flying Boars. Only the latter have a baby with a look of its own
         addPigVariant(files, TapirUtils.VARIANT_NAME, TapirUtils.VARIANT_NAME);
         addPigVariant(files, FlyingBoarUtils.VARIANT_NAME, FlyingBoarUtils.VARIANT_NAME + "_baby");

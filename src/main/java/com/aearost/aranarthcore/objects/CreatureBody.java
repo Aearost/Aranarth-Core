@@ -5,6 +5,7 @@ import com.aearost.aranarthcore.utils.MinimapMarkerUtils;
 import com.aearost.aranarthcore.utils.PacketDisplayUtils;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
+import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.util.Quaternion4f;
 import com.github.retrooper.packetevents.util.Vector3d;
@@ -168,6 +169,16 @@ public abstract class CreatureBody {
     }
 
     /**
+     * Provides the mob that clients see in place of the real one, for a mob that shows some of itself even while it is
+     * invisible. The server and everything the mob does stay the same.
+     *
+     * @return The stand-in, or null if clients see the real mob.
+     */
+    public StandIn getStandIn() {
+        return null;
+    }
+
+    /**
      * Provides how much of the room for bodies in a chunk and a world this one takes up.
      *
      * @return The share, where 1 is a regular creature.
@@ -211,6 +222,25 @@ public abstract class CreatureBody {
      * @return The degrees, where a positive number points the nose down.
      */
     protected float getLean() {
+        return 0;
+    }
+
+    /**
+     * Provides how far the body rolls to its side when the mob dies.
+     *
+     * @return The degrees.
+     */
+    protected float getDeathRoll() {
+        return 90;
+    }
+
+    /**
+     * Provides how high the body is lifted while it rolls over, as it turns around its feet.
+     *
+     * @param share How far it has rolled, from 0 to 1.
+     * @return The height.
+     */
+    protected float getDeathLift(float share) {
         return 0;
     }
 
@@ -551,10 +581,12 @@ public abstract class CreatureBody {
      * body falls on its side when the mob dies.
      */
     private void placePieces() {
-        Quaternionf fall = new Quaternionf().rotationZ((float) Math.toRadians(90 * Math.min(1, deathTicks / DEATH_TICKS)));
+        float deathShare = Math.min(1, deathTicks / DEATH_TICKS);
+        float lift = deathTicks > 0 ? getDeathLift(deathShare) : 0;
+        Quaternionf fall = new Quaternionf().rotationZ((float) Math.toRadians(getDeathRoll() * deathShare));
         for (Piece piece : pieces) {
             if (Objects.isNull(piece.parent)) {
-                fall.transform(piece.pivot.add(piece.offset, piece.place));
+                fall.transform(piece.pivot.add(piece.offset, piece.place)).add(0, lift, 0);
                 fall.mul(piece.rotation, piece.turn);
             } else {
                 piece.pivot.sub(piece.parent.pivot, piece.place).add(piece.offset).rotate(piece.parent.turn).add(piece.parent.place);
@@ -737,6 +769,16 @@ public abstract class CreatureBody {
 
     public LivingEntity getMob() {
         return mob;
+    }
+
+    /**
+     * Represents the mob that clients see in place of the real one.
+     *
+     * @param type The type of mob, which has to fit inside the hitbox of the real one.
+     * @param scale Its size.
+     */
+    public record StandIn(EntityType type, double scale) {
+
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.event.mob;
 
+import com.aearost.aranarthcore.utils.BroodmotherUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import org.bukkit.Material;
@@ -20,7 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Right-clicking a cave spider with an empty glass bottle produces a Potion of Poison II.
+ * Handles right-clicking a Cave Spider or a Broodmother with an empty glass bottle, which gives a Potion of Poison II.
  * Hard limit: 32 extractions per spider per 10-minute window.
  */
 public class CaveSpiderPoisonExtract {
@@ -36,7 +37,7 @@ public class CaveSpiderPoisonExtract {
         if (e.getHand() != EquipmentSlot.HAND) {
             return;
         }
-        if (!(e.getRightClicked() instanceof CaveSpider)) {
+        if (!(e.getRightClicked() instanceof CaveSpider) && !BroodmotherUtils.isBroodmother(e.getRightClicked())) {
             return;
         }
 

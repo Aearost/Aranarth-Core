@@ -24,7 +24,6 @@ import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Arrow;
-import org.bukkit.entity.CaveSpider;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Creeper;
 import org.bukkit.entity.Entity;
@@ -36,7 +35,10 @@ import org.bukkit.entity.Mob;
 import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Skeleton;
+import org.bukkit.entity.Spider;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -72,16 +74,23 @@ public class CustomMobUtils {
     private static final Pattern HEALTH_BAR = Pattern.compile("(?:\\u00A7.|[\\u2764\\u25A0])+");
     private static final int MONSTER_CHANCE = 30;
     private static final long TICK_PERIOD = 10L;
+    /** The blocks from which a Zombie notices players, which is the furthest that monsters may see by the doubling of their range. */
+    private static final double MAX_DOUBLED_FOLLOW_RANGE = 35;
+    /** The movement speeds, where a vanilla Zombie has 0.23, a Spider 0.3 and a Skeleton 0.25. */
+    private static final double HULKING_ZOMBIE_SPEED = 0.25;
+    private static final double BROODMOTHER_SPEED = 0.345;
+    private static final double ALPHA_SKELETON_SPEED = 0.29;
     private static final int CHARGE_WINDUP = 15; // ticks
     private static final int CHARGE_COOLDOWN = 160; // ticks
-    private static final int WEB_COOLDOWN = 140; // ticks
-    private static final int WEB_DURATION = 50; // ticks
     private static final int BLINK_COOLDOWN = 180; // ticks
     private static final int BLINK_DARKNESS_DURATION = 50; // ticks
     private static final int VOLLEY_COOLDOWN = 140; // ticks
     private static final double VOLLEY_SPREAD = Math.toRadians(9);
-    private static final int BROOD_SIZE = 3;
     private static final int ALPHA_CREEPER_RADIUS = 4;
+    /** How much harder monsters hit than their vanilla mob, which is already in the melee damage of {@link CustomMobType}. */
+    private static final double MONSTER_DAMAGE_MULTIPLIER = 2.5;
+    /** Makes up the rest of that for an Alpha Creeper, whose bigger radius already does a third more damage up close. */
+    private static final double ALPHA_CREEPER_DAMAGE_MULTIPLIER = 1.9;
     /** The wild animals that wear a body of several pieces, of which there can only be so many. */
     private static final Set<CustomMobType> BODY_WEARERS = Set.of(CustomMobType.TAPIR, CustomMobType.TOUCAN, CustomMobType.MONKEY,
             CustomMobType.TURTLE_DUCK, CustomMobType.FLYING_BOAR);
@@ -234,7 +243,7 @@ public class CustomMobUtils {
             return null;
         }
         boolean isNatural = reason == CreatureSpawnEvent.SpawnReason.NATURAL;
-        if (BODY_WEARERS.contains(type) && isNatural && !CreatureBodyUtils.hasRoom(location)) {
+        if (BODY_WEARERS.contains(type) && isNatural && !CreatureBodyUtils.hasRoom(location, false)) {
             return null;
         }
 
@@ -273,6 +282,8 @@ public class CustomMobUtils {
                     TurtleDuckUtils.prepare((Chicken) mob);
                 } else if (getType(mob) == CustomMobType.FLYING_BOAR) {
                     FlyingBoarUtils.prepare((Pig) mob);
+                } else if (getType(mob) == CustomMobType.BROODMOTHER) {
+                    BroodmotherUtils.updateBody((Spider) mob);
                 }
             }
         }
@@ -375,7 +386,7 @@ public class CustomMobUtils {
         }
 
         if (type == CustomMobType.BROODMOTHER) {
-            releaseBrood(e.getEntity());
+            BroodmotherUtils.releaseBrood(e.getEntity());
         }
         if (Objects.isNull(e.getEntity().getKiller())) {
             return;
@@ -434,8 +445,11 @@ public class CustomMobUtils {
             setBase(mob, Attribute.ATTACK_DAMAGE, type.getAttackDamage());
         }
 
+        if (type.isMonster()) {
+            doubleFollowRange(mob);
+        }
         if (type == CustomMobType.HULKING_ZOMBIE) {
-            setBase(mob, Attribute.MOVEMENT_SPEED, 0.19);
+            setBase(mob, Attribute.MOVEMENT_SPEED, HULKING_ZOMBIE_SPEED);
             setBase(mob, Attribute.KNOCKBACK_RESISTANCE, 0.8);
         } else if (mob instanceof Creeper creeper) {
             setBase(mob, Attribute.KNOCKBACK_RESISTANCE, 0.5);
@@ -454,11 +468,27 @@ public class CustomMobUtils {
             TurtleDuckUtils.prepare((Chicken) mob);
         } else if (type == CustomMobType.FLYING_BOAR) {
             FlyingBoarUtils.prepare((Pig) mob);
+        } else if (type == CustomMobType.BROODMOTHER) {
+            setBase(mob, Attribute.MOVEMENT_SPEED, BROODMOTHER_SPEED);
+            BroodmotherUtils.updateBody((Spider) mob);
+        } else if (type == CustomMobType.ALPHA_SKELETON) {
+            setBase(mob, Attribute.MOVEMENT_SPEED, ALPHA_SKELETON_SPEED);
         }
         if (mob instanceof Animals animal) {
             WildAnimalUtils.makeWild(animal);
         }
         activeMobs.put(mob, 0);
+    }
+
+    /**
+     * Lets a monster notice players from twice as far, up to the range of a Zombie. One that already sees further, like an
+     * Enderman, keeps its range.
+     */
+    private static void doubleFollowRange(Mob mob) {
+        AttributeInstance range = mob.getAttribute(Attribute.FOLLOW_RANGE);
+        if (Objects.nonNull(range) && range.getBaseValue() < MAX_DOUBLED_FOLLOW_RANGE) {
+            range.setBaseValue(Math.min(range.getBaseValue() * 2, MAX_DOUBLED_FOLLOW_RANGE));
+        }
     }
 
     private static void setBase(Mob mob, Attribute attribute, double value) {
@@ -520,6 +550,10 @@ public class CustomMobUtils {
                 FlyingBoarUtils.tick((Pig) mob);
                 continue;
             }
+            if (type == CustomMobType.BROODMOTHER) {
+                BroodmotherUtils.updateBody((Spider) mob);
+                showGivenName(mob);
+            }
             if (now < entry.getValue()) {
                 continue;
             }
@@ -560,13 +594,7 @@ public class CustomMobUtils {
                 startCharge(mob, target);
                 yield CHARGE_COOLDOWN;
             }
-            case BROODMOTHER -> {
-                if (distance < 3 || distance > 10) {
-                    yield 0;
-                }
-                shootWeb(mob, target);
-                yield WEB_COOLDOWN;
-            }
+            case BROODMOTHER -> BroodmotherUtils.useSpecialMove((Spider) mob, target);
             case ALPHA_ENDERMAN -> distance <= 16 && blinkBehind(mob, target) ? BLINK_COOLDOWN : 0;
             case ALPHA_SKELETON -> {
                 if (distance > 16) {
@@ -607,20 +635,6 @@ public class CustomMobUtils {
     }
 
     /**
-     * Webs the target in place for a moment. No blocks are placed, so claims and builds are never touched.
-     */
-    private static void shootWeb(Mob mob, LivingEntity target) {
-        Location start = mob.getEyeLocation();
-        Vector path = target.getLocation().add(0, 1, 0).toVector().subtract(start.toVector());
-        for (double progress = 0; progress <= 1; progress += 0.1) {
-            mob.getWorld().spawnParticle(Particle.ITEM_COBWEB, start.clone().add(path.clone().multiply(progress)), 2, 0.05, 0.05, 0.05, 0);
-        }
-        mob.getWorld().spawnParticle(Particle.ITEM_COBWEB, target.getLocation().add(0, 0.5, 0), 25, 0.4, 0.5, 0.4, 0);
-        playSound(target.getLocation(), Sound.BLOCK_COBWEB_PLACE, 1.2F, 0.7F);
-        target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, WEB_DURATION, 3));
-    }
-
-    /**
      * Teleports the Enderman behind its target and darkens the target's sight.
      *
      * @return True if there was room behind the target.
@@ -649,6 +663,21 @@ public class CustomMobUtils {
     }
 
     /**
+     * Strengthens the arrows of an Alpha Skeleton and the explosion of an Alpha Creeper, which do not follow the attack
+     * damage of the mob.
+     *
+     * @param e The event.
+     */
+    public static void strengthenHit(EntityDamageByEntityEvent e) {
+        if (e.getDamager() instanceof AbstractArrow arrow && arrow.getShooter() instanceof Skeleton skeleton
+                && getType(skeleton) == CustomMobType.ALPHA_SKELETON) {
+            e.setDamage(e.getDamage() * MONSTER_DAMAGE_MULTIPLIER);
+        } else if (e.getDamager() instanceof Creeper creeper && getType(creeper) == CustomMobType.ALPHA_CREEPER) {
+            e.setDamage(e.getDamage() * (creeper.isPowered() ? MONSTER_DAMAGE_MULTIPLIER : ALPHA_CREEPER_DAMAGE_MULTIPLIER));
+        }
+    }
+
+    /**
      * Shoots three arrows side by side, which cannot be picked up.
      */
     private static void shootVolley(Mob mob, LivingEntity target) {
@@ -661,20 +690,6 @@ public class CustomMobUtils {
             arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
         }
         playSound(mob.getLocation(), Sound.ENTITY_SKELETON_SHOOT, 1F, 0.7F);
-    }
-
-    /**
-     * Spawns the Cave Spiders of a dying Broodmother, unless she died in land where mobs may not spawn.
-     */
-    private static void releaseBrood(LivingEntity broodmother) {
-        Location location = broodmother.getLocation();
-        if (!DominionUtils.isMobSpawningAllowed(location.getChunk())) {
-            return;
-        }
-
-        for (int i = 0; i < BROOD_SIZE; i++) {
-            location.getWorld().spawn(location, CaveSpider.class);
-        }
     }
 
     private static Vector getFlatDirection(Location from, Location to) {

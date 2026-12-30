@@ -38,4 +38,25 @@ public enum Month {
             case FRIGORVOR -> 0.25;
         };
     }
+
+    /**
+     * Provides how many monsters there are in the month compared to a regular one.
+     *
+     * @return The multiplier, from 0.5 to 1.65.
+     */
+    public double getMonsterSpawnMultiplier() {
+        return switch (this) {
+            case ARDORVOR -> 0.50;
+            case CALORVOR, SOLARVOR -> 0.60;
+            case AESTIVOR, FOLLIVOR -> 0.75;
+            case STRIGAVOR -> 0.85;
+            case FAUNIVOR -> 0.90;
+            case AQUINVOR, VENTIVOR, FLORIVOR -> 1.00;
+            case UMBRAVOR -> 1.15;
+            case IGNIVOR -> 1.20;
+            case OBSCURVOR -> 1.35;
+            case GLACIVOR -> 1.40;
+            case FRIGORVOR -> 1.65;
+        };
+    }
 }

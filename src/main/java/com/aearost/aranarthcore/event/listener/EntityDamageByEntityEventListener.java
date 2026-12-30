@@ -9,6 +9,8 @@ import com.aearost.aranarthcore.event.player.CombatLog;
 import com.aearost.aranarthcore.event.player.FaunivorExtraAttackDamage;
 import com.aearost.aranarthcore.event.player.InvisibilityBreakOnDamage;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BroodmotherUtils;
+import com.aearost.aranarthcore.utils.CustomMobUtils;
 import com.aearost.aranarthcore.utils.DartFrogUtils;
 import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import com.aearost.aranarthcore.utils.ElvenArmorUtils;
@@ -83,6 +85,7 @@ public class EntityDamageByEntityEventListener implements Listener {
         if (e.isCancelled()) {
             return;
         }
+        CustomMobUtils.strengthenHit(e);
         // Bees never sting an Elven wearer
         ElvenArmorUtils.preventBeeSting(e);
         if (e.isCancelled()) {
@@ -119,5 +122,6 @@ public class EntityDamageByEntityEventListener implements Listener {
         DartFrogUtils.handleHit(e);
         TurtleDuckUtils.handleHit(e);
         FlyingBoarUtils.handleHit(e);
+        BroodmotherUtils.handleHit(e);
     }
 }

@@ -485,7 +485,7 @@ public class WildAnimalUtils {
             return hasDartFrogs ? CustomMobType.DART_FROG : null;
         }
         roll -= DART_FROG_CHANCE;
-        if (roll >= TAPIR_CHANCE + TOUCAN_CHANCE + MONKEY_CHANCE || !CreatureBodyUtils.hasRoom(location)) {
+        if (roll >= TAPIR_CHANCE + TOUCAN_CHANCE + MONKEY_CHANCE || !CreatureBodyUtils.hasRoom(location, false)) {
             return null;
         }
         if (roll < TAPIR_CHANCE) {
