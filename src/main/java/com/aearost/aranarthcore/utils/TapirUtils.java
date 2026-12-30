@@ -3,8 +3,6 @@ package com.aearost.aranarthcore.utils;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
 import com.aearost.aranarthcore.objects.TapirBody;
-import com.aearost.aranarthcore.trees.CustomTrees.Variant;
-import com.destroystokyo.paper.entity.Pathfinder;
 import com.destroystokyo.paper.entity.ai.VanillaGoal;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
@@ -15,14 +13,11 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.block.Block;
-import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
-import org.bukkit.util.Vector;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
@@ -41,7 +36,6 @@ public class TapirUtils {
     private static final double FLEE_DISTANCE = 10;
     private static final double SAFE_DISTANCE = 8;
     private static final double FLEE_SPEED = 1.15;
-    private static final int FLEE_ATTEMPTS = 6;
 
     private static final int MIN_DIG_WAIT = 1200; // ticks
     private static final int MAX_DIG_WAIT = 3600; // ticks
@@ -155,46 +149,8 @@ public class TapirUtils {
             return false;
         }
 
-        Pathfinder pathfinder = pig.getPathfinder();
-        Pathfinder.PathResult path = pathfinder.getCurrentPath();
-        Location goal = Objects.isNull(path) ? null : path.getFinalPoint();
-        if (Objects.nonNull(goal) && goal.distanceSquared(player.getLocation()) > SAFE_DISTANCE * SAFE_DISTANCE) {
-            return true;
-        }
-
-        Vector away = pig.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);
-        if (away.lengthSquared() < 0.01) {
-            away = player.getLocation().getDirection().setY(0).add(new Vector(0.01, 0, 0));
-        }
-        away.normalize().multiply(FLEE_DISTANCE);
-        for (int attempt = 0; attempt < FLEE_ATTEMPTS; attempt++) {
-            double angle = ThreadLocalRandom.current().nextDouble(-Math.PI / 3, Math.PI / 3);
-            Location destination = findGround(pig.getLocation().add(away.clone().rotateAroundY(angle)));
-            if (Objects.nonNull(destination) && pathfinder.moveTo(destination, FLEE_SPEED)) {
-                break;
-            }
-        }
+        WildAnimalUtils.runAway(pig, player, FLEE_DISTANCE, SAFE_DISTANCE, FLEE_SPEED);
         return true;
-    }
-
-    /**
-     * Finds a place to stand close to the height of a location, without loading any chunk.
-     *
-     * @return The place, or null if there is none.
-     */
-    private static Location findGround(Location location) {
-        if (!location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) {
-            return null;
-        }
-        Block feet = location.getBlock().getRelative(BlockFace.UP, 3);
-        for (int i = 0; i < 7; i++) {
-            Block ground = feet.getRelative(BlockFace.DOWN);
-            if (feet.isPassable() && !feet.isLiquid() && ground.isSolid()) {
-                return feet.getLocation().add(0.5, 0, 0.5);
-            }
-            feet = ground;
-        }
-        return null;
     }
 
     private static int rollDigWait() {
@@ -293,7 +249,6 @@ public class TapirUtils {
         } else if (roll < 92) {
             return new ItemStack(Material.JUNGLE_SAPLING);
         }
-        List<Variant> fruitTrees = Variant.fruit();
-        return new FruitSapling(fruitTrees.get(random.nextInt(fruitTrees.size()))).getItem();
+        return FruitSapling.createRandom();
     }
 }

@@ -10,6 +10,7 @@ World & Events
 [+] Implemented a custom Dart Frog mob and texture
 [+] Implemented a custom Tapir mob and texture
 [+] Implemented a custom Toucan mob and texture
+[+] Implemented a custom Monkey mob and texture
 [+] Jungles, swamps and savannas are now filled with far more wildlife that follows the months
 [+] Custom mob sounds can be adjusted with the new Custom Mobs option in /sounds
 

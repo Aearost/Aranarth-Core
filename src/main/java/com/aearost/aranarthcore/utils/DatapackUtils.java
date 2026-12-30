@@ -111,6 +111,8 @@ public class DatapackUtils {
         for (ToucanColor color : ToucanColor.values()) {
             addFrogVariant(files, color.getMarkerName());
         }
+        // The same for Monkeys
+        addFrogVariant(files, MonkeyUtils.MARKER_NAME);
         // The see-through skin of the pig under a Tapir
         files.put("data/aranarthcore/pig_variant/" + TapirUtils.VARIANT_NAME + ".json", """
                 {

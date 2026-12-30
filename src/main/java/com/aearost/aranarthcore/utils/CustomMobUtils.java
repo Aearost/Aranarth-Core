@@ -5,6 +5,9 @@ import com.aearost.aranarthcore.enums.CustomMobType;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TranslatableComponent;
+import net.kyori.adventure.text.TranslationArgument;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -23,6 +26,7 @@ import org.bukkit.entity.CaveSpider;
 import org.bukkit.entity.Creeper;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Fox;
 import org.bukkit.entity.Frog;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
@@ -32,6 +36,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -42,6 +47,7 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -50,13 +56,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.regex.Pattern;
 
 /**
  * Handles the custom mobs of Aranarth: turning natural spawns into them, their special moves and their extra drops.
  */
 public class CustomMobUtils {
 
-    /** One in this many eligible natural monster spawns becomes a custom mob. */
+    /** The hearts or blocks of a health bar of mcMMO, with or without color codes. */
+    private static final Pattern HEALTH_BAR = Pattern.compile("(?:\\u00A7.|[\\u2764\\u25A0])+");
     private static final int MONSTER_CHANCE = 30;
     private static final long TICK_PERIOD = 10L;
     private static final int CHARGE_WINDUP = 15; // ticks
@@ -70,7 +78,7 @@ public class CustomMobUtils {
     private static final int BROOD_SIZE = 3;
     private static final int ALPHA_CREEPER_RADIUS = 4;
     /** The wild animals that wear a body of several pieces, of which there can only be so many. */
-    private static final Set<CustomMobType> BODY_WEARERS = Set.of(CustomMobType.TAPIR, CustomMobType.TOUCAN);
+    private static final Set<CustomMobType> BODY_WEARERS = Set.of(CustomMobType.TAPIR, CustomMobType.TOUCAN, CustomMobType.MONKEY);
     /** The radius of a charged Alpha Creeper, which the game doubles, so it ends up as strong as any charged Creeper. */
     private static final int CHARGED_ALPHA_CREEPER_RADIUS = 3;
 
@@ -100,6 +108,7 @@ public class CustomMobUtils {
             tickTask = null;
         }
         activeMobs.clear();
+        MonkeyUtils.disable();
     }
 
     /**
@@ -174,6 +183,19 @@ public class CustomMobUtils {
      * @return The mob, or null if something blocked it.
      */
     public static Mob spawn(Location location, CustomMobType type, CreatureSpawnEvent.SpawnReason reason) {
+        return spawn(location, type, reason, false);
+    }
+
+    /**
+     * Spawns a custom mob of a certain age.
+     *
+     * @param location The location.
+     * @param type The type of custom mob.
+     * @param reason The reason of the spawn, which decides what may block it.
+     * @param isBaby True for a baby, which grows up like any other.
+     * @return The mob, or null if something blocked it.
+     */
+    public static Mob spawn(Location location, CustomMobType type, CreatureSpawnEvent.SpawnReason reason, boolean isBaby) {
         if (type == CustomMobType.DART_FROG && !DartFrogUtils.isAvailable()) {
             return null;
         }
@@ -184,7 +206,11 @@ public class CustomMobUtils {
 
         Entity entity = location.getWorld().spawnEntity(location, type.getBaseType(), reason, spawned -> {
             if (spawned instanceof Ageable ageable) {
-                ageable.setAdult();
+                if (isBaby) {
+                    ageable.setBaby();
+                } else {
+                    ageable.setAdult();
+                }
             }
             apply((Mob) spawned, type);
         });
@@ -200,14 +226,27 @@ public class CustomMobUtils {
         for (Entity entity : entities) {
             if (entity instanceof Mob mob && Objects.nonNull(getType(mob))) {
                 activeMobs.putIfAbsent(mob, 0);
+                removeOldName(mob);
                 if (mob instanceof Frog frog) {
                     DartFrogUtils.restoreColor(frog);
                 } else if (getType(mob) == CustomMobType.TAPIR) {
                     TapirUtils.prepare((Pig) mob);
                 } else if (getType(mob) == CustomMobType.TOUCAN) {
                     ToucanUtils.prepare((Parrot) mob);
+                } else if (getType(mob) == CustomMobType.MONKEY) {
+                    MonkeyUtils.prepare((Fox) mob);
                 }
             }
+        }
+    }
+
+    /**
+     * Removes the name that every custom mob used to have, and leaves the names that players gave them.
+     */
+    private static void removeOldName(Mob mob) {
+        if (Component.text(getType(mob).getDisplayName()).equals(mob.customName())) {
+            mob.customName(null);
+            mob.setCustomNameVisible(false);
         }
     }
 
@@ -217,11 +256,44 @@ public class CustomMobUtils {
      * @param mob The custom animal.
      */
     public static void showGivenName(Mob mob) {
-        CustomMobType type = getType(mob);
-        if (mob.isInvisible() && !mob.isCustomNameVisible() && Objects.nonNull(mob.customName()) && Objects.nonNull(type)
-                && !Component.text(type.getDisplayName()).equals(mob.customName())) {
+        if (mob.isInvisible() && !mob.isCustomNameVisible() && Objects.nonNull(mob.customName())) {
             mob.setCustomNameVisible(true);
         }
+    }
+
+    /**
+     * Provides the name of a custom mob in the death message of its victim, as the mob itself does not have that name.
+     *
+     * @param e The event.
+     */
+    public static void nameKillerInDeathMessage(PlayerDeathEvent e) {
+        Entity killer = e.getDamageSource().getCausingEntity();
+        if (Objects.isNull(killer) || !(e.deathMessage() instanceof TranslatableComponent message)) {
+            return;
+        }
+        CustomMobType type = getType(killer);
+        if (Objects.nonNull(type)) {
+            e.deathMessage(nameKiller(message, killer.getType().translationKey(), type.getDisplayName()));
+        }
+    }
+
+    /**
+     * Replaces the name of a vanilla mob in a death message, or the health bar that mcMMO shows as its name after a hit.
+     *
+     * @param message The death message.
+     * @param killerKey The translation key of the vanilla mob.
+     * @param name The name of the custom mob.
+     * @return The new death message. Names that players gave a mob stay.
+     */
+    static Component nameKiller(TranslatableComponent message, String killerKey, String name) {
+        List<Component> arguments = new ArrayList<>();
+        for (TranslationArgument argument : message.arguments()) {
+            Component component = argument.asComponent();
+            boolean isKiller = component instanceof TranslatableComponent killer && killer.key().equals(killerKey)
+                    || HEALTH_BAR.matcher(PlainTextComponentSerializer.plainText().serialize(component)).matches();
+            arguments.add(isKiller ? Component.text(name) : component);
+        }
+        return message.arguments(arguments);
     }
 
     /**
@@ -309,7 +381,6 @@ public class CustomMobUtils {
 
     private static void apply(Mob mob, CustomMobType type) {
         mob.getPersistentDataContainer().set(CustomKeys.CUSTOM_MOB_TYPE, PersistentDataType.STRING, type.name());
-        mob.customName(Component.text(type.getDisplayName()));
         setBase(mob, Attribute.SCALE, type.getScale());
         setBase(mob, Attribute.MAX_HEALTH, type.getHealth());
         mob.setHealth(type.getHealth());
@@ -331,6 +402,8 @@ public class CustomMobUtils {
         } else if (type == CustomMobType.TOUCAN) {
             ToucanUtils.applyRandomColor((Parrot) mob);
             ToucanUtils.prepare((Parrot) mob);
+        } else if (type == CustomMobType.MONKEY) {
+            MonkeyUtils.prepare((Fox) mob);
         }
         if (mob instanceof Animals animal) {
             WildAnimalUtils.makeWild(animal);
@@ -357,6 +430,9 @@ public class CustomMobUtils {
             CustomMobType type = getType(mob);
             if (!mob.isValid() || Objects.isNull(type)) {
                 iterator.remove();
+                if (mob instanceof Fox fox) {
+                    MonkeyUtils.forget(fox);
+                }
                 continue;
             }
 
@@ -376,6 +452,10 @@ public class CustomMobUtils {
             }
             if (type == CustomMobType.TOUCAN) {
                 ToucanUtils.tick((Parrot) mob);
+                continue;
+            }
+            if (type == CustomMobType.MONKEY) {
+                MonkeyUtils.tick((Fox) mob);
                 continue;
             }
             if (now < entry.getValue()) {
@@ -433,7 +513,7 @@ public class CustomMobUtils {
                 shootVolley(mob, target);
                 yield VOLLEY_COOLDOWN;
             }
-            case ALPHA_CREEPER, DART_FROG, TAPIR, TOUCAN -> 0;
+            case ALPHA_CREEPER, DART_FROG, TAPIR, TOUCAN, MONKEY -> 0;
         };
     }
 

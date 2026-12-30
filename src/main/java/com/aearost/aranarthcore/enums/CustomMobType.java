@@ -14,7 +14,8 @@ public enum CustomMobType {
     ALPHA_SKELETON("Alpha Skeleton", EntityType.SKELETON, 1.25, 40, 4, 3, true),
     DART_FROG("Dart Frog", EntityType.FROG, 0.75, 10, 0, 1, false),
     TAPIR("Tapir", EntityType.PIG, 1.3, 10, 0, 1, false),
-    TOUCAN("Toucan", EntityType.PARROT, 1.15, 6, 0, 1, false);
+    TOUCAN("Toucan", EntityType.PARROT, 1.15, 6, 0, 1, false),
+    MONKEY("Monkey", EntityType.FOX, 1.5, 10, 0, 1, false);
 
     private final String displayName;
     private final EntityType baseType;
@@ -61,5 +62,14 @@ public enum CustomMobType {
 
     public boolean isMonster() {
         return isMonster;
+    }
+
+    /**
+     * Provides whether the mob has a look of its own for its babies.
+     *
+     * @return True if it can be a baby.
+     */
+    public boolean hasBaby() {
+        return this == MONKEY;
     }
 }

@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.utils;
 import com.aearost.aranarthcore.enums.CustomMobType;
 import com.aearost.aranarthcore.enums.WildHabitat;
 import com.aearost.aranarthcore.objects.CustomKeys;
+import com.destroystokyo.paper.entity.Pathfinder;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.GameRules;
@@ -22,6 +23,7 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Vector;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -52,8 +54,13 @@ public class WildAnimalUtils {
     /** How far the animals of a group are apart at most, on each axis. */
     private static final int GROUP_SPREAD = 4;
     private static final double DART_FROG_CHANCE = 0.35;
-    private static final double TAPIR_CHANCE = 0.2;
-    private static final double TOUCAN_CHANCE = 0.2;
+    private static final double TAPIR_CHANCE = 0.15;
+    private static final double TOUCAN_CHANCE = 0.15;
+
+    private static final double MONKEY_CHANCE = 0.15;
+    /** One in this many troops of Monkeys has a baby. */
+    private static final int MONKEY_BABY_CHANCE = 2;
+    private static final int FLEE_ATTEMPTS = 6;
 
     /** The loaded animals that despawn. */
     private static final Set<Animals> wildAnimals = new HashSet<>();
@@ -154,6 +161,57 @@ public class WildAnimalUtils {
     }
 
     /**
+     * Makes an animal walk away from a player, unless it is already on its way to a safe place.
+     *
+     * @param animal The animal.
+     * @param player The player.
+     * @param distance How far the animal goes.
+     * @param safeDistance How far from the player it has to end up for it to keep going there.
+     * @param pathSpeed How fast it goes compared to walking.
+     */
+    public static void runAway(Animals animal, Player player, double distance, double safeDistance, double pathSpeed) {
+        Pathfinder pathfinder = animal.getPathfinder();
+        Pathfinder.PathResult path = pathfinder.getCurrentPath();
+        Location goal = Objects.isNull(path) ? null : path.getFinalPoint();
+        if (Objects.nonNull(goal) && goal.distanceSquared(player.getLocation()) > safeDistance * safeDistance) {
+            return;
+        }
+
+        Vector away = animal.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);
+        if (away.lengthSquared() < 0.01) {
+            away = player.getLocation().getDirection().setY(0).add(new Vector(0.01, 0, 0));
+        }
+        away.normalize().multiply(distance);
+        for (int attempt = 0; attempt < FLEE_ATTEMPTS; attempt++) {
+            double angle = ThreadLocalRandom.current().nextDouble(-Math.PI / 3, Math.PI / 3);
+            Location destination = findPlaceToStand(animal.getLocation().add(away.clone().rotateAroundY(angle)));
+            if (Objects.nonNull(destination) && pathfinder.moveTo(destination, pathSpeed)) {
+                return;
+            }
+        }
+    }
+
+    /**
+     * Finds a place to stand close to the height of a location, without loading any chunk.
+     *
+     * @return The place, or null if there is none.
+     */
+    private static Location findPlaceToStand(Location location) {
+        if (!location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) {
+            return null;
+        }
+        Block feet = location.getBlock().getRelative(BlockFace.UP, 3);
+        for (int i = 0; i < 7; i++) {
+            Block ground = feet.getRelative(BlockFace.DOWN);
+            if (feet.isPassable() && !feet.isLiquid() && ground.isSolid()) {
+                return feet.getLocation().add(0.5, 0, 0.5);
+            }
+            feet = ground;
+        }
+        return null;
+    }
+
+    /**
      * Checks whether two entities are close to each other.
      *
      * @param first The first entity.
@@ -231,6 +289,10 @@ public class WildAnimalUtils {
         }
         EntityType type = Objects.isNull(customType) ? rollAnimal(habitat) : customType.getBaseType();
         int size = Math.min(room, customType == CustomMobType.TAPIR ? random.nextInt(1, 3) : rollGroupSize(type));
+        boolean hasBaby = customType == CustomMobType.MONKEY && size > 1 && random.nextInt(MONKEY_BABY_CHANCE) == 0;
+        if (hasBaby) {
+            size = Math.min(room, size + 1);
+        }
         for (int i = 0; i < size; i++) {
             Location location = i == 0 ? center : findGround(center.getWorld(), habitat,
                     center.getBlockX() + random.nextInt(-GROUP_SPREAD, GROUP_SPREAD + 1),
@@ -240,7 +302,7 @@ public class WildAnimalUtils {
             }
             // A natural spawn, so that everything that reacts to or blocks those does the same here
             if (Objects.nonNull(customType)) {
-                CustomMobUtils.spawn(location, customType, CreatureSpawnEvent.SpawnReason.NATURAL);
+                CustomMobUtils.spawn(location, customType, CreatureSpawnEvent.SpawnReason.NATURAL, hasBaby && i == size - 1);
                 continue;
             }
             location.getWorld().spawnEntity(location, type, CreatureSpawnEvent.SpawnReason.NATURAL, spawned -> makeWild((Animals) spawned));
@@ -276,10 +338,14 @@ public class WildAnimalUtils {
         if (roll < DART_FROG_CHANCE) {
             return hasDartFrogs ? CustomMobType.DART_FROG : null;
         }
-        if (roll >= DART_FROG_CHANCE + TAPIR_CHANCE + TOUCAN_CHANCE || !CreatureBodyUtils.hasRoom(location)) {
+        roll -= DART_FROG_CHANCE;
+        if (roll >= TAPIR_CHANCE + TOUCAN_CHANCE + MONKEY_CHANCE || !CreatureBodyUtils.hasRoom(location)) {
             return null;
         }
-        return roll < DART_FROG_CHANCE + TAPIR_CHANCE ? CustomMobType.TAPIR : CustomMobType.TOUCAN;
+        if (roll < TAPIR_CHANCE) {
+            return CustomMobType.TAPIR;
+        }
+        return roll < TAPIR_CHANCE + TOUCAN_CHANCE ? CustomMobType.TOUCAN : CustomMobType.MONKEY;
     }
 
     private static int countNearby(Location location) {
@@ -299,6 +365,8 @@ public class WildAnimalUtils {
             case PANDA -> 1;
             case DONKEY -> random.nextInt(1, 3);
             case HORSE, LLAMA -> random.nextInt(2, 5);
+            // Only Monkeys are foxes here
+            case FOX -> random.nextInt(2, 4);
             default -> random.nextInt(1, 4);
         };
     }
@@ -434,13 +502,13 @@ public class WildAnimalUtils {
     }
 
     /**
-     * Checks whether somebody named, leashed, fed, tamed or transported the animal.
+     * Checks whether somebody named, leashed, fed, tamed or transported the animal, or keeps it a baby.
      */
     private static boolean isKept(Animals animal) {
         // A name tag makes the game keep the animal
         // Anybody can sit on a wild horse for a moment, so only taming one counts
         boolean isTransporting = !animal.getPassengers().isEmpty() && !(animal instanceof AbstractHorse);
-        return !animal.getRemoveWhenFarAway() || animal.isLeashed() || animal.isLoveMode() || animal.isInsideVehicle()
+        return !animal.getRemoveWhenFarAway() || animal.isLeashed() || animal.isLoveMode() || animal.getAgeLock() || animal.isInsideVehicle()
                 || isTransporting || animal instanceof Tameable tameable && tameable.isTamed();
     }
 }

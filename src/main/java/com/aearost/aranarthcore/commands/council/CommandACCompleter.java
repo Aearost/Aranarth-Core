@@ -387,8 +387,14 @@ public class CommandACCompleter implements TabCompleter {
                 }
                 yield List.of();
             }
-            case "spawnmob" -> args.length == 2
-                    ? filter(Arrays.stream(CustomMobType.values()).map(Enum::name).collect(Collectors.toList()), args[1]) : List.of();
+            case "spawnmob" -> {
+                if (args.length == 2) {
+                    yield filter(Arrays.stream(CustomMobType.values()).map(Enum::name).collect(Collectors.toList()), args[1]);
+                }
+                boolean hasBaby = args.length == 3 && Arrays.stream(CustomMobType.values())
+                        .anyMatch(type -> type.hasBaby() && type.name().equalsIgnoreCase(args[1]));
+                yield hasBaby ? filter(List.of("baby"), args[2]) : List.of();
+            }
             case "worldevent" -> {
                 if (args.length == 2) {
                     List<String> eventNames = Arrays.stream(WorldEvent.values())

@@ -11,7 +11,6 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEn
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateAttributes;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Keyed;
 import org.bukkit.Location;
 import org.bukkit.entity.Frog;
@@ -44,18 +43,17 @@ public class MinimapMarkerUtils {
      *
      * @param entityId The entity ID of the marker.
      * @param variantName The name of the frog variant with the see-through skin.
-     * @param name The name of the creature, which minimaps can show next to the icon.
      * @param location Where the creature is.
      * @return The packets, or an empty list if the server does not know the variant, which it only does once restarted.
      */
-    public static List<PacketWrapper<?>> createSpawnPackets(int entityId, String variantName, String name, Location location) {
+    public static List<PacketWrapper<?>> createSpawnPackets(int entityId, String variantName, Location location) {
         List<EntityData<?>> data = markerData.get(variantName);
         if (Objects.isNull(data)) {
             Frog.Variant variant = DartFrogUtils.getVariant(variantName);
             if (Objects.isNull(variant)) {
                 return List.of();
             }
-            data = createData(variant, name, location);
+            data = createData(variant, location);
             markerData.put(variantName, data);
         }
         if (data.isEmpty()) {
@@ -75,12 +73,11 @@ public class MinimapMarkerUtils {
      *
      * @return The metadata, or an empty list if this version of Paper works differently.
      */
-    private static List<EntityData<?>> createData(Frog.Variant variant, String name, Location location) {
+    private static List<EntityData<?>> createData(Frog.Variant variant, Location location) {
         // Never added to the world, it only provides the metadata
         Frog frog = location.getWorld().createEntity(location, Frog.class);
         frog.setSilent(true);
         frog.setGravity(false);
-        frog.customName(Component.text(name));
         try {
             List<EntityData<?>> data = new ArrayList<>(SpigotConversionUtil.getEntityMetadata(frog));
             data.removeIf(entry -> entry.getIndex() == FROG_VARIANT_INDEX);

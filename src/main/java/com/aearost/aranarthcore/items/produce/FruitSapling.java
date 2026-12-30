@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static com.aearost.aranarthcore.objects.CustomKeys.FRUIT_SAPLING;
 
@@ -29,6 +30,16 @@ public record FruitSapling(Variant variant) implements AranarthItem {
      * The fruit of each rare tree, whose sapling only grows where the rare tree can.
      */
     private static final List<Variant> RARE_FRUIT = List.of(Variant.COCONUT_PALM, Variant.DATE_PALM, Variant.OLIVE_TREE);
+
+    /**
+     * Creates the sapling of a random fruit tree. The rare trees are left out, as their fruit has to be found where they grow.
+     *
+     * @return The fruit sapling item.
+     */
+    public static ItemStack createRandom() {
+        List<Variant> fruitTrees = Variant.fruit();
+        return new FruitSapling(fruitTrees.get(ThreadLocalRandom.current().nextInt(fruitTrees.size()))).getItem();
+    }
 
     /**
      * @return The fruit sapling item.

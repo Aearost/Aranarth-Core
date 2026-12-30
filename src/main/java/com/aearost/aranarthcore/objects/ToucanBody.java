@@ -130,11 +130,6 @@ public class ToucanBody extends CreatureBody {
         return color.getMarkerName();
     }
 
-    @Override
-    protected String getMarkerName() {
-        return CustomMobType.TOUCAN.getDisplayName();
-    }
-
     /**
      * Plays the sounds of a hurt or dying parrot, which it does not make itself as it is silent.
      */

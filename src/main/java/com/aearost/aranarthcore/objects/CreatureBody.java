@@ -40,6 +40,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.IntStream;
 
 /**
  * Represents the custom body of a creature: animated item displays that ride an invisible mob and only exist on the
@@ -90,6 +91,11 @@ public abstract class CreatureBody {
     private final float nameHeight;
     /** The players who see the body. Read by the network threads too. */
     private final Set<UUID> viewers = ConcurrentHashMap.newKeySet();
+
+    /** The body whose mob carries the pieces of this one, or null while they sit on its own mob. */
+    private volatile CreatureBody host;
+    /** The body whose pieces sit on this mob too, or null. */
+    private volatile CreatureBody guest;
 
     protected int age;
     /** Blocks the mob moves per tick, evened out over a few ticks. */
@@ -162,15 +168,6 @@ public abstract class CreatureBody {
     }
 
     /**
-     * Provides the name that minimaps can show for the marker.
-     *
-     * @return The name, or null if the body has no marker.
-     */
-    protected String getMarkerName() {
-        return null;
-    }
-
-    /**
      * Handles the mob losing health or dying.
      */
     protected void handleHurt() {
@@ -235,6 +232,22 @@ public abstract class CreatureBody {
     }
 
     /**
+     * Adds a piece that shows any item, such as something the creature holds. It is empty until {@link Piece#item} is set.
+     *
+     * @param parent The piece it is attached to.
+     * @param x The X of the middle of the item.
+     * @param y The Y of the middle of the item.
+     * @param z The Z of the middle of the item.
+     * @param scale The size of the item, where 1 is a full block.
+     * @return The piece.
+     */
+    protected Piece addItemPiece(Piece parent, float x, float y, float z, float scale) {
+        Piece piece = addPiece(null, parent, x, y, z);
+        piece.scale = scale;
+        return piece;
+    }
+
+    /**
      * Turns the ridden mob gently towards where its rider looks, exactly like the rider's own client does.
      *
      * @param rider The player who steers the mob.
@@ -250,6 +263,53 @@ public abstract class CreatureBody {
         lookPitch = view.getPitch();
         isSteered = true;
         return yaw;
+    }
+
+    /**
+     * Puts the pieces of this body on the mob of another one, or back on its own mob. The client shows two mobs that move
+     * together a little apart, so this is the only way for one creature to stay exactly in its place on another.
+     *
+     * @param host The body to put the pieces on, or null for its own mob.
+     */
+    protected void setHost(CreatureBody host) {
+        CreatureBody previous = this.host;
+        if (previous == host) {
+            return;
+        }
+        this.host = host;
+        if (Objects.nonNull(previous)) {
+            previous.guest = null;
+        }
+        if (Objects.nonNull(host)) {
+            host.guest = this;
+        }
+
+        for (Piece piece : pieces) {
+            // The seat is another one, so every place has to be sent again
+            piece.sentPlace.set(Float.POSITIVE_INFINITY);
+        }
+        for (UUID viewerUuid : viewers) {
+            Player viewer = Bukkit.getPlayer(viewerUuid);
+            if (Objects.isNull(viewer)) {
+                continue;
+            }
+            // Whoever the pieces go to comes last
+            List<PacketWrapper<?>> packets = new ArrayList<>();
+            if (Objects.nonNull(host)) {
+                packets.add(createPassengerPacket(viewerUuid));
+            }
+            if (Objects.nonNull(previous) && previous.viewers.contains(viewerUuid)) {
+                packets.add(previous.createPassengerPacket(viewerUuid));
+            }
+            packets.add(Objects.isNull(host) ? createPassengerPacket(viewerUuid) : host.createPassengerPacket(viewerUuid));
+            PacketDisplayUtils.sendAll(viewer, packets);
+        }
+    }
+
+    private WrapperPlayServerSetPassengers createPassengerPacket(UUID viewerUuid) {
+        int[] passengers = mob.getPassengers().stream().mapToInt(Entity::getEntityId).toArray();
+        int[] extended = extendPassengers(viewerUuid, mob.getEntityId(), passengers);
+        return new WrapperPlayServerSetPassengers(mob.getEntityId(), Objects.isNull(extended) ? passengers : extended);
     }
 
     /**
@@ -297,6 +357,10 @@ public abstract class CreatureBody {
             riderYaw = yaw;
             lookYaw = canTurnHead() ? Location.normalizeYaw(location.getYaw() - yaw) : 0;
             lookPitch = canTurnHead() ? location.getPitch() : 0;
+        }
+        if (Objects.nonNull(host)) {
+            yaw = host.mob.getBodyYaw();
+            riderYaw = yaw;
         }
         isSteered = false;
     }
@@ -366,19 +430,21 @@ public abstract class CreatureBody {
                     new EntityData<>(PacketDisplayUtils.INTERPOLATION_DURATION_INDEX, EntityDataTypes.INT, POSE_TICKS),
                     new EntityData<>(PacketDisplayUtils.TELEPORT_DURATION_INDEX, EntityDataTypes.INT, TURN_TICKS),
                     new EntityData<>(PacketDisplayUtils.SCALE_INDEX, EntityDataTypes.VECTOR3F,
-                            new com.github.retrooper.packetevents.util.Vector3f(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE)),
+                            new com.github.retrooper.packetevents.util.Vector3f(piece.scale, piece.scale, piece.scale)),
                     new EntityData<>(PacketDisplayUtils.VIEW_RANGE_INDEX, EntityDataTypes.FLOAT, VIEW_RANGE),
                     getTranslationData(piece), getRotationData(piece), piece.itemData)));
         }
 
         String markerVariant = getMarkerVariant();
         if (Objects.nonNull(markerVariant)) {
-            packets.addAll(MinimapMarkerUtils.createSpawnPackets(markerId, markerVariant, getMarkerName(), lastLocation));
+            packets.addAll(MinimapMarkerUtils.createSpawnPackets(markerId, markerVariant, lastLocation));
         }
 
         viewers.add(viewer.getUniqueId());
-        int[] passengers = mob.getPassengers().stream().mapToInt(Entity::getEntityId).toArray();
-        packets.add(new WrapperPlayServerSetPassengers(mob.getEntityId(), extendPassengers(viewer.getUniqueId(), mob.getEntityId(), passengers)));
+        packets.add(createPassengerPacket(viewer.getUniqueId()));
+        if (Objects.nonNull(host)) {
+            packets.add(host.createPassengerPacket(viewer.getUniqueId()));
+        }
         PacketDisplayUtils.sendAll(viewer, packets);
         if (Objects.nonNull(shownName)) {
             showName(viewer);
@@ -404,19 +470,24 @@ public abstract class CreatureBody {
         }
         // The list this body sends itself already has them
         for (int passenger : passengers) {
-            if (passenger == pieces.getFirst().entityId) {
+            if (passenger == markerId) {
                 return null;
             }
         }
 
-        // The client skips the marker if the body has none
-        int[] extended = Arrays.copyOf(passengers, passengers.length + fillerIds.length + pieces.size() + 1);
-        System.arraycopy(fillerIds, 0, extended, passengers.length, fillerIds.length);
-        for (int i = 0; i < pieces.size(); i++) {
-            extended[passengers.length + fillerIds.length + i] = pieces.get(i).entityId;
+        IntStream.Builder extended = IntStream.builder();
+        Arrays.stream(passengers).forEach(extended);
+        Arrays.stream(fillerIds).forEach(extended);
+        if (Objects.isNull(host)) {
+            pieces.forEach(piece -> extended.add(piece.entityId));
         }
-        extended[extended.length - 1] = markerId;
-        return extended;
+        CreatureBody currentGuest = guest;
+        if (Objects.nonNull(currentGuest) && currentGuest.viewers.contains(viewerUuid)) {
+            currentGuest.pieces.forEach(piece -> extended.add(piece.entityId));
+        }
+        // The client skips the marker if the body has none
+        extended.add(markerId);
+        return extended.build().toArray();
     }
 
     /**
@@ -474,10 +545,10 @@ public abstract class CreatureBody {
         Quaternionf fall = new Quaternionf().rotationZ((float) Math.toRadians(90 * Math.min(1, deathTicks / DEATH_TICKS)));
         for (Piece piece : pieces) {
             if (Objects.isNull(piece.parent)) {
-                fall.transform(piece.pivot, piece.place);
+                fall.transform(piece.pivot.add(piece.offset, piece.place));
                 fall.mul(piece.rotation, piece.turn);
             } else {
-                piece.pivot.sub(piece.parent.pivot, piece.place).rotate(piece.parent.turn).add(piece.parent.place);
+                piece.pivot.sub(piece.parent.pivot, piece.place).add(piece.offset).rotate(piece.parent.turn).add(piece.parent.place);
                 piece.parent.turn.mul(piece.rotation, piece.turn);
             }
         }
@@ -514,6 +585,15 @@ public abstract class CreatureBody {
      * @return True if the item changed.
      */
     private boolean refreshItem(Piece piece) {
+        if (Objects.isNull(piece.model)) {
+            if (Objects.nonNull(piece.itemData) && piece.item.equals(piece.sentItem)) {
+                return false;
+            }
+            piece.sentItem = piece.item;
+            piece.itemData = new EntityData<>(PacketDisplayUtils.ITEM_INDEX, EntityDataTypes.ITEMSTACK, SpigotConversionUtil.fromBukkitItemStack(piece.item));
+            return true;
+        }
+
         Color tint = flashTicks > 0 ? FLASH_TINT : Color.WHITE;
         if (Objects.nonNull(piece.itemData) && tint.equals(piece.sentTint) && dyeColor.equals(piece.sentDye)
                 && Objects.equals(piece.variant, piece.sentVariant)) {
@@ -542,6 +622,7 @@ public abstract class CreatureBody {
     }
 
     private EntityData<?> getTranslationData(Piece piece) {
+        Vector3f seat = Objects.isNull(host) ? this.seat : host.seat;
         return new EntityData<>(PacketDisplayUtils.TRANSLATION_INDEX, EntityDataTypes.VECTOR3F, new com.github.retrooper.packetevents.util.Vector3f(
                 (piece.place.x - seat.x) / UNITS_PER_BLOCK, (piece.place.y - seat.y) / UNITS_PER_BLOCK, (piece.place.z - seat.z) / UNITS_PER_BLOCK));
     }
@@ -668,6 +749,10 @@ public abstract class CreatureBody {
         protected final Quaternionf rotation = new Quaternionf();
         /** The variant of the model to show, or null for the usual one. */
         protected String variant;
+        /** How far the piece is moved from its usual place on the piece it is attached to. */
+        protected final Vector3f offset = new Vector3f();
+        /** The item that a piece without a model shows. */
+        protected ItemStack item = ItemStack.empty();
         private final int entityId;
         private final String model;
         private final Piece parent;
@@ -676,7 +761,9 @@ public abstract class CreatureBody {
         private final Quaternionf turn = new Quaternionf();
         private final Vector3f sentPlace = new Vector3f();
         private final Quaternionf sentTurn = new Quaternionf();
+        private float scale = MODEL_SCALE;
         private EntityData<?> itemData;
+        private ItemStack sentItem;
         private Color sentTint;
         private Color sentDye;
         private String sentVariant;

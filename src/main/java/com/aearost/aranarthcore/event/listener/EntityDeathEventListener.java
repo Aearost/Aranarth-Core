@@ -77,6 +77,7 @@ public class EntityDeathEventListener implements Listener {
             new PlayerKillMoneySteal().execute(e);
             new MountKillDeathMessage().execute((PlayerDeathEvent) e);
             new DefenderKillDeathMessage().execute((PlayerDeathEvent) e);
+            CustomMobUtils.nameKillerInDeathMessage((PlayerDeathEvent) e);
             new PlayerReaperCapture().execute((PlayerDeathEvent) e);
             MaskRelicUtils.hideKillerInDeathMessage((PlayerDeathEvent) e);
             if (e.getEntity().getWorld().getName().equalsIgnoreCase("arena")) {

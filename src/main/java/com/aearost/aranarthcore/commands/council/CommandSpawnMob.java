@@ -26,8 +26,8 @@ public class CommandSpawnMob {
             sender.sendMessage(ChatUtils.chatMessage(Lang.getFor(sender, "general.no_permission_console")));
             return true;
         }
-        if (args.length != 2) {
-            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "ac spawnmob <mob>")));
+        if (args.length < 2 || args.length > 3) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "ac spawnmob <mob> [baby]")));
             return true;
         }
 
@@ -39,8 +39,14 @@ public class CommandSpawnMob {
             return true;
         }
 
+        boolean isBaby = args.length == 3;
+        if (isBaby && (!type.hasBaby() || !args[2].equalsIgnoreCase("baby"))) {
+            player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, "general.invalid_syntax", "usage", "ac spawnmob <mob> [baby]")));
+            return true;
+        }
+
         boolean isSpawned = AranarthUtils.isSurvivalWorld(player.getWorld().getName())
-                && Objects.nonNull(CustomMobUtils.spawn(player.getLocation(), type, CreatureSpawnEvent.SpawnReason.CUSTOM));
+                && Objects.nonNull(CustomMobUtils.spawn(player.getLocation(), type, CreatureSpawnEvent.SpawnReason.CUSTOM, isBaby));
         player.sendMessage(ChatUtils.chatMessage(Lang.getFor(player, isSpawned ? "custom_mob.spawned" : "custom_mob.cannot_spawn",
                 "mob", type.getDisplayName())));
         return true;

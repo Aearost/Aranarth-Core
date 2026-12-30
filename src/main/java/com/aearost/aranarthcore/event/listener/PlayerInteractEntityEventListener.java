@@ -20,6 +20,7 @@ import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
+import com.aearost.aranarthcore.utils.MonkeyUtils;
 import com.aearost.aranarthcore.utils.PastryUtils;
 import com.aearost.aranarthcore.utils.PetInventoryUtils;
 import com.aearost.aranarthcore.utils.ProduceTradeUtils;
@@ -91,7 +92,7 @@ public class PlayerInteractEntityEventListener implements Listener {
         if (MaskRelicUtils.handleInteractEntity(e)) {
             return;
         }
-        if (CustomMobUtils.preventTaming(e)) {
+        if (MonkeyUtils.handleFeeding(e) || CustomMobUtils.preventTaming(e)) {
             return;
         }
         // Checked a tick later, so it only replenishes if the mob actually took the last item

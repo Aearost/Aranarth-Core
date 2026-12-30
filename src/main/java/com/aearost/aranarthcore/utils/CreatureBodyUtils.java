@@ -96,6 +96,18 @@ public class CreatureBodyUtils {
     }
 
     /**
+     * Takes the body of a mob away, used when it needs another one.
+     *
+     * @param mob The mob.
+     */
+    public static void detach(Entity mob) {
+        CreatureBody body = bodies.remove(mob.getUniqueId());
+        if (Objects.nonNull(body)) {
+            body.remove();
+        }
+    }
+
+    /**
      * Checks whether another wild creature may wear a body, as every one of them costs the players around it frames.
      *
      * @param location The location of the creature.
