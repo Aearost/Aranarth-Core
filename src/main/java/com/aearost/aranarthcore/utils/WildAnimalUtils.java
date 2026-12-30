@@ -16,6 +16,7 @@ import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Tameable;
@@ -30,6 +31,7 @@ import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.BiFunction;
 
 /**
  * Handles the extra wildlife of the habitats that should feel alive. It spawns around players and despawns once they are far away, like
@@ -49,6 +51,9 @@ public class WildAnimalUtils {
     private static final double NEARBY_DISTANCE = 64;
     private static final double MIN_SPAWN_DISTANCE = 24;
     private static final double MAX_SPAWN_DISTANCE = 48;
+    /** Blocks from which an animal may appear in plain sight on open water, and how far to the side of a player's view is out of sight. */
+    private static final double FAR_DISTANCE = 40;
+    private static final double VIEW_ANGLE = Math.toRadians(80);
     private static final double DESPAWN_DISTANCE = 128;
     private static final int SPAWN_ATTEMPTS = 10;
     /** How far the animals of a group are apart at most, on each axis. */
@@ -60,6 +65,11 @@ public class WildAnimalUtils {
     private static final double MONKEY_CHANCE = 0.15;
     /** One in this many troops of Monkeys has a baby. */
     private static final int MONKEY_BABY_CHANCE = 2;
+    /** The share of the groups in swamps that are Turtle Ducks, and how many of their groups have ducklings. */
+    private static final double SWAMP_TURTLE_DUCK_CHANCE = 1 / 3.0;
+    private static final double TURTLE_DUCK_FAMILY_CHANCE = 0.75;
+    /** Blocks from which a river attracts animals for a player on its banks. */
+    private static final int RIVER_DISTANCE = 20;
     private static final int FLEE_ATTEMPTS = 6;
 
     /** The loaded animals that despawn. */
@@ -194,9 +204,10 @@ public class WildAnimalUtils {
     /**
      * Finds a place to stand close to the height of a location, without loading any chunk.
      *
+     * @param location The location.
      * @return The place, or null if there is none.
      */
-    private static Location findPlaceToStand(Location location) {
+    static Location findPlaceToStand(Location location) {
         if (!location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) {
             return null;
         }
@@ -209,6 +220,17 @@ public class WildAnimalUtils {
             feet = ground;
         }
         return null;
+    }
+
+    /**
+     * Checks whether an animal can come to a player.
+     *
+     * @param player The player.
+     * @return True if the player is there and can be seen.
+     */
+    public static boolean isApproachable(Player player) {
+        return player.isOnline() && !player.isDead() && player.getGameMode() != GameMode.SPECTATOR
+                && !AranarthUtils.getPlayer(player.getUniqueId()).isVanished();
     }
 
     /**
@@ -227,7 +249,7 @@ public class WildAnimalUtils {
         boolean hasDartFrogs = DartFrogUtils.isAvailable();
         double multiplier = AranarthUtils.getMonth().getAnimalSpawnMultiplier();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            WildHabitat habitat = canAttractAnimals(player) ? getHabitat(player.getLocation()) : null;
+            WildHabitat habitat = canAttractAnimals(player) ? findHabitat(player.getLocation()) : null;
             if (Objects.isNull(habitat)) {
                 continue;
             }
@@ -264,6 +286,21 @@ public class WildAnimalUtils {
         return !AfkUtils.isAfk(AranarthUtils.getPlayer(player.getUniqueId()));
     }
 
+    /**
+     * Finds the habitat a player is in, or the river next to them, as those are too narrow to stand in most of the time.
+     */
+    private static WildHabitat findHabitat(Location location) {
+        WildHabitat habitat = getHabitat(location);
+        for (int offsetX = -RIVER_DISTANCE; offsetX <= RIVER_DISTANCE && Objects.isNull(habitat); offsetX += RIVER_DISTANCE / 2) {
+            for (int offsetZ = -RIVER_DISTANCE; offsetZ <= RIVER_DISTANCE; offsetZ += RIVER_DISTANCE / 2) {
+                if (getHabitat(location.clone().add(offsetX, 0, offsetZ)) == WildHabitat.RIVER) {
+                    return WildHabitat.RIVER;
+                }
+            }
+        }
+        return habitat;
+    }
+
     private static WildHabitat getHabitat(Location location) {
         return WildHabitat.of(location.getWorld().getBiome(location));
     }
@@ -276,12 +313,17 @@ public class WildAnimalUtils {
         if (room <= 0) {
             return;
         }
-        Location center = findGroupLocation(player, habitat, false);
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        if (habitat == WildHabitat.RIVER || habitat == WildHabitat.SWAMP && random.nextDouble() < SWAMP_TURTLE_DUCK_CHANCE) {
+            spawnTurtleDucks(player, habitat, room);
+            return;
+        }
+        World world = player.getWorld();
+        Location center = findGroupLocation(player, (x, z) -> findGround(world, habitat, x, z), false);
         if (Objects.isNull(center)) {
             return;
         }
 
-        ThreadLocalRandom random = ThreadLocalRandom.current();
         CustomMobType customType = habitat == WildHabitat.JUNGLE ? rollCustomAnimal(center, hasDartFrogs) : null;
         if (customType == CustomMobType.TOUCAN) {
             spawnToucans(player, room);
@@ -313,7 +355,8 @@ public class WildAnimalUtils {
      * Spawns a pair of Toucans in the trees around the player.
      */
     private static void spawnToucans(Player player, int room) {
-        Location location = findGroupLocation(player, WildHabitat.JUNGLE, true);
+        World world = player.getWorld();
+        Location location = findGroupLocation(player, (x, z) -> findTreetop(world, x, z), false);
         if (Objects.isNull(location) || !(CustomMobUtils.spawn(location, CustomMobType.TOUCAN, CreatureSpawnEvent.SpawnReason.NATURAL) instanceof Parrot first)
                 || room < 2) {
             return;
@@ -325,6 +368,31 @@ public class WildAnimalUtils {
         if (CustomMobUtils.spawn(Objects.isNull(mateLocation) ? location : mateLocation, CustomMobType.TOUCAN,
                 CreatureSpawnEvent.SpawnReason.NATURAL) instanceof Parrot second) {
             ToucanUtils.pair(first, second);
+        }
+    }
+
+    /**
+     * Spawns a mother with her ducklings on the water around the player, or a pair of adults.
+     */
+    private static void spawnTurtleDucks(Player player, WildHabitat habitat, int room) {
+        World world = player.getWorld();
+        Location center = findGroupLocation(player, (x, z) -> findWater(world, habitat, x, z), true);
+        if (Objects.isNull(center)) {
+            return;
+        }
+
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        boolean isFamily = random.nextDouble() < TURTLE_DUCK_FAMILY_CHANCE;
+        int size = Math.min(room, isFamily ? random.nextInt(3, 5) : 2);
+        for (int i = 0; i < size; i++) {
+            Location beside = i == 0 ? center : findWater(world, habitat, center.getBlockX() + random.nextInt(-1, 2),
+                    center.getBlockZ() + random.nextInt(-1, 2));
+            Mob duck = CustomMobUtils.spawn(Objects.isNull(beside) ? center : beside, CustomMobType.TURTLE_DUCK,
+                    CreatureSpawnEvent.SpawnReason.NATURAL, isFamily && i > 0);
+            if (Objects.isNull(duck)) {
+                // Ducklings never spawn without their mother
+                return;
+            }
         }
     }
 
@@ -376,6 +444,7 @@ public class WildAnimalUtils {
             case JUNGLE -> rollJungleAnimal();
             case SWAMP -> EntityType.FROG;
             case SAVANNA -> rollSavannaAnimal();
+            case RIVER -> throw new IllegalArgumentException("No vanilla animal lives on rivers");
         };
     }
 
@@ -414,14 +483,14 @@ public class WildAnimalUtils {
     }
 
     /**
-     * Finds a place around the player that no player is close to and that the player cannot see.
+     * Finds a place around the player that no player is close to and that the player does not see.
      *
      * @param player The player.
-     * @param habitat The habitat the place has to be in.
-     * @param isInTree True for a place on top of a tree, false for one on the ground.
+     * @param columnFinder Finds the place in the column of an X and a Z, or null if there is none.
+     * @param isOpen True if the habitat has hardly anything to hide behind, so that behind the player or far away is enough.
      * @return The location, or null if there is none.
      */
-    private static Location findGroupLocation(Player player, WildHabitat habitat, boolean isInTree) {
+    private static Location findGroupLocation(Player player, BiFunction<Integer, Integer, Location> columnFinder, boolean isOpen) {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Location origin = player.getLocation();
         for (int attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
@@ -429,13 +498,21 @@ public class WildAnimalUtils {
             double distance = random.nextDouble(MIN_SPAWN_DISTANCE, MAX_SPAWN_DISTANCE);
             int x = (int) Math.floor(origin.getX() + Math.cos(angle) * distance);
             int z = (int) Math.floor(origin.getZ() + Math.sin(angle) * distance);
-            Location location = isInTree ? findTreetop(origin.getWorld(), x, z) : findGround(origin.getWorld(), habitat, x, z);
+            Location location = columnFinder.apply(x, z);
             if (Objects.nonNull(location) && !isPlayerWithin(location, MIN_SPAWN_DISTANCE)
-                    && !player.hasLineOfSight(location.clone().add(0, 0.5, 0))) {
+                    && (isOpen && isInconspicuous(origin, location) || !player.hasLineOfSight(location.clone().add(0, 0.5, 0)))) {
                 return location;
             }
         }
         return null;
+    }
+
+    /**
+     * Checks whether a player would hardly notice an animal appearing, even with nothing in between.
+     */
+    private static boolean isInconspicuous(Location player, Location location) {
+        Vector way = location.toVector().subtract(player.toVector());
+        return way.length() >= FAR_DISTANCE || way.angle(player.getDirection()) > VIEW_ANGLE;
     }
 
     /**
@@ -456,6 +533,20 @@ public class WildAnimalUtils {
 
         Location location = feet.getLocation().add(0.5, 0, 0.5);
         return isSpawnAllowed(location, habitat) ? location : null;
+    }
+
+    /**
+     * Finds the surface of the water in a column of a habitat where an animal may spawn, without loading any chunk.
+     *
+     * @return The location on the water, or null if no animal may spawn there.
+     */
+    private static Location findWater(World world, WildHabitat habitat, int x, int z) {
+        if (!world.isChunkLoaded(x >> 4, z >> 4)) {
+            return null;
+        }
+        Block water = world.getHighestBlockAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
+        Location location = water.getLocation().add(0.5, 0.7, 0.5);
+        return TurtleDuckUtils.isOpenWater(water) && isSpawnAllowed(location, habitat) ? location : null;
     }
 
     /**

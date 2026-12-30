@@ -12,7 +12,9 @@ import java.util.Set;
 public enum WildHabitat {
     JUNGLE(30, Set.of(Material.GRASS_BLOCK, Material.PODZOL)),
     SWAMP(15, Set.of(Material.GRASS_BLOCK, Material.MUD, Material.MANGROVE_ROOTS, Material.MUDDY_MANGROVE_ROOTS)),
-    SAVANNA(15, Set.of(Material.GRASS_BLOCK, Material.COARSE_DIRT));
+    SAVANNA(15, Set.of(Material.GRASS_BLOCK, Material.COARSE_DIRT)),
+    /** Everything that lives here spawns on the water. */
+    RIVER(8, Set.of());
 
     private final int animalLimit;
     private final Set<Material> ground;
@@ -42,6 +44,7 @@ public enum WildHabitat {
             case JUNGLE -> BiomeUtils.JUNGLES;
             case SWAMP -> BiomeUtils.SWAMPS;
             case SAVANNA -> BiomeUtils.SAVANNAS;
+            case RIVER -> BiomeUtils.RIVERS;
         };
     }
 
@@ -55,7 +58,7 @@ public enum WildHabitat {
     }
 
     /**
-     * Provides the blocks that the animals spawn on.
+     * Provides the blocks that the animals spawn on, except for those that spawn on the water.
      *
      * @return The types of blocks.
      */

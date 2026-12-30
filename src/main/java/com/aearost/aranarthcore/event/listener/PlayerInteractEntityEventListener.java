@@ -28,6 +28,7 @@ import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.utils.RelicTwinUtils;
 import com.aearost.aranarthcore.utils.ShipUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
+import com.aearost.aranarthcore.utils.TurtleDuckUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.AbstractHorse;
 import org.bukkit.entity.Camel;
@@ -92,7 +93,7 @@ public class PlayerInteractEntityEventListener implements Listener {
         if (MaskRelicUtils.handleInteractEntity(e)) {
             return;
         }
-        if (MonkeyUtils.handleFeeding(e) || CustomMobUtils.preventTaming(e)) {
+        if (MonkeyUtils.handleFeeding(e) || TurtleDuckUtils.handleFeeding(e) || CustomMobUtils.preventTaming(e)) {
             return;
         }
         // Checked a tick later, so it only replenishes if the mob actually took the last item

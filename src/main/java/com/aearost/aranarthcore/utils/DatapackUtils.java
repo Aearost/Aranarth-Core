@@ -121,6 +121,14 @@ public class DatapackUtils {
                   "spawn_conditions": []
                 }
                 """.formatted(TapirUtils.VARIANT_NAME));
+        // The same for the chicken under a Turtle Duck
+        files.put("data/aranarthcore/chicken_variant/" + TurtleDuckUtils.VARIANT_NAME + ".json", """
+                {
+                  "asset_id": "aranarthcore:entity/chicken/%1$s",
+                  "baby_asset_id": "aranarthcore:entity/chicken/%1$s_baby",
+                  "spawn_conditions": []
+                }
+                """.formatted(TurtleDuckUtils.VARIANT_NAME));
         return files;
     }
 

@@ -114,16 +114,16 @@ public class CreatureBodyUtils {
      * @return True if neither the chunk nor the world has too many bodies.
      */
     public static boolean hasRoom(Location location) {
-        int chunkCount = 0;
-        int worldCount = 0;
+        double chunkCount = 0;
+        double worldCount = 0;
         for (CreatureBody body : bodies.values()) {
             Location other = body.getMob().getLocation();
             if (!location.getWorld().equals(other.getWorld())) {
                 continue;
             }
-            worldCount++;
+            worldCount += body.getRoomShare();
             if (location.getBlockX() >> 4 == other.getBlockX() >> 4 && location.getBlockZ() >> 4 == other.getBlockZ() >> 4) {
-                chunkCount++;
+                chunkCount += body.getRoomShare();
             }
         }
         return chunkCount < MAX_BODIES_PER_CHUNK && worldCount < MAX_BODIES_PER_WORLD;

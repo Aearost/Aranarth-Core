@@ -41,6 +41,9 @@ class WildAnimalUtilsTest {
             assertEquals(15, getLimit(habitat, Month.FLORIVOR));
             assertEquals(10, getLimit(habitat, Month.FRIGORVOR));
         }
+        assertEquals(16, getLimit(WildHabitat.RIVER, Month.FAUNIVOR));
+        assertEquals(8, getLimit(WildHabitat.RIVER, Month.FLORIVOR));
+        assertEquals(5, getLimit(WildHabitat.RIVER, Month.FRIGORVOR));
     }
 
     private static int getLimit(WildHabitat habitat, Month month) {

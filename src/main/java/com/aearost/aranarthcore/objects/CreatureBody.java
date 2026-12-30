@@ -168,6 +168,15 @@ public abstract class CreatureBody {
     }
 
     /**
+     * Provides how much of the room for bodies in a chunk and a world this one takes up.
+     *
+     * @return The share, where 1 is a regular creature.
+     */
+    public double getRoomShare() {
+        return 1;
+    }
+
+    /**
      * Handles the mob losing health or dying.
      */
     protected void handleHurt() {

@@ -13,6 +13,7 @@ import com.aearost.aranarthcore.utils.FaeArmorUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.aearost.aranarthcore.utils.ShipUtils;
 import com.aearost.aranarthcore.utils.StanceUtils;
+import com.aearost.aranarthcore.utils.TurtleDuckUtils;
 import com.destroystokyo.paper.event.entity.EntityPathfindEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
@@ -58,5 +59,6 @@ public class EntityTargetEventListener implements Listener {
         FaeArmorUtils.preventPhantomTarget(e);
         ElvenArmorUtils.preventBeeTarget(e);
         StanceUtils.preventShadowTarget(e);
+        TurtleDuckUtils.preventHunting(e);
     }
 }

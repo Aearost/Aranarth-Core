@@ -4,6 +4,8 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.CustomMobType;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.CustomKeys;
+import com.destroystokyo.paper.entity.ai.Goal;
+import com.destroystokyo.paper.entity.ai.GoalKey;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.TranslationArgument;
@@ -23,6 +25,7 @@ import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.CaveSpider;
+import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Creeper;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
@@ -63,6 +66,8 @@ import java.util.regex.Pattern;
  */
 public class CustomMobUtils {
 
+    /** Ticks after a mob appears in which the game may still add goals to it. */
+    static final int GOAL_SETUP_TICKS = 40;
     /** The hearts or blocks of a health bar of mcMMO, with or without color codes. */
     private static final Pattern HEALTH_BAR = Pattern.compile("(?:\\u00A7.|[\\u2764\\u25A0])+");
     private static final int MONSTER_CHANCE = 30;
@@ -78,7 +83,8 @@ public class CustomMobUtils {
     private static final int BROOD_SIZE = 3;
     private static final int ALPHA_CREEPER_RADIUS = 4;
     /** The wild animals that wear a body of several pieces, of which there can only be so many. */
-    private static final Set<CustomMobType> BODY_WEARERS = Set.of(CustomMobType.TAPIR, CustomMobType.TOUCAN, CustomMobType.MONKEY);
+    private static final Set<CustomMobType> BODY_WEARERS = Set.of(CustomMobType.TAPIR, CustomMobType.TOUCAN, CustomMobType.MONKEY,
+            CustomMobType.TURTLE_DUCK);
     /** The radius of a charged Alpha Creeper, which the game doubles, so it ends up as strong as any charged Creeper. */
     private static final int CHARGED_ALPHA_CREEPER_RADIUS = 3;
 
@@ -97,6 +103,7 @@ public class CustomMobUtils {
             trackAll(world.getEntitiesByClass(Mob.class));
         }
         tickTask = Bukkit.getScheduler().runTaskTimer(plugin, CustomMobUtils::tick, TICK_PERIOD, TICK_PERIOD);
+        TurtleDuckSwimUtils.initialize(plugin);
     }
 
     /**
@@ -109,6 +116,21 @@ public class CustomMobUtils {
         }
         activeMobs.clear();
         MonkeyUtils.disable();
+        TurtleDuckUtils.disable();
+    }
+
+    /**
+     * Takes everything out of a mob's behavior that a custom mob does not do.
+     *
+     * @param mob The mob.
+     * @param keptGoals The goals that stay.
+     */
+    static <T extends Mob> void keepOnlyGoals(T mob, Set<GoalKey<?>> keptGoals) {
+        for (Goal<T> goal : Bukkit.getMobGoals().getAllGoals(mob)) {
+            if (!keptGoals.contains(goal.getKey())) {
+                Bukkit.getMobGoals().removeGoal(mob, goal);
+            }
+        }
     }
 
     /**
@@ -140,6 +162,16 @@ public class CustomMobUtils {
     public static double getHunterPayMultiplier(Entity entity) {
         CustomMobType type = getType(entity);
         return Objects.isNull(type) ? 1 : type.getHunterPayMultiplier();
+    }
+
+    /**
+     * Checks whether an entity is the baby of a custom animal, which is worth nothing to somebody who kills it.
+     *
+     * @param entity The entity.
+     * @return True if it is one.
+     */
+    public static boolean isBabyAnimal(Entity entity) {
+        return entity instanceof Animals animal && !animal.isAdult() && Objects.nonNull(getType(animal));
     }
 
     /**
@@ -235,6 +267,8 @@ public class CustomMobUtils {
                     ToucanUtils.prepare((Parrot) mob);
                 } else if (getType(mob) == CustomMobType.MONKEY) {
                     MonkeyUtils.prepare((Fox) mob);
+                } else if (getType(mob) == CustomMobType.TURTLE_DUCK) {
+                    TurtleDuckUtils.prepare((Chicken) mob);
                 }
             }
         }
@@ -318,12 +352,16 @@ public class CustomMobUtils {
     }
 
     /**
-     * Adds the extra drops of a custom monster killed by a player, and releases the brood of a Broodmother.
+     * Changes the drops of a custom mob where it has its own, and releases the brood of a Broodmother.
      *
      * @param e The event.
      */
     public static void handleDeath(EntityDeathEvent e) {
         CustomMobType type = getType(e.getEntity());
+        if (type == CustomMobType.TURTLE_DUCK) {
+            TurtleDuckUtils.handleDeath(e);
+            return;
+        }
         if (Objects.isNull(type) || !type.isMonster()) {
             return;
         }
@@ -404,6 +442,8 @@ public class CustomMobUtils {
             ToucanUtils.prepare((Parrot) mob);
         } else if (type == CustomMobType.MONKEY) {
             MonkeyUtils.prepare((Fox) mob);
+        } else if (type == CustomMobType.TURTLE_DUCK) {
+            TurtleDuckUtils.prepare((Chicken) mob);
         }
         if (mob instanceof Animals animal) {
             WildAnimalUtils.makeWild(animal);
@@ -432,6 +472,8 @@ public class CustomMobUtils {
                 iterator.remove();
                 if (mob instanceof Fox fox) {
                     MonkeyUtils.forget(fox);
+                } else if (mob instanceof Chicken chicken) {
+                    TurtleDuckUtils.forget(chicken);
                 }
                 continue;
             }
@@ -456,6 +498,10 @@ public class CustomMobUtils {
             }
             if (type == CustomMobType.MONKEY) {
                 MonkeyUtils.tick((Fox) mob);
+                continue;
+            }
+            if (type == CustomMobType.TURTLE_DUCK) {
+                TurtleDuckUtils.tick((Chicken) mob);
                 continue;
             }
             if (now < entry.getValue()) {
@@ -513,7 +559,7 @@ public class CustomMobUtils {
                 shootVolley(mob, target);
                 yield VOLLEY_COOLDOWN;
             }
-            case ALPHA_CREEPER, DART_FROG, TAPIR, TOUCAN, MONKEY -> 0;
+            case ALPHA_CREEPER, DART_FROG, TAPIR, TOUCAN, MONKEY, TURTLE_DUCK -> 0;
         };
     }
 

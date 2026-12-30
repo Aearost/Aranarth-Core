@@ -574,7 +574,7 @@ public class JobEventListener implements Listener {
         }
 
         String worldName = killer.getWorld().getName();
-        if (!AranarthUtils.isSurvivalWorld(worldName)) {
+        if (!AranarthUtils.isSurvivalWorld(worldName) || CustomMobUtils.isBabyAnimal(entity)) {
             return;
         }
 

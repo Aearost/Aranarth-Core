@@ -7,7 +7,6 @@ import com.aearost.aranarthcore.items.produce.FruitSapling;
 import com.aearost.aranarthcore.items.produce.Produce;
 import com.aearost.aranarthcore.items.produce.ProduceType;
 import com.aearost.aranarthcore.objects.MonkeyBody;
-import com.destroystokyo.paper.entity.ai.Goal;
 import com.destroystokyo.paper.entity.ai.GoalKey;
 import com.destroystokyo.paper.entity.ai.VanillaGoal;
 import org.bukkit.Bukkit;
@@ -45,8 +44,6 @@ public class MonkeyUtils {
     /** Everything a fox does that a Monkey does too. It never hunts, steals, sleeps, breeds or trusts anyone. */
     private static final Set<GoalKey<?>> KEPT_GOALS = Set.of(VanillaGoal.FOX_FLOAT, VanillaGoal.FOX_PANIC, VanillaGoal.FOX_FOLLOW_PARENT,
             VanillaGoal.WATER_AVOIDING_RANDOM_STROLL, VanillaGoal.FOX_LOOK_AT_PLAYER);
-    /** Ticks after a fox appears in which the game may still add goals to it. */
-    private static final int GOAL_SETUP_TICKS = 40;
 
     /** Blocks a Monkey can fall without getting hurt, as it jumps down from trees. */
     private static final double SAFE_FALL_HEIGHT = 64;
@@ -115,16 +112,8 @@ public class MonkeyUtils {
         fox.getAttribute(Attribute.SAFE_FALL_DISTANCE).setBaseValue(SAFE_FALL_HEIGHT);
         fox.setSleeping(false);
         fox.setSitting(false);
-        removeFoxGoals(fox);
+        CustomMobUtils.keepOnlyGoals(fox, KEPT_GOALS);
         updateBody(fox);
-    }
-
-    private static void removeFoxGoals(Fox fox) {
-        for (Goal<Fox> goal : Bukkit.getMobGoals().getAllGoals(fox)) {
-            if (!KEPT_GOALS.contains(goal.getKey())) {
-                Bukkit.getMobGoals().removeGoal(fox, goal);
-            }
-        }
     }
 
     /**
@@ -162,8 +151,8 @@ public class MonkeyUtils {
     public static void tick(Fox fox) {
         MonkeyBody body = updateBody(fox);
         CustomMobUtils.showGivenName(fox);
-        if (fox.getTicksLived() < GOAL_SETUP_TICKS) {
-            removeFoxGoals(fox);
+        if (fox.getTicksLived() < CustomMobUtils.GOAL_SETUP_TICKS) {
+            CustomMobUtils.keepOnlyGoals(fox, KEPT_GOALS);
         }
         // Some foxes spawn with something in their mouth, which would be a free drop
         fox.getEquipment().setItemInMainHand(null);
@@ -354,16 +343,11 @@ public class MonkeyUtils {
 
     private static Player findTreatHolder(Fox fox) {
         for (Player player : fox.getTrackedBy()) {
-            if (isTreat(player.getInventory().getItemInMainHand()) && isApproachable(player) && WildAnimalUtils.isWithin(player, fox, TREAT_DISTANCE)) {
+            if (isTreat(player.getInventory().getItemInMainHand()) && WildAnimalUtils.isApproachable(player) && WildAnimalUtils.isWithin(player, fox, TREAT_DISTANCE)) {
                 return player;
             }
         }
         return null;
-    }
-
-    private static boolean isApproachable(Player player) {
-        return player.isOnline() && !player.isDead() && player.getGameMode() != GameMode.SPECTATOR
-                && !AranarthUtils.getPlayer(player.getUniqueId()).isVanished();
     }
 
     /**
@@ -464,7 +448,7 @@ public class MonkeyUtils {
      */
     private static void bringGift(Fox fox, MonkeyBody body, Mind mind, int now) {
         Player player = Bukkit.getPlayer(mind.giver);
-        boolean isGone = Objects.isNull(player) || !isApproachable(player) || !WildAnimalUtils.isWithin(player, fox, GIFT_DISTANCE);
+        boolean isGone = Objects.isNull(player) || !WildAnimalUtils.isApproachable(player) || !WildAnimalUtils.isWithin(player, fox, GIFT_DISTANCE);
         if (isGone || now > mind.giftTick + GIFT_TIMEOUT) {
             finishGift(body, mind, now);
             return;

@@ -20,6 +20,7 @@ import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import com.aearost.aranarthcore.utils.StanceUtils;
+import com.aearost.aranarthcore.utils.TurtleDuckUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.EventHandler;
@@ -115,5 +116,6 @@ public class EntityDamageByEntityEventListener implements Listener {
         MaskRelicUtils.handleHitMonitor(e);
         DwarvenArmorUtils.applySmithsStrikes(e);
         DartFrogUtils.handleHit(e);
+        TurtleDuckUtils.handleHit(e);
     }
 }
