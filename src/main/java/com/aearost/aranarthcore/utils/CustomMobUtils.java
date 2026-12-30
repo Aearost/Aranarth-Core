@@ -84,7 +84,7 @@ public class CustomMobUtils {
     private static final int ALPHA_CREEPER_RADIUS = 4;
     /** The wild animals that wear a body of several pieces, of which there can only be so many. */
     private static final Set<CustomMobType> BODY_WEARERS = Set.of(CustomMobType.TAPIR, CustomMobType.TOUCAN, CustomMobType.MONKEY,
-            CustomMobType.TURTLE_DUCK);
+            CustomMobType.TURTLE_DUCK, CustomMobType.FLYING_BOAR);
     /** The radius of a charged Alpha Creeper, which the game doubles, so it ends up as strong as any charged Creeper. */
     private static final int CHARGED_ALPHA_CREEPER_RADIUS = 3;
 
@@ -104,6 +104,7 @@ public class CustomMobUtils {
         }
         tickTask = Bukkit.getScheduler().runTaskTimer(plugin, CustomMobUtils::tick, TICK_PERIOD, TICK_PERIOD);
         TurtleDuckSwimUtils.initialize(plugin);
+        FlyingBoarUtils.initialize(plugin);
     }
 
     /**
@@ -117,6 +118,7 @@ public class CustomMobUtils {
         activeMobs.clear();
         MonkeyUtils.disable();
         TurtleDuckUtils.disable();
+        FlyingBoarUtils.disable();
     }
 
     /**
@@ -269,6 +271,8 @@ public class CustomMobUtils {
                     MonkeyUtils.prepare((Fox) mob);
                 } else if (getType(mob) == CustomMobType.TURTLE_DUCK) {
                     TurtleDuckUtils.prepare((Chicken) mob);
+                } else if (getType(mob) == CustomMobType.FLYING_BOAR) {
+                    FlyingBoarUtils.prepare((Pig) mob);
                 }
             }
         }
@@ -362,6 +366,10 @@ public class CustomMobUtils {
             TurtleDuckUtils.handleDeath(e);
             return;
         }
+        if (type == CustomMobType.FLYING_BOAR) {
+            FlyingBoarUtils.handleDeath(e);
+            return;
+        }
         if (Objects.isNull(type) || !type.isMonster()) {
             return;
         }
@@ -444,6 +452,8 @@ public class CustomMobUtils {
             MonkeyUtils.prepare((Fox) mob);
         } else if (type == CustomMobType.TURTLE_DUCK) {
             TurtleDuckUtils.prepare((Chicken) mob);
+        } else if (type == CustomMobType.FLYING_BOAR) {
+            FlyingBoarUtils.prepare((Pig) mob);
         }
         if (mob instanceof Animals animal) {
             WildAnimalUtils.makeWild(animal);
@@ -474,6 +484,8 @@ public class CustomMobUtils {
                     MonkeyUtils.forget(fox);
                 } else if (mob instanceof Chicken chicken) {
                     TurtleDuckUtils.forget(chicken);
+                } else if (type == CustomMobType.FLYING_BOAR) {
+                    FlyingBoarUtils.forget((Pig) mob);
                 }
                 continue;
             }
@@ -502,6 +514,10 @@ public class CustomMobUtils {
             }
             if (type == CustomMobType.TURTLE_DUCK) {
                 TurtleDuckUtils.tick((Chicken) mob);
+                continue;
+            }
+            if (type == CustomMobType.FLYING_BOAR) {
+                FlyingBoarUtils.tick((Pig) mob);
                 continue;
             }
             if (now < entry.getValue()) {
@@ -559,7 +575,7 @@ public class CustomMobUtils {
                 shootVolley(mob, target);
                 yield VOLLEY_COOLDOWN;
             }
-            case ALPHA_CREEPER, DART_FROG, TAPIR, TOUCAN, MONKEY, TURTLE_DUCK -> 0;
+            case ALPHA_CREEPER, DART_FROG, TAPIR, TOUCAN, MONKEY, TURTLE_DUCK, FLYING_BOAR -> 0;
         };
     }
 

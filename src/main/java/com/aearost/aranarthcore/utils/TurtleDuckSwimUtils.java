@@ -266,20 +266,11 @@ public class TurtleDuckSwimUtils {
             } else {
                 // Slows down on the last part, but stays close behind its mother
                 way.multiply(Math.min(motion.speed, distance * (isFollowing ? 0.3 : 0.15)) / distance);
-                turnTowards(duck, location, way);
+                WildAnimalUtils.turnTowards(duck, (float) Math.toDegrees(Math.atan2(-way.getX(), way.getZ())), MAX_TURN);
             }
         }
         velocity.setX(velocity.getX() * (1 - PADDLE_SHARE) + way.getX() * PADDLE_SHARE * DRAG_COMPENSATION);
         velocity.setZ(velocity.getZ() * (1 - PADDLE_SHARE) + way.getZ() * PADDLE_SHARE * DRAG_COMPENSATION);
-    }
-
-    private static void turnTowards(Chicken duck, Location location, Vector way) {
-        float wantedYaw = (float) Math.toDegrees(Math.atan2(-way.getX(), way.getZ()));
-        float bodyYaw = duck.getBodyYaw();
-        double turn = Math.clamp(Location.normalizeYaw(wantedYaw - bodyYaw), -MAX_TURN, MAX_TURN);
-        float yaw = Location.normalizeYaw(bodyYaw + (float) turn);
-        duck.setBodyYaw(yaw);
-        duck.setRotation(yaw, location.getPitch());
     }
 
     /**

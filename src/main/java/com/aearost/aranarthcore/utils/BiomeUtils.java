@@ -17,4 +17,6 @@ public class BiomeUtils {
     public static final Set<Biome> RIVERS = Set.of(Biome.RIVER);
     /** Every type of savanna. */
     public static final Set<Biome> SAVANNAS = Set.of(Biome.SAVANNA, Biome.SAVANNA_PLATEAU, Biome.WINDSWEPT_SAVANNA);
+    /** The open, flowery slopes of mountains. */
+    public static final Set<Biome> MEADOWS = Set.of(Biome.MEADOW, Biome.CHERRY_GROVE);
 }

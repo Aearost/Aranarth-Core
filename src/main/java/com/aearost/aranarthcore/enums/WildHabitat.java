@@ -14,7 +14,8 @@ public enum WildHabitat {
     SWAMP(15, Set.of(Material.GRASS_BLOCK, Material.MUD, Material.MANGROVE_ROOTS, Material.MUDDY_MANGROVE_ROOTS)),
     SAVANNA(15, Set.of(Material.GRASS_BLOCK, Material.COARSE_DIRT)),
     /** Everything that lives here spawns on the water. */
-    RIVER(8, Set.of());
+    RIVER(8, Set.of()),
+    MEADOW(5, Set.of(Material.GRASS_BLOCK));
 
     private final int animalLimit;
     private final Set<Material> ground;
@@ -45,6 +46,7 @@ public enum WildHabitat {
             case SWAMP -> BiomeUtils.SWAMPS;
             case SAVANNA -> BiomeUtils.SAVANNAS;
             case RIVER -> BiomeUtils.RIVERS;
+            case MEADOW -> BiomeUtils.MEADOWS;
         };
     }
 

@@ -113,14 +113,9 @@ public class DatapackUtils {
         }
         // The same for Monkeys
         addFrogVariant(files, MonkeyUtils.MARKER_NAME);
-        // The see-through skin of the pig under a Tapir
-        files.put("data/aranarthcore/pig_variant/" + TapirUtils.VARIANT_NAME + ".json", """
-                {
-                  "asset_id": "aranarthcore:entity/pig/%1$s",
-                  "baby_asset_id": "aranarthcore:entity/pig/%1$s",
-                  "spawn_conditions": []
-                }
-                """.formatted(TapirUtils.VARIANT_NAME));
+        // The see-through skins of the pigs under Tapirs and Flying Boars. Only the latter have a baby with a look of its own
+        addPigVariant(files, TapirUtils.VARIANT_NAME, TapirUtils.VARIANT_NAME);
+        addPigVariant(files, FlyingBoarUtils.VARIANT_NAME, FlyingBoarUtils.VARIANT_NAME + "_baby");
         // The same for the chicken under a Turtle Duck
         files.put("data/aranarthcore/chicken_variant/" + TurtleDuckUtils.VARIANT_NAME + ".json", """
                 {
@@ -130,6 +125,16 @@ public class DatapackUtils {
                 }
                 """.formatted(TurtleDuckUtils.VARIANT_NAME));
         return files;
+    }
+
+    private static void addPigVariant(Map<String, String> files, String variantName, String babyTexture) {
+        files.put("data/aranarthcore/pig_variant/" + variantName + ".json", """
+                {
+                  "asset_id": "aranarthcore:entity/pig/%s",
+                  "baby_asset_id": "aranarthcore:entity/pig/%s",
+                  "spawn_conditions": []
+                }
+                """.formatted(variantName, babyTexture));
     }
 
     private static void addFrogVariant(Map<String, String> files, String variantName) {

@@ -4,13 +4,10 @@ import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.items.produce.FruitSapling;
 import com.aearost.aranarthcore.objects.TapirBody;
 import com.destroystokyo.paper.entity.ai.VanillaGoal;
-import io.papermc.paper.registry.RegistryAccess;
-import io.papermc.paper.registry.RegistryKey;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Pig;
@@ -62,37 +59,6 @@ public class TapirUtils {
     }
 
     /**
-     * Hides a pig under its Tapir body with the see-through skin. The server only knows that skin once it restarted with
-     * the datapack, so the pig is made invisible until then.
-     *
-     * @param pig The pig.
-     */
-    public static void hidePig(Pig pig) {
-        Pig.Variant variant = getVariant();
-        if (Objects.nonNull(variant)) {
-            pig.setVariant(variant);
-        }
-        pig.setInvisible(Objects.isNull(variant));
-    }
-
-    /**
-     * Makes a Tapir without a body look like a regular pig.
-     *
-     * @param pig The pig.
-     */
-    public static void showPig(Pig pig) {
-        pig.setInvisible(false);
-        if (pig.getVariant().equals(getVariant())) {
-            pig.setVariant(Pig.Variant.WARM);
-        }
-    }
-
-    private static Pig.Variant getVariant() {
-        NamespacedKey key = new NamespacedKey(AranarthCore.getInstance(), VARIANT_NAME);
-        return RegistryAccess.registryAccess().getRegistry(RegistryKey.PIG_VARIANT).get(key);
-    }
-
-    /**
      * Lets a Tapir run away, dig or do whatever else it is up to.
      *
      * @param pig The Tapir.
@@ -101,7 +67,7 @@ public class TapirUtils {
      */
     public static int tick(Pig pig, int nextDigTick) {
         updateBody(pig);
-        removeSaddle(pig);
+        WildPigUtils.dropSaddle(pig);
         CustomMobUtils.showGivenName(pig);
         if (flee(pig)) {
             return nextDigTick;
@@ -124,17 +90,7 @@ public class TapirUtils {
     private static void updateBody(Pig pig) {
         if (!CreatureBodyUtils.attachIfRoom(pig, TapirBody::new)) {
             // It may have been saved while it wore its body
-            showPig(pig);
-        }
-    }
-
-    /**
-     * Drops a saddle that a dispenser put on the Tapir.
-     */
-    private static void removeSaddle(Pig pig) {
-        if (pig.hasSaddle()) {
-            pig.setSaddle(false);
-            pig.getWorld().dropItemNaturally(pig.getLocation(), new ItemStack(Material.SADDLE));
+            WildPigUtils.show(pig, VARIANT_NAME);
         }
     }
 

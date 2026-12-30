@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.objects;
 
 import com.aearost.aranarthcore.enums.CustomMobType;
 import com.aearost.aranarthcore.utils.TapirUtils;
+import com.aearost.aranarthcore.utils.WildPigUtils;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Pig;
 import org.joml.Vector3f;
@@ -54,12 +55,12 @@ public class TapirBody extends CreatureBody {
      */
     @Override
     protected void hideMob() {
-        TapirUtils.hidePig((Pig) mob);
+        WildPigUtils.hide((Pig) mob, TapirUtils.VARIANT_NAME);
     }
 
     @Override
     protected void showMob() {
-        TapirUtils.showPig((Pig) mob);
+        WildPigUtils.show((Pig) mob, TapirUtils.VARIANT_NAME);
     }
 
     @Override

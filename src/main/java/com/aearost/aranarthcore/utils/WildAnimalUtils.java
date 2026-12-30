@@ -70,7 +70,13 @@ public class WildAnimalUtils {
     private static final double TURTLE_DUCK_FAMILY_CHANCE = 0.75;
     /** Blocks from which a river attracts animals for a player on its banks. */
     private static final int RIVER_DISTANCE = 20;
+    /** How many Flying Boars a family has, and the share of the families in which one of them is a piglet. */
+    private static final int MIN_FLYING_BOARS = 2;
+    private static final int MAX_FLYING_BOARS = 3;
+    private static final double PIGLET_CHANCE = 0.5;
     private static final int FLEE_ATTEMPTS = 6;
+    /** How far an animal wanders off at most, on each axis. */
+    private static final double WANDER_DISTANCE = 6;
 
     /** The loaded animals that despawn. */
     private static final Set<Animals> wildAnimals = new HashSet<>();
@@ -234,6 +240,46 @@ public class WildAnimalUtils {
     }
 
     /**
+     * Checks whether an animal can go after a player and hurt them.
+     *
+     * @param player The player.
+     * @return True if the player is there and not in creative mode.
+     */
+    static boolean isVulnerable(Player player) {
+        return isApproachable(player) && player.getGameMode() != GameMode.CREATIVE;
+    }
+
+    /**
+     * Makes an animal walk to a random place nearby.
+     *
+     * @param animal The animal.
+     * @param walkSpeed How fast it goes compared to walking.
+     */
+    static void walkSomewhere(Animals animal, double walkSpeed) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        Location destination = findPlaceToStand(animal.getLocation().add(random.nextDouble(-WANDER_DISTANCE, WANDER_DISTANCE), 0,
+                random.nextDouble(-WANDER_DISTANCE, WANDER_DISTANCE)));
+        if (Objects.nonNull(destination)) {
+            animal.getPathfinder().moveTo(destination, walkSpeed);
+        }
+    }
+
+    /**
+     * Turns the whole body of an animal towards a yaw, which it only does by itself while it walks.
+     *
+     * @param animal The animal.
+     * @param wantedYaw The yaw.
+     * @param maxTurn The most degrees that it turns at once.
+     */
+    static void turnTowards(Animals animal, float wantedYaw, double maxTurn) {
+        float bodyYaw = animal.getBodyYaw();
+        double turn = Math.clamp(Location.normalizeYaw(wantedYaw - bodyYaw), -maxTurn, maxTurn);
+        float yaw = Location.normalizeYaw(bodyYaw + (float) turn);
+        animal.setBodyYaw(yaw);
+        animal.setRotation(yaw, animal.getLocation().getPitch());
+    }
+
+    /**
      * Checks whether two entities are close to each other.
      *
      * @param first The first entity.
@@ -318,6 +364,10 @@ public class WildAnimalUtils {
             spawnTurtleDucks(player, habitat, room);
             return;
         }
+        if (habitat == WildHabitat.MEADOW) {
+            spawnFlyingBoars(player, room);
+            return;
+        }
         World world = player.getWorld();
         Location center = findGroupLocation(player, (x, z) -> findGround(world, habitat, x, z), false);
         if (Objects.isNull(center)) {
@@ -397,6 +447,34 @@ public class WildAnimalUtils {
     }
 
     /**
+     * Spawns a small family of Flying Boars around the player.
+     */
+    private static void spawnFlyingBoars(Player player, int room) {
+        if (room < MIN_FLYING_BOARS) {
+            return;
+        }
+        World world = player.getWorld();
+        Location center = findGroupLocation(player, (x, z) -> findGround(world, WildHabitat.MEADOW, x, z), false);
+        if (Objects.isNull(center)) {
+            return;
+        }
+
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        int size = Math.min(room, random.nextInt(MIN_FLYING_BOARS, MAX_FLYING_BOARS + 1));
+        boolean hasPiglet = random.nextDouble() < PIGLET_CHANCE;
+        for (int i = 0; i < size; i++) {
+            Location beside = i == 0 ? center : findGround(world, WildHabitat.MEADOW, center.getBlockX() + random.nextInt(-GROUP_SPREAD, GROUP_SPREAD + 1),
+                    center.getBlockZ() + random.nextInt(-GROUP_SPREAD, GROUP_SPREAD + 1));
+            Mob boar = CustomMobUtils.spawn(Objects.isNull(beside) ? center : beside, CustomMobType.FLYING_BOAR,
+                    CreatureSpawnEvent.SpawnReason.NATURAL, hasPiglet && i == size - 1);
+            if (Objects.isNull(boar)) {
+                // A piglet never spawns without its family
+                return;
+            }
+        }
+    }
+
+    /**
      * Rolls which custom animal a group consists of.
      *
      * @return The type of custom animal, or null for one of the vanilla animals.
@@ -444,7 +522,7 @@ public class WildAnimalUtils {
             case JUNGLE -> rollJungleAnimal();
             case SWAMP -> EntityType.FROG;
             case SAVANNA -> rollSavannaAnimal();
-            case RIVER -> throw new IllegalArgumentException("No vanilla animal lives on rivers");
+            case RIVER, MEADOW -> throw new IllegalArgumentException("No vanilla animal is added to this habitat");
         };
     }
 

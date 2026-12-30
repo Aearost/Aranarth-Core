@@ -12,6 +12,7 @@ import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DartFrogUtils;
 import com.aearost.aranarthcore.utils.DwarvenArmorUtils;
 import com.aearost.aranarthcore.utils.ElvenArmorUtils;
+import com.aearost.aranarthcore.utils.FlyingBoarUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
@@ -117,5 +118,6 @@ public class EntityDamageByEntityEventListener implements Listener {
         DwarvenArmorUtils.applySmithsStrikes(e);
         DartFrogUtils.handleHit(e);
         TurtleDuckUtils.handleHit(e);
+        FlyingBoarUtils.handleHit(e);
     }
 }

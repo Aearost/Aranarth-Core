@@ -308,7 +308,7 @@ public class TurtleDuckUtils {
             return false;
         }
         Player enemy = Bukkit.getPlayer(mind.enemy);
-        if (now >= mind.enemyUntil || Objects.isNull(enemy) || !isVulnerable(enemy) || !WildAnimalUtils.isWithin(enemy, duck, ANGER_DISTANCE)) {
+        if (now >= mind.enemyUntil || Objects.isNull(enemy) || !WildAnimalUtils.isVulnerable(enemy) || !WildAnimalUtils.isWithin(enemy, duck, ANGER_DISTANCE)) {
             mind.enemy = null;
             TurtleDuckSwimUtils.swimTo(duck, null, 0);
             return false;
@@ -329,10 +329,6 @@ public class TurtleDuckUtils {
         return true;
     }
 
-    private static boolean isVulnerable(Player player) {
-        return WildAnimalUtils.isApproachable(player) && player.getGameMode() != GameMode.CREATIVE;
-    }
-
     /**
      * Makes a hurt Turtle Duck get away from the player who hurt it, or from wherever it is.
      */
@@ -343,7 +339,7 @@ public class TurtleDuckUtils {
             if (isScarerNear) {
                 WildAnimalUtils.runAway(duck, scarer, FLEE_DISTANCE, SAFE_DISTANCE, FLEE_WALK_SPEED);
             } else if (!duck.getPathfinder().hasPath()) {
-                walkSomewhere(duck, FLEE_WALK_SPEED);
+                WildAnimalUtils.walkSomewhere(duck, FLEE_WALK_SPEED);
             }
             return;
         }
@@ -555,15 +551,7 @@ public class TurtleDuckUtils {
             water = mind.water;
         }
         if (Objects.isNull(water) || !duck.getPathfinder().moveTo(water, 1)) {
-            walkSomewhere(duck, 1);
-        }
-    }
-
-    private static void walkSomewhere(Chicken duck, double walkSpeed) {
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        Location destination = WildAnimalUtils.findPlaceToStand(duck.getLocation().add(random.nextDouble(-6, 6), 0, random.nextDouble(-6, 6)));
-        if (Objects.nonNull(destination)) {
-            duck.getPathfinder().moveTo(destination, walkSpeed);
+            WildAnimalUtils.walkSomewhere(duck, 1);
         }
     }
 
@@ -687,7 +675,7 @@ public class TurtleDuckUtils {
             mind.scarer = player.getUniqueId();
             mind.friend = null;
         }
-        if (duck.isAdult() || !isVulnerable(player)) {
+        if (duck.isAdult() || !WildAnimalUtils.isVulnerable(player)) {
             return;
         }
 
