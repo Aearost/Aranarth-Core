@@ -1,6 +1,7 @@
 package com.aearost.aranarthcore.objects;
 
 import com.aearost.aranarthcore.AranarthCore;
+import com.aearost.aranarthcore.utils.CustomMobUtils;
 import com.aearost.aranarthcore.utils.MinimapMarkerUtils;
 import com.aearost.aranarthcore.utils.PacketDisplayUtils;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
@@ -24,6 +25,7 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -41,6 +43,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.IntStream;
 
 /**
@@ -99,6 +102,8 @@ public abstract class CreatureBody {
     private volatile CreatureBody guest;
 
     protected int age;
+    /** The steps it took so far, to notice the next one. */
+    private int stepCount;
     /** Blocks the mob moves per tick, evened out over a few ticks. */
     protected double speed;
     protected double climbSpeed;
@@ -176,6 +181,16 @@ public abstract class CreatureBody {
      */
     public StandIn getStandIn() {
         return null;
+    }
+
+    /**
+     * Provides how wide the creature is for arrows and other projectiles, for a body that is much wider than its mob. The
+     * mob itself stays thin, as it could not follow anyone through a forest otherwise.
+     *
+     * @return The width in blocks, or 0 if only the mob itself can be hit.
+     */
+    public double getHitWidth() {
+        return 0;
     }
 
     /**
@@ -278,6 +293,28 @@ public abstract class CreatureBody {
         Piece piece = new Piece(SpigotReflectionUtil.generateEntityId(mob.getWorld()), model, parent, new Vector3f(x, y, z));
         pieces.add(piece);
         return piece;
+    }
+
+    /**
+     * Plays the sound of a foot at the moment it lands, which is when the legs are the furthest apart.
+     *
+     * @param walk How far the legs are in their swing, where a step is half a circle.
+     * @param sound The sound of the foot.
+     * @param volume The volume.
+     * @param pitch The pitch, which varies a little.
+     * @return True if a foot landed on the ground.
+     */
+    protected boolean playStep(double walk, Sound sound, float volume, float pitch) {
+        int steps = (int) Math.floor(walk / Math.PI + 0.5);
+        if (steps == stepCount) {
+            return false;
+        }
+        stepCount = steps;
+        if (!mob.isOnGround() || mob.isInWater() || mob.isDead()) {
+            return false;
+        }
+        CustomMobUtils.playSound(mob.getLocation(), sound, volume, pitch * ThreadLocalRandom.current().nextFloat(0.93F, 1.07F));
+        return true;
     }
 
     /**
@@ -787,7 +824,7 @@ public abstract class CreatureBody {
     /**
      * Represents the mob that clients see in place of the real one.
      *
-     * @param type The type of mob, which has to fit inside the hitbox of the real one.
+     * @param type The type of mob, whose hitbox is the one that players can click.
      * @param scale Its size.
      */
     public record StandIn(EntityType type, double scale) {

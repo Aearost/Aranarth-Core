@@ -21,15 +21,23 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateAttributes;
 import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.ThrowableProjectile;
+import org.bukkit.entity.Trident;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -54,6 +62,10 @@ public class CreatureBodyUtils {
     private static final int MAX_MONSTERS_PER_WORLD = 40;
     /** The last metadata index that every mob has, after which come those of its own type. */
     private static final int LAST_MOB_DATA_INDEX = 15;
+
+    /** The blocks around a creature in which projectiles are looked for, which is a little more than the fastest arrow flies in a tick. */
+    private static final double PROJECTILE_SEARCH_RADIUS = 7;
+    private static final double PROJECTILE_SIZE = 0.3;
 
     /** Mob UUID - its body. Read by the network threads too. */
     private static final Map<UUID, CreatureBody> bodies = new ConcurrentHashMap<>();
@@ -273,6 +285,9 @@ public class CreatureBodyUtils {
             CreatureBody body = entry.getValue();
             if (body.getMob().isValid() || isDying(body.getMob())) {
                 body.tick();
+                if (body.getHitWidth() > 0 && !body.getMob().isDead()) {
+                    catchProjectiles(body);
+                }
                 continue;
             }
 
@@ -283,6 +298,50 @@ public class CreatureBodyUtils {
                 attach(body.createFor(copy));
             }
         }
+    }
+
+    /**
+     * Lets projectiles hit the parts of a body that are wider than its mob, if nothing is in their way.
+     */
+    private static void catchProjectiles(CreatureBody body) {
+        LivingEntity mob = body.getMob();
+        BoundingBox thinBox = mob.getBoundingBox();
+        double extraWidth = (body.getHitWidth() - thinBox.getWidthX()) / 2;
+        BoundingBox wideBox = thinBox.clone().expand(extraWidth, 0, extraWidth);
+        for (Projectile projectile : mob.getLocation().getNearbyEntitiesByType(Projectile.class, PROJECTILE_SEARCH_RADIUS)) {
+            Vector path = projectile.getVelocity();
+            Vector start = projectile.getLocation().toVector();
+            if (!canStillHit(projectile) || mob.equals(projectile.getShooter()) || path.isZero() || wideBox.contains(start)) {
+                continue;
+            }
+
+            double length = path.length();
+            RayTraceResult hit = wideBox.rayTrace(start, path, length);
+            // The game itself takes care of the mob and of whoever stands in front of it
+            if (Objects.isNull(hit) || Objects.nonNull(thinBox.rayTrace(start, path, length))) {
+                continue;
+            }
+            RayTraceResult obstacle = mob.getWorld().rayTrace(projectile.getLocation(), path, start.distance(hit.getHitPosition()), FluidCollisionMode.NEVER,
+                    true, PROJECTILE_SIZE, entity -> entity instanceof LivingEntity && !entity.equals(mob) && !entity.equals(projectile.getShooter()));
+            if (Objects.isNull(obstacle)) {
+                projectile.hitEntity(mob);
+            }
+        }
+    }
+
+    /**
+     * Checks whether a projectile is one that hurts what it hits and has not hit anything yet. One that pierces its targets
+     * does not count, as it would hit again on every tick that it flies through.
+     */
+    private static boolean canStillHit(Projectile projectile) {
+        // A trident is a thrown projectile as well, and may be on its way back
+        if (projectile instanceof Trident trident && trident.hasDealtDamage()) {
+            return false;
+        }
+        if (projectile instanceof AbstractArrow arrow) {
+            return !arrow.isInBlock() && arrow.getPierceLevel() == 0;
+        }
+        return projectile instanceof ThrowableProjectile;
     }
 
     /**

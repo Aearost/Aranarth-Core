@@ -1,7 +1,9 @@
 package com.aearost.aranarthcore.objects;
 
 import com.aearost.aranarthcore.utils.CreatureBodyUtils;
+import com.aearost.aranarthcore.utils.CustomMobUtils;
 import com.aearost.aranarthcore.utils.HuntsmanUtils;
+import org.bukkit.Sound;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.joml.Vector3f;
@@ -28,6 +30,8 @@ public class HuntsmanBody extends CreatureBody {
 
     /** How far the legs turn in their swing per block it walks. */
     private static final double SWING_PER_BLOCK = 2.4;
+    /** The steps after which its bones rattle, which is about every two seconds while it runs. */
+    private static final int STEPS_PER_RATTLE = 5;
     /** The furthest the legs can swing between two poses while it still looks like walking. */
     private static final double MAX_SWING = 1.5;
     private static final double STILL_SPEED = 0.01;
@@ -57,6 +61,7 @@ public class HuntsmanBody extends CreatureBody {
     private int volleyUntil;
     private boolean wasAiming;
     private double walk;
+    private int stepsSinceRattle;
     private double walkShare;
     private double headYaw;
     private double headPitch;
@@ -140,6 +145,10 @@ public class HuntsmanBody extends CreatureBody {
 
         boolean isMoving = speed > STILL_SPEED && !isDead && !isRiding;
         walk += isMoving ? Math.min(speed * SWING_PER_BLOCK * POSE_TICKS, MAX_SWING) : 0;
+        if (playStep(walk, Sound.ENTITY_SKELETON_STEP, 0.5F, 0.75F) && ++stepsSinceRattle >= STEPS_PER_RATTLE) {
+            stepsSinceRattle = 0;
+            CustomMobUtils.playSound(mob.getLocation(), Sound.ENTITY_SKELETON_AMBIENT, 0.6F, 0.7F);
+        }
         walkShare += ((isMoving ? 1 : 0) - walkShare) * 0.6;
         poseUpperBody(isRiding, isDead);
 

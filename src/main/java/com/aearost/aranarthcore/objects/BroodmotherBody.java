@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.objects;
 
 import com.aearost.aranarthcore.utils.BroodmotherUtils;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
+import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.joml.Vector3f;
 
@@ -137,6 +138,7 @@ public class BroodmotherBody extends CreatureBody {
         boolean isMoving = speed > STILL_SPEED && !isDead;
         boolean isAttacking = age < fangsUntil && !isDead;
         walk += isMoving ? Math.min(speed * SWING_PER_BLOCK * POSE_TICKS, MAX_SWING) : 0;
+        playStep(walk, Sound.ENTITY_SPIDER_STEP, 0.5F, 0.6F);
         walkShare += ((isMoving ? 1 : 0) - walkShare) * 0.6;
         fangShare += ((isAttacking ? 1 : 0) - fangShare) * 0.75;
         curlShare += ((isDead ? 1 : 0) - curlShare) * 0.4;

@@ -1,6 +1,5 @@
 package com.aearost.aranarthcore.utils;
 
-import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.CustomMobType;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.CustomKeys;
@@ -36,6 +35,7 @@ import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Skeleton;
 import org.bukkit.entity.Spider;
+import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -73,17 +73,26 @@ public class CustomMobUtils {
     private static final Pattern HEALTH_BAR = Pattern.compile("(?:\\u00A7.|[\\u2764\\u25A0])+");
     private static final int MONSTER_CHANCE = 30;
     private static final long TICK_PERIOD = 10L;
+    /** Out of how many ticks of this class a monster growls in one, which is about every 10 seconds. */
+    private static final int IDLE_SOUND_CHANCE = 20;
     /** The blocks from which a Zombie notices players, which is the furthest that monsters may see by the doubling of their range. */
     private static final double MAX_DOUBLED_FOLLOW_RANGE = 35;
-    /** The movement speeds, where a vanilla Zombie has 0.23, a Spider 0.3 and a Skeleton 0.25. */
-    private static final double HULKING_ZOMBIE_SPEED = 0.25;
+    /**
+     * A block with two more layers of snow than the ground before it, the most there is in winter, is 1.25 blocks high. The
+     * pathfinder gives up above 1.125 blocks otherwise. Walls and fences stay too high.
+     */
+    private static final double STEP_HEIGHT = 1.26;
+    /**
+     * The movement speeds, where a vanilla Zombie has 0.23, a Spider 0.3 and a Skeleton 0.25. This one is slightly slower
+     * than a walking player, who can outrun it but not stroll away.
+     */
+    private static final double HULKLING_SPEED = 0.29;
     private static final double BROODMOTHER_SPEED = 0.345;
     private static final double HUNTSMAN_SPEED = 0.29;
     /** The types that some saved monsters still have, without which a Huntsman would even stay invisible. */
     private static final Map<String, CustomMobType> OLD_TYPE_NAMES = Map.of("ALPHA_SKELETON", CustomMobType.HUNTSMAN,
-            "ALPHA_CREEPER", CustomMobType.JUGGERNAUT, "ALPHA_ENDERMAN", CustomMobType.NIGHTSTALKER);
-    private static final int CHARGE_WINDUP = 15; // ticks
-    private static final int CHARGE_COOLDOWN = 160; // ticks
+            "ALPHA_CREEPER", CustomMobType.JUGGERNAUT, "ALPHA_ENDERMAN", CustomMobType.NIGHTSTALKER,
+            "HULKING_ZOMBIE", CustomMobType.HULKLING);
     private static final int BLINK_COOLDOWN = 180; // ticks
     private static final int BLINK_DARKNESS_DURATION = 50; // ticks
     private static final int JUGGERNAUT_RADIUS = 4;
@@ -130,6 +139,7 @@ public class CustomMobUtils {
         MonkeyUtils.disable();
         TurtleDuckUtils.disable();
         FlyingBoarUtils.disable();
+        HulklingUtils.disable();
     }
 
     /**
@@ -284,6 +294,7 @@ public class CustomMobUtils {
             if (entity instanceof Mob mob && Objects.nonNull(getType(mob))) {
                 activeMobs.putIfAbsent(mob, 0);
                 removeOldName(mob);
+                applyMovement(mob, getType(mob));
                 if (mob instanceof Frog frog) {
                     DartFrogUtils.restoreColor(frog);
                 } else if (getType(mob) == CustomMobType.TAPIR) {
@@ -298,6 +309,8 @@ public class CustomMobUtils {
                     FlyingBoarUtils.prepare((Pig) mob);
                 } else if (getType(mob) == CustomMobType.BROODMOTHER) {
                     BroodmotherUtils.prepare((Spider) mob);
+                } else if (HulklingUtils.isHulkling(mob)) {
+                    HulklingUtils.prepare((Zombie) mob);
                 } else if (HuntsmanUtils.isHuntsman(mob)) {
                     HuntsmanUtils.prepare((Skeleton) mob);
                 }
@@ -417,7 +430,7 @@ public class CustomMobUtils {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         List<ItemStack> drops = e.getDrops();
         switch (type) {
-            case HULKING_ZOMBIE -> {
+            case HULKLING -> {
                 drops.add(new ItemStack(Material.ROTTEN_FLESH, random.nextInt(1, 4)));
                 if (random.nextInt(3) == 0) {
                     drops.add(new ItemStack(Material.IRON_INGOT, random.nextInt(1, 3)));
@@ -475,9 +488,10 @@ public class CustomMobUtils {
         if (type.isMonster()) {
             doubleFollowRange(mob);
         }
-        if (type == CustomMobType.HULKING_ZOMBIE) {
-            setBase(mob, Attribute.MOVEMENT_SPEED, HULKING_ZOMBIE_SPEED);
+        applyMovement(mob, type);
+        if (type == CustomMobType.HULKLING) {
             setBase(mob, Attribute.KNOCKBACK_RESISTANCE, 0.8);
+            HulklingUtils.prepare((Zombie) mob);
         } else if (mob instanceof Creeper creeper) {
             setBase(mob, Attribute.KNOCKBACK_RESISTANCE, 0.5);
             creeper.setMaxFuseTicks(40);
@@ -519,6 +533,17 @@ public class CustomMobUtils {
         }
     }
 
+    /**
+     * Lets a mob step onto hills with snow on them, and gives a Hulkling its speed. Mobs from before either of the two still
+     * have to get it.
+     */
+    private static void applyMovement(Mob mob, CustomMobType type) {
+        setBase(mob, Attribute.STEP_HEIGHT, STEP_HEIGHT);
+        if (type == CustomMobType.HULKLING) {
+            setBase(mob, Attribute.MOVEMENT_SPEED, HULKLING_SPEED);
+        }
+    }
+
     private static void setBase(Mob mob, Attribute attribute, double value) {
         AttributeInstance instance = mob.getAttribute(attribute);
         if (Objects.nonNull(instance)) {
@@ -544,6 +569,8 @@ public class CustomMobUtils {
                     TurtleDuckUtils.forget(chicken);
                 } else if (type == CustomMobType.FLYING_BOAR) {
                     FlyingBoarUtils.forget((Pig) mob);
+                } else if (type == CustomMobType.HULKLING) {
+                    HulklingUtils.forget((Zombie) mob);
                 }
                 continue;
             }
@@ -581,6 +608,12 @@ public class CustomMobUtils {
             if (type == CustomMobType.BROODMOTHER) {
                 BroodmotherUtils.updateBody((Spider) mob);
                 BroodmotherUtils.shareTarget((Spider) mob);
+                playIdleSound(mob, Sound.ENTITY_SPIDER_AMBIENT, 0.5F);
+                showGivenName(mob);
+            } else if (type == CustomMobType.HULKLING) {
+                HulklingUtils.updateBody((Zombie) mob);
+                HulklingUtils.preventDrowning((Zombie) mob);
+                playIdleSound(mob, Sound.ENTITY_RAVAGER_AMBIENT, 0.7F);
                 showGivenName(mob);
             } else if (HuntsmanUtils.isHuntsman(mob)) {
                 HuntsmanUtils.updateBody((Skeleton) mob);
@@ -626,19 +659,23 @@ public class CustomMobUtils {
     private static int useSpecialMove(Mob mob, CustomMobType type, LivingEntity target) {
         double distance = mob.getLocation().distance(target.getLocation());
         return switch (type) {
-            case HULKING_ZOMBIE -> {
-                if (distance < 4 || distance > 12 || !mob.isOnGround()) {
-                    yield 0;
-                }
-                startCharge(mob, target);
-                yield CHARGE_COOLDOWN;
-            }
+            case HULKLING -> HulklingUtils.useSpecialMove((Zombie) mob, target);
             case BROODMOTHER -> BroodmotherUtils.useSpecialMove((Spider) mob, target);
             case NIGHTSTALKER -> distance <= 16 && blinkBehind(mob, target) ? BLINK_COOLDOWN : 0;
             // One that froze into a Stray only has its bow left
             case HUNTSMAN -> mob instanceof Skeleton skeleton ? HuntsmanUtils.useSpecialMove(skeleton, target) : 0;
             case JUGGERNAUT, DART_FROG, TAPIR, TOUCAN, MONKEY, TURTLE_DUCK, FLYING_BOAR -> 0;
         };
+    }
+
+    /**
+     * Lets a monster growl now and then, on top of the sounds of its vanilla mob.
+     */
+    private static void playIdleSound(Mob mob, Sound sound, float pitch) {
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        if (random.nextInt(IDLE_SOUND_CHANCE) == 0) {
+            playSound(mob.getLocation(), sound, 0.7F, pitch * random.nextFloat(0.9F, 1.1F));
+        }
     }
 
     /**
@@ -651,21 +688,6 @@ public class CustomMobUtils {
      */
     public static void playSound(Location at, Sound sound, float volume, float pitch) {
         SoundUtils.playNearbySound(at, sound, volume, pitch, AranarthPlayer::getCustomMobSoundVolume);
-    }
-
-    /**
-     * Roars and then leaps at the target after a short windup, so the target has time to step aside.
-     */
-    private static void startCharge(Mob mob, LivingEntity target) {
-        playSound(mob.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 0.8F, 1.2F);
-        mob.getWorld().spawnParticle(Particle.ANGRY_VILLAGER, mob.getEyeLocation(), 5, 0.4, 0.3, 0.4);
-        Vector direction = getFlatDirection(mob.getLocation(), target.getLocation());
-
-        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
-            if (mob.isValid() && mob.isOnGround()) {
-                mob.setVelocity(direction.multiply(1.3).setY(0.25));
-            }
-        }, CHARGE_WINDUP);
     }
 
     /**
@@ -711,7 +733,14 @@ public class CustomMobUtils {
         }
     }
 
-    private static Vector getFlatDirection(Location from, Location to) {
+    /**
+     * Provides the direction from one place to another, without going up or down.
+     *
+     * @param from The first place.
+     * @param to The second place.
+     * @return The direction with a length of 1, or of 0 if one is right above the other.
+     */
+    static Vector getFlatDirection(Location from, Location to) {
         Vector direction = to.toVector().subtract(from.toVector()).setY(0);
         return direction.lengthSquared() == 0 ? direction : direction.normalize();
     }

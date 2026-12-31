@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.objects;
 
 import com.aearost.aranarthcore.enums.CustomMobType;
 import com.aearost.aranarthcore.utils.FlyingBoarUtils;
+import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Pig;
 import org.joml.Vector3f;
@@ -191,6 +192,7 @@ public class FlyingBoarBody extends CreatureBody {
         // The same swing as the legs of vanilla animals
         double pace = isStill ? 0 : Math.min(1, speed * (isBaby ? 6 : 4));
         walk += pace * (isBaby ? 0.95 : 0.6662) * POSE_TICKS;
+        playStep(walk, Sound.ENTITY_PIG_STEP, isBaby ? 0.12F : 0.25F, isBaby ? 1.4F : 0.8F);
         double stride = Math.sin(walk) * Math.min(MAX_STRIDE, pace * 80) * groundShare;
 
         // Piglets bounce along

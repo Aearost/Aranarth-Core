@@ -17,6 +17,7 @@ import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.FlyingBoarUtils;
 import com.aearost.aranarthcore.utils.GauntletRelicUtils;
 import com.aearost.aranarthcore.utils.GliderRelicUtils;
+import com.aearost.aranarthcore.utils.HulklingUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
@@ -85,6 +86,10 @@ public class EntityDamageByEntityEventListener implements Listener {
         if (e.isCancelled()) {
             return;
         }
+        HulklingUtils.preventRapidHit(e);
+        if (e.isCancelled()) {
+            return;
+        }
         CustomMobUtils.strengthenHit(e);
         // Bees never sting an Elven wearer
         ElvenArmorUtils.preventBeeSting(e);
@@ -123,5 +128,6 @@ public class EntityDamageByEntityEventListener implements Listener {
         TurtleDuckUtils.handleHit(e);
         FlyingBoarUtils.handleHit(e);
         BroodmotherUtils.handleHit(e);
+        HulklingUtils.handleHit(e);
     }
 }

@@ -19,15 +19,15 @@ class CustomMobUtilsTest {
      */
     @Test
     void killerIsNamed() {
-        assertEquals("Hulking Zombie", getKillerName(Component.translatable(ZOMBIE_KEY)));
-        assertEquals("Hulking Zombie", getKillerName(Component.text("\u2764\u2764\u2764")));
-        assertEquals("Hulking Zombie", getKillerName(Component.text("\u00A74\u2764\u00A78\u2764")));
+        assertEquals("Hulkling", getKillerName(Component.translatable(ZOMBIE_KEY)));
+        assertEquals("Hulkling", getKillerName(Component.text("\u2764\u2764\u2764")));
+        assertEquals("Hulkling", getKillerName(Component.text("\u00A74\u2764\u00A78\u2764")));
         assertEquals("Bob", getKillerName(Component.text("Bob")));
     }
 
     private static String getKillerName(Component killer) {
         TranslatableComponent message = Component.translatable("death.attack.mob", Component.text("Steve"), killer);
-        TranslatableComponent named = (TranslatableComponent) CustomMobUtils.nameKiller(message, ZOMBIE_KEY, "Hulking Zombie");
+        TranslatableComponent named = (TranslatableComponent) CustomMobUtils.nameKiller(message, ZOMBIE_KEY, "Hulkling");
         assertEquals("Steve", PlainTextComponentSerializer.plainText().serialize(named.arguments().getFirst().asComponent()));
         return PlainTextComponentSerializer.plainText().serialize(named.arguments().getLast().asComponent());
     }

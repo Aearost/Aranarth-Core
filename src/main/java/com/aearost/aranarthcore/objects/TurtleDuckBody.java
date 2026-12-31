@@ -2,6 +2,7 @@ package com.aearost.aranarthcore.objects;
 
 import com.aearost.aranarthcore.enums.CustomMobType;
 import com.aearost.aranarthcore.utils.TurtleDuckUtils;
+import org.bukkit.Sound;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.LivingEntity;
 import org.joml.Vector3f;
@@ -187,6 +188,7 @@ public class TurtleDuckBody extends CreatureBody {
 
         double pace = speed > STILL_SPEED ? Math.min(1, speed * (isBaby ? 9 : 6)) : 0;
         walk += pace * (isBaby ? 0.95 : 0.7) * POSE_TICKS;
+        playStep(walk, Sound.ENTITY_CHICKEN_STEP, isBaby ? 0.1F : 0.2F, isBaby ? 1.5F : 1F);
         double step = Math.sin(walk);
 
         double waddle = step * pace * (isBaby ? 8 : 5) * landShare + Math.sin(time * 0.3) * (isBaby ? 3 : 1.5) * swimShare

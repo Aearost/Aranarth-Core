@@ -7,7 +7,7 @@ import org.bukkit.entity.EntityType;
  */
 public enum CustomMobType {
 
-    HULKING_ZOMBIE("Hulking Zombie", EntityType.ZOMBIE, 1.7, 100, 7.5, 3, true),
+    HULKLING("Hulkling", EntityType.ZOMBIE, 1.7, 100, 7.5, 3, true),
     BROODMOTHER("Broodmother", EntityType.SPIDER, 2, 80, 5, 3, true),
     JUGGERNAUT("Juggernaut", EntityType.CREEPER, 1.4, 60, 0, 3, true),
     NIGHTSTALKER("Nightstalker", EntityType.ENDERMAN, 1.3, 120, 17.5, 3, true),
