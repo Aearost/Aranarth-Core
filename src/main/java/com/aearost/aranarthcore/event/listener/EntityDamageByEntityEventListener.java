@@ -20,6 +20,7 @@ import com.aearost.aranarthcore.utils.GliderRelicUtils;
 import com.aearost.aranarthcore.utils.HulklingUtils;
 import com.aearost.aranarthcore.utils.KnivesRelicUtils;
 import com.aearost.aranarthcore.utils.MaskRelicUtils;
+import com.aearost.aranarthcore.utils.NightstalkerUtils;
 import com.aearost.aranarthcore.utils.RelicMissionUtils;
 import com.aearost.aranarthcore.utils.RelicPairSwingUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
@@ -86,7 +87,7 @@ public class EntityDamageByEntityEventListener implements Listener {
         if (e.isCancelled()) {
             return;
         }
-        HulklingUtils.preventRapidHit(e);
+        CustomMobUtils.preventRapidHit(e);
         if (e.isCancelled()) {
             return;
         }
@@ -129,5 +130,6 @@ public class EntityDamageByEntityEventListener implements Listener {
         FlyingBoarUtils.handleHit(e);
         BroodmotherUtils.handleHit(e);
         HulklingUtils.handleHit(e);
+        NightstalkerUtils.handleHit(e);
     }
 }

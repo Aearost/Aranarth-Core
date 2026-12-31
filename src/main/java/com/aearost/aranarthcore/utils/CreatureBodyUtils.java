@@ -66,6 +66,8 @@ public class CreatureBodyUtils {
     /** The blocks around a creature in which projectiles are looked for, which is a little more than the fastest arrow flies in a tick. */
     private static final double PROJECTILE_SEARCH_RADIUS = 7;
     private static final double PROJECTILE_SIZE = 0.3;
+    /** Ticks a mob that teleported stays off the screens. */
+    private static final long JUMP_TICKS = 2;
 
     /** Mob UUID - its body. Read by the network threads too. */
     private static final Map<UUID, CreatureBody> bodies = new ConcurrentHashMap<>();
@@ -188,6 +190,23 @@ public class CreatureBodyUtils {
                 viewer.showEntity(AranarthCore.getInstance(), mob);
             }
         }
+    }
+
+    /**
+     * Takes a mob that is about to teleport off every screen right away, and shows it again at its new place. Clients would
+     * slide it and its body there otherwise.
+     *
+     * @param mob The mob.
+     */
+    public static void handleJump(LivingEntity mob) {
+        List<Player> viewers = List.copyOf(mob.getTrackedBy());
+        if (viewers.isEmpty() || Objects.isNull(getBody(mob))) {
+            return;
+        }
+        viewers.forEach(viewer -> viewer.hideEntity(AranarthCore.getInstance(), mob));
+        // The game shows a mob where it was in the last update of its place
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(),
+                () -> viewers.forEach(viewer -> viewer.showEntity(AranarthCore.getInstance(), mob)), JUMP_TICKS);
     }
 
     /**

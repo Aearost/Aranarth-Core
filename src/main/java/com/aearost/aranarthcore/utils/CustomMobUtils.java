@@ -13,7 +13,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.Tag;
 import org.bukkit.World;
@@ -24,6 +23,7 @@ import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Creeper;
+import org.bukkit.entity.Enderman;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Fox;
@@ -45,8 +45,6 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
@@ -59,6 +57,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Pattern;
 
@@ -94,8 +93,11 @@ public class CustomMobUtils {
     private static final Map<String, CustomMobType> OLD_TYPE_NAMES = Map.of("ALPHA_SKELETON", CustomMobType.HUNTSMAN,
             "ALPHA_CREEPER", CustomMobType.JUGGERNAUT, "ALPHA_ENDERMAN", CustomMobType.NIGHTSTALKER,
             "HULKING_ZOMBIE", CustomMobType.HULKLING);
-    private static final int BLINK_COOLDOWN = 180; // ticks
-    private static final int BLINK_DARKNESS_DURATION = 50; // ticks
+    /**
+     * Ticks between two hits of a Hulkling or a Nightstalker. Their vanilla mobs sometimes hit twice in a row, which would kill
+     * at this strength.
+     */
+    private static final int HIT_COOLDOWN = 20;
     private static final int JUGGERNAUT_RADIUS = 4;
     /** How much harder the single arrows of a Huntsman hit than those of a Skeleton, which take about 4 hearts without armor on Hard. */
     private static final double HUNTSMAN_DAMAGE_MULTIPLIER = 4 / 3.0;
@@ -112,6 +114,8 @@ public class CustomMobUtils {
 
     /** Loaded custom mob - the server tick from which it may use its special move again. */
     private static final Map<Mob, Integer> activeMobs = new HashMap<>();
+    /** Mob UUID - the server tick from which it can hit again. */
+    private static final Map<UUID, Integer> nextHitTicks = new HashMap<>();
     private static BukkitTask tickTask;
 
     /**
@@ -138,11 +142,13 @@ public class CustomMobUtils {
             tickTask = null;
         }
         activeMobs.clear();
+        nextHitTicks.clear();
         MonkeyUtils.disable();
         TurtleDuckUtils.disable();
         FlyingBoarUtils.disable();
         HulklingUtils.disable();
         JuggernautUtils.disable();
+        NightstalkerUtils.disable();
     }
 
     /**
@@ -318,6 +324,8 @@ public class CustomMobUtils {
                     JuggernautUtils.prepare((Creeper) mob);
                 } else if (HuntsmanUtils.isHuntsman(mob)) {
                     HuntsmanUtils.prepare((Skeleton) mob);
+                } else if (NightstalkerUtils.isNightstalker(mob)) {
+                    NightstalkerUtils.updateBody((Enderman) mob);
                 }
             }
         }
@@ -521,6 +529,8 @@ public class CustomMobUtils {
         } else if (type == CustomMobType.HUNTSMAN) {
             setBase(mob, Attribute.MOVEMENT_SPEED, HUNTSMAN_SPEED);
             HuntsmanUtils.prepare((Skeleton) mob);
+        } else if (type == CustomMobType.NIGHTSTALKER) {
+            NightstalkerUtils.updateBody((Enderman) mob);
         }
         if (mob instanceof Animals animal) {
             WildAnimalUtils.makeWild(animal);
@@ -540,8 +550,8 @@ public class CustomMobUtils {
     }
 
     /**
-     * Lets a mob step onto hills with snow on them, and gives a Hulkling and a Juggernaut their speed and the latter its size.
-     * Mobs from before any of these still have to get it.
+     * Lets a mob step onto hills with snow on them, gives a Hulkling and a Juggernaut their speed and the latter its size, and
+     * gives a Nightstalker its strength. Mobs from before any of these still have to get it.
      */
     private static void applyMovement(Mob mob, CustomMobType type) {
         setBase(mob, Attribute.STEP_HEIGHT, STEP_HEIGHT);
@@ -550,6 +560,9 @@ public class CustomMobUtils {
         } else if (type == CustomMobType.JUGGERNAUT) {
             setBase(mob, Attribute.MOVEMENT_SPEED, JUGGERNAUT_SPEED);
             setBase(mob, Attribute.SCALE, type.getScale());
+        } else if (type == CustomMobType.NIGHTSTALKER) {
+            setBase(mob, Attribute.MAX_HEALTH, type.getHealth());
+            setBase(mob, Attribute.ATTACK_DAMAGE, type.getAttackDamage());
         }
     }
 
@@ -572,6 +585,7 @@ public class CustomMobUtils {
             CustomMobType type = getType(mob);
             if (!mob.isValid() || Objects.isNull(type)) {
                 iterator.remove();
+                nextHitTicks.remove(mob.getUniqueId());
                 if (mob instanceof Fox fox) {
                     MonkeyUtils.forget(fox);
                 } else if (mob instanceof Chicken chicken) {
@@ -582,6 +596,8 @@ public class CustomMobUtils {
                     HulklingUtils.forget((Zombie) mob);
                 } else if (mob instanceof Creeper creeper) {
                     JuggernautUtils.forget(creeper);
+                } else if (mob instanceof Enderman enderman) {
+                    NightstalkerUtils.forget(enderman);
                 }
                 continue;
             }
@@ -630,6 +646,11 @@ public class CustomMobUtils {
             } else if (HuntsmanUtils.isHuntsman(mob)) {
                 HuntsmanUtils.updateBody((Skeleton) mob);
                 showGivenName(mob);
+            } else if (mob instanceof Enderman enderman) {
+                NightstalkerUtils.updateBody(enderman);
+                NightstalkerUtils.tick(enderman);
+                playIdleSound(mob, Sound.ENTITY_ENDERMAN_AMBIENT, 0.5F);
+                showGivenName(mob);
             }
             if (now < entry.getValue()) {
                 continue;
@@ -669,11 +690,10 @@ public class CustomMobUtils {
      * @return The ticks until the next move, or 0 if the move was not used.
      */
     private static int useSpecialMove(Mob mob, CustomMobType type, LivingEntity target) {
-        double distance = mob.getLocation().distance(target.getLocation());
         return switch (type) {
             case HULKLING -> HulklingUtils.useSpecialMove((Zombie) mob, target);
             case BROODMOTHER -> BroodmotherUtils.useSpecialMove((Spider) mob, target);
-            case NIGHTSTALKER -> distance <= 16 && blinkBehind(mob, target) ? BLINK_COOLDOWN : 0;
+            case NIGHTSTALKER -> NightstalkerUtils.useSpecialMove((Enderman) mob, target);
             // One that froze into a Stray only has its bow left
             case HUNTSMAN -> mob instanceof Skeleton skeleton ? HuntsmanUtils.useSpecialMove(skeleton, target) : 0;
             case JUGGERNAUT -> JuggernautUtils.useSpecialMove((Creeper) mob, target);
@@ -704,31 +724,35 @@ public class CustomMobUtils {
     }
 
     /**
-     * Teleports the Enderman behind its target and darkens the target's sight.
+     * Stops a Hulkling or a Nightstalker from hitting again before it could swing its arm once more. A ground slam always
+     * counts.
      *
-     * @return True if there was room behind the target.
+     * @param e The event.
      */
-    private static boolean blinkBehind(Mob mob, LivingEntity target) {
-        Location destination = target.getLocation();
-        destination.setPitch(0);
-        destination.subtract(destination.getDirection().multiply(2.5));
-        double halfWidth = mob.getWidth() / 2;
-        BoundingBox box = new BoundingBox(destination.getX() - halfWidth, destination.getY() + 0.1, destination.getZ() - halfWidth,
-                destination.getX() + halfWidth, destination.getY() + mob.getHeight(), destination.getZ() + halfWidth);
-        boolean hasGround = !destination.clone().subtract(0, 0.5, 0).getBlock().isPassable();
-        if (!hasGround || mob.getWorld().hasCollisionsIn(box) || destination.getBlock().isLiquid()) {
-            return false;
+    public static void preventRapidHit(EntityDamageByEntityEvent e) {
+        Entity damager = e.getDamager();
+        if (!HulklingUtils.isHulkling(damager) && !NightstalkerUtils.isNightstalker(damager) || HulklingUtils.isLanding(damager)) {
+            return;
         }
+        int now = Bukkit.getCurrentTick();
+        if (now < nextHitTicks.getOrDefault(damager.getUniqueId(), 0)) {
+            e.setCancelled(true);
+            return;
+        }
+        nextHitTicks.put(damager.getUniqueId(), now + HIT_COOLDOWN);
+    }
 
-        Location origin = mob.getLocation();
-        if (!mob.teleport(destination)) {
-            return false;
-        }
-        playSound(origin, Sound.ENTITY_ENDERMAN_TELEPORT, 1F, 0.7F);
-        playSound(destination, Sound.ENTITY_ENDERMAN_TELEPORT, 1F, 0.7F);
-        mob.getWorld().spawnParticle(Particle.PORTAL, origin.add(0, 1.5, 0), 40, 0.4, 1, 0.4);
-        target.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, BLINK_DARKNESS_DURATION, 0));
-        return true;
+    /**
+     * Checks whether a mob has a target that is close enough.
+     *
+     * @param entity The mob.
+     * @param distance The distance in blocks.
+     * @return True if its target is within that distance.
+     */
+    public static boolean isTargetWithin(LivingEntity entity, double distance) {
+        LivingEntity target = entity instanceof Mob mob ? mob.getTarget() : null;
+        return Objects.nonNull(target) && target.getWorld().equals(entity.getWorld())
+                && target.getLocation().distanceSquared(entity.getLocation()) < distance * distance;
     }
 
     /**

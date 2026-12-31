@@ -261,38 +261,4 @@ public class JuggernautBody extends CreatureBody {
             legs[i].aim(i < 2 ? front : back, 0, 0);
         }
     }
-
-    /**
-     * Represents a piece that gradually turns to where it is aimed, in degrees.
-     */
-    private static class Joint {
-
-        private final Piece piece;
-        private double pitch;
-        private double yaw;
-        private double roll;
-        private double wantedPitch;
-        private double wantedYaw;
-        private double wantedRoll;
-
-        private Joint(Piece piece) {
-            this.piece = piece;
-        }
-
-        private void aim(double pitch, double yaw, double roll) {
-            wantedPitch = pitch;
-            wantedYaw = yaw;
-            wantedRoll = roll;
-        }
-
-        /**
-         * Turns the piece a share of the way.
-         */
-        private void move(double share) {
-            pitch += (wantedPitch - pitch) * share;
-            yaw += (wantedYaw - yaw) * share;
-            roll += (wantedRoll - roll) * share;
-            piece.turn(pitch, yaw, roll);
-        }
-    }
 }

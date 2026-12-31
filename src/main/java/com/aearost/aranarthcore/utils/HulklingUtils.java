@@ -17,7 +17,6 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -27,9 +26,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -63,10 +60,6 @@ public class HulklingUtils {
     private static final double HIT_LIFT = 0.45;
     private static final double SLAM_PUSH = 0.7;
     private static final double SLAM_LIFT = 0.6;
-    /** The blocks from which it hauls out its arm for a hit. */
-    private static final double READY_DISTANCE = 4.5;
-    /** Ticks between two hits. A vanilla zombie sometimes hits twice in a row, which would kill at this strength. */
-    private static final int HIT_COOLDOWN = 20;
     /** The drop chance from which a mob picked an item up instead of spawning with it. */
     private static final float PICKED_UP_DROP_CHANCE = 1;
 
@@ -74,8 +67,6 @@ public class HulklingUtils {
     /** Comes before the attack of a vanilla zombie, which would run and hit in the middle of a slam. */
     private static final int SLAM_GOAL_PRIORITY = 1;
 
-    /** Hulkling UUID - the server tick from which it can hit again. */
-    private static final Map<UUID, Integer> nextHitTicks = new HashMap<>();
     /** The Hulklings that are busy with a ground slam. */
     private static final Set<UUID> slammingZombies = new HashSet<>();
     /** The one whose fists hit the ground at this moment, or null. */
@@ -89,6 +80,16 @@ public class HulklingUtils {
      */
     public static boolean isHulkling(Entity entity) {
         return entity instanceof Zombie && CustomMobUtils.getType(entity) == CustomMobType.HULKLING;
+    }
+
+    /**
+     * Checks whether a hit comes from the ground slam of a Hulkling instead of from its fist.
+     *
+     * @param damager Whoever hits.
+     * @return True if its fists hit the ground at this moment.
+     */
+    static boolean isLanding(Entity damager) {
+        return damager.equals(landingZombie);
     }
 
     /**
@@ -152,7 +153,6 @@ public class HulklingUtils {
      */
     static void disable() {
         slammingZombies.clear();
-        nextHitTicks.clear();
         landingZombie = null;
     }
 
@@ -162,20 +162,7 @@ public class HulklingUtils {
      * @param zombie The Hulkling.
      */
     static void forget(Zombie zombie) {
-        nextHitTicks.remove(zombie.getUniqueId());
         slammingZombies.remove(zombie.getUniqueId());
-    }
-
-    /**
-     * Checks whether a Hulkling is close enough to its target to hit it soon.
-     *
-     * @param mob The Hulkling.
-     * @return True if it can haul out its arm.
-     */
-    public static boolean isAboutToHit(LivingEntity mob) {
-        LivingEntity target = mob instanceof Mob zombie ? zombie.getTarget() : null;
-        return Objects.nonNull(target) && target.getWorld().equals(mob.getWorld())
-                && target.getLocation().distanceSquared(mob.getLocation()) < READY_DISTANCE * READY_DISTANCE;
     }
 
     /**
@@ -272,23 +259,6 @@ public class HulklingUtils {
                 spot.getWorld().spawnParticle(Particle.BLOCK, spot, 8, 0.3, 0.1, 0.3, 0.1, ground.getBlockData());
             }
         }
-    }
-
-    /**
-     * Stops a Hulkling from hitting again before it could swing its arm once more. Its ground slam always counts.
-     *
-     * @param e The event.
-     */
-    public static void preventRapidHit(EntityDamageByEntityEvent e) {
-        if (!isHulkling(e.getDamager()) || e.getDamager().equals(landingZombie)) {
-            return;
-        }
-        int now = Bukkit.getCurrentTick();
-        if (now < nextHitTicks.getOrDefault(e.getDamager().getUniqueId(), 0)) {
-            e.setCancelled(true);
-            return;
-        }
-        nextHitTicks.put(e.getDamager().getUniqueId(), now + HIT_COOLDOWN);
     }
 
     /**

@@ -10,6 +10,7 @@ import com.aearost.aranarthcore.event.mob.RavagerTargetPrevent;
 import com.aearost.aranarthcore.utils.AquaticArmorUtils;
 import com.aearost.aranarthcore.utils.ElvenArmorUtils;
 import com.aearost.aranarthcore.utils.FaeArmorUtils;
+import com.aearost.aranarthcore.utils.NightstalkerUtils;
 import com.aearost.aranarthcore.utils.ScorchedArmorUtils;
 import com.aearost.aranarthcore.utils.ShipUtils;
 import com.aearost.aranarthcore.utils.StanceUtils;
@@ -19,6 +20,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityTargetEvent;
+import org.bukkit.event.entity.EntityTeleportEvent;
 
 import java.util.Objects;
 
@@ -34,6 +36,16 @@ public class EntityTargetEventListener implements Listener {
     @EventHandler
     public void onEntityPathfind(EntityPathfindEvent e) {
         new DefenderIdlePathfindCancel().execute(e);
+    }
+
+    /**
+     * Handles a mob teleporting by itself, such as to its target.
+     *
+     * @param e The event.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onEntityTeleport(EntityTeleportEvent e) {
+        NightstalkerUtils.handleTeleport(e);
     }
 
     /**
@@ -60,5 +72,7 @@ public class EntityTargetEventListener implements Listener {
         ElvenArmorUtils.preventBeeTarget(e);
         StanceUtils.preventShadowTarget(e);
         TurtleDuckUtils.preventHunting(e);
+        // Last, as it only counts if nothing above stopped the mob
+        NightstalkerUtils.handleTarget(e);
     }
 }

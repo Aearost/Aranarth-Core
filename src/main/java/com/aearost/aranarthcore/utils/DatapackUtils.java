@@ -111,12 +111,13 @@ public class DatapackUtils {
         for (ToucanColor color : ToucanColor.values()) {
             addFrogVariant(files, color.getMarkerName());
         }
-        // The same for Monkeys, Broodmothers, Huntsmen, Hulklings and Juggernauts
+        // The same for Monkeys, Broodmothers, Huntsmen, Hulklings, Juggernauts and Nightstalkers
         addFrogVariant(files, MonkeyUtils.MARKER_NAME);
         addFrogVariant(files, BroodmotherUtils.MARKER_NAME);
         addFrogVariant(files, HuntsmanUtils.MARKER_NAME);
         addFrogVariant(files, HulklingUtils.MARKER_NAME);
         addFrogVariant(files, JuggernautUtils.MARKER_NAME);
+        addFrogVariant(files, NightstalkerUtils.MARKER_NAME);
         // The see-through skins of the pigs under Tapirs and Flying Boars. Only the latter have a baby with a look of its own
         addPigVariant(files, TapirUtils.VARIANT_NAME, TapirUtils.VARIANT_NAME);
         addPigVariant(files, FlyingBoarUtils.VARIANT_NAME, FlyingBoarUtils.VARIANT_NAME + "_baby");

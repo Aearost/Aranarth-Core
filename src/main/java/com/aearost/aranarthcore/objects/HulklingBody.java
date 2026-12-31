@@ -1,5 +1,6 @@
 package com.aearost.aranarthcore.objects;
 
+import com.aearost.aranarthcore.utils.CustomMobUtils;
 import com.aearost.aranarthcore.utils.HulklingUtils;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import org.bukkit.Sound;
@@ -35,6 +36,8 @@ public class HulklingBody extends CreatureBody {
     private static final double STILL_SPEED = 0.01;
     private static final double STRIDE = 27;
     private static final double MAX_HEAD_YAW = 45;
+    /** The blocks from which it hauls out its arm for a hit. */
+    private static final double READY_DISTANCE = 4.5;
     private static final int SWING_TICKS = 9;
     /** Ticks its fists stay in the ground. */
     private static final int LANDED_TICKS = 14;
@@ -170,7 +173,7 @@ public class HulklingBody extends CreatureBody {
             share = 0.85;
         } else {
             poseStanding();
-            if (HulklingUtils.isAboutToHit(mob)) {
+            if (CustomMobUtils.isTargetWithin(mob, READY_DISTANCE)) {
                 poseReady();
             }
             share = 0.65;
@@ -279,39 +282,5 @@ public class HulklingBody extends CreatureBody {
     private void aimLegs(double left, double right) {
         legs[0].aim(left, 0, 0);
         legs[1].aim(right, 0, 0);
-    }
-
-    /**
-     * Represents a piece that gradually turns to where it is aimed, in degrees.
-     */
-    private static class Joint {
-
-        private final Piece piece;
-        private double pitch;
-        private double yaw;
-        private double roll;
-        private double wantedPitch;
-        private double wantedYaw;
-        private double wantedRoll;
-
-        private Joint(Piece piece) {
-            this.piece = piece;
-        }
-
-        private void aim(double pitch, double yaw, double roll) {
-            wantedPitch = pitch;
-            wantedYaw = yaw;
-            wantedRoll = roll;
-        }
-
-        /**
-         * Turns the piece a share of the way.
-         */
-        private void move(double share) {
-            pitch += (wantedPitch - pitch) * share;
-            yaw += (wantedYaw - yaw) * share;
-            roll += (wantedRoll - roll) * share;
-            piece.turn(pitch, yaw, roll);
-        }
     }
 }

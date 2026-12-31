@@ -909,4 +909,47 @@ public abstract class CreatureBody {
             sentStretch.set(stretch);
         }
     }
+
+    /**
+     * Represents a piece that gradually turns to where it is aimed, in degrees.
+     */
+    protected static class Joint {
+
+        protected final Piece piece;
+        private double pitch;
+        private double yaw;
+        private double roll;
+        protected double wantedPitch;
+        protected double wantedYaw;
+        protected double wantedRoll;
+
+        protected Joint(Piece piece) {
+            this.piece = piece;
+        }
+
+        /**
+         * Sets where the piece turns to from now on.
+         *
+         * @param pitch The degrees to turn down.
+         * @param yaw The degrees to turn to the creature's left.
+         * @param roll The degrees to roll its left side up.
+         */
+        protected void aim(double pitch, double yaw, double roll) {
+            wantedPitch = pitch;
+            wantedYaw = yaw;
+            wantedRoll = roll;
+        }
+
+        /**
+         * Turns the piece a share of the way.
+         *
+         * @param share The share, where 1 is all of it.
+         */
+        protected void move(double share) {
+            pitch += (wantedPitch - pitch) * share;
+            yaw += (wantedYaw - yaw) * share;
+            roll += (wantedRoll - roll) * share;
+            piece.turn(pitch, yaw, roll);
+        }
+    }
 }
