@@ -179,6 +179,16 @@ public abstract class CreatureBody {
     }
 
     /**
+     * Provides whether clients must not see what the mob holds and wears, which shows even on an invisible mob. The mob
+     * still has all of it.
+     *
+     * @return True if it is hidden.
+     */
+    public boolean hidesEquipment() {
+        return false;
+    }
+
+    /**
      * Provides how much of the room for bodies in a chunk and a world this one takes up.
      *
      * @return The share, where 1 is a regular creature.
@@ -400,6 +410,9 @@ public abstract class CreatureBody {
         if (Objects.nonNull(host)) {
             yaw = host.mob.getBodyYaw();
             riderYaw = yaw;
+            // Looks at the same place as before, and leans along
+            lookYaw = canTurnHead() ? Location.normalizeYaw(location.getYaw() - yaw) : 0;
+            pitch = host.pitch;
         }
         isSteered = false;
     }

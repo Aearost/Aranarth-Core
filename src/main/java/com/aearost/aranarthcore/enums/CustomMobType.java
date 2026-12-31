@@ -9,9 +9,9 @@ public enum CustomMobType {
 
     HULKING_ZOMBIE("Hulking Zombie", EntityType.ZOMBIE, 1.7, 100, 7.5, 3, true),
     BROODMOTHER("Broodmother", EntityType.SPIDER, 2, 80, 5, 3, true),
-    ALPHA_CREEPER("Alpha Creeper", EntityType.CREEPER, 1.4, 60, 0, 3, true),
-    ALPHA_ENDERMAN("Alpha Enderman", EntityType.ENDERMAN, 1.3, 120, 17.5, 3, true),
-    ALPHA_SKELETON("Alpha Skeleton", EntityType.SKELETON, 1.25, 70, 5, 3, true),
+    JUGGERNAUT("Juggernaut", EntityType.CREEPER, 1.4, 60, 0, 3, true),
+    NIGHTSTALKER("Nightstalker", EntityType.ENDERMAN, 1.3, 120, 17.5, 3, true),
+    HUNTSMAN("Huntsman", EntityType.SKELETON, 1.25, 70, 5, 3, true),
     DART_FROG("Dart Frog", EntityType.FROG, 0.75, 10, 0, 1, false),
     TAPIR("Tapir", EntityType.PIG, 1.3, 10, 0, 1, false),
     TOUCAN("Toucan", EntityType.PARROT, 1.15, 6, 0, 1, false),

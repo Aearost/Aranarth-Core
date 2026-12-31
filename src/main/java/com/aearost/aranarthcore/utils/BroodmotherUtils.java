@@ -3,6 +3,9 @@ package com.aearost.aranarthcore.utils;
 import com.aearost.aranarthcore.AranarthCore;
 import com.aearost.aranarthcore.enums.CustomMobType;
 import com.aearost.aranarthcore.objects.BroodmotherBody;
+import com.destroystokyo.paper.entity.ai.Goal;
+import com.destroystokyo.paper.entity.ai.GoalKey;
+import com.destroystokyo.paper.entity.ai.GoalType;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
@@ -14,17 +17,23 @@ import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.CaveSpider;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Skeleton;
 import org.bukkit.entity.Spider;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
+import java.util.EnumSet;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Handles the Broodmother: her body, webs and charge, and the Cave Spiders she leaves behind.
+ * Handles the Broodmother: her body, webs and charge, the Huntsman that rides some of them, and the Cave
+ * Spiders she leaves behind.
  */
 public class BroodmotherUtils {
 
@@ -49,6 +58,20 @@ public class BroodmotherUtils {
     private static final int BITE_FANG_TICKS = 9;
     private static final int BROOD_SIZE = 3;
 
+    /** One in this many has a Huntsman on her back. */
+    private static final int RIDER_CHANCE = 5;
+    /** The blocks between her feet and those of her rider. */
+    private static final double RIDER_HEIGHT = 0.65;
+    /** The blocks from which she and her rider lose a target, which is a little further than they notice one. */
+    private static final double MAX_SHARED_TARGET_DISTANCE = 40;
+    private static final GoalKey<Spider> RIDDEN_GOAL =
+            GoalKey.of(Spider.class, new NamespacedKey(AranarthCore.getInstance(), "hunt_with_rider"));
+    private static final int RIDDEN_GOAL_PRIORITY = 3;
+    private static final int PATH_PERIOD = 10; // ticks
+    private static final int BITE_COOLDOWN = 20; // ticks
+    /** The blocks around her from which she can bite, like any other mob. */
+    private static final double BITE_REACH = 0.83;
+
     /**
      * Checks whether an entity is a Broodmother.
      *
@@ -57,6 +80,94 @@ public class BroodmotherUtils {
      */
     public static boolean isBroodmother(Entity entity) {
         return entity instanceof Spider && CustomMobUtils.getType(entity) == CustomMobType.BROODMOTHER;
+    }
+
+    /**
+     * Teaches a Broodmother to hunt with a rider on her back, and gives her the body.
+     *
+     * @param spider The Broodmother.
+     */
+    static void prepare(Spider spider) {
+        if (!Bukkit.getMobGoals().hasGoal(spider, RIDDEN_GOAL)) {
+            Bukkit.getMobGoals().addGoal(spider, RIDDEN_GOAL_PRIORITY, new RiddenGoal(spider));
+        }
+        updateBody(spider);
+    }
+
+    /**
+     * Puts a Huntsman on the back of some new Broodmothers. A normal skeleton that came with the spider always turns
+     * into one.
+     *
+     * @param spider The Broodmother.
+     */
+    static void giveRider(Spider spider) {
+        // The spider and its vanilla rider are only in the world from the next tick on
+        Bukkit.getScheduler().runTaskLater(AranarthCore.getInstance(), () -> {
+            if (!spider.isValid()) {
+                return;
+            }
+            if (!spider.getPassengers().isEmpty()) {
+                if (spider.getPassengers().getFirst() instanceof Skeleton skeleton && Objects.isNull(CustomMobUtils.getType(skeleton))) {
+                    CustomMobUtils.apply(skeleton, CustomMobType.HUNTSMAN);
+                }
+                return;
+            }
+            if (ThreadLocalRandom.current().nextInt(RIDER_CHANCE) != 0 || !hasSpaceForRider(spider)) {
+                return;
+            }
+
+            Mob rider = CustomMobUtils.spawn(spider.getLocation(), CustomMobType.HUNTSMAN, CreatureSpawnEvent.SpawnReason.JOCKEY);
+            if (Objects.nonNull(rider)) {
+                spider.addPassenger(rider);
+            }
+        }, 1L);
+    }
+
+    private static boolean hasSpaceForRider(Spider spider) {
+        Location location = spider.getLocation();
+        double scale = CustomMobType.HUNTSMAN.getScale();
+        double halfWidth = 0.3 * scale;
+        double bottom = location.getY() + RIDER_HEIGHT;
+        return !spider.getWorld().hasCollisionsIn(new BoundingBox(location.getX() - halfWidth, bottom, location.getZ() - halfWidth,
+                location.getX() + halfWidth, bottom + 1.99 * scale, location.getZ() + halfWidth));
+    }
+
+    /**
+     * Finds the Huntsman on the back of a Broodmother.
+     *
+     * @return The Huntsman, or null if she has none.
+     */
+    private static Skeleton getRider(Spider spider) {
+        return !spider.getPassengers().isEmpty() && HuntsmanUtils.isHuntsman(spider.getPassengers().getFirst())
+                ? (Skeleton) spider.getPassengers().getFirst() : null;
+    }
+
+    /**
+     * Makes a Broodmother and her rider fight the same target, until it is far away.
+     *
+     * @param spider The Broodmother.
+     */
+    static void shareTarget(Spider spider) {
+        Skeleton rider = getRider(spider);
+        if (Objects.isNull(rider)) {
+            return;
+        }
+
+        shareTarget(spider, rider);
+        shareTarget(rider, spider);
+    }
+
+    private static void shareTarget(Mob from, Mob to) {
+        LivingEntity target = from.getTarget();
+        if (Objects.isNull(target)) {
+            return;
+        }
+        boolean isFar = !target.getWorld().equals(from.getWorld()) || target.getLocation().distance(from.getLocation()) > MAX_SHARED_TARGET_DISTANCE;
+        if (isFar || target.isDead()) {
+            from.setTarget(null);
+        } else if (Objects.isNull(to.getTarget()) && CustomMobUtils.isValidTarget(from, target)) {
+            to.setTarget(target);
+        }
     }
 
     /**
@@ -161,6 +272,65 @@ public class BroodmotherUtils {
 
         for (int i = 0; i < BROOD_SIZE; i++) {
             location.getWorld().spawn(location, CaveSpider.class);
+        }
+    }
+
+    /**
+     * Lets a Broodmother chase and bite her target while a Huntsman rides her, as the game stops the usual goals of a
+     * mob that another one rides.
+     */
+    private static class RiddenGoal implements Goal<Spider> {
+
+        private final Spider spider;
+        private int nextPath;
+        private int nextBite;
+
+        private RiddenGoal(Spider spider) {
+            this.spider = spider;
+        }
+
+        @Override
+        public boolean shouldActivate() {
+            return Objects.nonNull(spider.getTarget()) && Objects.nonNull(getRider(spider));
+        }
+
+        @Override
+        public void stop() {
+            spider.getPathfinder().stopPathfinding();
+        }
+
+        /**
+         * Runs to the target, and bites it once it is close enough.
+         */
+        @Override
+        public void tick() {
+            LivingEntity target = spider.getTarget();
+            if (Objects.isNull(target)) {
+                return;
+            }
+            spider.lookAt(target);
+
+            int now = Bukkit.getCurrentTick();
+            if (now >= nextPath) {
+                nextPath = now + PATH_PERIOD;
+                spider.getPathfinder().moveTo(target, 1);
+            }
+            boolean isInReach = spider.getBoundingBox().expand(BITE_REACH, 0, BITE_REACH).overlaps(target.getBoundingBox());
+            if (now >= nextBite && isInReach && CustomMobUtils.isValidTarget(spider, target)) {
+                nextBite = now + BITE_COOLDOWN;
+                spider.attack(target);
+            }
+        }
+
+        @Override
+        public GoalKey<Spider> getKey() {
+            return RIDDEN_GOAL;
+        }
+
+        @Override
+        public EnumSet<GoalType> getTypes() {
+            // Any other type is switched off for as long as somebody rides her
+            return EnumSet.of(GoalType.UNKNOWN_BEHAVIOR);
         }
     }
 }

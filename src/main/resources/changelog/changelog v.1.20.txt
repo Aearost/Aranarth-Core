@@ -14,6 +14,8 @@ World & Events
 [+] Implemented a custom Turtle Duck mob and texture
 [+] Implemented a custom Flying Boar mob and texture
 [+] Implemented a custom Broodmother mob and texture
+[+] Implemented a custom Huntsman mob and texture
+[+] Added Broodmother Huntsman jockeys as a 20% chance of spawning
 [+] Jungles, swamps and savannas are now filled with far more wildlife that follows the months
 [+] Custom mob sounds can be adjusted with the new Custom Mobs option in /sounds
 

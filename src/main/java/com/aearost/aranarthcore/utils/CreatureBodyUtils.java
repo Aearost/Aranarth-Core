@@ -12,8 +12,10 @@ import com.github.retrooper.packetevents.protocol.attribute.Attributes;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
+import com.github.retrooper.packetevents.protocol.player.Equipment;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientAttack;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEquipment;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
@@ -24,13 +26,17 @@ import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -53,6 +59,8 @@ public class CreatureBodyUtils {
     private static final Map<UUID, CreatureBody> bodies = new ConcurrentHashMap<>();
     /** Entity ID of a mob that clients see as another one - the mob they see. Read by the network threads too. */
     private static final Map<Integer, CreatureBody.StandIn> standIns = new ConcurrentHashMap<>();
+    /** The entity IDs of the mobs whose equipment clients do not see. Read by the network threads too. */
+    private static final Set<Integer> bareMobs = ConcurrentHashMap.newKeySet();
     private static BukkitTask tickTask;
     private static PassengerPacketListener packetListener;
 
@@ -84,6 +92,7 @@ public class CreatureBodyUtils {
         }
         bodies.clear();
         standIns.clear();
+        bareMobs.clear();
     }
 
     /**
@@ -98,6 +107,30 @@ public class CreatureBodyUtils {
         }
         if (Objects.nonNull(body.getStandIn())) {
             showStandIn(body);
+        }
+        if (body.hidesEquipment()) {
+            bareMobs.add(body.getMob().getEntityId());
+            sendEquipment(body.getMob());
+        }
+    }
+
+    /**
+     * Sends what a mob holds and wears to everyone who already sees it, which leaves out all of it for a bare mob.
+     */
+    private static void sendEquipment(LivingEntity mob) {
+        EntityEquipment equipment = mob.getEquipment();
+        if (mob.getTrackedBy().isEmpty() || Objects.isNull(equipment)) {
+            return;
+        }
+
+        Map<EquipmentSlot, org.bukkit.inventory.ItemStack> items = new HashMap<>();
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            if (mob.canUseEquipmentSlot(slot)) {
+                items.put(slot, equipment.getItem(slot));
+            }
+        }
+        for (Player viewer : mob.getTrackedBy()) {
+            viewer.sendEquipmentChange(mob, items);
         }
     }
 
@@ -127,6 +160,9 @@ public class CreatureBodyUtils {
         body.remove();
         if (Objects.nonNull(standIns.remove(body.getMob().getEntityId())) && body.getMob().isValid()) {
             sendAgain(body.getMob());
+        }
+        if (bareMobs.remove(body.getMob().getEntityId()) && body.getMob().isValid()) {
+            sendEquipment(body.getMob());
         }
     }
 
@@ -260,7 +296,7 @@ public class CreatureBodyUtils {
     /**
      * Adds the pieces of a body to every list of its mob's passengers that is sent to someone who sees it, as the body
      * would fall off whenever somebody gets on or off otherwise. Also passes clicks on a minimap marker on to its mob, and
-     * tells clients that a mob with a stand-in is that one.
+     * tells clients that a mob with a stand-in is that one and that a bare mob wears nothing.
      */
     private static class PassengerPacketListener extends PacketListenerAbstract {
 
@@ -273,6 +309,10 @@ public class CreatureBodyUtils {
         public void onPacketSend(PacketSendEvent e) {
             if (!standIns.isEmpty()) {
                 replaceMob(e);
+            }
+            if (e.getPacketType() == PacketType.Play.Server.ENTITY_EQUIPMENT && !bareMobs.isEmpty()) {
+                hideEquipment(e);
+                return;
             }
             if (e.getPacketType() != PacketType.Play.Server.SET_PASSENGERS || bodies.isEmpty() || Objects.isNull(e.getUser().getUUID())) {
                 return;
@@ -290,6 +330,31 @@ public class CreatureBodyUtils {
         }
 
         /**
+         * Empties the hands and armor slots of a mob whose equipment has to stay hidden.
+         */
+        private static void hideEquipment(PacketSendEvent e) {
+            if (!bareMobs.contains(readEntityId(e))) {
+                return;
+            }
+            WrapperPlayServerEntityEquipment packet = new WrapperPlayServerEntityEquipment(e);
+            for (Equipment equipment : packet.getEquipment()) {
+                equipment.setItem(com.github.retrooper.packetevents.protocol.item.ItemStack.EMPTY);
+            }
+            e.markForReEncode(true);
+        }
+
+        /**
+         * Reads only the entity ID that a packet starts with, as nearly all packets are about entities without a body.
+         */
+        private static int readEntityId(PacketSendEvent e) {
+            Object buffer = e.getByteBuf();
+            int start = ByteBufHelper.readerIndex(buffer);
+            int entityId = ByteBufHelper.readVarInt(buffer);
+            ByteBufHelper.readerIndex(buffer, start);
+            return entityId;
+        }
+
+        /**
          * Changes the type and the size of a mob to those of its stand-in, and leaves out what only the real mob has.
          */
         private static void replaceMob(PacketSendEvent e) {
@@ -298,11 +363,7 @@ public class CreatureBodyUtils {
                     && type != PacketType.Play.Server.UPDATE_ATTRIBUTES) {
                 return;
             }
-            // Only the ID is read at first, as nearly all of these packets are about other entities
-            Object buffer = e.getByteBuf();
-            int start = ByteBufHelper.readerIndex(buffer);
-            CreatureBody.StandIn standIn = standIns.get(ByteBufHelper.readVarInt(buffer));
-            ByteBufHelper.readerIndex(buffer, start);
+            CreatureBody.StandIn standIn = standIns.get(readEntityId(e));
             if (Objects.isNull(standIn)) {
                 return;
             }

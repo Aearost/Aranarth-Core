@@ -93,6 +93,8 @@ public class CustomKeys {
     public static final NamespacedKey SPECIALIST_FURNACE_EXPERIENCE = new NamespacedKey(AranarthCore.getInstance(), "specialist_furnace_experience");
     /** Which custom mob an entity is, as the name of its CustomMobType. */
     public static final NamespacedKey CUSTOM_MOB_TYPE = new NamespacedKey(AranarthCore.getInstance(), "custom_mob_type");
+    /** Marks one of the three arrows that a Huntsman shoots at once. */
+    public static final NamespacedKey VOLLEY_ARROW = new NamespacedKey(AranarthCore.getInstance(), "volley_arrow");
     /** The color of a Dart Frog, as the name of its DartFrogColor. */
     public static final NamespacedKey DART_FROG_COLOR = new NamespacedKey(AranarthCore.getInstance(), "dart_frog_color");
     /** The color of a Toucan, as the name of its ToucanColor. */

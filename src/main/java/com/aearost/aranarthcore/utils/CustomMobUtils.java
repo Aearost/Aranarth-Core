@@ -23,7 +23,6 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Ageable;
 import org.bukkit.entity.Animals;
-import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Creeper;
 import org.bukkit.entity.Entity;
@@ -79,23 +78,26 @@ public class CustomMobUtils {
     /** The movement speeds, where a vanilla Zombie has 0.23, a Spider 0.3 and a Skeleton 0.25. */
     private static final double HULKING_ZOMBIE_SPEED = 0.25;
     private static final double BROODMOTHER_SPEED = 0.345;
-    private static final double ALPHA_SKELETON_SPEED = 0.29;
+    private static final double HUNTSMAN_SPEED = 0.29;
+    /** The types that some saved monsters still have, without which a Huntsman would even stay invisible. */
+    private static final Map<String, CustomMobType> OLD_TYPE_NAMES = Map.of("ALPHA_SKELETON", CustomMobType.HUNTSMAN,
+            "ALPHA_CREEPER", CustomMobType.JUGGERNAUT, "ALPHA_ENDERMAN", CustomMobType.NIGHTSTALKER);
     private static final int CHARGE_WINDUP = 15; // ticks
     private static final int CHARGE_COOLDOWN = 160; // ticks
     private static final int BLINK_COOLDOWN = 180; // ticks
     private static final int BLINK_DARKNESS_DURATION = 50; // ticks
-    private static final int VOLLEY_COOLDOWN = 140; // ticks
-    private static final double VOLLEY_SPREAD = Math.toRadians(9);
-    private static final int ALPHA_CREEPER_RADIUS = 4;
+    private static final int JUGGERNAUT_RADIUS = 4;
     /** How much harder monsters hit than their vanilla mob, which is already in the melee damage of {@link CustomMobType}. */
     private static final double MONSTER_DAMAGE_MULTIPLIER = 2.5;
-    /** Makes up the rest of that for an Alpha Creeper, whose bigger radius already does a third more damage up close. */
-    private static final double ALPHA_CREEPER_DAMAGE_MULTIPLIER = 1.9;
+    /** The same for the single arrows of a Huntsman, which take about 4 hearts without armor on Hard. */
+    private static final double HUNTSMAN_DAMAGE_MULTIPLIER = 4 / 3.0;
+    /** Makes up the rest of that for a Juggernaut, whose bigger radius already does a third more damage up close. */
+    private static final double JUGGERNAUT_DAMAGE_MULTIPLIER = 1.9;
     /** The wild animals that wear a body of several pieces, of which there can only be so many. */
     private static final Set<CustomMobType> BODY_WEARERS = Set.of(CustomMobType.TAPIR, CustomMobType.TOUCAN, CustomMobType.MONKEY,
             CustomMobType.TURTLE_DUCK, CustomMobType.FLYING_BOAR);
-    /** The radius of a charged Alpha Creeper, which the game doubles, so it ends up as strong as any charged Creeper. */
-    private static final int CHARGED_ALPHA_CREEPER_RADIUS = 3;
+    /** The radius of a charged Juggernaut, which the game doubles, so it ends up as strong as any charged Creeper. */
+    private static final int CHARGED_JUGGERNAUT_RADIUS = 3;
 
     /** Loaded custom mob - the server tick from which it may use its special move again. */
     private static final Map<Mob, Integer> activeMobs = new HashMap<>();
@@ -154,6 +156,9 @@ public class CustomMobUtils {
         String typeName = entity.getPersistentDataContainer().get(CustomKeys.CUSTOM_MOB_TYPE, PersistentDataType.STRING);
         if (Objects.isNull(typeName)) {
             return null;
+        }
+        if (OLD_TYPE_NAMES.containsKey(typeName)) {
+            return OLD_TYPE_NAMES.get(typeName);
         }
 
         try {
@@ -215,6 +220,9 @@ public class CustomMobUtils {
         }
 
         apply(mob, type);
+        if (type == CustomMobType.BROODMOTHER) {
+            BroodmotherUtils.giveRider((Spider) mob);
+        }
     }
 
     /**
@@ -257,7 +265,13 @@ public class CustomMobUtils {
             }
             apply((Mob) spawned, type);
         });
-        return entity.isValid() ? (Mob) entity : null;
+        if (!entity.isValid()) {
+            return null;
+        }
+        if (type == CustomMobType.BROODMOTHER) {
+            BroodmotherUtils.giveRider((Spider) entity);
+        }
+        return (Mob) entity;
     }
 
     /**
@@ -283,7 +297,9 @@ public class CustomMobUtils {
                 } else if (getType(mob) == CustomMobType.FLYING_BOAR) {
                     FlyingBoarUtils.prepare((Pig) mob);
                 } else if (getType(mob) == CustomMobType.BROODMOTHER) {
-                    BroodmotherUtils.updateBody((Spider) mob);
+                    BroodmotherUtils.prepare((Spider) mob);
+                } else if (HuntsmanUtils.isHuntsman(mob)) {
+                    HuntsmanUtils.prepare((Skeleton) mob);
                 }
             }
         }
@@ -387,6 +403,11 @@ public class CustomMobUtils {
 
         if (type == CustomMobType.BROODMOTHER) {
             BroodmotherUtils.releaseBrood(e.getEntity());
+            // Her rider fights on, instead of sitting on her until she is gone
+            e.getEntity().eject();
+        } else if (type == CustomMobType.HUNTSMAN) {
+            // Falls off what it rode
+            e.getEntity().leaveVehicle();
         }
         if (Objects.isNull(e.getEntity().getKiller())) {
             return;
@@ -406,9 +427,9 @@ public class CustomMobUtils {
                 drops.add(new ItemStack(Material.STRING, random.nextInt(2, 5)));
                 drops.add(new ItemStack(Material.COBWEB, 1));
             }
-            case ALPHA_CREEPER -> drops.add(new ItemStack(Material.GUNPOWDER, random.nextInt(2, 5)));
-            case ALPHA_ENDERMAN -> drops.add(new ItemStack(Material.ENDER_PEARL, random.nextInt(1, 3)));
-            case ALPHA_SKELETON -> {
+            case JUGGERNAUT -> drops.add(new ItemStack(Material.GUNPOWDER, random.nextInt(2, 5)));
+            case NIGHTSTALKER -> drops.add(new ItemStack(Material.ENDER_PEARL, random.nextInt(1, 3)));
+            case HUNTSMAN -> {
                 drops.add(new ItemStack(Material.BONE, random.nextInt(1, 4)));
                 drops.add(new ItemStack(Material.ARROW, random.nextInt(4, 9)));
             }
@@ -436,7 +457,13 @@ public class CustomMobUtils {
         return !mob.getWorld().hasCollisionsIn(box);
     }
 
-    private static void apply(Mob mob, CustomMobType type) {
+    /**
+     * Turns a mob into a custom one.
+     *
+     * @param mob The mob, which has to be the vanilla mob that the custom one is built on.
+     * @param type The type of custom mob.
+     */
+    static void apply(Mob mob, CustomMobType type) {
         mob.getPersistentDataContainer().set(CustomKeys.CUSTOM_MOB_TYPE, PersistentDataType.STRING, type.name());
         setBase(mob, Attribute.SCALE, type.getScale());
         setBase(mob, Attribute.MAX_HEALTH, type.getHealth());
@@ -454,7 +481,7 @@ public class CustomMobUtils {
         } else if (mob instanceof Creeper creeper) {
             setBase(mob, Attribute.KNOCKBACK_RESISTANCE, 0.5);
             creeper.setMaxFuseTicks(40);
-            creeper.setExplosionRadius(ALPHA_CREEPER_RADIUS);
+            creeper.setExplosionRadius(JUGGERNAUT_RADIUS);
         } else if (mob instanceof Frog frog) {
             DartFrogUtils.applyRandomColor(frog);
         } else if (type == CustomMobType.TAPIR) {
@@ -470,9 +497,10 @@ public class CustomMobUtils {
             FlyingBoarUtils.prepare((Pig) mob);
         } else if (type == CustomMobType.BROODMOTHER) {
             setBase(mob, Attribute.MOVEMENT_SPEED, BROODMOTHER_SPEED);
-            BroodmotherUtils.updateBody((Spider) mob);
-        } else if (type == CustomMobType.ALPHA_SKELETON) {
-            setBase(mob, Attribute.MOVEMENT_SPEED, ALPHA_SKELETON_SPEED);
+            BroodmotherUtils.prepare((Spider) mob);
+        } else if (type == CustomMobType.HUNTSMAN) {
+            setBase(mob, Attribute.MOVEMENT_SPEED, HUNTSMAN_SPEED);
+            HuntsmanUtils.prepare((Skeleton) mob);
         }
         if (mob instanceof Animals animal) {
             WildAnimalUtils.makeWild(animal);
@@ -521,8 +549,8 @@ public class CustomMobUtils {
             }
 
             if (mob instanceof Creeper creeper) {
-                if (creeper.isPowered() && creeper.getExplosionRadius() > CHARGED_ALPHA_CREEPER_RADIUS) {
-                    creeper.setExplosionRadius(CHARGED_ALPHA_CREEPER_RADIUS);
+                if (creeper.isPowered() && creeper.getExplosionRadius() > CHARGED_JUGGERNAUT_RADIUS) {
+                    creeper.setExplosionRadius(CHARGED_JUGGERNAUT_RADIUS);
                 }
                 continue;
             }
@@ -552,6 +580,10 @@ public class CustomMobUtils {
             }
             if (type == CustomMobType.BROODMOTHER) {
                 BroodmotherUtils.updateBody((Spider) mob);
+                BroodmotherUtils.shareTarget((Spider) mob);
+                showGivenName(mob);
+            } else if (HuntsmanUtils.isHuntsman(mob)) {
+                HuntsmanUtils.updateBody((Skeleton) mob);
                 showGivenName(mob);
             }
             if (now < entry.getValue()) {
@@ -569,7 +601,14 @@ public class CustomMobUtils {
         }
     }
 
-    private static boolean isValidTarget(Mob mob, LivingEntity target) {
+    /**
+     * Checks whether a mob can see its target, and whether that target can be attacked.
+     *
+     * @param mob The mob.
+     * @param target Its target, or null if it has none.
+     * @return True if it can use a move against it.
+     */
+    static boolean isValidTarget(Mob mob, LivingEntity target) {
         if (Objects.isNull(target) || !target.isValid() || !target.getWorld().equals(mob.getWorld())) {
             return false;
         }
@@ -595,15 +634,10 @@ public class CustomMobUtils {
                 yield CHARGE_COOLDOWN;
             }
             case BROODMOTHER -> BroodmotherUtils.useSpecialMove((Spider) mob, target);
-            case ALPHA_ENDERMAN -> distance <= 16 && blinkBehind(mob, target) ? BLINK_COOLDOWN : 0;
-            case ALPHA_SKELETON -> {
-                if (distance > 16) {
-                    yield 0;
-                }
-                shootVolley(mob, target);
-                yield VOLLEY_COOLDOWN;
-            }
-            case ALPHA_CREEPER, DART_FROG, TAPIR, TOUCAN, MONKEY, TURTLE_DUCK, FLYING_BOAR -> 0;
+            case NIGHTSTALKER -> distance <= 16 && blinkBehind(mob, target) ? BLINK_COOLDOWN : 0;
+            // One that froze into a Stray only has its bow left
+            case HUNTSMAN -> mob instanceof Skeleton skeleton ? HuntsmanUtils.useSpecialMove(skeleton, target) : 0;
+            case JUGGERNAUT, DART_FROG, TAPIR, TOUCAN, MONKEY, TURTLE_DUCK, FLYING_BOAR -> 0;
         };
     }
 
@@ -663,33 +697,18 @@ public class CustomMobUtils {
     }
 
     /**
-     * Strengthens the arrows of an Alpha Skeleton and the explosion of an Alpha Creeper, which do not follow the attack
+     * Strengthens the single arrows of a Huntsman and the explosion of a Juggernaut, which do not follow the attack
      * damage of the mob.
      *
      * @param e The event.
      */
     public static void strengthenHit(EntityDamageByEntityEvent e) {
         if (e.getDamager() instanceof AbstractArrow arrow && arrow.getShooter() instanceof Skeleton skeleton
-                && getType(skeleton) == CustomMobType.ALPHA_SKELETON) {
-            e.setDamage(e.getDamage() * MONSTER_DAMAGE_MULTIPLIER);
-        } else if (e.getDamager() instanceof Creeper creeper && getType(creeper) == CustomMobType.ALPHA_CREEPER) {
-            e.setDamage(e.getDamage() * (creeper.isPowered() ? MONSTER_DAMAGE_MULTIPLIER : ALPHA_CREEPER_DAMAGE_MULTIPLIER));
+                && getType(skeleton) == CustomMobType.HUNTSMAN && !arrow.getPersistentDataContainer().has(CustomKeys.VOLLEY_ARROW)) {
+            e.setDamage(e.getDamage() * HUNTSMAN_DAMAGE_MULTIPLIER);
+        } else if (e.getDamager() instanceof Creeper creeper && getType(creeper) == CustomMobType.JUGGERNAUT) {
+            e.setDamage(e.getDamage() * (creeper.isPowered() ? MONSTER_DAMAGE_MULTIPLIER : JUGGERNAUT_DAMAGE_MULTIPLIER));
         }
-    }
-
-    /**
-     * Shoots three arrows side by side, which cannot be picked up.
-     */
-    private static void shootVolley(Mob mob, LivingEntity target) {
-        Vector aim = target.getEyeLocation().toVector().subtract(mob.getEyeLocation().toVector());
-        // Aims higher the further away the target is, as arrows drop
-        aim.setY(aim.getY() + aim.length() * 0.12);
-        aim.normalize().multiply(1.6);
-        for (int offset = -1; offset <= 1; offset++) {
-            Arrow arrow = mob.launchProjectile(Arrow.class, aim.clone().rotateAroundY(offset * VOLLEY_SPREAD));
-            arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
-        }
-        playSound(mob.getLocation(), Sound.ENTITY_SKELETON_SHOOT, 1F, 0.7F);
     }
 
     private static Vector getFlatDirection(Location from, Location to) {
