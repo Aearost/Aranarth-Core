@@ -8,6 +8,7 @@ import com.aearost.aranarthcore.objects.Outpost;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.DominionUtils;
+import com.aearost.aranarthcore.utils.JuggernautUtils;
 import com.aearost.aranarthcore.utils.OutpostUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -23,6 +24,7 @@ import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.entity.EntityRemoveEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 
@@ -76,6 +78,18 @@ public class ExplosionListener implements Listener {
             } else {
                 e.setCancelled(true);
             }
+        }
+    }
+
+    /**
+     * Throws the spikes of a Juggernaut when it is gone because it exploded, which also happens where no block may break.
+     *
+     * @param e The event.
+     */
+    @EventHandler
+    public void onJuggernautExplode(EntityRemoveEvent e) {
+        if (e.getCause() == EntityRemoveEvent.Cause.EXPLODE && JuggernautUtils.isJuggernaut(e.getEntity())) {
+            JuggernautUtils.scatterSpikes((Creeper) e.getEntity());
         }
     }
 

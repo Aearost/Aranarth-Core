@@ -111,6 +111,8 @@ public abstract class CreatureBody {
     protected float lookYaw;
     protected float lookPitch;
     protected boolean isRidden;
+    /** How much wider, taller and longer than usual the whole body is, such as a creeper whose fuse burns. */
+    protected final Vector3f stretch = new Vector3f(1);
 
     private float yaw;
     private float riderYaw;
@@ -518,8 +520,7 @@ public abstract class CreatureBody {
             packets.add(new WrapperPlayServerEntityMetadata(piece.entityId, List.of(
                     new EntityData<>(PacketDisplayUtils.INTERPOLATION_DURATION_INDEX, EntityDataTypes.INT, POSE_TICKS),
                     new EntityData<>(PacketDisplayUtils.TELEPORT_DURATION_INDEX, EntityDataTypes.INT, TURN_TICKS),
-                    new EntityData<>(PacketDisplayUtils.SCALE_INDEX, EntityDataTypes.VECTOR3F,
-                            new com.github.retrooper.packetevents.util.Vector3f(piece.scale, piece.scale, piece.scale)),
+                    getScaleData(piece),
                     new EntityData<>(PacketDisplayUtils.VIEW_RANGE_INDEX, EntityDataTypes.FLOAT, VIEW_RANGE),
                     getTranslationData(piece), getRotationData(piece), piece.itemData)));
         }
@@ -643,12 +644,17 @@ public abstract class CreatureBody {
                 piece.parent.turn.mul(piece.rotation, piece.turn);
             }
         }
+        for (Piece piece : pieces) {
+            piece.place.mul(stretch);
+            piece.stretch.set(stretch);
+        }
     }
 
     private void addPoseUpdate(Piece piece, List<PieceUpdate> updates) {
         boolean hasMoved = piece.place.distanceSquared(piece.sentPlace) > 0.0004F;
         boolean hasTurned = Math.abs(piece.turn.dot(piece.sentTurn)) < 0.99999F;
-        if (!hasMoved && !hasTurned) {
+        boolean hasStretched = piece.stretch.distanceSquared(piece.sentStretch) > 0.00001F;
+        if (!hasMoved && !hasTurned && !hasStretched) {
             return;
         }
 
@@ -659,6 +665,9 @@ public abstract class CreatureBody {
         }
         if (hasTurned) {
             data.add(getRotationData(piece));
+        }
+        if (hasStretched) {
+            data.add(getScaleData(piece));
         }
         piece.markSent();
         updates.add(new PieceUpdate(piece.entityId, data));
@@ -716,6 +725,11 @@ public abstract class CreatureBody {
         Vector3f seat = Objects.isNull(host) ? this.seat : host.seat;
         return new EntityData<>(PacketDisplayUtils.TRANSLATION_INDEX, EntityDataTypes.VECTOR3F, new com.github.retrooper.packetevents.util.Vector3f(
                 (piece.place.x - seat.x) / UNITS_PER_BLOCK, (piece.place.y - seat.y) / UNITS_PER_BLOCK, (piece.place.z - seat.z) / UNITS_PER_BLOCK));
+    }
+
+    private EntityData<?> getScaleData(Piece piece) {
+        return new EntityData<>(PacketDisplayUtils.SCALE_INDEX, EntityDataTypes.VECTOR3F, new com.github.retrooper.packetevents.util.Vector3f(
+                piece.scale * piece.stretch.x, piece.scale * piece.stretch.y, piece.scale * piece.stretch.z));
     }
 
     private EntityData<?> getRotationData(Piece piece) {
@@ -862,6 +876,8 @@ public abstract class CreatureBody {
         private final Quaternionf turn = new Quaternionf();
         private final Vector3f sentPlace = new Vector3f();
         private final Quaternionf sentTurn = new Quaternionf();
+        private final Vector3f stretch = new Vector3f(1);
+        private final Vector3f sentStretch = new Vector3f(1);
         private float scale = MODEL_SCALE;
         private EntityData<?> itemData;
         private ItemStack sentItem;
@@ -890,6 +906,7 @@ public abstract class CreatureBody {
         private void markSent() {
             sentPlace.set(place);
             sentTurn.set(turn);
+            sentStretch.set(stretch);
         }
     }
 }

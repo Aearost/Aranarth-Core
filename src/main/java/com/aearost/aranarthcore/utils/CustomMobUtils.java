@@ -83,10 +83,11 @@ public class CustomMobUtils {
      */
     private static final double STEP_HEIGHT = 1.26;
     /**
-     * The movement speeds, where a vanilla Zombie has 0.23, a Spider 0.3 and a Skeleton 0.25. This one is slightly slower
-     * than a walking player, who can outrun it but not stroll away.
+     * The movement speeds, where a vanilla Zombie has 0.23, a Spider 0.3, a Skeleton 0.25 and a Creeper 0.25. The first two
+     * are slightly slower than a walking player, who can outrun them but not stroll away.
      */
     private static final double HULKLING_SPEED = 0.29;
+    private static final double JUGGERNAUT_SPEED = 0.29;
     private static final double BROODMOTHER_SPEED = 0.345;
     private static final double HUNTSMAN_SPEED = 0.29;
     /** The types that some saved monsters still have, without which a Huntsman would even stay invisible. */
@@ -96,12 +97,13 @@ public class CustomMobUtils {
     private static final int BLINK_COOLDOWN = 180; // ticks
     private static final int BLINK_DARKNESS_DURATION = 50; // ticks
     private static final int JUGGERNAUT_RADIUS = 4;
-    /** How much harder monsters hit than their vanilla mob, which is already in the melee damage of {@link CustomMobType}. */
-    private static final double MONSTER_DAMAGE_MULTIPLIER = 2.5;
-    /** The same for the single arrows of a Huntsman, which take about 4 hearts without armor on Hard. */
+    /** How much harder the single arrows of a Huntsman hit than those of a Skeleton, which take about 4 hearts without armor on Hard. */
     private static final double HUNTSMAN_DAMAGE_MULTIPLIER = 4 / 3.0;
-    /** Makes up the rest of that for a Juggernaut, whose bigger radius already does a third more damage up close. */
-    private static final double JUGGERNAUT_DAMAGE_MULTIPLIER = 1.9;
+    /**
+     * The same for the explosion of a Juggernaut, on top of its bigger radius. At 3 blocks it takes about 8 hearts from a player
+     * in Netherite with Protection IV on Hard. A charged one is only as strong as any charged Creeper.
+     */
+    private static final double JUGGERNAUT_DAMAGE_MULTIPLIER = 1.4;
     /** The wild animals that wear a body of several pieces, of which there can only be so many. */
     private static final Set<CustomMobType> BODY_WEARERS = Set.of(CustomMobType.TAPIR, CustomMobType.TOUCAN, CustomMobType.MONKEY,
             CustomMobType.TURTLE_DUCK, CustomMobType.FLYING_BOAR);
@@ -140,6 +142,7 @@ public class CustomMobUtils {
         TurtleDuckUtils.disable();
         FlyingBoarUtils.disable();
         HulklingUtils.disable();
+        JuggernautUtils.disable();
     }
 
     /**
@@ -311,6 +314,8 @@ public class CustomMobUtils {
                     BroodmotherUtils.prepare((Spider) mob);
                 } else if (HulklingUtils.isHulkling(mob)) {
                     HulklingUtils.prepare((Zombie) mob);
+                } else if (JuggernautUtils.isJuggernaut(mob)) {
+                    JuggernautUtils.prepare((Creeper) mob);
                 } else if (HuntsmanUtils.isHuntsman(mob)) {
                     HuntsmanUtils.prepare((Skeleton) mob);
                 }
@@ -496,6 +501,7 @@ public class CustomMobUtils {
             setBase(mob, Attribute.KNOCKBACK_RESISTANCE, 0.5);
             creeper.setMaxFuseTicks(40);
             creeper.setExplosionRadius(JUGGERNAUT_RADIUS);
+            JuggernautUtils.prepare(creeper);
         } else if (mob instanceof Frog frog) {
             DartFrogUtils.applyRandomColor(frog);
         } else if (type == CustomMobType.TAPIR) {
@@ -534,13 +540,16 @@ public class CustomMobUtils {
     }
 
     /**
-     * Lets a mob step onto hills with snow on them, and gives a Hulkling its speed. Mobs from before either of the two still
-     * have to get it.
+     * Lets a mob step onto hills with snow on them, and gives a Hulkling and a Juggernaut their speed and the latter its size.
+     * Mobs from before any of these still have to get it.
      */
     private static void applyMovement(Mob mob, CustomMobType type) {
         setBase(mob, Attribute.STEP_HEIGHT, STEP_HEIGHT);
         if (type == CustomMobType.HULKLING) {
             setBase(mob, Attribute.MOVEMENT_SPEED, HULKLING_SPEED);
+        } else if (type == CustomMobType.JUGGERNAUT) {
+            setBase(mob, Attribute.MOVEMENT_SPEED, JUGGERNAUT_SPEED);
+            setBase(mob, Attribute.SCALE, type.getScale());
         }
     }
 
@@ -571,16 +580,12 @@ public class CustomMobUtils {
                     FlyingBoarUtils.forget((Pig) mob);
                 } else if (type == CustomMobType.HULKLING) {
                     HulklingUtils.forget((Zombie) mob);
+                } else if (mob instanceof Creeper creeper) {
+                    JuggernautUtils.forget(creeper);
                 }
                 continue;
             }
 
-            if (mob instanceof Creeper creeper) {
-                if (creeper.isPowered() && creeper.getExplosionRadius() > CHARGED_JUGGERNAUT_RADIUS) {
-                    creeper.setExplosionRadius(CHARGED_JUGGERNAUT_RADIUS);
-                }
-                continue;
-            }
             if (mob instanceof Frog frog) {
                 DartFrogUtils.poisonTouchingPlayers(frog);
                 continue;
@@ -614,6 +619,13 @@ public class CustomMobUtils {
                 HulklingUtils.updateBody((Zombie) mob);
                 HulklingUtils.preventDrowning((Zombie) mob);
                 playIdleSound(mob, Sound.ENTITY_RAVAGER_AMBIENT, 0.7F);
+                showGivenName(mob);
+            } else if (mob instanceof Creeper creeper) {
+                if (creeper.isPowered() && creeper.getExplosionRadius() > CHARGED_JUGGERNAUT_RADIUS) {
+                    creeper.setExplosionRadius(CHARGED_JUGGERNAUT_RADIUS);
+                }
+                JuggernautUtils.updateBody(creeper);
+                playIdleSound(mob, Sound.ENTITY_HOGLIN_AMBIENT, 0.5F);
                 showGivenName(mob);
             } else if (HuntsmanUtils.isHuntsman(mob)) {
                 HuntsmanUtils.updateBody((Skeleton) mob);
@@ -664,7 +676,8 @@ public class CustomMobUtils {
             case NIGHTSTALKER -> distance <= 16 && blinkBehind(mob, target) ? BLINK_COOLDOWN : 0;
             // One that froze into a Stray only has its bow left
             case HUNTSMAN -> mob instanceof Skeleton skeleton ? HuntsmanUtils.useSpecialMove(skeleton, target) : 0;
-            case JUGGERNAUT, DART_FROG, TAPIR, TOUCAN, MONKEY, TURTLE_DUCK, FLYING_BOAR -> 0;
+            case JUGGERNAUT -> JuggernautUtils.useSpecialMove((Creeper) mob, target);
+            case DART_FROG, TAPIR, TOUCAN, MONKEY, TURTLE_DUCK, FLYING_BOAR -> 0;
         };
     }
 
@@ -720,7 +733,7 @@ public class CustomMobUtils {
 
     /**
      * Strengthens the single arrows of a Huntsman and the explosion of a Juggernaut, which do not follow the attack
-     * damage of the mob.
+     * damage of the mob. The spikes of a Juggernaut have a damage of their own.
      *
      * @param e The event.
      */
@@ -728,8 +741,9 @@ public class CustomMobUtils {
         if (e.getDamager() instanceof AbstractArrow arrow && arrow.getShooter() instanceof Skeleton skeleton
                 && getType(skeleton) == CustomMobType.HUNTSMAN && !arrow.getPersistentDataContainer().has(CustomKeys.VOLLEY_ARROW)) {
             e.setDamage(e.getDamage() * HUNTSMAN_DAMAGE_MULTIPLIER);
-        } else if (e.getDamager() instanceof Creeper creeper && getType(creeper) == CustomMobType.JUGGERNAUT) {
-            e.setDamage(e.getDamage() * (creeper.isPowered() ? MONSTER_DAMAGE_MULTIPLIER : JUGGERNAUT_DAMAGE_MULTIPLIER));
+        } else if (e.getDamager() instanceof Creeper creeper && getType(creeper) == CustomMobType.JUGGERNAUT
+                && !creeper.isPowered() && !JuggernautUtils.isBursting(creeper)) {
+            e.setDamage(e.getDamage() * JUGGERNAUT_DAMAGE_MULTIPLIER);
         }
     }
 
