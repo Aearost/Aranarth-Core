@@ -3,6 +3,7 @@ package com.aearost.aranarthcore.utils;
 import com.aearost.aranarthcore.enums.CustomMobType;
 import com.aearost.aranarthcore.objects.AranarthPlayer;
 import com.aearost.aranarthcore.objects.CustomKeys;
+import com.aearost.aranarthcore.objects.Dominion;
 import com.destroystokyo.paper.entity.ai.Goal;
 import com.destroystokyo.paper.entity.ai.GoalKey;
 import net.kyori.adventure.text.Component;
@@ -71,6 +72,12 @@ public class CustomMobUtils {
     /** The hearts or blocks of a health bar of mcMMO, with or without color codes. */
     private static final Pattern HEALTH_BAR = Pattern.compile("(?:\\u00A7.|[\\u2764\\u25A0])+");
     private static final int MONSTER_CHANCE = 30;
+    /** The rank of an Esquire, from which a player can meet the monsters. */
+    private static final int MIN_MONSTER_RANK = 1;
+    /** The level of a Dominion from which its members can meet the monsters, no matter their own rank. */
+    private static final int MIN_MONSTER_DOMINION_LEVEL = 2;
+    /** The blocks around a new monster in which every player has to be ready for it, from where the game despawns monsters. */
+    private static final double MONSTER_PLAYER_DISTANCE = 128;
     private static final long TICK_PERIOD = 10L;
     /** Out of how many ticks of this class a monster growls in one, which is about every 10 seconds. */
     private static final int IDLE_SOUND_CHANCE = 20;
@@ -210,7 +217,7 @@ public class CustomMobUtils {
     }
 
     /**
-     * Turns a natural monster spawn into the custom version of that monster at a low chance. The mob keeps its place in
+     * Turns a natural monster spawn into the custom version of that monster at a low chance, unless a new player is nearby. The mob keeps its place in
      * the mob cap, and spawners, eggs and other sources never count, so they cannot be used to farm custom mobs.
      *
      * @param e The event.
@@ -234,7 +241,7 @@ public class CustomMobUtils {
         if (mob instanceof Creeper creeper && creeper.isPowered()) {
             return;
         }
-        if (!hasSpace(mob, type.getScale())) {
+        if (!hasSpace(mob, type.getScale()) || !areNearbyPlayersReady(e.getLocation())) {
             return;
         }
 
@@ -242,6 +249,35 @@ public class CustomMobUtils {
         if (type == CustomMobType.BROODMOTHER) {
             BroodmotherUtils.giveRider((Spider) mob);
         }
+    }
+
+    /**
+     * Checks whether nobody near a place is too new for the monsters.
+     */
+    private static boolean areNearbyPlayersReady(Location location) {
+        for (Player player : location.getNearbyPlayers(MONSTER_PLAYER_DISTANCE)) {
+            if (player.getGameMode() != GameMode.SURVIVAL && player.getGameMode() != GameMode.ADVENTURE) {
+                continue;
+            }
+            AranarthPlayer aranarthPlayer = AranarthUtils.getPlayer(player.getUniqueId());
+            Dominion dominion = DominionUtils.getPlayerDominion(player.getUniqueId());
+            int rank = Objects.isNull(aranarthPlayer) ? 0 : aranarthPlayer.getRank();
+            if (!isReadyForMonsters(rank, Objects.isNull(dominion) ? 0 : dominion.getDominionLevel())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Checks whether a player got far enough to meet the monsters.
+     *
+     * @param rank The rank of the player.
+     * @param dominionLevel The level of their Dominion, or 0 if they are in none.
+     * @return True if either is high enough.
+     */
+    static boolean isReadyForMonsters(int rank, int dominionLevel) {
+        return rank >= MIN_MONSTER_RANK || dominionLevel >= MIN_MONSTER_DOMINION_LEVEL;
     }
 
     /**

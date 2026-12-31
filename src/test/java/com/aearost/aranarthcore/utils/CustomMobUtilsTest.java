@@ -6,9 +6,11 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Checks that custom mobs, which have no name of their own, are still named in death messages.
+ * Checks that custom mobs, which have no name of their own, are still named in death messages, and who can meet the monsters.
  */
 class CustomMobUtilsTest {
 
@@ -23,6 +25,17 @@ class CustomMobUtilsTest {
         assertEquals("Hulkling", getKillerName(Component.text("\u2764\u2764\u2764")));
         assertEquals("Hulkling", getKillerName(Component.text("\u00A74\u2764\u00A78\u2764")));
         assertEquals("Bob", getKillerName(Component.text("Bob")));
+    }
+
+    /**
+     * Checks that monsters wait until a player is an Esquire or in a Dominion of level 2.
+     */
+    @Test
+    void newPlayersMeetNoMonsters() {
+        assertFalse(CustomMobUtils.isReadyForMonsters(0, 0));
+        assertFalse(CustomMobUtils.isReadyForMonsters(0, 1));
+        assertTrue(CustomMobUtils.isReadyForMonsters(0, 2));
+        assertTrue(CustomMobUtils.isReadyForMonsters(1, 0));
     }
 
     private static String getKillerName(Component killer) {
