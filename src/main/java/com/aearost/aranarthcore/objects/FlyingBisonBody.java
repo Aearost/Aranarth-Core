@@ -80,6 +80,11 @@ public class FlyingBisonBody extends CreatureBody {
         return new FlyingBisonBody(newMob);
     }
 
+    @Override
+    protected String getMarkerVariant() {
+        return FlyingBisonUtils.MARKER_NAME;
+    }
+
     /**
      * Makes the bison throw its head back and open its mouth.
      */

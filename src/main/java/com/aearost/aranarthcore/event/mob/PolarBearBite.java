@@ -1,5 +1,7 @@
 package com.aearost.aranarthcore.event.mob;
 
+import com.aearost.aranarthcore.objects.PolarBearDogBody;
+import com.aearost.aranarthcore.utils.CreatureBodyUtils;
 import com.aearost.aranarthcore.utils.MountUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Particle;
@@ -9,9 +11,11 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.PolarBear;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +44,7 @@ public class PolarBearBite extends BukkitRunnable {
     private static final double HIT_RANGE = 2.0;              // contact radius to trigger bite
     private static final double AOE_RADIUS = 2.0;             // splash radius around primary hit
     private static final int MAX_AOE_TARGETS = 5;             // max total entities hit (incl. primary)
+    private static final double NORMAL_BEAR_SIZE = 1.4;      // width and height the reach is measured from
     private static final int LUNGE_SAFETY_TICKS = 12;         // hard timeout fallback
     private static final double MIN_DAMAGE = 5.0;             // half-hearts floor
     private static final double AOE_DAMAGE_FRACTION = 0.65;   // AOE targets take 65% of primary damage
@@ -83,6 +88,9 @@ public class PolarBearBite extends BukkitRunnable {
 
             // Only claim velocity control when actually lunging
             LUNGING_MOUNTS.add(bear.getUniqueId());
+            if (CreatureBodyUtils.getBody(bear) instanceof PolarBearDogBody body) {
+                body.leap();
+            }
         }
     }
 
@@ -102,7 +110,8 @@ public class PolarBearBite extends BukkitRunnable {
 
         // -- Water path: immediate melee bite, no movement --------------------
         if (inWater) {
-            for (Entity nearby : bear.getNearbyEntities(HIT_RANGE, HIT_RANGE, HIT_RANGE)) {
+            snap(bear);
+            for (Entity nearby : findInReach(bear)) {
                 if (!(nearby instanceof LivingEntity target)) {
                     continue;
                 }
@@ -140,7 +149,7 @@ public class PolarBearBite extends BukkitRunnable {
         distanceTraveled += LUNGE_SPEED;
 
         // Check for a contact hit at the bear's current position
-        for (Entity nearby : bear.getNearbyEntities(HIT_RANGE, HIT_RANGE, HIT_RANGE)) {
+        for (Entity nearby : findInReach(bear)) {
             if (!(nearby instanceof LivingEntity target)) {
                 continue;
             }
@@ -160,9 +169,27 @@ public class PolarBearBite extends BukkitRunnable {
         }
     }
 
+    /**
+     * Provides every entity the bear can bite. The Polar Bear Dog is larger than a normal polar bear, but reaches equally far.
+     */
+    private Collection<Entity> findInReach(PolarBear bear) {
+        double halfSize = NORMAL_BEAR_SIZE / 2;
+        BoundingBox reach = BoundingBox.of(bear.getLocation().add(0, halfSize, 0), halfSize + HIT_RANGE, halfSize + HIT_RANGE, halfSize + HIT_RANGE);
+        return bear.getWorld().getNearbyEntities(reach, entity -> !entity.equals(bear));
+    }
+
+    private void snap(PolarBear bear) {
+        if (CreatureBodyUtils.getBody(bear) instanceof PolarBearDogBody body) {
+            body.snap();
+        }
+    }
+
     private void bite(PolarBear bear, LivingEntity primaryTarget) {
         double damage = MIN_DAMAGE + random.nextDouble() * (maxDamage - MIN_DAMAGE);
 
+        if (!inWater) {
+            snap(bear);
+        }
         // Play evoker jaw sound at the bear's location
         bear.getWorld().playSound(bear.getLocation(), Sound.ENTITY_EVOKER_FANGS_ATTACK, 1.5f, 0.8f);
 
@@ -226,6 +253,9 @@ public class PolarBearBite extends BukkitRunnable {
             Entity e = Bukkit.getEntity(bearUUID);
             if (e instanceof PolarBear bear && !bear.isDead()) {
                 bear.setVelocity(new Vector(0, 0, 0));
+                if (CreatureBodyUtils.getBody(bear) instanceof PolarBearDogBody body) {
+                    body.land();
+                }
             }
         }
         LUNGING_MOUNTS.remove(bearUUID); // safe even if never added (water path)

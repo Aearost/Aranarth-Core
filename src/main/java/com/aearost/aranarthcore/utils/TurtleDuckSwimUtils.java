@@ -1,11 +1,7 @@
 package com.aearost.aranarthcore.utils;
 
-import io.papermc.paper.block.fluid.FluidData;
 import org.bukkit.Bukkit;
-import org.bukkit.Fluid;
 import org.bukkit.Location;
-import org.bukkit.block.Block;
-import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Chicken;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -159,31 +155,6 @@ public class TurtleDuckSwimUtils {
         return index < 0 ? null : motion.trail.get(index).clone();
     }
 
-    /**
-     * Finds the surface of the water at a location, looking up from it.
-     *
-     * @param location The location.
-     * @return The height of the surface, or NaN if there is no water.
-     */
-    static double findSurface(Location location) {
-        Block block = location.getBlock();
-        if (!hasWater(block)) {
-            return Double.NaN;
-        }
-        // Any deeper than this and it only has to keep rising
-        for (int i = 0; i < 4 && hasWater(block.getRelative(BlockFace.UP)); i++) {
-            block = block.getRelative(BlockFace.UP);
-        }
-        Location top = block.getLocation();
-        FluidData fluid = top.getWorld().getFluidData(top);
-        return top.getY() + fluid.computeHeight(top);
-    }
-
-    private static boolean hasWater(Block block) {
-        Fluid fluid = block.getWorld().getFluidData(block.getLocation()).getFluidType();
-        return fluid == Fluid.WATER || fluid == Fluid.FLOWING_WATER;
-    }
-
     private static void moveAll() {
         Iterator<Map.Entry<Chicken, Motion>> iterator = motions.entrySet().iterator();
         while (iterator.hasNext()) {
@@ -224,10 +195,10 @@ public class TurtleDuckSwimUtils {
      */
     private static void move(Chicken duck, Motion motion) {
         Location location = duck.getLocation();
-        double surface = duck.isInsideVehicle() ? Double.NaN : findSurface(location);
+        double surface = duck.isInsideVehicle() ? Double.NaN : WaterUtils.findSurface(location);
         // It may have bobbed just above the water
         if (Double.isNaN(surface) && motion.isSwimming && !duck.isOnGround()) {
-            surface = findSurface(location.clone().subtract(0, 0.25, 0));
+            surface = WaterUtils.findSurface(location.clone().subtract(0, 0.25, 0));
         }
         double height = surface - (duck.isAdult() ? ADULT_DRAUGHT : BABY_DRAUGHT);
         // In a puddle it stands on the ground

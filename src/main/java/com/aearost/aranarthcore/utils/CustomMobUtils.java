@@ -87,7 +87,7 @@ public class CustomMobUtils {
      * A block with two more layers of snow than the ground before it, the most there is in winter, is 1.25 blocks high. The
      * pathfinder gives up above 1.125 blocks otherwise. Walls and fences stay too high.
      */
-    private static final double STEP_HEIGHT = 1.26;
+    public static final double STEP_HEIGHT = 1.26;
     /**
      * The movement speeds, where a vanilla Zombie has 0.23, a Spider 0.3, a Skeleton 0.25 and a Creeper 0.25. The first two
      * are slightly slower than a walking player, who can outrun them but not stroll away.

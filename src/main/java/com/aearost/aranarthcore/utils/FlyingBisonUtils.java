@@ -21,6 +21,9 @@ import java.util.UUID;
  */
 public class FlyingBisonUtils {
 
+    /** The frog variant of its minimap marker, and the name of its icon. */
+    public static final String MARKER_NAME = "flying_bison";
+
     private static final int DOUBLE_TAP_TICKS = 7;
     /** Long enough for the client's own message on how to dismount to fade. */
     private static final int HINT_DELAY_TICKS = 70;

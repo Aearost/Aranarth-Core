@@ -7,17 +7,19 @@ import com.aearost.aranarthcore.event.listener.grouped.JobEventListener;
 import com.aearost.aranarthcore.event.listener.grouped.QuestEventListener;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthMount;
-import com.aearost.aranarthcore.objects.CreatureBody;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.FlyingBisonBody;
 import com.aearost.aranarthcore.objects.Mount;
+import com.aearost.aranarthcore.objects.PolarBearDogBody;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CreatureBodyUtils;
+import com.aearost.aranarthcore.utils.CustomMobUtils;
 import com.aearost.aranarthcore.utils.FlyingBisonUtils;
 import com.aearost.aranarthcore.utils.Lang;
 import com.aearost.aranarthcore.utils.MountUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
+import com.aearost.aranarthcore.utils.PolarBearDogUtils;
 import com.aearost.aranarthcore.utils.QuestUtils;
 import com.aearost.aranarthcore.utils.SmpVisitorUtils;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -745,7 +747,12 @@ public class MountListener implements Listener {
                 }
             }
             cleanupMount(id);
-            mount.remove();
+            if (CreatureBodyUtils.getBody(mount) instanceof PolarBearDogBody) {
+                // Its body falls over before it disappears by itself, which nobody should be sitting on
+                mount.eject();
+            } else {
+                mount.remove();
+            }
             return;
         }
 
@@ -822,8 +829,8 @@ public class MountListener implements Listener {
         float riderYaw = rider.getLocation().getYaw();
         // EnderDragon rotation is handled exclusively by the teleport location below
         if (!(mount instanceof EnderDragon)) {
-            CreatureBody body = CreatureBodyUtils.getBody(mount);
-            float mountYaw = Objects.nonNull(body) ? body.steer(rider) : riderYaw;
+            // Only the client of a Flying Bison's rider turns the mount by itself, any other one faces where the rider looks
+            float mountYaw = CreatureBodyUtils.getBody(mount) instanceof FlyingBisonBody body ? body.steer(rider) : riderYaw;
             mount.setRotation(mountYaw, 0);
             if (mount instanceof Mob mob) {
                 mob.setBodyYaw(mountYaw);
@@ -928,9 +935,16 @@ public class MountListener implements Listener {
         } else {
             // Use 0 when grounded to avoid fighting Minecraft's gravity simulation (jitter)
             vertY = mount.isOnGround() ? 0.0 : mount.getVelocity().getY();
+            if (mount instanceof PolarBear && MountUtils.isMountInWater(mountId)) {
+                double swimSpeed = PolarBearDogUtils.getVerticalSpeed(mount, len > 0.001 ? new Vector(vx / speed, 0, vz / speed) : new Vector());
+                // Wades through water that is too shallow to swim in
+                if (!mount.isOnGround() || swimSpeed > 0) {
+                    vertY = swimSpeed;
+                }
+            }
 
-            // Auto step-up over 1-block solid obstacles (not fences/walls)
-            if (mount.isOnGround() && len > 0.001) {
+            // Auto step-up over 1-block solid obstacles (not fences/walls), which the Polar Bear Dog does by its step height
+            if (mount.isOnGround() && len > 0.001 && !(mount instanceof PolarBear)) {
                 double nx = vx / speed;
                 double nz = vz / speed;
                 Location loc = mount.getLocation();
@@ -1033,7 +1047,11 @@ public class MountListener implements Listener {
      * Stops movement-loop control of a mount and saves its current HP when its rider dismounts.
      */
     private void releaseMountControl(UUID id) {
-        activeMounts.remove(id);
+        AranarthMount activeMount = activeMounts.remove(id);
+        if (Objects.nonNull(activeMount)) {
+            // The next mount would run off by itself if this one died while its rider held a key
+            playerInputs.remove(activeMount.getOwnerUUID());
+        }
         mountPrevLocations.remove(id);
         SpecialAction action = activeSpecialActions.remove(id);
         if (Objects.nonNull(action)) {
@@ -1221,6 +1239,12 @@ public class MountListener implements Listener {
                     }
                     entity.setHealth(spawnHealth);
 
+                    if (entity instanceof PolarBear) {
+                        entity.getAttribute(Attribute.SCALE).setBaseValue(PolarBearDogBody.SCALE);
+                        // Walks up blocks without slowing down
+                        entity.getAttribute(Attribute.STEP_HEIGHT).setBaseValue(CustomMobUtils.STEP_HEIGHT);
+                    }
+
                     PersistentDataContainer pdc = entity.getPersistentDataContainer();
                     pdc.set(CustomKeys.MOUNT_SPEED, PersistentDataType.DOUBLE, speed);
                     pdc.set(CustomKeys.MOUNT_OWNER, PersistentDataType.STRING, playerUUID.toString());
@@ -1236,6 +1260,8 @@ public class MountListener implements Listener {
             Material harnessMaterial = getHarnessMaterialFromColorName(mountData.getHarnessColor());
             happyGhast.getEquipment().setItem(EquipmentSlot.BODY, createHarness(harnessMaterial));
             CreatureBodyUtils.attach(new FlyingBisonBody(happyGhast));
+        } else if (mount instanceof PolarBear) {
+            CreatureBodyUtils.attach(new PolarBearDogBody(mount));
         }
 
         mountEntity(mount, player, config);
