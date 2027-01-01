@@ -615,11 +615,23 @@ public class AranarthBendingUtils {
      * @return Whether the ability should be cancelled.
      */
     public static boolean preventAbilityNearDominion(Player player) {
-        int chunkX = player.getLocation().getChunk().getX();
-        int chunkZ = player.getLocation().getChunk().getZ();
+        return preventAbilityNearDominion(player, player.getLocation());
+    }
+
+    /**
+     * Returns true if the player's ability should be prevented at a location, as it is near a Dominion where they
+     * do not have the Build permission.
+     *
+     * @param player The player using the ability.
+     * @param location The location that the ability reaches.
+     * @return Whether the ability should be cancelled.
+     */
+    public static boolean preventAbilityNearDominion(Player player, Location location) {
+        int chunkX = location.getBlockX() >> 4;
+        int chunkZ = location.getBlockZ() >> 4;
         for (int x = chunkX - 1; x <= chunkX + 1; x++) {
             for (int z = chunkZ - 1; z <= chunkZ + 1; z++) {
-                Chunk chunk = player.getWorld().getChunkAt(x, z);
+                Chunk chunk = location.getWorld().getChunkAt(x, z);
                 Dominion dominion = DominionUtils.getDominionOfChunkAnywhere(chunk);
                 if (Objects.isNull(dominion)) {
                     continue;

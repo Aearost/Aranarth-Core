@@ -7,16 +7,21 @@ import com.aearost.aranarthcore.event.listener.grouped.JobEventListener;
 import com.aearost.aranarthcore.event.listener.grouped.QuestEventListener;
 import com.aearost.aranarthcore.network.NetworkManager;
 import com.aearost.aranarthcore.objects.AranarthMount;
+import com.aearost.aranarthcore.objects.BadgerMoleBody;
+import com.aearost.aranarthcore.objects.CreatureBody;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.objects.FlyingBisonBody;
 import com.aearost.aranarthcore.objects.Mount;
 import com.aearost.aranarthcore.objects.PolarBearDogBody;
+import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
+import com.aearost.aranarthcore.utils.BadgerMoleUtils;
 import com.aearost.aranarthcore.utils.ChatUtils;
 import com.aearost.aranarthcore.utils.CreatureBodyUtils;
 import com.aearost.aranarthcore.utils.CustomMobUtils;
 import com.aearost.aranarthcore.utils.FlyingBisonUtils;
 import com.aearost.aranarthcore.utils.Lang;
+import com.aearost.aranarthcore.utils.MountSwimUtils;
 import com.aearost.aranarthcore.utils.MountUtils;
 import com.aearost.aranarthcore.utils.PersistenceUtils;
 import com.aearost.aranarthcore.utils.PolarBearDogUtils;
@@ -69,6 +74,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -114,24 +120,28 @@ public class MountListener implements Listener {
     static final class SnifferTunnelAction implements SpecialAction {
 
         final Map<UUID, SnifferTunnel> activeTunnels = new HashMap<>();
+        /** The mounts that already dug a tunnel since their rider last let go of space. */
+        private final Set<UUID> heldMounts = new HashSet<>();
 
         @Override
         public void start(LivingEntity mount, Player rider, AranarthMount mountData) {
             UUID id = mount.getUniqueId();
-            if (activeTunnels.containsKey(id)) {
+            if (activeTunnels.containsKey(id) || AranarthBendingUtils.preventAbilityNearDominion(rider)) {
                 return;
             }
             int tunnelSpeed = Objects.nonNull(mountData.getThirdAttribute())
                     ? (int) mountData.getThirdAttribute().doubleValue() : 100;
-            SnifferTunnel tunnel = new SnifferTunnel(rider, (Sniffer) mount, activeTunnels, tunnelSpeed);
+            // Steering with space still held starts the next tunnel too, which is not a second pass on purpose
+            boolean canCrushOres = heldMounts.add(id);
+            SnifferTunnel tunnel = new SnifferTunnel(rider, (Sniffer) mount, activeTunnels, tunnelSpeed, canCrushOres);
             activeTunnels.put(id, tunnel);
             tunnel.runTaskTimer(AranarthCore.getInstance(), 0L, 1L);
-            rider.playSound(mount.getLocation(), Sound.BLOCK_ROOTED_DIRT_BREAK, 1.2f, 0.7f);
             QuestUtils.progress(rider, QuestTrigger.MOUNT_SKILL, "DIG", 1);
         }
 
         @Override
         public void stop(UUID mountId) {
+            heldMounts.remove(mountId);
             SnifferTunnel tunnel = activeTunnels.remove(mountId);
             if (Objects.nonNull(tunnel)) {
                 tunnel.cancel();
@@ -747,7 +757,8 @@ public class MountListener implements Listener {
                 }
             }
             cleanupMount(id);
-            if (CreatureBodyUtils.getBody(mount) instanceof PolarBearDogBody) {
+            CreatureBody body = CreatureBodyUtils.getBody(mount);
+            if (body instanceof PolarBearDogBody || body instanceof BadgerMoleBody) {
                 // Its body falls over before it disappears by itself, which nobody should be sitting on
                 mount.eject();
             } else {
@@ -935,16 +946,18 @@ public class MountListener implements Listener {
         } else {
             // Use 0 when grounded to avoid fighting Minecraft's gravity simulation (jitter)
             vertY = mount.isOnGround() ? 0.0 : mount.getVelocity().getY();
-            if (mount instanceof PolarBear && MountUtils.isMountInWater(mountId)) {
-                double swimSpeed = PolarBearDogUtils.getVerticalSpeed(mount, len > 0.001 ? new Vector(vx / speed, 0, vz / speed) : new Vector());
+            boolean isBadgerMole = mount instanceof Sniffer;
+            if ((mount instanceof PolarBear || isBadgerMole) && MountUtils.isMountInWater(mountId)) {
+                Vector heading = len > 0.001 ? new Vector(vx / speed, 0, vz / speed) : new Vector();
+                double swimSpeed = MountSwimUtils.getVerticalSpeed(mount, heading, isBadgerMole ? BadgerMoleUtils.SWIM_DRAUGHT : PolarBearDogUtils.SWIM_DRAUGHT);
                 // Wades through water that is too shallow to swim in
                 if (!mount.isOnGround() || swimSpeed > 0) {
                     vertY = swimSpeed;
                 }
             }
 
-            // Auto step-up over 1-block solid obstacles (not fences/walls), which the Polar Bear Dog does by its step height
-            if (mount.isOnGround() && len > 0.001 && !(mount instanceof PolarBear)) {
+            // Auto step-up over 1-block solid obstacles (not fences/walls), which the other mounts do by their step height
+            if (mount instanceof Ravager && mount.isOnGround() && len > 0.001) {
                 double nx = vx / speed;
                 double nz = vz / speed;
                 Location loc = mount.getLocation();
@@ -1239,8 +1252,8 @@ public class MountListener implements Listener {
                     }
                     entity.setHealth(spawnHealth);
 
-                    if (entity instanceof PolarBear) {
-                        entity.getAttribute(Attribute.SCALE).setBaseValue(PolarBearDogBody.SCALE);
+                    if (entity instanceof PolarBear || entity instanceof Sniffer) {
+                        entity.getAttribute(Attribute.SCALE).setBaseValue(entity instanceof Sniffer ? BadgerMoleBody.SCALE : PolarBearDogBody.SCALE);
                         // Walks up blocks without slowing down
                         entity.getAttribute(Attribute.STEP_HEIGHT).setBaseValue(CustomMobUtils.STEP_HEIGHT);
                     }
@@ -1262,6 +1275,8 @@ public class MountListener implements Listener {
             CreatureBodyUtils.attach(new FlyingBisonBody(happyGhast));
         } else if (mount instanceof PolarBear) {
             CreatureBodyUtils.attach(new PolarBearDogBody(mount));
+        } else if (mount instanceof Sniffer) {
+            CreatureBodyUtils.attach(new BadgerMoleBody(mount));
         }
 
         mountEntity(mount, player, config);

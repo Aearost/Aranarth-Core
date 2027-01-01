@@ -120,6 +120,7 @@ public class DatapackUtils {
         addFrogVariant(files, NightstalkerUtils.MARKER_NAME);
         addFrogVariant(files, FlyingBisonUtils.MARKER_NAME);
         addFrogVariant(files, PolarBearDogUtils.MARKER_NAME);
+        addFrogVariant(files, BadgerMoleUtils.MARKER_NAME);
         // The see-through skins of the pigs under Tapirs and Flying Boars. Only the latter have a baby with a look of its own
         addPigVariant(files, TapirUtils.VARIANT_NAME, TapirUtils.VARIANT_NAME);
         addPigVariant(files, FlyingBoarUtils.VARIANT_NAME, FlyingBoarUtils.VARIANT_NAME + "_baby");

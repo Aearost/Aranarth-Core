@@ -11,10 +11,12 @@ import com.aearost.aranarthcore.event.player.SpecialArrowDamageEffects;
 import com.aearost.aranarthcore.event.player.TippedArrowDamagePrevent;
 import com.aearost.aranarthcore.event.player.WeaponsExtraDamage;
 import com.aearost.aranarthcore.event.world.FireDamageIncrease;
+import com.aearost.aranarthcore.objects.BadgerMoleBody;
 import com.aearost.aranarthcore.objects.CustomKeys;
 import com.aearost.aranarthcore.utils.AranarthBendingUtils;
 import com.aearost.aranarthcore.utils.AranarthUtils;
 import com.aearost.aranarthcore.utils.ArdentArmorUtils;
+import com.aearost.aranarthcore.utils.CreatureBodyUtils;
 import com.aearost.aranarthcore.utils.DefenderUtils;
 import com.aearost.aranarthcore.utils.FireworkUtils;
 import com.aearost.aranarthcore.utils.HookSwordsRelicUtils;
@@ -30,6 +32,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.persistence.PersistentDataType;
+
+import java.util.Objects;
 
 public class EntityDamageEventListener implements Listener {
 
@@ -59,6 +63,15 @@ public class EntityDamageEventListener implements Listener {
                 && e.getCause() == EntityDamageEvent.DamageCause.SUFFOCATION
                 && player.getVehicle() instanceof EnderDragon dragon
                 && dragon.getPersistentDataContainer().has(CustomKeys.FANG_OWNER, PersistentDataType.STRING)) {
+            e.setCancelled(true);
+            return;
+        }
+
+        // The rider of a Badger Mole sits so high that caves and tunnels would suffocate them
+        if (e.getEntity() instanceof Player player
+                && e.getCause() == EntityDamageEvent.DamageCause.SUFFOCATION
+                && Objects.nonNull(player.getVehicle())
+                && CreatureBodyUtils.getBody(player.getVehicle()) instanceof BadgerMoleBody) {
             e.setCancelled(true);
             return;
         }
